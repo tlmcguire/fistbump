@@ -190,7 +190,7 @@ func init() {
 			ID: "consumer_brands", Name: "Consumer goods and CPG",
 			Boards: []Board{
 				{Token: "peloton", Company: "Peloton", Website: "https://www.onepeloton.com"},
-				{Token: "yeti", Company: "YETI", Website: "https://www.yeti.com"},
+
 				{Token: "glossier", Company: "Glossier", Website: "https://www.glossier.com"},
 				{Token: "harrys", Company: "Harry's", Website: "https://www.harrys.com"},
 				{Token: "olipop", Company: "OLIPOP", Website: "https://drinkolipop.com"},
@@ -218,22 +218,13 @@ func init() {
 			Boards: []Board{
 				{Token: "sigmacomputing", Company: "Sigma Computing", Website: "https://www.sigmacomputing.com"},
 
-				{Token: "thoughtspot", Company: "ThoughtSpot", Website: "https://www.thoughtspot.com"},
-				{Token: "domo", Company: "Domo", Website: "https://www.domo.com"},
-
-				{Token: "omni", Company: "Omni", Website: "https://omni.co"},
-				{Token: "preset", Company: "Preset", Website: "https://preset.io"},
-
 				{Token: "mixpanel", Company: "Mixpanel", Website: "https://mixpanel.com"},
 				{Token: "pendo", Company: "Pendo", Website: "https://www.pendo.io"},
-
-				{Token: "fullstory", Company: "FullStory", Website: "https://www.fullstory.com"},
 			},
 		},
 		{
 			ID: "ecommerce_enablement", Name: "E-commerce platforms and tech", Parent: &tech,
 			Boards: []Board{
-				{Token: "shopify", Company: "Shopify", Website: "https://www.shopify.com"},
 
 				{Token: "commercetools", Company: "commercetools", Website: "https://commercetools.com"},
 				{Token: "klaviyo", Company: "Klaviyo", Website: "https://www.klaviyo.com"},
@@ -250,46 +241,37 @@ func init() {
 			ID: "marketplace_gig", Name: "Marketplaces and gig economy", Parent: &tech,
 			Boards: []Board{
 				{Token: "airbnb", Company: "Airbnb", Website: "https://www.airbnb.com"},
-				{Token: "doordash", Company: "DoorDash", Website: "https://www.doordash.com"},
+
 				{Token: "instacart", Company: "Instacart", Website: "https://www.instacart.com"},
 				{Token: "lyft", Company: "Lyft", Website: "https://www.lyft.com"},
-				{Token: "uber", Company: "Uber", Website: "https://www.uber.com"},
-				{Token: "etsy", Company: "Etsy", Website: "https://www.etsy.com"},
-				{Token: "thumbtack", Company: "Thumbtack", Website: "https://www.thumbtack.com"},
+
 				{Token: "taskrabbit", Company: "TaskRabbit", Website: "https://www.taskrabbit.com"},
-				{Token: "rover", Company: "Rover", Website: "https://www.rover.com"},
+
 				{Token: "instawork", Company: "Instawork", Website: "https://www.instawork.com"},
 				{Token: "offerup", Company: "OfferUp", Website: "https://offerup.com"},
 				{Token: "poshmark", Company: "Poshmark", Website: "https://poshmark.com"},
-				{Token: "whatnot", Company: "Whatnot", Website: "https://www.whatnot.com"},
 			},
 		},
 		{
 			ID: "pet_veterinary", Name: "Pet care and veterinary",
 			Boards: []Board{
-				{Token: "chewy", Company: "Chewy", Website: "https://www.chewy.com"},
-				{Token: "rover", Company: "Rover", Website: "https://www.rover.com"},
+
 				{Token: "butternutbox", Company: "Butternut Box", Website: "https://butternutbox.com"},
-				{Token: "farmersdog", Company: "The Farmer's Dog", Website: "https://www.thefarmersdog.com"},
+
 				{Token: "bark", Company: "BARK", Website: "https://bark.co"},
-				{Token: "embarkvet", Company: "Embark Veterinary", Website: "https://embarkvet.com"},
-				{Token: "splootvet", Company: "Sploot Veterinary Care", Website: "https://www.splootvets.com"},
+
 				{Token: "modernanimal", Company: "Modern Animal", Website: "https://www.modernanimal.com"},
 				{Token: "bondvet", Company: "Bond Vet", Website: "https://bondvet.com"},
-				{Token: "dutchpet", Company: "Dutch", Website: "https://www.dutch.com"},
 			},
 		},
 		{
 			ID: "architecture_civil", Name: "Architecture and civil engineering",
 			Boards: []Board{
 
-				{Token: "procore", Company: "Procore", Website: "https://www.procore.com"},
-				{Token: "trimble", Company: "Trimble", Website: "https://www.trimble.com"},
 				{Token: "cannondesign", Company: "CannonDesign", Website: "https://www.cannondesign.com"},
 				{Token: "bgeinc", Company: "BGE, Inc", Website: "https://www.bgeinc.com"},
 				{Token: "brph", Company: "BRPH", Website: "https://www.brph.com"},
 				{Token: "atwellgroup", Company: "Atwell, LLC", Website: "https://www.atwell-group.com"},
-				{Token: "gensler", Company: "Gensler", Website: "https://www.gensler.com"},
 			},
 		},
 		{
@@ -297,13 +279,11 @@ func init() {
 			Boards: []Board{
 
 				{Token: "heartaerospace", Company: "Heart Aerospace", Website: "https://www.heartaerospace.com"},
-				{Token: "wisk", Company: "Wisk Aero", Website: "https://wisk.aero"},
+
 				{Token: "regent", Company: "Regent", Website: "https://www.regentcraft.com"},
-				{Token: "saronic", Company: "Saronic", Website: "https://www.saronic.com"},
+
 				{Token: "skyryse", Company: "Skyryse", Website: "https://www.skyryse.com"},
 				{Token: "flyzipline", Company: "Zipline", Website: "https://www.zipline.com"},
-				{Token: "saildrone", Company: "Saildrone", Website: "https://www.saildrone.com"},
-				{Token: "shone", Company: "Orca AI", Website: "https://www.orca-ai.io"},
 			},
 		},
 	}
