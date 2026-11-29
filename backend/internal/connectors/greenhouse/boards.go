@@ -62,7 +62,7 @@ func init() {
 			ID: "design_creative", Name: "Design and creative tools", Parent: &tech,
 			Boards: []Board{
 				{Token: "figma", Company: "Figma", Website: "https://www.figma.com"},
-				{Token: "miro", Company: "Miro", Website: "https://miro.com"},
+
 				{Token: "squarespace", Company: "Squarespace", Website: "https://www.squarespace.com"},
 				{Token: "webflow", Company: "Webflow", Website: "https://webflow.com"},
 				{Token: "descript", Company: "Descript", Website: "https://descript.com"},
@@ -217,16 +217,16 @@ func init() {
 			ID: "data_analytics_bi", Name: "Data analytics and BI", Parent: &tech,
 			Boards: []Board{
 				{Token: "sigmacomputing", Company: "Sigma Computing", Website: "https://www.sigmacomputing.com"},
-				{Token: "hex", Company: "Hex", Website: "https://hex.tech"},
+
 				{Token: "thoughtspot", Company: "ThoughtSpot", Website: "https://www.thoughtspot.com"},
 				{Token: "domo", Company: "Domo", Website: "https://www.domo.com"},
-				{Token: "metabase", Company: "Metabase", Website: "https://www.metabase.com"},
+
 				{Token: "omni", Company: "Omni", Website: "https://omni.co"},
 				{Token: "preset", Company: "Preset", Website: "https://preset.io"},
-				{Token: "amplitude", Company: "Amplitude", Website: "https://amplitude.com"},
+
 				{Token: "mixpanel", Company: "Mixpanel", Website: "https://mixpanel.com"},
 				{Token: "pendo", Company: "Pendo", Website: "https://www.pendo.io"},
-				{Token: "heap", Company: "Heap", Website: "https://www.heap.io"},
+
 				{Token: "fullstory", Company: "FullStory", Website: "https://www.fullstory.com"},
 			},
 		},
@@ -234,7 +234,7 @@ func init() {
 			ID: "ecommerce_enablement", Name: "E-commerce platforms and tech", Parent: &tech,
 			Boards: []Board{
 				{Token: "shopify", Company: "Shopify", Website: "https://www.shopify.com"},
-				{Token: "bigcommerce", Company: "BigCommerce", Website: "https://www.bigcommerce.com"},
+
 				{Token: "commercetools", Company: "commercetools", Website: "https://commercetools.com"},
 				{Token: "klaviyo", Company: "Klaviyo", Website: "https://www.klaviyo.com"},
 				{Token: "attentive", Company: "Attentive", Website: "https://www.attentive.com"},
@@ -282,8 +282,7 @@ func init() {
 		{
 			ID: "architecture_civil", Name: "Architecture and civil engineering",
 			Boards: []Board{
-				{Token: "autodesk", Company: "Autodesk", Website: "https://www.autodesk.com"},
-				{Token: "bentley", Company: "Bentley Systems", Website: "https://www.bentley.com"},
+
 				{Token: "procore", Company: "Procore", Website: "https://www.procore.com"},
 				{Token: "trimble", Company: "Trimble", Website: "https://www.trimble.com"},
 				{Token: "cannondesign", Company: "CannonDesign", Website: "https://www.cannondesign.com"},
@@ -291,15 +290,12 @@ func init() {
 				{Token: "brph", Company: "BRPH", Website: "https://www.brph.com"},
 				{Token: "atwellgroup", Company: "Atwell, LLC", Website: "https://www.atwell-group.com"},
 				{Token: "gensler", Company: "Gensler", Website: "https://www.gensler.com"},
-				{Token: "aecom", Company: "AECOM", Website: "https://aecom.com"},
 			},
 		},
 		{
 			ID: "aviation_maritime", Name: "Aviation and maritime",
 			Boards: []Board{
-				{Token: "joby", Company: "Joby Aviation", Website: "https://www.jobyaviation.com"},
-				{Token: "boom", Company: "Boom Supersonic", Website: "https://boomsupersonic.com"},
-				{Token: "beta", Company: "BETA Technologies", Website: "https://www.beta.team"},
+
 				{Token: "heartaerospace", Company: "Heart Aerospace", Website: "https://www.heartaerospace.com"},
 				{Token: "wisk", Company: "Wisk Aero", Website: "https://wisk.aero"},
 				{Token: "regent", Company: "Regent", Website: "https://www.regentcraft.com"},

@@ -22,443 +22,317 @@ var catalog = []Category{
 	{
 		ID: "ai_ml", Parent: ptr("technical"),
 		Boards: []Board{
-			{"palantir", "Palantir"}, {"mistral", "Mistral AI"}, {"snorkelai", "Snorkel AI"},
-			{"labelbox", "Labelbox"}, {"weightsandbiases", "Weights & Biases"}, {"reka", "Reka AI"},
-			{"modular", "Modular"}, {"anyscale", "Anyscale"},
+			{"palantir", "Palantir"},
+			{"labelbox", "Labelbox"},
 		},
 	},
 	{
 		ID: "data_infrastructure", Parent: ptr("technical"),
 		Boards: []Board{
-			{"imply", "Imply"}, {"starburst", "Starburst"}, {"dremio", "Dremio"},
-			{"matillion", "Matillion"}, {"tecton", "Tecton"}, {"montecarlodata", "Monte Carlo"},
+
+			{"matillion", "Matillion"}, {"tecton", "Tecton"},
 		},
 	},
 	{
 		ID: "developer_tools", Parent: ptr("technical"),
-		Boards: []Board{
-			{"postman", "Postman"}, {"netlify", "Netlify"}, {"circleci", "CircleCI"},
-			{"launchdarkly", "LaunchDarkly"}, {"pagerduty", "PagerDuty"}, {"sourcegraph", "Sourcegraph"},
-			{"hasura", "Hasura"}, {"kong", "Kong"}, {"prisma", "Prisma"},
-		},
+		Boards: []Board{},
 	},
 	{
 		ID: "cloud_devops", Parent: ptr("technical"),
-		Boards: []Board{
-			{"grafana", "Grafana Labs"}, {"gitpod", "Gitpod"}, {"harness", "Harness"},
-			{"chronosphere", "Chronosphere"}, {"honeycomb", "Honeycomb"},
-		},
+		Boards: []Board{},
 	},
 	{
 		ID: "design_creative", Parent: ptr("technical"),
-		Boards: []Board{
-			{"canva", "Canva"}, {"webflow", "Webflow"}, {"mural", "Mural"},
-			{"lucid", "Lucid Software"}, {"typeform", "Typeform"},
-		},
+		Boards: []Board{},
 	},
 	{
 		ID: "enterprise_software", Parent: ptr("technical"),
 		Boards: []Board{
-			{"atlassian", "Atlassian"}, {"box", "Box"}, {"docusign", "DocuSign"},
-			{"outreach", "Outreach"}, {"highspot", "Highspot"}, {"seismic", "Seismic"},
-			{"clari", "Clari"}, {"gainsight", "Gainsight"}, {"pendo", "Pendo"},
-			{"amplitude", "Amplitude"}, {"mixpanel", "Mixpanel"}, {"braze", "Braze"},
-			{"klaviyo", "Klaviyo"}, {"iterable", "Iterable"},
+			{"docusign", "DocuSign"},
+			{"outreach", "Outreach"}, {"highspot", "Highspot"},
 		},
 	},
 	{
 		ID: "finance",
 		Boards: []Board{
-			{"wealthfront", "Wealthfront"}, {"betterment", "Betterment"}, {"klarna", "Klarna"},
-			{"marqeta", "Marqeta"}, {"flywire", "Flywire"}, {"payoneer", "Payoneer"},
-			{"navan", "Navan"}, {"expensify", "Expensify"}, {"justworks", "Justworks"},
-			{"carta", "Carta"}, {"dwolla", "Dwolla"}, {"unit", "Unit"}, {"synctera", "Synctera"},
+			{"wealthfront", "Wealthfront"},
+
+			{"dwolla", "Dwolla"},
 		},
 	},
 	{
-		ID: "accounting_compliance",
-		Boards: []Board{
-			{"pilot", "Pilot"}, {"bench", "Bench"}, {"avalara", "Avalara"}, {"taxbit", "TaxBit"},
-		},
+		ID:     "accounting_compliance",
+		Boards: []Board{},
 	},
 	{
-		ID: "cybersecurity",
-		Boards: []Board{
-			{"snyk", "Snyk"}, {"veracode", "Veracode"}, {"recordedfuture", "Recorded Future"},
-			{"flashpoint", "Flashpoint"}, {"arcticwolf", "Arctic Wolf"}, {"expel", "Expel"},
-			{"huntress", "Huntress"}, {"redcanary", "Red Canary"}, {"dragos", "Dragos"},
-			{"claroty", "Claroty"}, {"armis", "Armis"},
-		},
+		ID:     "cybersecurity",
+		Boards: []Board{},
 	},
 	{
 		ID: "medical",
 		Boards: []Board{
-			{"color", "Color Health"}, {"ro", "Ro"}, {"noom", "Noom"},
-			{"omada", "Omada Health"}, {"zocdoc", "Zocdoc"}, {"carbonhealth", "Carbon Health"},
-			{"cityblock", "Cityblock Health"}, {"komodohealth", "Komodo Health"},
+			{"ro", "Ro"},
 		},
 	},
 	{
 		ID: "pharma_biotech",
 		Boards: []Board{
-			{"veeva", "Veeva Systems"}, {"twistbioscience", "Twist Bioscience"},
-			{"synthego", "Synthego"}, {"insitro", "insitro"},
+			{"veeva", "Veeva Systems"},
+			{"synthego", "Synthego"},
 		},
 	},
 	{
 		ID: "consumer_internet", Parent: ptr("technical"),
 		Boards: []Board{
-			{"netflix", "Netflix"}, {"spotify", "Spotify"}, {"eventbrite", "Eventbrite"},
-			{"rover", "Rover"}, {"thumbtack", "Thumbtack"}, {"taskrabbit", "TaskRabbit"},
+			{"spotify", "Spotify"},
+			{"rover", "Rover"},
 		},
 	},
 	{
 		ID: "gaming", Parent: ptr("technical"),
 		Boards: []Board{
-			{"niantic", "Niantic"}, {"scopely", "Scopely"}, {"jamcity", "Jam City"}, {"bungie", "Bungie"},
+			{"jamcity", "Jam City"},
 		},
 	},
 	{
-		ID: "retail_ecommerce",
-		Boards: []Board{
-			{"poshmark", "Poshmark"}, {"thredup", "thredUP"}, {"therealreal", "The RealReal"},
-			{"stockx", "StockX"}, {"goat", "GOAT Group"},
-		},
+		ID:     "retail_ecommerce",
+		Boards: []Board{},
 	},
 	{
-		ID: "consumer_brands",
-		Boards: []Board{
-			{"warbyparker", "Warby Parker"}, {"allbirds", "Allbirds"}, {"glossier", "Glossier"},
-			{"brooklinen", "Brooklinen"}, {"away", "Away"},
-		},
+		ID:     "consumer_brands",
+		Boards: []Board{},
 	},
 	{
-		ID: "transportation_logistics",
-		Boards: []Board{
-			{"lime", "Lime"}, {"turo", "Turo"}, {"shipbob", "ShipBob"}, {"shippo", "Shippo"},
-		},
+		ID:     "transportation_logistics",
+		Boards: []Board{},
 	},
 	{
 		ID: "supply_chain",
 		Boards: []Board{
-			{"project44", "project44"}, {"fourkites", "FourKites"}, {"coupa", "Coupa"},
+			{"coupa", "Coupa"},
 		},
 	},
 	{
 		ID: "crypto_web3",
 		Boards: []Board{
-			{"kraken", "Kraken"}, {"circle", "Circle"}, {"chainalysis", "Chainalysis"},
-			{"fireblocks", "Fireblocks"}, {"anchorage", "Anchorage Digital"}, {"bitgo", "BitGo"},
-			{"ledger", "Ledger"}, {"offchainlabs", "Offchain Labs"},
+			{"kraken", "Kraken"},
+			{"anchorage", "Anchorage Digital"},
+			{"offchainlabs", "Offchain Labs"},
 		},
 	},
 	{
 		ID: "energy_climate",
 		Boards: []Board{
-			{"redwoodmaterials", "Redwood Materials"}, {"sila", "Sila Nanotechnologies"},
-			{"palmetto", "Palmetto"}, {"arcadia", "Arcadia"},
+			{"sila", "Sila Nanotechnologies"},
+			{"arcadia", "Arcadia"},
 		},
 	},
 	{
 		ID: "autonomous_vehicles", Parent: ptr("technical"),
 		Boards: []Board{
-			{"zoox", "Zoox"}, {"nuro", "Nuro"}, {"joby", "Joby Aviation"}, {"archer", "Archer Aviation"},
+			{"zoox", "Zoox"},
 		},
 	},
 	{
-		ID: "legal_tech",
-		Boards: []Board{
-			{"clio", "Clio"}, {"everlaw", "Everlaw"}, {"linksquares", "LinkSquares"},
-		},
+		ID:     "legal_tech",
+		Boards: []Board{},
 	},
 	{
-		ID: "education",
-		Boards: []Board{
-			{"coursera", "Coursera"}, {"udemy", "Udemy"}, {"masterclass", "MasterClass"},
-		},
+		ID:     "education",
+		Boards: []Board{},
 	},
 	{
 		ID: "sports_fitness",
 		Boards: []Board{
-			{"peloton", "Peloton"}, {"whoop", "WHOOP"}, {"zwift", "Zwift"},
-			{"calm", "Calm"}, {"headspace", "Headspace"},
+			{"whoop", "WHOOP"},
 		},
 	},
 	{
-		ID: "hospitality_events",
-		Boards: []Board{
-			{"seatgeek", "SeatGeek"}, {"fever", "Fever"}, {"sonder", "Sonder"},
-			{"resy", "Resy"}, {"sevenrooms", "SevenRooms"},
-		},
+		ID:     "hospitality_events",
+		Boards: []Board{},
 	},
 	{
 		ID: "embedded_iot", Parent: ptr("technical"),
 		Boards: []Board{
-			{"particle", "Particle"}, {"wyze", "Wyze"}, {"latch", "Latch"},
-			{"eero", "eero"}, {"samsara", "Samsara"},
+			{"latch", "Latch"},
 		},
 	},
 	{
 		ID: "productivity_collaboration", Parent: ptr("technical"),
 		Boards: []Board{
-			{"atlassian", "Atlassian"}, {"box", "Box"}, {"docusign", "DocuSign"},
-			{"lucid", "Lucid Software"}, {"mural", "Mural"}, {"canva", "Canva"},
-			{"typeform", "Typeform"}, {"coda", "Coda"}, {"loom", "Loom"},
+			{"docusign", "DocuSign"},
 		},
 	},
 	{
 		ID: "social_creator", Parent: ptr("technical"),
 		Boards: []Board{
-			{"patreon", "Patreon"}, {"kickstarter", "Kickstarter"}, {"vimeo", "Vimeo"},
-			{"soundcloud", "SoundCloud"}, {"spotify", "Spotify"}, {"netflix", "Netflix"},
+
+			{"spotify", "Spotify"},
 		},
 	},
 	{
 		ID: "customer_experience", Parent: ptr("technical"),
-		Boards: []Board{
-			{"front", "Front"}, {"gorgias", "Gorgias"}, {"kustomer", "Kustomer"},
-			{"gladly", "Gladly"}, {"gainsight", "Gainsight"}, {"pendo", "Pendo"},
-		},
+		Boards: []Board{},
 	},
 	{
 		ID: "payments_banking",
 		Boards: []Board{
-			{"marqeta", "Marqeta"}, {"klarna", "Klarna"}, {"flywire", "Flywire"},
-			{"payoneer", "Payoneer"}, {"dwolla", "Dwolla"}, {"unit", "Unit"},
-			{"synctera", "Synctera"}, {"wealthfront", "Wealthfront"}, {"betterment", "Betterment"},
+
+			{"dwolla", "Dwolla"},
+			{"wealthfront", "Wealthfront"},
 		},
 	},
 	{
 		ID: "venture_investing",
 		Boards: []Board{
-			{"carta", "Carta"}, {"angellist", "AngelList"}, {"pitchbook", "PitchBook"},
-			{"affinity", "Affinity"},
+			{"angellist", "AngelList"},
 		},
 	},
 	{
 		ID: "hr_workforce",
 		Boards: []Board{
-			{"justworks", "Justworks"}, {"rippling", "Rippling"}, {"lever", "Lever"},
-			{"breezy", "Breezy HR"}, {"namely", "Namely"},
+			{"lever", "Lever"},
 		},
 	},
 	{
 		ID: "robotics", Parent: ptr("technical"),
 		Boards: []Board{
-			{"symbotic", "Symbotic"}, {"covariant", "Covariant"}, {"bearrobotics", "Bear Robotics"},
+
 			{"dexterity", "Dexterity"},
 		},
 	},
 	{
-		ID: "real_estate",
-		Boards: []Board{
-			{"compass", "Compass"}, {"opendoor", "Opendoor"}, {"divvyhomes", "Divvy Homes"},
-			{"flyhomes", "Flyhomes"},
-		},
+		ID:     "real_estate",
+		Boards: []Board{},
 	},
 	{
-		ID: "insurance",
-		Boards: []Board{
-			{"lemonade", "Lemonade"}, {"root", "Root Insurance"}, {"nextinsurance", "Next Insurance"},
-			{"kin", "Kin Insurance"}, {"hippo", "Hippo Insurance"}, {"metromile", "Metromile"},
-			{"clearcover", "Clearcover"}, {"branchinsurance", "Branch"}, {"bestow", "Bestow"},
-		},
+		ID:     "insurance",
+		Boards: []Board{},
 	},
 	{
 		ID: "media_entertainment",
 		Boards: []Board{
-			{"netflix", "Netflix"}, {"spotify", "Spotify"}, {"vimeo", "Vimeo"},
-			{"soundcloud", "SoundCloud"}, {"patreon", "Patreon"}, {"kickstarter", "Kickstarter"},
-			{"nytimes", "The New York Times"}, {"theathletic", "The Athletic"}, {"morningbrew", "Morning Brew"},
-			{"bandcamp", "Bandcamp"}, {"letterboxd", "Letterboxd"}, {"mubi", "MUBI"},
-			{"genius", "Genius"}, {"bleacherreport", "Bleacher Report"}, {"complex", "Complex"},
+			{"spotify", "Spotify"},
+
+			{"theathletic", "The Athletic"}, {"morningbrew", "Morning Brew"},
 		},
 	},
 	{
 		ID: "consulting_services",
 		Boards: []Board{
-			{"slalom", "Slalom"}, {"pariveda", "Pariveda"}, {"westmonroe", "West Monroe"},
-			{"publicissapient", "Publicis Sapient"}, {"frogdesign", "frog"}, {"workandco", "Work & Co"},
-			{"ustwo", "ustwo"}, {"pivotal", "Pivotal Labs"}, {"carbonfive", "Carbon Five"},
-			{"thoughtbot", "thoughtbot"}, {"8thlight", "8th Light"}, {"testdouble", "Test Double"},
+
+			{"pivotal", "Pivotal Labs"},
 		},
 	},
 	{
 		ID: "marketing_advertising",
 		Boards: []Board{
-			{"klaviyo", "Klaviyo"}, {"braze", "Braze"}, {"iterable", "Iterable"},
-			{"hubspot", "HubSpot"}, {"mailchimp", "Mailchimp"}, {"activecampaign", "ActiveCampaign"},
-			{"buffer", "Buffer"}, {"later", "Later"}, {"sproutsocial", "Sprout Social"},
-			{"semrush", "Semrush"}, {"moz", "Moz"}, {"optimizely", "Optimizely"},
-			{"vwo", "VWO"}, {"6sense", "6sense"}, {"demandbase", "Demandbase"},
-			{"rollworks", "RollWorks"}, {"adroll", "AdRoll"}, {"moloco", "Moloco"},
+
+			{"activecampaign", "ActiveCampaign"},
 		},
 	},
 	{
-		ID: "semiconductors_hardware",
-		Boards: []Board{
-			{"sifive", "SiFive"}, {"cerebras", "Cerebras"}, {"groq", "Groq"},
-			{"sambanova", "SambaNova"}, {"mythic", "Mythic"}, {"lightmatter", "Lightmatter"},
-			{"ayarlabs", "Ayar Labs"}, {"framework", "Framework"}, {"nothing", "Nothing"},
-			{"analog", "Analog Devices"}, {"lattice-semi", "Lattice Semiconductor"},
-		},
+		ID:     "semiconductors_hardware",
+		Boards: []Board{},
 	},
 	{
 		ID: "manufacturing",
 		Boards: []Board{
-			{"desktopmetal", "Desktop Metal"}, {"carbon3d", "Carbon"}, {"velo3d", "Velo3D"},
-			{"protolabs", "Protolabs"}, {"fictiv", "Fictiv"}, {"xometry", "Xometry"},
-			{"fast-radius", "Fast Radius"}, {"brightmachines", "Bright Machines"}, {"instrumental", "Instrumental"},
-			{"sightmachine", "Sight Machine"}, {"machinemetrics", "MachineMetrics"}, {"tulip", "Tulip"},
+			{"velo3d", "Velo3D"},
+			{"protolabs", "Protolabs"},
+			{"brightmachines", "Bright Machines"},
 		},
 	},
 	{
 		ID: "aerospace_defense",
 		Boards: []Board{
-			{"shieldai", "Shield AI"}, {"skydio", "Skydio"}, {"hermeus", "Hermeus"},
-			{"boom", "Boom Supersonic"}, {"beta", "BETA Technologies"}, {"wisk", "Wisk Aero"},
-			{"firefly", "Firefly Aerospace"}, {"relativity", "Relativity Space"}, {"plannet", "Planet Labs"},
-			{"hawkeye360", "HawkEye 360"}, {"rebellion", "Rebellion Defense"}, {"secondfront", "Second Front"},
+			{"shieldai", "Shield AI"}, {"hermeus", "Hermeus"},
 		},
 	},
 	{
-		ID: "space",
-		Boards: []Board{
-			{"firefly", "Firefly Aerospace"}, {"stokespace", "Stoke Space"}, {"impulse", "Impulse Space"},
-			{"axiomspace", "Axiom Space"}, {"astranis", "Astranis"}, {"spire", "Spire Global"},
-			{"blacksky", "BlackSky"}, {"capellaspace", "Capella Space"}, {"planet", "Planet Labs"},
-		},
+		ID:     "space",
+		Boards: []Board{},
 	},
 	{
 		ID: "government_civic",
 		Boards: []Board{
-			{"usds", "U.S. Digital Service"}, {"nava", "Nava PBC"}, {"adhoc", "Ad Hoc"},
-			{"fearless", "Fearless"}, {"coforma", "Coforma"}, {"truss", "Truss"},
-			{"opengov", "OpenGov"}, {"granicus", "Granicus"}, {"tylertech", "Tyler Technologies"},
-			{"polco", "Polco"}, {"fiscalnote", "FiscalNote"}, {"quorum", "Quorum"},
+			{"nava", "Nava PBC"},
+
+			{"fiscalnote", "FiscalNote"},
 		},
 	},
 	{
 		ID: "nonprofit",
 		Boards: []Board{
-			{"eff", "Electronic Frontier Foundation"}, {"signal", "Signal"}, {"torproject", "Tor Project"},
-			{"internetarchive", "Internet Archive"}, {"khanacademy", "Khan Academy"}, {"codeorg", "Code.org"},
-			{"girlswhocode", "Girls Who Code"}, {"charitywater", "charity: water"}, {"kiva", "Kiva"},
-			{"watsi", "Watsi"}, {"mercycorps", "Mercy Corps"}, {"path", "PATH"},
+			{"signal", "Signal"},
+
+			{"girlswhocode", "Girls Who Code"}, {"charitywater", "charity: water"},
 		},
 	},
 	{
-		ID: "food_agriculture",
-		Boards: []Board{
-			{"impossiblefoods", "Impossible Foods"}, {"beyondmeat", "Beyond Meat"}, {"eatjust", "Eat Just"},
-			{"upsidefoods", "UPSIDE Foods"}, {"boweryfarming", "Bowery Farming"}, {"plenty", "Plenty"},
-			{"aerofarms", "AeroFarms"}, {"granulardata", "Granular"}, {"farmersbusinessnetwork", "FBN"},
-			{"apeel", "Apeel Sciences"}, {"imperfectfoods", "Imperfect Foods"}, {"misfitsmarket", "Misfits Market"},
-		},
+		ID:     "food_agriculture",
+		Boards: []Board{},
 	},
 	{
-		ID: "travel_hospitality",
-		Boards: []Board{
-			{"hopper", "Hopper"}, {"kayak", "KAYAK"}, {"skyscanner", "Skyscanner"},
-			{"getyourguide", "GetYourGuide"}, {"viator", "Viator"}, {"klook", "Klook"},
-			{"avantstay", "AvantStay"}, {"vacasa", "Vacasa"}, {"sonder", "Sonder"},
-			{"selina", "Selina"}, {"mews", "Mews"}, {"guesty", "Guesty"},
-		},
+		ID:     "travel_hospitality",
+		Boards: []Board{},
 	},
 	{
-		ID: "fashion_beauty",
-		Boards: []Board{
-			{"glossier", "Glossier"}, {"warbyparker", "Warby Parker"}, {"allbirds", "Allbirds"},
-			{"everlane", "Everlane"}, {"reformation", "Reformation"}, {"mejuri", "Mejuri"},
-			{"outdoorvoices", "Outdoor Voices"}, {"rhode", "rhode"}, {"merit", "MERIT"},
-			{"ilitia", "ILIA Beauty"}, {"fentybeauty", "Fenty Beauty"}, {"sephora", "Sephora"},
-		},
+		ID:     "fashion_beauty",
+		Boards: []Board{},
 	},
 	{
-		ID: "telecom",
-		Boards: []Board{
-			{"twilio", "Twilio"}, {"telnyx", "Telnyx"}, {"plivo", "Plivo"},
-			{"sinch", "Sinch"}, {"infobip", "Infobip"}, {"aircall", "Aircall"},
-			{"openphone", "OpenPhone"}, {"ringcentral", "RingCentral"}, {"8x8", "8x8"},
-			{"starlink", "Starlink"},
-		},
+		ID:     "telecom",
+		Boards: []Board{},
 	},
 	{
-		ID: "automotive",
-		Boards: []Board{
-			{"rivian", "Rivian"}, {"lucidmotors", "Lucid Motors"}, {"polestar", "Polestar"},
-			{"canoo", "Canoo"}, {"fisker", "Fisker"}, {"waymo", "Waymo"},
-			{"cruise", "Cruise"}, {"aurora", "Aurora"}, {"tuSimple", "TuSimple"},
-			{"tekion", "Tekion"}, {"acvauctions", "ACV Auctions"}, {"vroom", "Vroom"},
-		},
+		ID:     "automotive",
+		Boards: []Board{},
 	},
 	{
-		ID: "labs",
-		Boards: []Board{
-			{"chanzuckerberg", "Chan Zuckerberg Initiative"}, {"broadinstitute", "Broad Institute"},
-			{"allenai", "Allen Institute for AI (AI2)"}, {"arcinstitute", "Arc Institute"},
-			{"newscience", "New Science"}, {"biocommons", "BioCommons"}, {"benchling", "Benchling"},
-			{"recursion", "Recursion"}, {"insitro", "insitro"}, {"schrodinger", "Schrödinger"},
-		},
+		ID:     "labs",
+		Boards: []Board{},
 	},
 	{
 		ID: "construction_infrastructure",
 		Boards: []Board{
-			{"procore", "Procore"}, {"plangrid", "PlanGrid"}, {"buildertrend", "Buildertrend"},
-			{"houzz", "Houzz"}, {"equipmentshare", "EquipmentShare"}, {"bigrentz", "BigRentz"},
-			{"kojo", "Kojo"}, {"briq", "Briq"}, {"doxel", "Doxel"}, {"dustyrobotics", "Dusty Robotics"},
+
+			{"houzz", "Houzz"},
+			{"doxel", "Doxel"},
 		},
 	},
 	{
 		ID: "data_analytics_bi", Parent: ptr("technical"),
-		Boards: []Board{
-			{"amplitude", "Amplitude"}, {"mixpanel", "Mixpanel"}, {"pendo", "Pendo"},
-			{"mode", "Mode"}, {"sisense", "Sisense"}, {"looker", "Looker"},
-			{"chartio", "Chartio"}, {"periscopedata", "Periscope Data"}, {"fivetran", "Fivetran"},
-			{"segment", "Segment"}, {"heap", "Heap"},
-		},
+		Boards: []Board{},
 	},
 	{
 		ID: "ecommerce_enablement", Parent: ptr("technical"),
 		Boards: []Board{
-			{"klaviyo", "Klaviyo"}, {"gorgias", "Gorgias"}, {"recharge", "Recharge"},
-			{"loopreturns", "Loop Returns"}, {"returnly", "Returnly"}, {"bolt", "Bolt"},
-			{"fast", "Fast"}, {"narvar", "Narvar"}, {"route", "Route"},
-			{"triplewhale", "Triple Whale"}, {"northbeam", "Northbeam"},
+
+			{"loopreturns", "Loop Returns"},
 		},
 	},
 	{
 		ID: "marketplace_gig", Parent: ptr("technical"),
 		Boards: []Board{
-			{"rover", "Rover"}, {"thumbtack", "Thumbtack"}, {"taskrabbit", "TaskRabbit"},
-			{"turo", "Turo"}, {"poshmark", "Poshmark"}, {"stockx", "StockX"},
-			{"goat", "GOAT Group"}, {"upwork", "Upwork"}, {"fiverr", "Fiverr"},
-			{"toptal", "Toptal"}, {"cameo", "Cameo"}, {"hipcamp", "Hipcamp"},
+			{"rover", "Rover"},
+
+			{"toptal", "Toptal"},
 		},
 	},
 	{
 		ID: "pet_veterinary",
 		Boards: []Board{
-			{"rover", "Rover"}, {"wag", "Wag!"}, {"fi", "Fi"},
-			{"whisker", "Whisker"}, {"ollie", "Ollie"}, {"nomnom", "Nom Nom"},
-			{"fuzzy", "Fuzzy Pet Health"}, {"trupanion", "Trupanion"}, {"lemonadepet", "Lemonade Pet"},
+			{"rover", "Rover"}, {"fi", "Fi"},
 		},
 	},
 	{
-		ID: "architecture_civil",
-		Boards: []Board{
-			{"testfit", "TestFit"}, {"hypar", "Hypar"}, {"cove-tool", "cove.tool"},
-			{"upcodes", "UpCodes"}, {"monograph", "Monograph"}, {"joinbuild", "Join"},
-			{"matterport", "Matterport"}, {"hover", "HOVER"},
-		},
+		ID:     "architecture_civil",
+		Boards: []Board{},
 	},
 	{
-		ID: "aviation_maritime",
-		Boards: []Board{
-			{"joby", "Joby Aviation"}, {"archer", "Archer Aviation"}, {"blade", "BLADE"},
-			{"wheelsup", "Wheels Up"}, {"foreflight", "ForeFlight"}, {"skydio", "Skydio"},
-			{"saildrone", "Saildrone"}, {"nautiluslabs", "Nautilus Labs"}, {"windward", "Windward"},
-		},
+		ID:     "aviation_maritime",
+		Boards: []Board{},
 	},
 }
 
