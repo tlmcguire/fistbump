@@ -661,8 +661,9 @@ test('the calendar plans an interview, flags a clash with a busy time, and adds 
   await window.evaluate(async () => {
     const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d; };
     const u = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const offset = new Date().getDay() === 0 ? -1 : 1;
     window.__feeds = true;
-    window.__busyIcs = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', `DTSTART:${u(at(1, 10))}`, `DTEND:${u(at(1, 11))}`, 'SUMMARY:Private', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    window.__busyIcs = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', `DTSTART:${u(at(offset, 10))}`, `DTEND:${u(at(offset, 11))}`, 'SUMMARY:Private', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     window.Prefs.set('calendarView', 'week');
     await window.CalendarView.refreshBusy();
   });
@@ -672,7 +673,8 @@ test('the calendar plans an interview, flags a clash with a busy time, and adds 
   await window.getByRole('button', { name: 'Plan an interview' }).click();
   const dialog = window.locator('dialog.plan-dialog');
   await expect(dialog).toBeVisible();
-  const day = await window.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  // Weeks start on Monday, so on a Sunday "tomorrow" falls in next week; use yesterday instead.
+  const day = await window.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + (d.getDay() === 0 ? -1 : 1)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   await dialog.locator('#plan-date').fill(day);
   await dialog.locator('#plan-time').fill('10:30');
   await dialog.locator('#plan-title').fill('Interview, round 2');
