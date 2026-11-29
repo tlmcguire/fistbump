@@ -309,11 +309,6 @@
           "website": "https://wandb.ai/"
         },
         {
-          "token": "huggingface",
-          "company": "Hugging Face",
-          "website": "https://huggingface.co/"
-        },
-        {
           "token": "datarobot",
           "company": "DataRobot",
           "website": "https://www.datarobot.com/"
@@ -339,11 +334,6 @@
           "website": "https://cleanlab.ai/"
         },
         {
-          "token": "adept",
-          "company": "Adept",
-          "website": "https://www.adept.ai/"
-        },
-        {
           "token": "characterai",
           "company": "Character.AI",
           "website": "https://character.ai/"
@@ -352,11 +342,6 @@
           "token": "runwayml",
           "company": "Runway",
           "website": "https://runwayml.com/"
-        },
-        {
-          "token": "jasperai",
-          "company": "Jasper",
-          "website": "https://www.jasper.ai/"
         },
         {
           "token": "writer",
@@ -404,16 +389,6 @@
           "website": "https://qdrant.tech/"
         },
         {
-          "token": "anyscale",
-          "company": "Anyscale",
-          "website": "https://www.anyscale.com/"
-        },
-        {
-          "token": "modular",
-          "company": "Modular",
-          "website": "https://www.modular.com/"
-        },
-        {
           "token": "cerebras",
           "company": "Cerebras Systems",
           "website": "https://www.cerebras.net/"
@@ -432,11 +407,6 @@
           "token": "fireworksai",
           "company": "Fireworks AI",
           "website": "https://fireworks.ai/"
-        },
-        {
-          "token": "baseten",
-          "company": "Baseten",
-          "website": "https://www.baseten.co/"
         },
         {
           "token": "replicate",
@@ -504,11 +474,6 @@
           "website": "https://poolside.ai/"
         },
         {
-          "token": "augmentcode",
-          "company": "Augment Code",
-          "website": "https://www.augmentcode.com/"
-        },
-        {
           "token": "tabnine",
           "company": "Tabnine",
           "website": "https://www.tabnine.com/"
@@ -522,16 +487,6 @@
           "token": "replit",
           "company": "Replit",
           "website": "https://replit.com/"
-        },
-        {
-          "token": "hebbia",
-          "company": "Hebbia",
-          "website": "https://www.hebbia.ai/"
-        },
-        {
-          "token": "harvey",
-          "company": "Harvey",
-          "website": "https://www.harvey.ai/"
         },
         {
           "token": "sierra",
@@ -659,11 +614,6 @@
           "website": "https://www.confluent.io/"
         },
         {
-          "token": "airbyte",
-          "company": "Airbyte",
-          "website": "https://airbyte.com/"
-        },
-        {
           "token": "dbtlabs",
           "company": "dbt Labs",
           "website": "https://www.getdbt.com/"
@@ -679,19 +629,9 @@
           "website": "https://www.prefect.io/"
         },
         {
-          "token": "astronomer",
-          "company": "Astronomer",
-          "website": "https://www.astronomer.io/"
-        },
-        {
           "token": "clickhouse",
           "company": "ClickHouse",
           "website": "https://clickhouse.com/"
-        },
-        {
-          "token": "motherduck",
-          "company": "MotherDuck",
-          "website": "https://motherduck.com/"
         },
         {
           "token": "duckdblabs",
@@ -704,11 +644,6 @@
           "website": "https://www.timescale.com/"
         },
         {
-          "token": "influxdata",
-          "company": "InfluxData",
-          "website": "https://www.influxdata.com/"
-        },
-        {
           "token": "questdb",
           "company": "QuestDB",
           "website": "https://questdb.io/"
@@ -717,11 +652,6 @@
           "token": "scylladb",
           "company": "ScyllaDB",
           "website": "https://www.scylladb.com/"
-        },
-        {
-          "token": "aerospike",
-          "company": "Aerospike",
-          "website": "https://aerospike.com/"
         },
         {
           "token": "redis",
@@ -754,11 +684,6 @@
           "website": "https://www.tinybird.co/"
         },
         {
-          "token": "materialise",
-          "company": "Materialize",
-          "website": "https://materialize.com/"
-        },
-        {
           "token": "redpanda",
           "company": "Redpanda",
           "website": "https://redpanda.com/"
@@ -767,11 +692,6 @@
           "token": "streamnative",
           "company": "StreamNative",
           "website": "https://streamnative.io/"
-        },
-        {
-          "token": "hightouch",
-          "company": "Hightouch",
-          "website": "https://hightouch.com/"
         },
         {
           "token": "census",
@@ -789,39 +709,14 @@
           "website": "https://snowplow.io/"
         },
         {
-          "token": "atlan",
-          "company": "Atlan",
-          "website": "https://atlan.com/"
-        },
-        {
-          "token": "alation",
-          "company": "Alation",
-          "website": "https://www.alation.com/"
-        },
-        {
-          "token": "montecarlodata",
-          "company": "Monte Carlo",
-          "website": "https://www.montecarlodata.com/"
-        },
-        {
           "token": "soda",
           "company": "Soda",
           "website": "https://www.soda.io/"
         },
         {
-          "token": "hex",
-          "company": "Hex",
-          "website": "https://hex.tech/"
-        },
-        {
           "token": "preset",
           "company": "Preset",
           "website": "https://preset.io/"
-        },
-        {
-          "token": "metabase",
-          "company": "Metabase",
-          "website": "https://www.metabase.com/"
         },
         {
           "token": "omni",
@@ -837,16 +732,6 @@
           "token": "domo",
           "company": "Domo",
           "website": "https://www.domo.com/"
-        },
-        {
-          "token": "matillion",
-          "company": "Matillion",
-          "website": "https://www.matillion.com/"
-        },
-        {
-          "token": "hevodata",
-          "company": "Hevo Data",
-          "website": "https://hevodata.com/"
         }
       ]
     },
@@ -1023,11 +908,6 @@
           "website": "https://github.com/"
         },
         {
-          "token": "hashicorp",
-          "company": "HashiCorp",
-          "website": "https://www.hashicorp.com/"
-        },
-        {
           "token": "docker",
           "company": "Docker",
           "website": "https://www.docker.com/"
@@ -1041,21 +921,6 @@
           "token": "postman",
           "company": "Postman",
           "website": "https://www.postman.com/"
-        },
-        {
-          "token": "kong",
-          "company": "Kong",
-          "website": "https://konghq.com/"
-        },
-        {
-          "token": "apollodata",
-          "company": "Apollo GraphQL",
-          "website": "https://www.apollographql.com/"
-        },
-        {
-          "token": "hasura",
-          "company": "Hasura",
-          "website": "https://hasura.io/"
         },
         {
           "token": "prisma",
@@ -1113,11 +978,6 @@
           "website": "https://railway.app/"
         },
         {
-          "token": "heroku",
-          "company": "Heroku",
-          "website": "https://www.heroku.com/"
-        },
-        {
           "token": "planetscale",
           "company": "PlanetScale",
           "website": "https://planetscale.com/"
@@ -1136,11 +996,6 @@
           "token": "stytch",
           "company": "Stytch",
           "website": "https://stytch.com/"
-        },
-        {
-          "token": "auth0",
-          "company": "Auth0",
-          "website": "https://auth0.com/"
         },
         {
           "token": "resend",
@@ -1178,19 +1033,9 @@
           "website": "https://www.cypress.io/"
         },
         {
-          "token": "browserstack",
-          "company": "BrowserStack",
-          "website": "https://www.browserstack.com/"
-        },
-        {
           "token": "saucelabs",
           "company": "Sauce Labs",
           "website": "https://saucelabs.com/"
-        },
-        {
-          "token": "lambdatest",
-          "company": "LambdaTest",
-          "website": "https://www.lambdatest.com/"
         },
         {
           "token": "checkly",
@@ -1208,39 +1053,14 @@
           "website": "https://coralogix.com/"
         },
         {
-          "token": "mezmo",
-          "company": "Mezmo",
-          "website": "https://www.mezmo.com/"
-        },
-        {
-          "token": "logrocket",
-          "company": "LogRocket",
-          "website": "https://logrocket.com/"
-        },
-        {
           "token": "fullstory",
           "company": "FullStory",
           "website": "https://www.fullstory.com/"
         },
         {
-          "token": "heap",
-          "company": "Heap",
-          "website": "https://www.heap.io/"
-        },
-        {
-          "token": "amplitude",
-          "company": "Amplitude",
-          "website": "https://amplitude.com/"
-        },
-        {
           "token": "segment",
           "company": "Segment",
           "website": "https://segment.com/"
-        },
-        {
-          "token": "linear",
-          "company": "Linear",
-          "website": "https://linear.app/"
         },
         {
           "token": "raycast",
@@ -1251,11 +1071,6 @@
           "token": "zed",
           "company": "Zed",
           "website": "https://zed.dev/"
-        },
-        {
-          "token": "mintlify",
-          "company": "Mintlify",
-          "website": "https://mintlify.com/"
         },
         {
           "token": "readme",
@@ -1311,11 +1126,6 @@
           "token": "attentive",
           "company": "Attentive",
           "website": "https://www.attentive.com/"
-        },
-        {
-          "token": "automatticcareers",
-          "company": "Automattic",
-          "website": "https://automattic.com/"
         },
         {
           "token": "bandwidth",
@@ -1850,11 +1660,6 @@
           "website": "https://www.skillsoft.com/"
         },
         {
-          "token": "hubspot",
-          "company": "HubSpot",
-          "website": "https://www.hubspot.com/"
-        },
-        {
           "token": "zendesk",
           "company": "Zendesk",
           "website": "https://www.zendesk.com/"
@@ -1870,16 +1675,6 @@
           "website": "https://www.workday.com/"
         },
         {
-          "token": "atlassian",
-          "company": "Atlassian",
-          "website": "https://www.atlassian.com/"
-        },
-        {
-          "token": "monday",
-          "company": "monday.com",
-          "website": "https://monday.com/"
-        },
-        {
           "token": "clickup",
           "company": "ClickUp",
           "website": "https://clickup.com/"
@@ -1893,16 +1688,6 @@
           "token": "coda",
           "company": "Coda",
           "website": "https://coda.io/"
-        },
-        {
-          "token": "miro",
-          "company": "Miro",
-          "website": "https://miro.com/"
-        },
-        {
-          "token": "loom",
-          "company": "Loom",
-          "website": "https://www.loom.com/"
         },
         {
           "token": "zapier",
@@ -1930,24 +1715,9 @@
           "website": "https://www.docusign.com/"
         },
         {
-          "token": "ironclad",
-          "company": "Ironclad",
-          "website": "https://ironcladapp.com/"
-        },
-        {
-          "token": "icertis",
-          "company": "Icertis",
-          "website": "https://www.icertis.com/"
-        },
-        {
           "token": "coupa",
           "company": "Coupa",
           "website": "https://www.coupa.com/"
-        },
-        {
-          "token": "jaggaer",
-          "company": "JAGGAER",
-          "website": "https://www.jaggaer.com/"
         },
         {
           "token": "ziphq",
@@ -1985,11 +1755,6 @@
           "website": "https://www.oysterhr.com/"
         },
         {
-          "token": "hibob",
-          "company": "HiBob",
-          "website": "https://www.hibob.com/"
-        },
-        {
           "token": "personio",
           "company": "Personio",
           "website": "https://www.personio.com/"
@@ -2015,11 +1780,6 @@
           "website": "https://www.outreach.io/"
         },
         {
-          "token": "highspot",
-          "company": "Highspot",
-          "website": "https://www.highspot.com/"
-        },
-        {
           "token": "seismic",
           "company": "Seismic",
           "website": "https://seismic.com/"
@@ -2033,16 +1793,6 @@
           "token": "gainsight",
           "company": "Gainsight",
           "website": "https://www.gainsight.com/"
-        },
-        {
-          "token": "iterable",
-          "company": "Iterable",
-          "website": "https://iterable.com/"
-        },
-        {
-          "token": "marketo",
-          "company": "Marketo",
-          "website": "https://business.adobe.com/"
         },
         {
           "token": "drift",
@@ -2073,16 +1823,6 @@
           "token": "procore",
           "company": "Procore",
           "website": "https://www.procore.com/"
-        },
-        {
-          "token": "autodesk",
-          "company": "Autodesk",
-          "website": "https://www.autodesk.com/"
-        },
-        {
-          "token": "bentley",
-          "company": "Bentley Systems",
-          "website": "https://www.bentley.com/"
         },
         {
           "token": "trimble",
@@ -2247,39 +1987,9 @@
           "website": "https://www.eventbrite.com/"
         },
         {
-          "token": "meetup",
-          "company": "Meetup",
-          "website": "https://www.meetup.com/"
-        },
-        {
-          "token": "bumble",
-          "company": "Bumble",
-          "website": "https://bumble.com/"
-        },
-        {
-          "token": "hinge",
-          "company": "Hinge",
-          "website": "https://hinge.co/"
-        },
-        {
-          "token": "matchgroup",
-          "company": "Match Group",
-          "website": "https://mtch.com/"
-        },
-        {
           "token": "strava",
           "company": "Strava",
           "website": "https://www.strava.com/"
-        },
-        {
-          "token": "alltrails",
-          "company": "AllTrails",
-          "website": "https://www.alltrails.com/"
-        },
-        {
-          "token": "komoot",
-          "company": "komoot",
-          "website": "https://www.komoot.com/"
         },
         {
           "token": "goodreads",
@@ -2493,16 +2203,6 @@
           "token": "dwave",
           "company": "D-Wave",
           "website": "https://www.dwavesys.com/"
-        },
-        {
-          "token": "iqm",
-          "company": "IQM Quantum Computers",
-          "website": "https://www.meetiqm.com/"
-        },
-        {
-          "token": "atomcomputing",
-          "company": "Atom Computing",
-          "website": "https://atom-computing.com/"
         }
       ]
     },
@@ -2907,11 +2607,6 @@
           "website": "https://delinea.com/"
         },
         {
-          "token": "1password",
-          "company": "1Password",
-          "website": "https://1password.com/"
-        },
-        {
           "token": "snyk",
           "company": "Snyk",
           "website": "https://snyk.io/"
@@ -2932,24 +2627,9 @@
           "website": "https://www.sonarsource.com/"
         },
         {
-          "token": "mend",
-          "company": "Mend.io",
-          "website": "https://www.mend.io/"
-        },
-        {
-          "token": "lacework",
-          "company": "Lacework",
-          "website": "https://www.lacework.com/"
-        },
-        {
           "token": "sysdig",
           "company": "Sysdig",
           "website": "https://sysdig.com/"
-        },
-        {
-          "token": "aquasec",
-          "company": "Aqua Security",
-          "website": "https://www.aquasec.com/"
         },
         {
           "token": "upwind",
@@ -2972,11 +2652,6 @@
           "website": "https://www.dazz.io/"
         },
         {
-          "token": "armis",
-          "company": "Armis",
-          "website": "https://www.armis.com/"
-        },
-        {
           "token": "claroty",
           "company": "Claroty",
           "website": "https://claroty.com/"
@@ -2985,11 +2660,6 @@
           "token": "nozomi",
           "company": "Nozomi Networks",
           "website": "https://www.nozominetworks.com/"
-        },
-        {
-          "token": "arcticwolf",
-          "company": "Arctic Wolf",
-          "website": "https://arcticwolf.com/"
         },
         {
           "token": "redcanary",
@@ -3027,24 +2697,9 @@
           "website": "https://www.proofpoint.com/"
         },
         {
-          "token": "mimecast",
-          "company": "Mimecast",
-          "website": "https://www.mimecast.com/"
-        },
-        {
           "token": "sublime",
           "company": "Sublime Security",
           "website": "https://sublime.security/"
-        },
-        {
-          "token": "materialsecurity",
-          "company": "Material Security",
-          "website": "https://material.security/"
-        },
-        {
-          "token": "hackerone",
-          "company": "HackerOne",
-          "website": "https://www.hackerone.com/"
         },
         {
           "token": "cobalt",
@@ -3520,19 +3175,9 @@
           "website": "https://ro.co/"
         },
         {
-          "token": "hims",
-          "company": "Hims & Hers",
-          "website": "https://www.hims.com/"
-        },
-        {
           "token": "noom",
           "company": "Noom",
           "website": "https://www.noom.com/"
-        },
-        {
-          "token": "hingehealth",
-          "company": "Hinge Health",
-          "website": "https://www.hingehealth.com/"
         },
         {
           "token": "virtahealth",
@@ -3540,24 +3185,9 @@
           "website": "https://www.virtahealth.com/"
         },
         {
-          "token": "lyrahealth",
-          "company": "Lyra Health",
-          "website": "https://www.lyrahealth.com/"
-        },
-        {
           "token": "springhealth",
           "company": "Spring Health",
           "website": "https://www.springhealth.com/"
-        },
-        {
-          "token": "headway",
-          "company": "Headway",
-          "website": "https://headway.co/"
-        },
-        {
-          "token": "alma",
-          "company": "Alma",
-          "website": "https://helloalma.com/"
         },
         {
           "token": "growtherapy",
@@ -3580,11 +3210,6 @@
           "website": "https://www.teladochealth.com/"
         },
         {
-          "token": "carbonhealth",
-          "company": "Carbon Health",
-          "website": "https://carbonhealth.com/"
-        },
-        {
           "token": "cityblock",
           "company": "Cityblock Health",
           "website": "https://www.cityblock.com/"
@@ -3605,21 +3230,6 @@
           "website": "https://www.devoted.com/"
         },
         {
-          "token": "alignmenthealth",
-          "company": "Alignment Health",
-          "website": "https://www.alignmenthealth.com/"
-        },
-        {
-          "token": "includedhealth",
-          "company": "Included Health",
-          "website": "https://includedhealth.com/"
-        },
-        {
-          "token": "accolade",
-          "company": "Accolade",
-          "website": "https://www.accolade.com/"
-        },
-        {
           "token": "transcarent",
           "company": "Transcarent",
           "website": "https://transcarent.com/"
@@ -3635,21 +3245,6 @@
           "website": "https://www.goodrx.com/"
         },
         {
-          "token": "capsule",
-          "company": "Capsule",
-          "website": "https://www.capsule.com/"
-        },
-        {
-          "token": "alto",
-          "company": "Alto Pharmacy",
-          "website": "https://www.alto.com/"
-        },
-        {
-          "token": "abridge",
-          "company": "Abridge",
-          "website": "https://www.abridge.com/"
-        },
-        {
           "token": "nabla",
           "company": "Nabla",
           "website": "https://www.nabla.com/"
@@ -3658,11 +3253,6 @@
           "token": "commure",
           "company": "Commure",
           "website": "https://www.commure.com/"
-        },
-        {
-          "token": "athenahealth",
-          "company": "athenahealth",
-          "website": "https://www.athenahealth.com/"
         }
       ]
     },
@@ -4421,26 +4011,6 @@
           "website": "https://www.saronic.com/"
         },
         {
-          "token": "herondrone",
-          "company": "Hermeus",
-          "website": "https://www.hermeus.com/"
-        },
-        {
-          "token": "boom",
-          "company": "Boom Supersonic",
-          "website": "https://boomsupersonic.com/"
-        },
-        {
-          "token": "joby",
-          "company": "Joby Aviation",
-          "website": "https://www.jobyaviation.com/"
-        },
-        {
-          "token": "beta",
-          "company": "BETA Technologies",
-          "website": "https://www.beta.team/"
-        },
-        {
           "token": "wisk",
           "company": "Wisk Aero",
           "website": "https://wisk.aero/"
@@ -4456,24 +4026,9 @@
           "website": "https://www.stokespace.com/"
         },
         {
-          "token": "impulse",
-          "company": "Impulse Space",
-          "website": "https://www.impulsespace.com/"
-        },
-        {
           "token": "varda",
           "company": "Varda Space Industries",
           "website": "https://www.varda.com/"
-        },
-        {
-          "token": "k2space",
-          "company": "K2 Space",
-          "website": "https://www.k2space.com/"
-        },
-        {
-          "token": "apexspace",
-          "company": "Apex Space",
-          "website": "https://www.apexspace.com/"
         },
         {
           "token": "muonspace",
@@ -4494,11 +4049,6 @@
           "token": "secondfront",
           "company": "Second Front Systems",
           "website": "https://www.secondfront.com/"
-        },
-        {
-          "token": "hadrian",
-          "company": "Hadrian",
-          "website": "https://www.hadrian.co/"
         },
         {
           "token": "nominal",
@@ -4962,16 +4512,6 @@
           "website": "https://plaid.com/"
         },
         {
-          "token": "marqeta",
-          "company": "Marqeta",
-          "website": "https://www.marqeta.com/"
-        },
-        {
-          "token": "klarna",
-          "company": "Klarna",
-          "website": "https://www.klarna.com/"
-        },
-        {
           "token": "revolut",
           "company": "Revolut",
           "website": "https://www.revolut.com/"
@@ -4990,16 +4530,6 @@
           "token": "checkout",
           "company": "Checkout.com",
           "website": "https://www.checkout.com/"
-        },
-        {
-          "token": "mollie",
-          "company": "Mollie",
-          "website": "https://www.mollie.com/"
-        },
-        {
-          "token": "airwallex",
-          "company": "Airwallex",
-          "website": "https://www.airwallex.com/"
         },
         {
           "token": "rapyd",
@@ -5047,11 +4577,6 @@
           "website": "https://www.expensify.com/"
         },
         {
-          "token": "airbase",
-          "company": "Airbase",
-          "website": "https://www.airbase.com/"
-        },
-        {
           "token": "pleo",
           "company": "Pleo",
           "website": "https://www.pleo.io/"
@@ -5082,11 +4607,6 @@
           "website": "https://www.webull.com/"
         },
         {
-          "token": "acorns",
-          "company": "Acorns",
-          "website": "https://www.acorns.com/"
-        },
-        {
           "token": "creditkarma",
           "company": "Credit Karma",
           "website": "https://www.creditkarma.com/"
@@ -5102,21 +4622,6 @@
           "website": "https://dave.com/"
         },
         {
-          "token": "moneylion",
-          "company": "MoneyLion",
-          "website": "https://www.moneylion.com/"
-        },
-        {
-          "token": "brigit",
-          "company": "Brigit",
-          "website": "https://www.hellobrigit.com/"
-        },
-        {
-          "token": "bamboopayment",
-          "company": "Bamboo",
-          "website": "https://www.bamboopayment.com/"
-        },
-        {
           "token": "unit",
           "company": "Unit",
           "website": "https://www.unit.co/"
@@ -5127,19 +4632,9 @@
           "website": "https://www.treasuryprime.com/"
         },
         {
-          "token": "moderntreasury",
-          "company": "Modern Treasury",
-          "website": "https://www.moderntreasury.com/"
-        },
-        {
           "token": "column",
           "company": "Column",
           "website": "https://column.com/"
-        },
-        {
-          "token": "moov",
-          "company": "Moov",
-          "website": "https://moov.io/"
         },
         {
           "token": "sardine",
@@ -5167,11 +4662,6 @@
           "website": "https://www.twosigma.com/"
         },
         {
-          "token": "hudsonrivertrading",
-          "company": "Hudson River Trading",
-          "website": "https://www.hudsonrivertrading.com/"
-        },
-        {
           "token": "optiver",
           "company": "Optiver",
           "website": "https://optiver.com/"
@@ -5187,24 +4677,9 @@
           "website": "https://www.deshaw.com/"
         },
         {
-          "token": "millennium",
-          "company": "Millennium",
-          "website": "https://www.mlp.com/"
-        },
-        {
-          "token": "balyasny",
-          "company": "Balyasny Asset Management",
-          "website": "https://www.bamfunds.com/"
-        },
-        {
           "token": "pitchbook",
           "company": "PitchBook",
           "website": "https://pitchbook.com/"
-        },
-        {
-          "token": "morningstar",
-          "company": "Morningstar",
-          "website": "https://www.morningstar.com/"
         }
       ]
     },
@@ -5389,11 +4864,6 @@
           "website": "https://cfs.energy/"
         },
         {
-          "token": "helion",
-          "company": "Helion Energy",
-          "website": "https://www.helionenergy.com/"
-        },
-        {
           "token": "zapenergy",
           "company": "Zap Energy",
           "website": "https://www.zapenergy.com/"
@@ -5424,39 +4894,14 @@
           "website": "https://www.crusoe.ai/"
         },
         {
-          "token": "lancium",
-          "company": "Lancium",
-          "website": "https://lancium.com/"
-        },
-        {
           "token": "span",
           "company": "SPAN",
           "website": "https://www.span.io/"
         },
         {
-          "token": "lunar",
-          "company": "Lunar Energy",
-          "website": "https://www.lunarenergy.com/"
-        },
-        {
-          "token": "basepower",
-          "company": "Base Power",
-          "website": "https://www.basepowercompany.com/"
-        },
-        {
-          "token": "arcadia",
-          "company": "Arcadia",
-          "website": "https://www.arcadia.com/"
-        },
-        {
           "token": "palmetto",
           "company": "Palmetto",
           "website": "https://palmetto.com/"
-        },
-        {
-          "token": "aurora",
-          "company": "Aurora Solar",
-          "website": "https://aurorasolar.com/"
         },
         {
           "token": "sunrun",
@@ -5477,11 +4922,6 @@
           "token": "climeworks",
           "company": "Climeworks",
           "website": "https://climeworks.com/"
-        },
-        {
-          "token": "heirloom",
-          "company": "Heirloom",
-          "website": "https://www.heirloomcarbon.com/"
         },
         {
           "token": "charmindustrial",
@@ -5640,16 +5080,6 @@
           "website": "https://quizlet.com/"
         },
         {
-          "token": "kahoot",
-          "company": "Kahoot!",
-          "website": "https://kahoot.com/"
-        },
-        {
-          "token": "instructure",
-          "company": "Instructure",
-          "website": "https://www.instructure.com/"
-        },
-        {
           "token": "powerschool",
           "company": "PowerSchool",
           "website": "https://www.powerschool.com/"
@@ -5663,11 +5093,6 @@
           "token": "remind",
           "company": "Remind",
           "website": "https://www.remind.com/"
-        },
-        {
-          "token": "brilliant",
-          "company": "Brilliant",
-          "website": "https://brilliant.org/"
         },
         {
           "token": "codecademy",
@@ -5693,11 +5118,6 @@
           "token": "preply",
           "company": "Preply",
           "website": "https://preply.com/"
-        },
-        {
-          "token": "cambly",
-          "company": "Cambly",
-          "website": "https://www.cambly.com/"
         },
         {
           "token": "cheggskills",
@@ -6298,11 +5718,6 @@
           "website": "https://www.shopify.com/"
         },
         {
-          "token": "bigcommerce",
-          "company": "BigCommerce",
-          "website": "https://www.bigcommerce.com/"
-        },
-        {
           "token": "chewy",
           "company": "Chewy",
           "website": "https://www.chewy.com/"
@@ -6316,21 +5731,6 @@
           "token": "warbyparker",
           "company": "Warby Parker",
           "website": "https://www.warbyparker.com/"
-        },
-        {
-          "token": "allbirds",
-          "company": "Allbirds",
-          "website": "https://www.allbirds.com/"
-        },
-        {
-          "token": "brooklinen",
-          "company": "Brooklinen",
-          "website": "https://www.brooklinen.com/"
-        },
-        {
-          "token": "away",
-          "company": "Away",
-          "website": "https://www.awaytravel.com/"
         },
         {
           "token": "vuori",
@@ -6672,11 +6072,6 @@
           "website": "https://www.spellbook.legal/"
         },
         {
-          "token": "linksquares",
-          "company": "LinkSquares",
-          "website": "https://linksquares.com/"
-        },
-        {
           "token": "filevine",
           "company": "Filevine",
           "website": "https://www.filevine.com/"
@@ -6685,16 +6080,6 @@
           "token": "smokeball",
           "company": "Smokeball",
           "website": "https://www.smokeball.com/"
-        },
-        {
-          "token": "legalzoom",
-          "company": "LegalZoom",
-          "website": "https://www.legalzoom.com/"
-        },
-        {
-          "token": "casetext",
-          "company": "Casetext",
-          "website": "https://casetext.com/"
         },
         {
           "token": "normai",
@@ -6959,24 +6344,9 @@
           "website": "https://mythic.ai/"
         },
         {
-          "token": "hailo",
-          "company": "Hailo",
-          "website": "https://hailo.ai/"
-        },
-        {
-          "token": "axelera",
-          "company": "Axelera AI",
-          "website": "https://www.axelera.ai/"
-        },
-        {
           "token": "rainai",
           "company": "Rain AI",
           "website": "https://rain.ai/"
-        },
-        {
-          "token": "ayarlabs",
-          "company": "Ayar Labs",
-          "website": "https://ayarlabs.com/"
         },
         {
           "token": "celestialai",
@@ -7254,16 +6624,6 @@
           "website": "https://pathrobotics.com/"
         },
         {
-          "token": "bostondynamics",
-          "company": "Boston Dynamics",
-          "website": "https://bostondynamics.com/"
-        },
-        {
-          "token": "1x",
-          "company": "1X Technologies",
-          "website": "https://www.1x.tech/"
-        },
-        {
           "token": "physicalintelligence",
           "company": "Physical Intelligence",
           "website": "https://www.physicalintelligence.company/"
@@ -7282,16 +6642,6 @@
           "token": "dexterity",
           "company": "Dexterity",
           "website": "https://www.dexterity.ai/"
-        },
-        {
-          "token": "brightmachines",
-          "company": "Bright Machines",
-          "website": "https://www.brightmachines.com/"
-        },
-        {
-          "token": "bearrobotics",
-          "company": "Bear Robotics",
-          "website": "https://www.bearrobotics.ai/"
         },
         {
           "token": "starship",
