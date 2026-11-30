@@ -534,10 +534,7 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--a
   to { transform: rotate(360deg); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner { animation-duration: 2.4s; }
-  .logo-tile.reveal > * { animation: none; }
-}
+
 
 /* The mascot over an empty, working or error message. Its images are 400px squares, drawn here at about a third. */
 .mascot {

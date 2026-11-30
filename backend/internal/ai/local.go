@@ -192,6 +192,7 @@ func (l *Local) startLocked(ctx context.Context, m Model) error {
 		"--no-webui",
 		"--ctx-size", "4096")
 	cmd.Env = append(append(os.Environ(), l.Env...), "LLAMA_API_KEY="+key)
+	hideConsole(cmd)
 	// exec copies the output into the pipe; Wait returns once that copy is done.
 	pr, pw := io.Pipe()
 	cmd.Stdout, cmd.Stderr = pw, pw

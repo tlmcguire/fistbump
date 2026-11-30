@@ -322,9 +322,7 @@
 
 /* ==================== Motion ==================== */
 
-@media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion) .v3 .enter { animation: v3-enter 420ms var(--ease-settle) both; }
-}
 @keyframes v3-enter { from { opacity: 0; transform: translateY(8px); } }
 :root.reduce-motion .v3 *,
 :root.reduce-motion .v3 *::before,
@@ -1222,9 +1220,7 @@
 }
 .omnibox-panel[hidden] { display: none; }
 :root.bar-top .omnibox-panel { top: calc(100% + 12px); bottom: auto; transform-origin: top center; }
-@media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion) .omnibox-panel:not([hidden]) { animation: omnibox-open 180ms var(--ease-settle); }
-}
 @keyframes omnibox-open { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 .omnibox-group + .omnibox-group { margin-top: 4px; padding-top: 4px; border-top: 1.5px dashed var(--rule); }
 .omnibox-group-title { margin: 6px 10px 4px; font: 700 12px system-ui, sans-serif; color: var(--ink-2); }
@@ -1412,7 +1408,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* Things that appear (a menu opening, Pico's bubble, the bulk bar, the finish line) ease in from where they start,
    with no script. Browsers without @starting-style simply show them. */
-@media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion) .v3 .job3-more[open] .job3-more-list,
   :root:not(.reduce-motion) .v3 .home3-scene .bubble,
   :root:not(.reduce-motion) .v3 .jl3-bulk,
@@ -1421,7 +1416,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
     transition: opacity 260ms ease, transform 320ms var(--ease-settle);
     @starting-style { opacity: 0; transform: translateY(6px); }
   }
-}
 /* The tooltip as a popover: placed by script, so the popover's own centring and frame are switched off. */
 .tip[popover] { inset: auto; margin: 0; border: 0; overflow: visible; }
 .tip[popover]:not(:popover-open) { display: none; }
@@ -1852,7 +1846,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root { --rise: 12px; --settle-scale: 0.992; }
 :root.motion-gentle { --rise: 0px; --settle-scale: 1; }
 
-@media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion) .v3.arriving .paper,
   :root:not(.reduce-motion) .arriving .v3 .paper,
   :root:not(.reduce-motion) .v3.arriving .jl3-card,
@@ -1870,7 +1863,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
   /* Pages cross like ink drying: the old page fades, the new one comes into focus as it settles. */
   html[data-vt="page"]::view-transition-new(root) { animation: v3-page-in 340ms var(--ease-settle) both; }
   :root.motion-gentle[data-vt="page"]::view-transition-new(root) { animation: fade-in 180ms ease both; }
-}
 
 /* Stagger: the first sheets of a view arrive in reading order. */
 :root .v3 :is(.home3-grid, .jl3-grid, .job3-grid, .rs3-grid, .content, .st3-col, .settings, .stage-job-list) > :nth-child(2) { --order: 1; }
@@ -2008,7 +2000,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 /* ==================== Controls: how they answer a press ==================== */
 /* Each control says it heard you: buttons give a little under the finger, switches slide with a squash, a choice
    in a segment fades across, a tick is drawn. All transform/opacity/colour, all off with Reduce motion. */
-@media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion) :is(.st3-seg, .jl3-view, .jl3-stages) button,
   :root:not(.reduce-motion) :is(.tr3-mini, .tr3-icon, .tr3-stage, .tr3-tool, .jl3-quick, .st3-accent, .bar-item, .bar-icon) {
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-settle);
@@ -2028,7 +2019,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
   /* a details summary opens with its content easing down */
   :root:not(.reduce-motion) :is(dialog.ask, .v3) details[open] > :not(summary) { animation: unfold 240ms var(--ease-settle) both; }
-}
 @keyframes tick-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes unfold { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 

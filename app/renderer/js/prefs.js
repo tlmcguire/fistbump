@@ -20,7 +20,7 @@ window.Prefs = (() => {
     communityShare: false,   // send the boards added to the watchlist to the shared list (only "ats:token")
     language: "system",      // system | en | es | fr | de
     textSize: "default",     // small | default | large | larger
-    reduceMotion: "system",  // system | on (no motion) | gentle (short fades only) | off (full motion)
+    reduceMotion: /Win|Linux/i.test(navigator.platform || navigator.userAgent) && !/Android/i.test(navigator.userAgent) ? "off" : "system",  // system | on (no motion) | gentle (short fades only) | off (full motion)
     highContrast: false,
     underlineLinks: false,
     pageSize: 20,            // 20 | 30 | 50 results a page
@@ -74,10 +74,13 @@ window.Prefs = (() => {
   //applies the preferences that change how the whole page looks
   const apply = () => {
     const root = document.documentElement;
-    const reduce = values.reduceMotion === "on" ||
-      (values.reduceMotion === "system" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    //Windows and Linux report "reduce" whenever the OS animation switch is off (VMs, remote desktop, power saver,
+    //many GTK setups), so there "Match system" keeps short fades instead of cutting all motion. macOS is reliable.
+    const osReduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const desktopOs = /Win|Linux/i.test(navigator.platform || navigator.userAgent);
+    const reduce = values.reduceMotion === "on" || (values.reduceMotion === "system" && osReduce && !desktopOs);
     root.classList.toggle("reduce-motion", reduce);
-    root.classList.toggle("motion-gentle", values.reduceMotion === "gentle");
+    root.classList.toggle("motion-gentle", values.reduceMotion === "gentle" || (values.reduceMotion === "system" && osReduce && desktopOs));
     const day = values.mode === "day" || (values.mode === "system" && !!window.matchMedia?.("(prefers-color-scheme: light)").matches);
     root.classList.toggle("day", day);
     root.classList.toggle("darker", values.mode === "darker");
