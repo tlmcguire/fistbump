@@ -359,6 +359,65 @@ svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-spring
 @keyframes ico-launch  { 0% { transform: none; } 40% { transform: translate(2.5px, -2.5px); } 100% { transform: none; } }
 @keyframes ico-nod     { 0% { transform: none; } 35% { transform: translateY(-1.5px); } 70% { transform: translateY(0.5px); } 100% { transform: none; } }
 
+/* ---------- Polish: small feedback that makes the controls feel alive ---------- */
+
+/* Fields warm up on focus instead of snapping */
+input, select, textarea {
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 200ms ease, outline-color 160ms ease, outline-offset 160ms var(--ease-out);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 1px; }
+input[type="checkbox"], input[type="radio"] { transition: background-color 140ms ease, border-color 140ms ease, box-shadow 160ms ease, transform 160ms var(--ease-out); }
+input[type="checkbox"]:active:not(:disabled), input[type="radio"]:active:not(:disabled) { transform: scale(0.88); }
+
+/* The switch knob springs across and stretches a little while pressed */
+input.switch { transition: background-color 180ms ease, box-shadow 180ms ease; }
+input.switch::after { transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1), width 160ms var(--ease-out); }
+input.switch:active:not(:disabled)::after { width: 23px; }
+input.switch:checked:active:not(:disabled)::after { transform: translateX(11px); }
+
+/* Sidebar rows and list rows ease their highlight in and out */
+.nav-item, .tree-head, .tree-leaf { transition: background-color 140ms ease, color 140ms ease; }
+.nav-item:active:not(:disabled), .tree-leaf:active:not(:disabled) { transform: scale(0.985); }
+.result { transition: background-color 140ms ease; }
+:root .v3 .jl3-card { transition: transform 200ms var(--ease-out), box-shadow 220ms ease; }
+:root .v3 .jl3-card:hover { transform: translateY(-2px); box-shadow: 0 16px 24px -16px rgba(0, 0, 0, 0.7), 0 1px 2px rgba(0, 0, 0, 0.18); }
+a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140ms ease; }
+
+/* Messages arrive instead of appearing */
+.setting-status:not(:empty), .import-notice { animation: arrive-up 220ms var(--ease-out) both; }
+[role="alert"]:not(:empty) { animation: arrive-up 200ms var(--ease-out) both; }
+
+/* Disclosure content fades in as a section opens */
+:is(.show-group, .cost-sources, .import-notice details, .result-errors)[open] > :not(summary) { animation: arrive 200ms var(--ease-out) both; }
+
+/* A busy control dims smoothly */
+[aria-busy="true"] { transition: opacity 200ms ease; }
+
+/* ---------- Gentle: fades only, no travel, scaling or gestures ---------- */
+
+.motion-gentle .view-enter > :not(.toolbar),
+.motion-gentle .enter,
+.motion-gentle .stagger > *,
+.motion-gentle .tailor-aside.in > *,
+.motion-gentle .cards > .draft-card,
+.motion-gentle .likely-questions:not([hidden]),
+.motion-gentle .tracker-bulk:not([hidden]),
+.motion-gentle #history:not([hidden]),
+.motion-gentle #filters:not([hidden]) > *,
+.motion-gentle .tip.in,
+.motion-gentle dialog.ask[open],
+.motion-gentle .pdf-preview.expanded,
+.motion-gentle .setting-status:not(:empty),
+.motion-gentle .import-notice,
+.motion-gentle [role="alert"]:not(:empty) { animation-name: fade-in !important; animation-duration: 180ms !important; }
+.motion-gentle dialog.ask.closing { animation-name: fade-out !important; animation-duration: 100ms !important; }
+.motion-gentle button:hover, .motion-gentle button:active, .motion-gentle .dialog-close:hover, .motion-gentle .home-row:hover svg,
+.motion-gentle .nav-item:active, .motion-gentle .tree-leaf:active, .motion-gentle .jl3-card:hover,
+.motion-gentle input:active { transform: none !important; }
+.motion-gentle svg.icon, .motion-gentle svg.icon * { animation: none !important; }
+.motion-gentle .stage-select.pop, .motion-gentle .badge.pop, .motion-gentle .decided .state-chip { animation-name: fade-in; animation-duration: 200ms; }
+.motion-gentle input.switch::after { transition-timing-function: ease; }
+
 /* ---------- Reduce motion: the meaning stays, the movement goes ---------- */
 
 .reduce-motion .view-enter > :not(.toolbar),
@@ -373,6 +432,9 @@ svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-spring
 .reduce-motion .tip.in,
 .reduce-motion dialog.ask[open],
 .reduce-motion .pdf-preview.expanded,
+.reduce-motion .setting-status:not(:empty),
+.reduce-motion .import-notice,
+.reduce-motion [role="alert"]:not(:empty),
 .reduce-motion .pdf-frame.reveal { animation: fade-in 140ms ease both !important; }
 .reduce-motion button:hover, .reduce-motion button:active, .reduce-motion .dialog-close:hover, .reduce-motion .home-row:hover svg { transform: none !important; }
 .reduce-motion dialog.ask.closing { animation: fade-out 90ms ease both !important; }
