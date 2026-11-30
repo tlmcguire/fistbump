@@ -187,6 +187,11 @@ impl BackendManager {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
 
+        // The backend is a console-subsystem exe; without this flag Windows opens a
+        // stray cmd window that outlives the app UI and can't be closed.
+        #[cfg(windows)]
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+
         let mut child = cmd
             .spawn()
             .map_err(|e| format!("Failed to spawn backend {}: {e}", bin.display()))?;
