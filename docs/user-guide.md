@@ -171,7 +171,7 @@ In **Settings**, under **Appearance & accessibility**, you can choose from 11 st
 - **Paper**: cream, white, or tinted with the accent.
 - **Ink marks**: the hand-drawn underlines, circles and stars, or off.
 - **Navigation bar**: at the bottom of the window or at the top.
-- **Motion**: Full, Gentle (short fades only) or None.
+- **Motion** offers Full, Gentle (short fades), None, and Match system. Match system responds when your computer’s reduced-motion preference changes. With reduced motion enabled, Windows and Linux use Gentle and macOS uses None.
 
 **Text size**, **Increase contrast** and **Underline links** apply across every theme. The **View** menu has Day or Night, the navigation bar and text size too.
 
