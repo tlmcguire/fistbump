@@ -1665,7 +1665,7 @@ input.switch:checked::after { transform: translateX(16px); }
 /* ---------- Accessibility preferences ---------- */
 
 /* Reduce motion: no transitions, fades or spinning. */
-.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after, .reduce-motion dialog::backdrop {
   animation: none !important;
   transition: none !important;
 }

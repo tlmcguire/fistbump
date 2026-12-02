@@ -78,6 +78,44 @@ test('Prefs accepts all 5 PDF styles and ignores invalid values', () => {
   }
 });
 
+test('Match system updates motion live and leaves explicit preferences in control', () => {
+  for (const [platform, reducedClass] of [['MacIntel', 'reduce-motion'], ['Linux x86_64', 'motion-gentle'], ['Win32', 'motion-gentle']]) {
+    const classes = new Set();
+    const systemMotion = new EventTarget();
+    systemMotion.matches = false;
+    const sandbox = {
+      navigator: { platform },
+      window: { matchMedia: query => query.includes('reduced-motion') ? systemMotion : { matches: false } },
+      document: { documentElement: { classList: {
+        toggle(name, active) {
+          if (active) classes.add(name);
+          else classes.delete(name);
+        },
+      } } },
+      localStorage: { getItem: () => null, setItem() {} },
+    };
+    vm.runInNewContext(read('js/prefs.js'), sandbox);
+    const { Prefs } = sandbox.window;
+    const changeSystemMotion = matches => {
+      systemMotion.matches = matches;
+      systemMotion.dispatchEvent(new Event('change'));
+    };
+
+    Prefs.set('reduceMotion', 'system');
+    changeSystemMotion(true);
+    assert.deepStrictEqual([...classes], [reducedClass], platform);
+    changeSystemMotion(false);
+    assert.equal(classes.size, 0, platform);
+
+    Prefs.set('reduceMotion', 'off');
+    changeSystemMotion(true);
+    assert.equal(classes.size, 0, platform);
+    Prefs.set('reduceMotion', 'on');
+    changeSystemMotion(false);
+    assert.deepStrictEqual([...classes], ['reduce-motion'], platform);
+  }
+});
+
 test('Open a link page is removed and combined with the search bar', () => {
   const html = read('index.html');
   assert.ok(!html.includes('id="tab-link"'), 'tab-link button should be removed from index.html');

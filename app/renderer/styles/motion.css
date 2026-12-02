@@ -7,9 +7,8 @@
  * filter changes, the pill slides to the tab you chose). The one authored moment is a language change: the
  * whole interface softly re-sets itself in the new words. Nothing loops except waiting.
  *
- * Reduce motion: base.css turns animation and transition off under .reduce-motion. The rules at the end of this
- * file put back what carries meaning without movement: short opacity fades for pages, panels, the filters,
- * dialogs, tooltips and the language change. Scripts ask window.UI.motion() before playing anything of their own.
+ * No motion: base.css turns animation and transition off under .reduce-motion.
+ * Scripts ask window.UI.motion() before starting animations.
  */
 
 @property --pct {
@@ -418,25 +417,7 @@ a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140m
 .motion-gentle .stage-select.pop, .motion-gentle .badge.pop, .motion-gentle .decided .state-chip { animation-name: fade-in; animation-duration: 200ms; }
 .motion-gentle input.switch::after { transition-timing-function: ease; }
 
-/* ---------- Reduce motion: the meaning stays, the movement goes ---------- */
+html.motion-gentle[data-vt="language"]::view-transition-old(root) { animation: fade-out 120ms ease both; }
+html.motion-gentle[data-vt="language"]::view-transition-new(root) { animation: fade-in 160ms ease both; }
 
-.reduce-motion .view-enter > :not(.toolbar),
-.reduce-motion .enter,
-.reduce-motion .stagger > *,
-.reduce-motion .tailor-aside.in > *,
-.reduce-motion .cards > .draft-card,
-.reduce-motion .likely-questions:not([hidden]),
-.reduce-motion .tracker-bulk:not([hidden]),
-.reduce-motion #history:not([hidden]),
-.reduce-motion #filters:not([hidden]),
-.reduce-motion .tip.in,
-.reduce-motion dialog.ask[open],
-.reduce-motion .pdf-preview.expanded,
-.reduce-motion .setting-status:not(:empty),
-.reduce-motion .import-notice,
-.reduce-motion [role="alert"]:not(:empty),
-.reduce-motion .pdf-frame.reveal { animation: fade-in 140ms ease both !important; }
 .reduce-motion button:hover, .reduce-motion button:active, .reduce-motion .dialog-close:hover, .reduce-motion .home-row:hover svg { transform: none !important; }
-.reduce-motion dialog.ask.closing { animation: fade-out 90ms ease both !important; }
-html.reduce-motion[data-vt]::view-transition-old(root) { animation: fade-out 120ms ease both; filter: none; }
-html.reduce-motion[data-vt]::view-transition-new(root) { animation: fade-in 160ms ease both; filter: none; }

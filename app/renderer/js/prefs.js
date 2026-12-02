@@ -76,18 +76,20 @@ window.Prefs = (() => {
   }
 
   const listeners = new Set();
+  const systemMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const systemLight = window.matchMedia?.("(prefers-color-scheme: light)");
 
   //applies the preferences that change how the whole page looks
   const apply = () => {
     const root = document.documentElement;
     //Windows and Linux report "reduce" whenever the OS animation switch is off (VMs, remote desktop, power saver,
     //many GTK setups), so there "Match system" keeps short fades instead of cutting all motion. macOS is reliable.
-    const osReduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const osReduce = !!systemMotion?.matches;
     const onDesktop = desktopOs();
     const reduce = values.reduceMotion === "on" || (values.reduceMotion === "system" && osReduce && !onDesktop);
     root.classList.toggle("reduce-motion", reduce);
     root.classList.toggle("motion-gentle", values.reduceMotion === "gentle" || (values.reduceMotion === "system" && osReduce && onDesktop));
-    const day = values.mode === "day" || (values.mode === "system" && !!window.matchMedia?.("(prefers-color-scheme: light)").matches);
+    const day = values.mode === "day" || (values.mode === "system" && !!systemLight?.matches);
     root.classList.toggle("day", day);
     root.classList.toggle("darker", values.mode === "darker");
     root.classList.toggle("no-marks", !values.inkMarks);
@@ -116,6 +118,13 @@ window.Prefs = (() => {
     window.api?.setZoom?.(ZOOM[values.textSize]);
   };
 
+  systemMotion?.addEventListener?.("change", () => {
+    if (values.reduceMotion === "system") apply();
+  });
+  systemLight?.addEventListener?.("change", () => {
+    if (values.mode === "system") apply();
+  });
+
   return {
     DEFAULTS,
     get: key => values[key],
@@ -136,7 +145,3 @@ window.Prefs = (() => {
   };
 })();
 window.Prefs.apply();
-//"Match system" follows the system as it changes, light to dark at dusk, without a restart
-try {
-  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => window.Prefs.get("mode") === "system" && window.Prefs.apply());
-} catch {}

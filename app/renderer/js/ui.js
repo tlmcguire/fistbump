@@ -63,13 +63,17 @@ window.UI = (() => {
       if (done) return;
       done = true;
       resolve(answer);
-      //it leaves faster than it came: a short fade and sink, then it is gone
-      dialog.classList.add("closing");
-      setTimeout(() => {
+      const close = () => {
         dialog.close();
         dialog.remove();
         if (previous && previous.isConnected) previous.focus();
-      }, motion() ? 140 : 90);
+      };
+      if (motion()) {
+        dialog.classList.add("closing");
+        setTimeout(close, 140);
+      } else {
+        close();
+      }
     };
     const yes = make("button", {type: "button", class: danger ? "danger-solid" : "primary", text: confirm, onclick: () => finish(true)});
     const no = cancel === null ? null : make("button", {type: "button", text: cancel, onclick: () => finish(false)});
@@ -165,9 +169,9 @@ window.UI = (() => {
   };
 
   //Runs a change that redraws much of the window as a view transition: the old picture fades out as the new
-  //one comes in. type picks the style in motion.css ("language"); reduced motion gets a short plain crossfade.
+  //one comes in. type picks the style in motion.css.
   const transition = (update, type) => {
-    if (!document.startViewTransition || document.hidden) { update(); return; }
+    if (!motion() || !document.startViewTransition || document.hidden) { update(); return; }
     root.dataset.vt = type;
     const t = document.startViewTransition(update);
     t.finished.finally(() => { delete root.dataset.vt; });
