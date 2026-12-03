@@ -183,7 +183,6 @@ var impliedSkills = map[string][]string{
 	"docker":           {"kubernetes"},
 	"microservices":    {"docker", "kubernetes", "rest", "api"},
 	"javascript":       {"node.js", "react", "vue", "angular", "svelte", "typescript"},
-	"typescript":       {"javascript"},
 	"rest":             {"api"},
 	"etl":              {"airflow", "spark", "dbt"},
 	"crm":              {"salesforce", "hubspot"},

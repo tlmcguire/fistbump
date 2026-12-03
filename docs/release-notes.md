@@ -6,6 +6,8 @@ A small fix release.
 
 - **Theme names no longer overlap.** In **Settings → Appearance and accessibility**, long theme names such as the seasonal palettes now wrap under their swatch instead of running into each other.
 
+- **JavaScript no longer counts as TypeScript.** A posting that requires TypeScript now shows it as *Not listed, but you list JavaScript* (half credit) instead of a skill you have. Listing TypeScript still covers JavaScript.
+
 ---
 
 # Fistbump v0.7.0

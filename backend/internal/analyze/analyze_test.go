@@ -177,6 +177,23 @@ func TestCoveredSkillMatches(t *testing.T) {
 	}
 }
 
+// JavaScript on a resume makes TypeScript likely, but never a skill the resume shows. The reverse holds.
+func TestJavaScriptDoesNotShowTypeScript(t *testing.T) {
+	m := models.Master{Profile: &models.Profile{Skills: []string{"JavaScript"}}}
+	r := Run(models.Job{ReqTechSkills: []string{"typescript"}}, m)
+	if got := matched(r.Required.Tech); len(got) != 0 {
+		t.Errorf("matched = %v, want none: JavaScript is not TypeScript", got)
+	}
+	if len(r.Required.Tech.Likely) != 1 || r.Required.Tech.Likely[0].Because != "javascript" {
+		t.Errorf("likely = %v, want typescript likely because of javascript", r.Required.Tech.Likely)
+	}
+	m = models.Master{Profile: &models.Profile{Skills: []string{"TypeScript"}}}
+	r = Run(models.Job{ReqTechSkills: []string{"javascript"}}, m)
+	if got := matched(r.Required.Tech); len(got) != 1 {
+		t.Errorf("matched = %v, want javascript shown by typescript", got)
+	}
+}
+
 // A resume that shows a longer skill shows the shorter one inside it: "google analytics" shows
 // "analytics".
 func TestSkillInsideALongerOneMatches(t *testing.T) {
