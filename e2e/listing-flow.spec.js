@@ -86,15 +86,16 @@ const search = async (window, text, fields = {}) => {
 };
 
 test('a search asked before answers from what it kept, and new rows wait for the reader', async ({ window }) => {
-  const rows = Array.from({ length: 12 }, (_, i) => posting(i + 1));
+  //a full page, so the list is taller than any window and its place can be kept by scrolling
+  const rows = Array.from({ length: 20 }, (_, i) => posting(i + 1));
   await stageSearch(window, result(rows));
   await search(window, 'data engineer');
-  await expect(window.locator('#result-list .result')).toHaveCount(12);
+  await expect(window.locator('#result-list .result')).toHaveCount(20);
 
   //the same search again: the answer is on screen at once, the boards are asked behind it
   await window.evaluate(() => { window.__answers.push(() => {}); });
   await window.locator('#search-keywords').press('Enter');
-  await expect(window.locator('#result-list .result')).toHaveCount(12);
+  await expect(window.locator('#result-list .result')).toHaveCount(20);
   await expect(window.locator('#result-fresh')).toContainText('Showing results from');
   await expect(window.locator('#state-loading')).toBeHidden();
 
@@ -103,12 +104,12 @@ test('a search asked before answers from what it kept, and new rows wait for the
   await expect(window.locator('#job-title')).toHaveText('Data Engineer 4');
   await window.evaluate(extra => window.__held(extra), result([posting(99), ...rows]));
   await expect(window.locator('#result-fresh')).toContainText('1 new match');
-  await expect(window.locator('#result-list .result')).toHaveCount(12); //nothing moved
+  await expect(window.locator('#result-list .result')).toHaveCount(20); //nothing moved
   await expect(window.locator('#job-title')).toHaveText('Data Engineer 4');
 
   const before = await window.locator('#result-list .result.selected').boundingBox();
   await window.locator('#result-fresh').getByRole('button', { name: 'Show' }).click();
-  await expect(window.locator('#result-list .result')).toHaveCount(13);
+  await expect(window.locator('#result-list .result')).toHaveCount(21);
   await expect(window.locator('#result-list .result.selected .result-open')).toContainText('Data Engineer 4');
   await expect(window.locator('#job-title')).toHaveText('Data Engineer 4');
   const after = await window.locator('#result-list .result.selected').boundingBox();
