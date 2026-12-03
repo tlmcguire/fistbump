@@ -1,0 +1,778 @@
+// Package ats reads open postings from five more applicant-tracking systems that publish a company's jobs
+// without a key: Workable, SmartRecruiters, Recruitee, Personio and BambooHR. Like the Lever and Ashby
+// connectors, each is read one company ("board") at a time, kept in memory for six hours, and searched
+// only for boards the person watches or that are listed as seeds.
+package ats
+
+import (
+	"context"
+	"encoding/json"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"html"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	xhtml "golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
+
+	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+	"github.com/tlmcguire/fistbump/backend/internal/textclean"
+)
+
+const (
+	Workable        = "workable"
+	SmartRecruiters = "smartrecruiters"
+	Recruitee       = "recruitee"
+	Personio        = "personio"
+	BambooHR        = "bamboohr"
+
+	userAgent  = "fistbump/0.6 (local job application assistant)"
+	timeout    = 10 * time.Second
+	maxBody    = 6 << 20
+	listingTTL = 6 * time.Hour
+	detailTTL  = 24 * time.Hour
+	maxEnrich  = 25 // descriptions fetched for one page of results, for the boards whose list has none
+)
+
+var (
+	ErrNotFound    = errors.New("Board not found")
+	ErrRateLimited = errors.New("The job board is limiting requests")
+	ErrUpstream    = errors.New("Job board request failed")
+	ErrBadToken    = errors.New("Not a valid company board name")
+
+	tokenRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$`)
+)
+
+// Sources lists the ATS names this package serves, in the order the app shows them.
+var Sources = []string{Workable, SmartRecruiters, Recruitee, Personio, BambooHR}
+
+var labels = map[string]string{Workable: "Workable", SmartRecruiters: "SmartRecruiters", Recruitee: "Recruitee", Personio: "Personio", BambooHR: "BambooHR"}
+
+// Label is the name the app shows for a source, or "" for one this package does not serve.
+func Label(source string) string { return labels[source] }
+
+// Is reports whether source is one of this package's.
+func Is(source string) bool { _, ok := labels[source]; return ok }
+
+// Board is a company's board on an ATS.
+type Board struct{ Token, Company string }
+
+// Seeds are boards that were read live and had open postings when they were added. They are searched only when
+// the person picks that source, never in an "all sources" search.
+var seeds = map[string][]Board{
+	SmartRecruiters: {{"BoschGroup", "Bosch"}, {"Ubisoft2", "Ubisoft"}, {"NielsenIQ", "NielsenIQ"}, {"smartrecruiters", "SmartRecruiters"}},
+	Recruitee:       {{"bunq", "bunq"}},
+}
+
+// Seeds returns the seed boards for a source.
+func Seeds(source string) []Board { return seeds[source] }
+
+// CompanyFor returns a seed board's company name, or "".
+func CompanyFor(source, token string) string {
+	for _, b := range seeds[source] {
+		if strings.EqualFold(b.Token, token) {
+			return b.Company
+		}
+	}
+	return ""
+}
+
+type entry struct {
+	postings []connectors.Posting
+	err      error
+	at       time.Time
+	expires  time.Time
+}
+
+// Client reads one ATS. The zero value is not usable; use NewClient.
+type Client struct {
+	Source string
+	HTTP   *http.Client
+
+	mu      sync.RWMutex
+	cache   map[string]entry
+	details map[string]detailEntry
+}
+
+type detailEntry struct {
+	text    string
+	expires time.Time
+}
+
+func NewClient(source string) *Client {
+	return &Client{Source: source, HTTP: &http.Client{Timeout: timeout}}
+}
+
+func (c *Client) httpClient() *http.Client {
+	if c.HTTP != nil {
+		return c.HTTP
+	}
+	return &http.Client{Timeout: timeout}
+}
+
+// CachedBoard returns a fresh in-memory entry without a network request.
+func (c *Client) CachedBoard(token string) ([]connectors.Posting, error, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	e, ok := c.cache[strings.ToLower(token)]
+	if !ok || !time.Now().Before(e.expires) {
+		return nil, nil, false
+	}
+	return e.postings, e.err, true
+}
+
+func (c *Client) store(token string, postings []connectors.Posting, err error, ttl time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.cache == nil {
+		c.cache = map[string]entry{}
+	}
+	now := time.Now()
+	c.cache[strings.ToLower(token)] = entry{postings: postings, err: err, at: now, expires: now.Add(ttl)}
+}
+
+// BoardsStaleBefore returns boards read successfully whose copy is older than cutoff.
+func (c *Client) BoardsStaleBefore(cutoff time.Time) []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	var out []string
+	for token, e := range c.cache {
+		if e.err == nil && e.at.Before(cutoff) {
+			out = append(out, token)
+		}
+	}
+	return out
+}
+
+// Clear forgets everything read so far.
+func (c *Client) Clear() error {
+	c.mu.Lock()
+	c.cache, c.details = nil, nil
+	c.mu.Unlock()
+	return nil
+}
+
+// ListBoard returns a company's open postings, from memory when it was read in the last six hours.
+func (c *Client) ListBoard(ctx context.Context, token string) ([]connectors.Posting, error) {
+	if !tokenRe.MatchString(token) {
+		return nil, ErrBadToken
+	}
+	if postings, err, found := c.CachedBoard(token); found {
+		return postings, err
+	}
+	var (
+		out []connectors.Posting
+		err error
+	)
+	switch c.Source {
+	case Workable:
+		out, err = c.listWorkable(ctx, token)
+	case SmartRecruiters:
+		out, err = c.listSmartRecruiters(ctx, token)
+	case Recruitee:
+		out, err = c.listRecruitee(ctx, token)
+	case Personio:
+		out, err = c.listPersonio(ctx, token)
+	case BambooHR:
+		out, err = c.listBamboo(ctx, token)
+	default:
+		return nil, fmt.Errorf("%w: unknown source %q", ErrUpstream, c.Source)
+	}
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			c.store(token, nil, ErrNotFound, 30*time.Minute)
+		}
+		return nil, err
+	}
+	c.store(token, out, nil, listingTTL)
+	return out, nil
+}
+
+func (c *Client) get(ctx context.Context, endpoint, accept string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Accept", accept)
+	res, err := c.httpClient().Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	defer res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusOK:
+	case http.StatusNotFound:
+		return nil, ErrNotFound
+	case http.StatusTooManyRequests:
+		return nil, fmt.Errorf("%w: %w", ErrUpstream, ErrRateLimited)
+	default:
+		// BambooHR answers an unknown company with a redirect to its marketing site
+		if res.StatusCode >= 300 && res.StatusCode < 400 {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("%w: HTTP %d", ErrUpstream, res.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
+	if err != nil {
+		return nil, fmt.Errorf("%w: reading response: %v", ErrUpstream, err)
+	}
+	if len(body) > maxBody {
+		return nil, fmt.Errorf("%w: response too large", ErrUpstream)
+	}
+	return body, nil
+}
+
+func (c *Client) getJSON(ctx context.Context, endpoint string, into any) error {
+	body, err := c.get(ctx, endpoint, "application/json")
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(body, into); err != nil {
+		return fmt.Errorf("%w: decoding response: %v", ErrUpstream, err)
+	}
+	return nil
+}
+
+// ---------- shared helpers ----------
+
+func clean(s string) (string, int) { return textclean.StripInvisible(strings.TrimSpace(s)) }
+
+func pretty(source, token string) string {
+	if n := CompanyFor(source, token); n != "" {
+		return n
+	}
+	words := strings.FieldsFunc(token, func(r rune) bool { return r == '-' || r == '_' })
+	for i, w := range words {
+		words[i] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	if len(words) == 0 {
+		return token
+	}
+	return strings.Join(words, " ")
+}
+
+func workMode(remote, hybrid bool, hint string) string {
+	switch {
+	case remote:
+		return connectors.WorkModeRemote
+	case hybrid:
+		return connectors.WorkModeHybrid
+	}
+	h := strings.ToLower(hint)
+	switch {
+	case strings.Contains(h, "remote"):
+		return connectors.WorkModeRemote
+	case strings.Contains(h, "hybrid"):
+		return connectors.WorkModeHybrid
+	}
+	return connectors.WorkModeOnSite
+}
+
+var timeLayouts = []string{time.RFC3339Nano, time.RFC3339, "2006-01-02 15:04:05 MST", "2006-01-02T15:04:05", "2006-01-02"}
+
+func parseTime(s string) time.Time {
+	s = strings.TrimSpace(s)
+	for _, layout := range timeLayouts {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.UTC()
+		}
+	}
+	return time.Time{}
+}
+
+func joinText(parts ...string) string {
+	var keep []string
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			keep = append(keep, p)
+		}
+	}
+	return strings.Join(keep, "\n\n")
+}
+
+func finish(p connectors.Posting, raw string, extra int) connectors.Posting {
+	text, n := textclean.StripInvisible(strings.TrimSpace(raw))
+	p.RawText = strings.TrimSpace(text)
+	p.Dropped = connectors.Dropped{InvisibleChars: n + extra}
+	return p
+}
+
+// ---------- Workable ----------
+
+func (c *Client) listWorkable(ctx context.Context, token string) ([]connectors.Posting, error) {
+	var doc struct {
+		Name string `json:"name"`
+		Jobs []struct {
+			Title       string `json:"title"`
+			Shortcode   string `json:"shortcode"`
+			Department  string `json:"department"`
+			URL         string `json:"url"`
+			ShortLink   string `json:"shortlink"`
+			City        string `json:"city"`
+			State       string `json:"state"`
+			Country     string `json:"country"`
+			Telecommute bool   `json:"telecommuting"`
+			PublishedOn string `json:"published_on"`
+			CreatedAt   string `json:"created_at"`
+			Description string `json:"description"`
+			Employment  string `json:"employment_type"`
+		} `json:"jobs"`
+	}
+	if err := c.getJSON(ctx, "https://apply.workable.com/api/v1/widget/accounts/"+url.PathEscape(token)+"?details=true", &doc); err != nil {
+		return nil, err
+	}
+	company := strings.TrimSpace(doc.Name)
+	if company == "" {
+		company = pretty(Workable, token)
+	}
+	out := make([]connectors.Posting, 0, len(doc.Jobs))
+	for _, j := range doc.Jobs {
+		title, n1 := clean(j.Title)
+		loc, n2 := clean(strings.Join(nonEmpty(j.City, j.State, j.Country), ", "))
+		link := strings.TrimSpace(j.URL)
+		if !strings.HasPrefix(link, "https://") {
+			link = strings.TrimSpace(j.ShortLink)
+		}
+		if !strings.HasPrefix(link, "https://") {
+			link = "https://apply.workable.com/" + url.PathEscape(token) + "/j/" + url.PathEscape(j.Shortcode) + "/"
+		}
+		updated := parseTime(j.PublishedOn)
+		if updated.IsZero() {
+			updated = parseTime(j.CreatedAt)
+		}
+		out = append(out, finish(connectors.Posting{
+			Source: Workable, ExternalID: j.Shortcode, Board: token, CompanyName: company, PositionTitle: title, Location: loc,
+			ListingURL: link, UpdatedAt: updated, WorkMode: workMode(j.Telecommute, false, loc+" "+title),
+		}, joinText(title, j.Department, htmlText(j.Description)), n1+n2))
+	}
+	return out, nil
+}
+
+// ---------- SmartRecruiters ----------
+
+type srListing struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	ReleasedDate string `json:"releasedDate"`
+	Company      struct {
+		Name string `json:"name"`
+	} `json:"company"`
+	Location struct {
+		City, Region, Country, FullLocation string
+		Remote, Hybrid                      bool
+	} `json:"location"`
+	Department struct {
+		Label string `json:"label"`
+	} `json:"department"`
+	Function struct {
+		Label string `json:"label"`
+	} `json:"function"`
+	Experience struct {
+		Label string `json:"label"`
+	} `json:"experienceLevel"`
+	Employment struct {
+		Label string `json:"label"`
+	} `json:"typeOfEmployment"`
+}
+
+func (c *Client) listSmartRecruiters(ctx context.Context, token string) ([]connectors.Posting, error) {
+	var out []connectors.Posting
+	for offset := 0; offset < 300; { // three pages at most: a board that large is read by its first postings
+		var page struct {
+			TotalFound int         `json:"totalFound"`
+			Content    []srListing `json:"content"`
+		}
+		endpoint := fmt.Sprintf("https://api.smartrecruiters.com/v1/companies/%s/postings?limit=100&offset=%d", url.PathEscape(token), offset)
+		if err := c.getJSON(ctx, endpoint, &page); err != nil {
+			if offset > 0 && !errors.Is(err, ErrNotFound) {
+				return out, nil //keep what was read
+			}
+			return nil, err
+		}
+		for _, j := range page.Content {
+			title, n1 := clean(j.Name)
+			loc, n2 := clean(strings.NewReplacer(", ,", ",", ",,", ",").Replace(j.Location.FullLocation))
+			if loc == "" {
+				loc = strings.Join(nonEmpty(j.Location.City, j.Location.Region, strings.ToUpper(j.Location.Country)), ", ")
+			}
+			company := strings.TrimSpace(j.Company.Name)
+			if company == "" {
+				company = pretty(SmartRecruiters, token)
+			}
+			out = append(out, finish(connectors.Posting{
+				Source: SmartRecruiters, ExternalID: j.ID, Board: token, CompanyName: company, PositionTitle: title, Location: loc,
+				ListingURL: "https://jobs.smartrecruiters.com/" + url.PathEscape(token) + "/" + url.PathEscape(j.ID),
+				UpdatedAt:  parseTime(j.ReleasedDate), WorkMode: workMode(j.Location.Remote, j.Location.Hybrid, loc),
+			}, joinText(title, j.Department.Label, j.Function.Label, j.Experience.Label, j.Employment.Label), n1+n2))
+		}
+		offset += len(page.Content)
+		if len(page.Content) == 0 || offset >= page.TotalFound {
+			break
+		}
+	}
+	return out, nil
+}
+
+// ---------- Recruitee ----------
+
+func (c *Client) listRecruitee(ctx context.Context, token string) ([]connectors.Posting, error) {
+	var doc struct {
+		Offers []struct {
+			ID           int64  `json:"id"`
+			Slug         string `json:"slug"`
+			Title        string `json:"title"`
+			Description  string `json:"description"`
+			Requirements string `json:"requirements"`
+			Location     string `json:"location"`
+			City         string `json:"city"`
+			Country      string `json:"country"`
+			Remote       bool   `json:"remote"`
+			Hybrid       bool   `json:"hybrid"`
+			CareersURL   string `json:"careers_url"`
+			PublishedAt  string `json:"published_at"`
+			CreatedAt    string `json:"created_at"`
+			CompanyName  string `json:"company_name"`
+			Department   string `json:"department"`
+			Salary       struct {
+				Min, Max float64
+				Period   string
+				Currency string
+			} `json:"salary"`
+		} `json:"offers"`
+	}
+	if err := c.getJSON(ctx, "https://"+url.PathEscape(token)+".recruitee.com/api/offers", &doc); err != nil {
+		return nil, err
+	}
+	out := make([]connectors.Posting, 0, len(doc.Offers))
+	for _, o := range doc.Offers {
+		title, n1 := clean(o.Title)
+		loc := o.Location
+		if loc == "" {
+			loc = strings.Join(nonEmpty(o.City, o.Country), ", ")
+		}
+		loc, n2 := clean(loc)
+		company := strings.TrimSpace(o.CompanyName)
+		if company == "" {
+			company = pretty(Recruitee, token)
+		}
+		link := strings.TrimSpace(o.CareersURL)
+		if !strings.HasPrefix(link, "https://") {
+			link = "https://" + token + ".recruitee.com/o/" + url.PathEscape(o.Slug)
+		}
+		updated := parseTime(o.PublishedAt)
+		if updated.IsZero() {
+			updated = parseTime(o.CreatedAt)
+		}
+		p := connectors.Posting{
+			Source: Recruitee, ExternalID: o.Slug, Board: token, CompanyName: company, PositionTitle: title, Location: loc,
+			ListingURL: link, UpdatedAt: updated, WorkMode: workMode(o.Remote, o.Hybrid, loc+" "+title),
+		}
+		if strings.EqualFold(o.Salary.Currency, "USD") && strings.EqualFold(o.Salary.Period, "year") {
+			p.PayMin, p.PayMax = int(o.Salary.Min), int(o.Salary.Max)
+		}
+		out = append(out, finish(p, joinText(title, o.Department, htmlText(o.Description), htmlText(o.Requirements)), n1+n2))
+	}
+	return out, nil
+}
+
+// ---------- Personio ----------
+
+type personioFeed struct {
+	Positions []struct {
+		ID           int64  `xml:"id"`
+		Office       string `xml:"office"`
+		Department   string `xml:"department"`
+		Name         string `xml:"name"`
+		Employment   string `xml:"employmentType"`
+		Schedule     string `xml:"schedule"`
+		CreatedAt    string `xml:"createdAt"`
+		Descriptions []struct {
+			Name  string `xml:"name"`
+			Value string `xml:"value"`
+		} `xml:"jobDescriptions>jobDescription"`
+	} `xml:"position"`
+}
+
+func (c *Client) listPersonio(ctx context.Context, token string) ([]connectors.Posting, error) {
+	body, err := c.get(ctx, "https://"+url.PathEscape(token)+".jobs.personio.de/xml?language=en", "application/xml")
+	if err != nil {
+		return nil, err
+	}
+	var feed personioFeed
+	if err := xml.Unmarshal(body, &feed); err != nil {
+		return nil, fmt.Errorf("%w: decoding response: %v", ErrUpstream, err)
+	}
+	out := make([]connectors.Posting, 0, len(feed.Positions))
+	for _, pos := range feed.Positions {
+		title, n1 := clean(pos.Name)
+		loc, n2 := clean(pos.Office)
+		var parts []string
+		for _, d := range pos.Descriptions {
+			if text := htmlText(d.Value); text != "" {
+				if h := strings.TrimSpace(d.Name); h != "" {
+					text = h + "\n" + text
+				}
+				parts = append(parts, text)
+			}
+		}
+		id := fmt.Sprint(pos.ID)
+		out = append(out, finish(connectors.Posting{
+			Source: Personio, ExternalID: id, Board: token, CompanyName: pretty(Personio, token), PositionTitle: title, Location: loc,
+			ListingURL: "https://" + token + ".jobs.personio.de/job/" + id, UpdatedAt: parseTime(pos.CreatedAt),
+			WorkMode: workMode(false, false, loc+" "+title),
+		}, joinText(append([]string{title, pos.Department}, parts...)...), n1+n2))
+	}
+	return out, nil
+}
+
+// ---------- BambooHR ----------
+
+func (c *Client) listBamboo(ctx context.Context, token string) ([]connectors.Posting, error) {
+	var doc struct {
+		Result []struct {
+			ID         json.Number                           `json:"id"`
+			Name       string                                `json:"jobOpeningName"`
+			Department string                                `json:"departmentLabel"`
+			Employment string                                `json:"employmentStatusLabel"`
+			Remote     bool                                  `json:"isRemote"`
+			Location   struct{ City, State string }          `json:"location"`
+			ATS        struct{ City, State, Country string } `json:"atsLocation"`
+		} `json:"result"`
+	}
+	if err := c.getJSON(ctx, "https://"+url.PathEscape(token)+".bamboohr.com/careers/list", &doc); err != nil {
+		return nil, err
+	}
+	out := make([]connectors.Posting, 0, len(doc.Result))
+	for _, j := range doc.Result {
+		title, n1 := clean(j.Name)
+		loc, n2 := clean(strings.Join(nonEmpty(j.Location.City, j.Location.State), ", "))
+		if loc == "" {
+			loc, n2 = clean(strings.Join(nonEmpty(j.ATS.City, j.ATS.State, j.ATS.Country), ", "))
+		}
+		id := j.ID.String()
+		out = append(out, finish(connectors.Posting{
+			Source: BambooHR, ExternalID: id, Board: token, CompanyName: pretty(BambooHR, token), PositionTitle: title, Location: loc,
+			ListingURL: "https://" + token + ".bamboohr.com/careers/" + id, WorkMode: workMode(j.Remote, false, loc+" "+title),
+		}, joinText(title, j.Department, j.Employment), n1+n2))
+	}
+	return out, nil
+}
+
+// ---------- descriptions the list does not carry ----------
+
+// NeedsEnrich is true for the sources whose list has no description.
+func NeedsEnrich(source string) bool { return source == SmartRecruiters || source == BambooHR }
+
+// Enrich fills in the description of postings whose list entry carried none, at most maxEnrich of them, each kept
+// for a day. It is meant for one page of already-matched results, so a search costs at most that many extra requests.
+func (c *Client) Enrich(ctx context.Context, postings []connectors.Posting) []connectors.Posting {
+	if !NeedsEnrich(c.Source) {
+		return postings
+	}
+	out := append([]connectors.Posting(nil), postings...)
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 8)
+	for i := range out {
+		if i >= maxEnrich {
+			break
+		}
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			if text, err := c.detail(ctx, out[i].Board, out[i].ExternalID); err == nil && text != "" {
+				clean, n := textclean.StripInvisible(out[i].RawText + "\n\n" + text)
+				out[i].RawText = strings.TrimSpace(clean)
+				out[i].Dropped.InvisibleChars += n
+			}
+		}(i)
+	}
+	wg.Wait()
+	return out
+}
+
+func (c *Client) detail(ctx context.Context, token, id string) (string, error) {
+	key := c.Source + "/" + strings.ToLower(token) + "/" + id
+	c.mu.RLock()
+	d, ok := c.details[key]
+	c.mu.RUnlock()
+	if ok && time.Now().Before(d.expires) {
+		return d.text, nil
+	}
+	var text string
+	switch c.Source {
+	case SmartRecruiters:
+		var doc struct {
+			JobAd struct {
+				Sections map[string]struct{ Title, Text string } `json:"sections"`
+			} `json:"jobAd"`
+		}
+		if err := c.getJSON(ctx, "https://api.smartrecruiters.com/v1/companies/"+url.PathEscape(token)+"/postings/"+url.PathEscape(id), &doc); err != nil {
+			return "", err
+		}
+		var parts []string
+		for _, name := range []string{"companyDescription", "jobDescription", "qualifications", "additionalInformation"} {
+			if s, ok := doc.JobAd.Sections[name]; ok {
+				if t := htmlText(s.Text); t != "" {
+					if h := strings.TrimSpace(s.Title); h != "" {
+						t = h + "\n" + t
+					}
+					parts = append(parts, t)
+				}
+			}
+		}
+		text = joinText(parts...)
+	case BambooHR:
+		var doc struct {
+			Result struct {
+				JobOpening struct {
+					Description string `json:"description"`
+				} `json:"jobOpening"`
+			} `json:"result"`
+		}
+		if err := c.getJSON(ctx, "https://"+url.PathEscape(token)+".bamboohr.com/careers/"+url.PathEscape(id)+"/detail", &doc); err != nil {
+			return "", err
+		}
+		text = htmlText(doc.Result.JobOpening.Description)
+	}
+	c.mu.Lock()
+	if c.details == nil {
+		c.details = map[string]detailEntry{}
+	}
+	c.details[key] = detailEntry{text: text, expires: time.Now().Add(detailTTL)}
+	c.mu.Unlock()
+	return text, nil
+}
+
+// ---------- links ----------
+
+var (
+	srLink       = regexp.MustCompile(`^/([A-Za-z0-9_-]+)/(\d{6,})`)
+	workableLink = regexp.MustCompile(`^/([A-Za-z0-9_-]+)/j/([A-Za-z0-9]+)`)
+)
+
+// ParseLink recognizes a posting link on one of these ATSs and says which one, the board and the posting.
+func ParseLink(raw string) (source, board, id string, ok bool) {
+	raw = strings.TrimSpace(raw)
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" {
+		return "", "", "", false
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	path := u.EscapedPath()
+	switch {
+	case host == "jobs.smartrecruiters.com" || host == "careers.smartrecruiters.com":
+		if m := srLink.FindStringSubmatch(path); m != nil {
+			return SmartRecruiters, m[1], m[2], true
+		}
+	case host == "apply.workable.com":
+		if m := workableLink.FindStringSubmatch(path); m != nil {
+			return Workable, m[1], m[2], true
+		}
+	case strings.HasSuffix(host, ".recruitee.com"):
+		if rest := strings.TrimPrefix(path, "/o/"); rest != path && rest != "" {
+			return Recruitee, strings.TrimSuffix(host, ".recruitee.com"), strings.Trim(rest, "/"), true
+		}
+	case strings.HasSuffix(host, ".jobs.personio.de") || strings.HasSuffix(host, ".jobs.personio.com"):
+		if rest := strings.TrimPrefix(path, "/job/"); rest != path && rest != "" {
+			return Personio, strings.SplitN(host, ".", 2)[0], strings.Trim(rest, "/"), true
+		}
+	case strings.HasSuffix(host, ".bamboohr.com"):
+		if rest := strings.TrimPrefix(path, "/careers/"); rest != path && rest != "" {
+			return BambooHR, strings.TrimSuffix(host, ".bamboohr.com"), strings.Trim(rest, "/"), true
+		}
+		if rest := strings.TrimPrefix(path, "/jobs/view.php"); rest != path {
+			if id := u.Query().Get("id"); id != "" {
+				return BambooHR, strings.TrimSuffix(host, ".bamboohr.com"), id, true
+			}
+		}
+	}
+	return "", "", "", false
+}
+
+// FetchJob finds one posting from a board's list, which is how every source here is read.
+func (c *Client) FetchJob(ctx context.Context, board, id string) (connectors.Posting, error) {
+	list, err := c.ListBoard(ctx, board)
+	if err != nil {
+		return connectors.Posting{}, err
+	}
+	for _, p := range list {
+		if p.ExternalID == id {
+			if NeedsEnrich(c.Source) {
+				return c.Enrich(ctx, []connectors.Posting{p})[0], nil
+			}
+			return p, nil
+		}
+	}
+	return connectors.Posting{}, ErrNotFound
+}
+
+func nonEmpty(items ...string) []string {
+	var out []string
+	for _, s := range items {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func htmlText(src string) string {
+	if strings.TrimSpace(src) == "" {
+		return ""
+	}
+	src = html.UnescapeString(src)
+	nodes, err := xhtml.ParseFragment(strings.NewReader(src), &xhtml.Node{Type: xhtml.ElementNode, Data: "body", DataAtom: atom.Body})
+	if err != nil {
+		return ""
+	}
+	var b strings.Builder
+	endLine := func() {
+		if b.Len() > 0 && !strings.HasSuffix(b.String(), "\n") {
+			b.WriteByte('\n')
+		}
+	}
+	var walk func(*xhtml.Node)
+	walk = func(n *xhtml.Node) {
+		switch n.Type {
+		case xhtml.TextNode:
+			b.WriteString(n.Data)
+		case xhtml.ElementNode:
+			switch n.DataAtom {
+			case atom.Script, atom.Style, atom.Svg, atom.Noscript:
+				return
+			case atom.Br:
+				b.WriteByte('\n')
+				return
+			case atom.Li:
+				endLine()
+				b.WriteString("- ")
+			case atom.P, atom.Div, atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6, atom.Ul, atom.Ol:
+				endLine()
+			}
+			for ch := n.FirstChild; ch != nil; ch = ch.NextSibling {
+				walk(ch)
+			}
+			switch n.DataAtom {
+			case atom.P, atom.Li, atom.Div, atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6, atom.Ul, atom.Ol:
+				endLine()
+			}
+		}
+	}
+	for _, n := range nodes {
+		walk(n)
+	}
+	return strings.TrimSpace(b.String())
+}

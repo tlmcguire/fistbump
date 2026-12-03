@@ -51,14 +51,12 @@ func Parse(raw string) Result {
 	secs := sections(lines)
 
 	hasReq := slices.Contains(secs, secRequired)
-	// Text copied from a web page often loses its bullet symbols. When no requirement line has one,
-	// the plain lines of the required section are the requirements.
-	plainReqs := !reqHasBullets(lines, secs)
 	reqT, prefT, reqS, prefS := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
 	requirements := []string{}
 	firstHeading := len(lines)
 	for i, line := range lines {
 		sec := secs[i]
+		inline := false
 		if sec == secRequired || sec == secPreferred {
 			firstHeading = min(firstHeading, i)
 		}
@@ -69,13 +67,18 @@ func Parse(raw string) Result {
 			if line = rest; line == "" {
 				continue
 			}
+			inline = true
 		}
+		if sec == secRequired && requirementLeadIn.MatchString(line) {
+			continue
+		}
+		preferred := sec == secPreferred || softenedRe.MatchString(line)
 		var tDst, sDst map[string]bool
 		switch {
 		case sec == secRequired, sec != secPreferred && !hasReq:
 			tDst, sDst = reqT, reqS
 			// A line that calls its own skills a bonus ("Kafka is a plus") is preferred, wherever it sits.
-			if softenedRe.MatchString(line) {
+			if preferred {
 				tDst, sDst = prefT, prefS
 			}
 		case sec == secPreferred:
@@ -90,7 +93,8 @@ func Parse(raw string) Result {
 		for _, s := range soft {
 			sDst[s] = true
 		}
-		if sec == secRequired && len(requirements) < maxRequirements && (isBullet(line) || plainReqs && isRequirementLine(line)) {
+		if sec == secRequired && !preferred && len(requirements) < maxRequirements &&
+			(inline || isBullet(line) || len(strings.Fields(line)) >= 2 || len(tech)+len(soft) > 0) {
 			requirements = append(requirements, strings.TrimPrefix(line, "- "))
 		}
 	}
@@ -154,24 +158,6 @@ func Clean(raw string) (string, int) {
 
 func isBullet(line string) bool { return strings.HasPrefix(line, "- ") }
 
-// reqHasBullets reports whether any line of a required section is a bullet.
-func reqHasBullets(lines []string, secs []section) bool {
-	for i, l := range lines {
-		if secs[i] == secRequired && isBullet(l) {
-			return true
-		}
-	}
-	return false
-}
-
-// isRequirementLine reports whether a plain line reads as a requirement: a few words, not a heading.
-func isRequirementLine(line string) bool {
-	if _, _, isHeading := heading(line); isHeading {
-		return false
-	}
-	return len(strings.Fields(line)) >= 4
-}
-
 type section int
 
 const (
@@ -183,12 +169,14 @@ const (
 
 var (
 	// Headings whose words would otherwise read as preferred ("Benefits and bonus").
-	otherFirstRe = regexp.MustCompile(`\b(benefits|perks|compensation|salary|pay range|pay)\b`)
-	preferredRe  = regexp.MustCompile(`\b(preferred|nice[- ]to[- ]haves?|bonus|pluses|desired)\b|^(a |big |huge )?plus$|\ba plus$`)
-	requiredRe   = regexp.MustCompile(`\b(requirements|required|qualifications|what you bring|what you'll bring|what you will bring|must[- ]haves?|what you'll need|what you will need|what we're looking for|what we are looking for|who you are)\b`)
-	otherRe      = regexp.MustCompile(`\b(responsibilities|duties|what you'll do|what you will do|day[- ]to[- ]day|in this role|the role|your role|about|overview|summary|who we are|why join|our team|the team|culture|values|how to apply|equal opportunity|eeo|location|locations|logistics|how we(?:'re| are) different|come work with us|life at)\b`)
+	otherFirstRe = regexp.MustCompile(`^(?:(?:employee|our|total|base) )?(?:benefits|perks|compensation|salary|pay)\b`)
+	preferredRe  = regexp.MustCompile(`^(?:(?:preferred|desired|desirable|advantageous|non[- ]essential|optional)(?: (?:qualifications|criteria|skills|experience|attributes|competencies|requirements|education))?|nice[- ]to[- ]haves?|bonus(?: points| skills)?|pluses|(?:a |big |huge )?plus)(?:\s*\([^)]*\))?$`)
+	requiredRe   = regexp.MustCompile(`^(?:(?:(?:basic|minimum|key|core|job|role|required|essential|mandatory|candidate|position|professional|technical|educational) )*(?:requirements|qualifications)(?: (?:and|&) (?:requirements|qualifications))?|(?:required|essential|minimum|mandatory) (?:criteria|skills|experience|attributes|competencies|education)(?: (?:and|&) (?:skills|experience|education))?|eligibility(?: criteria| requirements)?|required|essential|what you (?:will )?(?:bring|need)|what you'll (?:bring|need)|must[- ]haves?|what (?:we're|we are) looking for|who you are)(?:\s*\([^)]*\))?$`)
+	otherRe      = regexp.MustCompile(`^(?:(?:key|core|primary|main|job|role|company|position|our) )?(?:responsibilities|duties|what you'll do|what you will do|day[- ]to[- ]day|in this role|the role|your role|about|overview|summary|who we are|why join|our team|the team|culture|values|how to apply|equal opportunity|eeo|locations?|logistics|how we(?:'re| are) different|come work with us|life at)\b`)
+	// These lines introduce the list and can appear directly below a required heading.
+	requirementLeadIn = regexp.MustCompile(`(?i)^(?:(?:the )?(?:ideal |successful )?(?:candidate|applicant)s?|you) (?:must|should|will|have|need)\b[^:]*:$`)
 	// softenedRe marks a single line as asking for a skill only as a bonus.
-	softenedRe  = regexp.MustCompile(`(?i)\b(is|are|would be|a) (a )?(plus|bonus|nice to have)\b|\bnice[- ]to[- ]haves?\b|\b(preferred|ideally|bonus points)\b`)
+	softenedRe  = regexp.MustCompile(`(?i)\b(is|are|would be|a) (a )?(plus|bonus|nice to have)\b|\bnice[- ]to[- ]haves?\b|\b(preferred|desirable|advantageous|ideally|bonus points)\b`)
 	headingTrim = "#*_=: "
 )
 
@@ -197,6 +185,10 @@ var (
 // line like "Requirements: Python, SQL" is a heading followed by content, returned in rest.
 func heading(line string) (sec section, rest string, ok bool) {
 	if line == "" || isBullet(line) {
+		return 0, "", false
+	}
+	line = strings.Trim(line, "#*_ `")
+	if line == "" || requirementLeadIn.MatchString(line) {
 		return 0, "", false
 	}
 	if head, after, found := strings.Cut(line, ":"); found && strings.TrimSpace(after) != "" {

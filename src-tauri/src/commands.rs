@@ -246,7 +246,7 @@ pub async fn ipc_call(
                     .call_cancellable(
                         Method::POST,
                         "/v1/connectors/greenhouse/fetch",
-                        Some(json!({ "query": query })),
+                        Some(json!({ "query": query, "track": true })),
                         Some(token.clone()),
                     )
                     .await;
@@ -294,6 +294,14 @@ pub async fn ipc_call(
             }
             None => bad("Invalid search"),
         },
+
+        //How far the search on screen has got. The backend answers from memory, so this asks no job board for anything.
+        "connectors:progress" => {
+            state
+                .backend
+                .call(Method::GET, "/v1/connectors/search/progress", None)
+                .await
+        }
 
         "connectors:cancel-search" => {
             if let Some(prev) = state.active_search.lock().await.take() {
@@ -536,6 +544,39 @@ pub async fn ipc_call(
                 }
             }
             None => bad("Test the local or the remote engine."),
+        },
+
+        //The person's own USAJOBS and Adzuna keys: kept in the OS keychain, held by the backend in memory only.
+        "sources:setKeys" => match as_object(a0) {
+            Some(keys) => {
+                let mut clean = serde_json::Map::new();
+                for (name, value) in keys.as_object().into_iter().flatten() {
+                    if let Some(text) = value.as_str() {
+                        clean.insert(name.clone(), Value::String(text.trim().to_string()));
+                    }
+                }
+                let body = Value::Object(clean);
+                let mut res = state
+                    .backend
+                    .call(Method::PUT, "/v1/connectors/sources/keys", Some(body.clone()))
+                    .await;
+                if res.get("error").is_none() {
+                    let any = body
+                        .as_object()
+                        .is_some_and(|m| m.values().any(|v| v.as_str().is_some_and(|s| !s.is_empty())));
+                    let remembered = if any {
+                        state.secrets.set_source_keys(&body.to_string())
+                    } else {
+                        state.secrets.clear_source_keys();
+                        true
+                    };
+                    if let Some(obj) = res.as_object_mut() {
+                        obj.insert("key_remembered".into(), json!(remembered));
+                    }
+                }
+                res
+            }
+            None => bad("Enter the keys to save."),
         },
 
         "ai:clearRemote" => {

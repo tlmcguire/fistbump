@@ -10,6 +10,9 @@ use crate::backend::BackendManager;
 
 const SERVICE_NAME: &str = "com.fistbump.desktop";
 const REMOTE_KEY_USER: &str = "ai-remote-key";
+// The person's own USAJOBS and Adzuna keys, kept as one JSON object. They are sent to `fistbump-core` at launch and
+// stay in its memory only, the same way the remote AI key does.
+const SOURCE_KEYS_USER: &str = "job-source-keys";
 
 #[derive(Deserialize, Serialize)]
 struct RemoteCredential {
@@ -69,6 +72,43 @@ impl SecretsStore {
             let _ = entry.delete_credential();
         }
     }
+
+    fn source_entry(&self) -> Result<keyring::Entry, keyring::Error> {
+        keyring::Entry::new(&self.service, SOURCE_KEYS_USER)
+    }
+
+    /// Keeps the job-source keys (a JSON object of strings) in the OS keychain. False when the keychain is unavailable.
+    pub fn set_source_keys(&self, json: &str) -> bool {
+        self.source_entry()
+            .is_ok_and(|entry| entry.set_password(json).is_ok())
+    }
+
+    pub fn get_source_keys(&self) -> Option<String> {
+        self.source_entry().ok()?.get_password().ok().filter(|v| !v.is_empty())
+    }
+
+    pub fn clear_source_keys(&self) {
+        if let Ok(entry) = self.source_entry() {
+            let _ = entry.delete_credential();
+        }
+    }
+}
+
+/// At launch (and after a backend restart): hand the saved job-source keys to `fistbump-core`.
+pub async fn restore_source_keys(backend: &BackendManager, secrets: &SecretsStore) -> bool {
+    let Some(raw) = secrets.get_source_keys() else {
+        return false;
+    };
+    let Ok(body) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return false;
+    };
+    if !body.is_object() {
+        return false;
+    }
+    let res = backend
+        .call(Method::PUT, "/v1/connectors/sources/keys", Some(body))
+        .await;
+    res.get("error").is_none()
 }
 
 fn key_for_provider(value: &str, base_url: &str) -> Option<String> {

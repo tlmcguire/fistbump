@@ -306,9 +306,12 @@ func (q Query) Validate() error {
 		return errors.New("Work mode must be Remote, Hybrid, On-site or Any")
 	}
 	switch strings.ToLower(strings.TrimSpace(q.Source)) {
-	case "", "greenhouse", "lever", "ashby":
+	case "", "greenhouse", "lever", "ashby",
+		// more company boards (package ats) and job feeds (package feeds)
+		"workable", "smartrecruiters", "recruitee", "personio", "bamboohr",
+		"remotive", "arbeitnow", "himalayas", "usajobs", "adzuna":
 	default:
-		return errors.New("ATS source must be greenhouse, lever, ashby, or empty")
+		return errors.New("The source must be one of the job boards or feeds, or empty")
 	}
 	return nil
 }

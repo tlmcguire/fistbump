@@ -27,7 +27,7 @@ use crate::backend::{
     resolve_bin_dir, resolve_data_dir, BackendEvent, BackendManager, STDERR_TAIL_LINES,
 };
 use crate::menus::{build_app_menu, handle_menu_event};
-use crate::secrets::{restore_remote_key, SecretsStore};
+use crate::secrets::{restore_remote_key, restore_source_keys, SecretsStore};
 use crate::updates::{SharedUpdateState, UpdateState};
 
 #[derive(Default, Clone)]
@@ -260,6 +260,7 @@ pub fn run() {
                             let s = Arc::clone(&secrets_for_cb);
                             tauri::async_runtime::spawn(async move {
                                 let _ = restore_remote_key(&b, &s).await;
+                                let _ = restore_source_keys(&b, &s).await;
                                 let _ = h.emit("backend:restarted", ());
                             });
                         }
@@ -290,6 +291,7 @@ pub fn run() {
                 match backend_for_setup.start().await {
                     Ok(()) => {
                         let _ = restore_remote_key(&backend_for_setup, &secrets_for_setup).await;
+                        let _ = restore_source_keys(&backend_for_setup, &secrets_for_setup).await;
                         true
                     }
                     Err(err) => {

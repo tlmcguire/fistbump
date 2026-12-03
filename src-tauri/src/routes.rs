@@ -323,6 +323,15 @@ pub fn route_for_channel(
             }
             None => Err(bad("Choose a job first.")),
         },
+        //every tailored resume with its job and stage, for the library; the argument is an optional search
+        "tailored:library" => {
+            let q = a0.and_then(|v| v.as_str()).unwrap_or("").trim();
+            Ok((
+                Method::GET,
+                format!("/v1/tailored-library?q={}", seg(q)),
+                None,
+            ))
+        }
         "tailored:list" => {
             let path = match as_id(a0) {
                 Some(id) => format!("/v1/tailored-resumes?job_id={id}"),
@@ -563,6 +572,16 @@ pub fn route_for_channel(
             None,
         )),
         "connectors:list" => Ok((Method::GET, "/v1/connectors".into(), None)),
+        //The job sources (more boards and feeds), which of them need a key, and a check that one works.
+        "sources:status" => Ok((Method::GET, "/v1/connectors/sources".into(), None)),
+        "sources:test" => match a0.and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+            Some(source) => Ok((
+                Method::POST,
+                "/v1/connectors/sources/test".into(),
+                Some(json!({ "source": source })),
+            )),
+            None => Err(bad("Choose a source to test.")),
+        },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
 
         "savedSearches:list" => Ok((Method::GET, "/v1/saved-searches".into(), None)),

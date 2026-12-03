@@ -14,6 +14,8 @@ import (
 
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/ashby"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/ats"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/greenhouse"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/lever"
 	"github.com/tlmcguire/fistbump/backend/internal/cost"
@@ -144,6 +146,13 @@ func (s *Server) categoryList(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// searchProgress handles GET /v1/connectors/search/progress: how many boards the search the app started has read so far,
+// and how many postings fit. It answers from memory and never asks a board for anything.
+func (s *Server) searchProgress(w http.ResponseWriter, r *http.Request) error {
+	writeJSON(w, http.StatusOK, s.progress.Load().Snapshot())
+	return nil
+}
+
 // greenhouseFetch searches the curated boards and returns ranked postings with their descriptions.
 // It answers 422 for an invalid query and 502 only when every board failed.
 func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
@@ -152,9 +161,16 @@ func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
 	}
 	var body struct {
 		Query connectors.Query `json:"query"`
+		Track bool             `json:"track"` // the app will ask how far this search has got
 	}
 	if err := decodeJSONLimit(w, r, &body, maxFetchBody); err != nil {
 		return err
+	}
+	if body.Track {
+		progress := &connectors.Progress{}
+		s.progress.Store(progress)
+		defer progress.Finish()
+		r = r.WithContext(connectors.WithProgress(r.Context(), progress))
 	}
 
 	q := body.Query
@@ -257,8 +273,16 @@ func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
 	if q.HasFit() && q.FitOf == nil {
 		return conflict("Add your resume first, so jobs can be filtered by how well you fit")
 	}
-	if q.Source == "lever" || q.Source == "ashby" {
+	if q.Source == "lever" || q.Source == "ashby" || ats.Is(q.Source) {
 		result := s.searchCustomATS(r.Context(), q, q.Source)
+		writeJSON(w, http.StatusOK, result)
+		return nil
+	}
+	if feeds.Is(q.Source) {
+		result, err := s.searchFeed(r.Context(), q, q.Source)
+		if err != nil {
+			return err
+		}
 		writeJSON(w, http.StatusOK, result)
 		return nil
 	}
@@ -325,6 +349,21 @@ func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
 				extras = append(extras, extra.Postings...)
 			}
 		}
+		// The other ATSs are read for the boards the person watches only, so an "all sources" search asks them for nothing
+		// unless they were asked to look at one.
+		for _, src := range ats.Sources {
+			extra := s.searchCustomATS(r.Context(), q, src)
+			if extra.BoardsTotal == 0 {
+				continue
+			}
+			result.BoardsTotal += extra.BoardsTotal
+			result.BoardsSearched += extra.BoardsSearched
+			result.BoardsCached += extra.BoardsCached
+			result.PostingsScanned += extra.PostingsScanned
+			result.Matched += extra.Matched
+			result.Errors = append(result.Errors, extra.Errors...)
+			extras = append(extras, extra.Postings...)
+		}
 		if len(extras) > 0 {
 			result.Postings = interleavePostings(result.Postings, extras, q.Limit)
 		}
@@ -382,7 +421,7 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 	addTarget := func(token string, watchlisted bool) {
 		token = strings.TrimSpace(token)
 		key := strings.ToLower(token)
-		if !boardPattern.MatchString(token) || seen[key] {
+		if !validBoard(source, token) || seen[key] {
 			return
 		}
 		seen[key] = true
@@ -456,6 +495,16 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 			}
 		}
 
+		// 2a. The seed boards of the other ATSs, only when that source was picked by name.
+		if ats.Is(source) && q.Source == source {
+			for _, b := range ats.Seeds(source) {
+				if wantCompany != "" && !strings.Contains(strings.ToLower(b.Company), wantCompany) && !strings.Contains(strings.ToLower(b.Token), wantCompany) {
+					continue
+				}
+				addTarget(b.Token, false)
+			}
+		}
+
 		// 2b. Public-dataset boards for this ATS (when not narrowed to a specific curated category).
 		if len(q.Categories) == 0 {
 			for _, b := range connectors.PublicBoards(source) {
@@ -467,7 +516,7 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 		}
 
 		// 3. If searching a specific company not in our curated list, try guessing the slug.
-		if len(targets) == 0 && wantCompany != "" {
+		if len(targets) == 0 && wantCompany != "" && (!ats.Is(source) || q.Source == source) {
 			for _, g := range guessBoards(q.Company) {
 				addTarget(g, false)
 			}
@@ -486,7 +535,9 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 		CachedBoard(board string) ([]connectors.Posting, error, bool)
 	}
 	var lister boardLister
-	if source == "lever" {
+	if ats.Is(source) {
+		lister = s.atsClient(source)
+	} else if source == "lever" {
 		if l, ok := s.lever.(boardLister); ok && l != nil {
 			lister = l
 		} else {
@@ -540,12 +591,12 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 			}
 			if err != nil {
 				// Silently skip 404s on curated/guessed boards so stale slugs do not clutter search errors.
-				if !tgt.watchlisted && (errors.Is(err, lever.ErrorNotFound) || errors.Is(err, ashby.ErrorNotFound)) {
+				if !tgt.watchlisted && isNotFound(err) {
 					return
 				}
-				if tgt.watchlisted || errors.Is(err, lever.ErrorRateLimited) || errors.Is(err, ashby.ErrorRateLimited) {
+				if tgt.watchlisted || isRateLimited(err) {
 					mu.Lock()
-					if errors.Is(err, lever.ErrorRateLimited) || errors.Is(err, ashby.ErrorRateLimited) {
+					if isRateLimited(err) {
 						result.RateLimited = true
 					}
 					result.Errors = append(result.Errors, connectors.SearchError{Board: source + ":" + tgt.token, Message: err.Error()})
@@ -580,7 +631,11 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 			result.PostingsScanned += len(list)
 			if wantCompany != "" && len(result.Companies) < 10 {
 				name := tgt.token
-				if source == "lever" {
+				if ats.Is(source) {
+					if n := ats.CompanyFor(source, tgt.token); n != "" {
+						name = n
+					}
+				} else if source == "lever" {
 					if n := lever.CompanyFor(tgt.token); n != "" {
 						name = n
 					}
@@ -598,6 +653,13 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 	}
 	wg.Wait()
 
+	finishCustom(ctx, &result, matched, q, s.enricher(source))
+	return result
+}
+
+// finishCustom sorts the matches, takes the page asked for and, for a source whose list carries no description,
+// reads the descriptions of that page only and scores them.
+func finishCustom(ctx context.Context, result *connectors.SearchResult, matched []connectors.Posting, q connectors.Query, enrich func(context.Context, []connectors.Posting) []connectors.Posting) {
 	sort.SliceStable(matched, func(i, j int) bool {
 		switch q.Sort {
 		case connectors.SortFit:
@@ -622,9 +684,20 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 	start := min(q.Offset, len(matched))
 	end := min(start+q.Limit, len(matched))
 	result.Postings = append(result.Postings, matched[start:end]...)
+	if enrich != nil && len(result.Postings) > 0 {
+		page := enrich(ctx, result.Postings)
+		for i := range page {
+			if q.FitOf != nil && page[i].RawText != "" {
+				page[i].Fit = q.FitOf(page[i].RawText)
+			}
+			if q.RateOf != nil && q.MatchesRatings() && page[i].RawText != "" {
+				page[i].Ratings = q.RateOf(page[i])
+			}
+		}
+		result.Postings = page
+	}
 	result.HasMore = end < len(matched)
 	result.NextOffset = end
-	return result
 }
 
 func customPostingMatches(p connectors.Posting, q connectors.Query, locNeedle string, oldest time.Time) bool {
@@ -892,6 +965,20 @@ func (s *Server) greenhouseLink(w http.ResponseWriter, r *http.Request) error {
 	if len(raw) > maxLinkLen {
 		return validationFailed("The job link is too long")
 	}
+	// A LinkedIn "Apply" redirect is looked through to the employer's page; other LinkedIn, Indeed, Handshake and similar
+	// pages are not read, and the message says how to get the employer's own link.
+	raw, blocked := unwrapJobLink(raw)
+	if blocked != "" {
+		return validationFailed(blocked)
+	}
+	if src, board, id, ok := ats.ParseLink(raw); ok {
+		p, err := s.atsClient(src).FetchJob(r.Context(), board, id)
+		if err != nil {
+			return atsError(src, err)
+		}
+		writeJSON(w, http.StatusOK, p)
+		return nil
+	}
 
 	if board, jobID, err := lever.ParseLink(raw); err == nil {
 		client := s.lever
@@ -928,6 +1015,20 @@ func (s *Server) greenhouseLink(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return s.writePosting(w, r, board, jobID)
+}
+
+func atsError(source string, err error) error {
+	name := ats.Label(source)
+	switch {
+	case errors.Is(err, ats.ErrNotFound):
+		return notFound("This " + name + " job is closed or does not exist.")
+	case errors.Is(err, ats.ErrRateLimited):
+		return upstreamError(name + " is limiting requests right now. Wait a minute, then try again.")
+	case errors.Is(err, ats.ErrUpstream):
+		return upstreamError(name + " did not respond. Try again.")
+	default:
+		return err
+	}
 }
 
 func leverError(err error) error {
@@ -1014,7 +1115,7 @@ func (s *Server) greenhouseImport(w http.ResponseWriter, r *http.Request) error 
 			if err := validateIDs(p.Board, p.ExternalID); err != nil {
 				return err
 			}
-		} else if src != "lever" && src != "ashby" {
+		} else if src != "lever" && src != "ashby" && !ats.Is(src) && !feeds.Is(src) {
 			return validationFailed("Unsupported connector source")
 		} else if strings.TrimSpace(p.Board) == "" || strings.TrimSpace(p.ExternalID) == "" {
 			return validationFailed("Board and job id are required")
@@ -1063,7 +1164,17 @@ func (s *Server) greenhouseImport(w http.ResponseWriter, r *http.Request) error 
 				}
 				p, err = client.FetchJob(ctx, k.board, k.id)
 			default:
-				p, err = s.gh.FetchJob(ctx, k.board, k.id)
+				switch {
+				case ats.Is(k.source):
+					p, err = s.atsClient(k.source).FetchJob(ctx, k.board, k.id)
+				case feeds.Is(k.source):
+					var found bool
+					if p, found = s.feedClient().Find(k.source, k.id); !found {
+						err = ats.ErrNotFound
+					}
+				default:
+					p, err = s.gh.FetchJob(ctx, k.board, k.id)
+				}
 			}
 			mu.Lock()
 			defer mu.Unlock()

@@ -28,10 +28,14 @@ type fakeSearcher struct {
 	called    bool
 	gotQuery  connectors.Query
 	gotBoards []string
+	progress  *connectors.Progress // what the search was given to report into, if anything
 }
 
-func (f *fakeSearcher) Search(_ context.Context, q connectors.Query, boards []string) (connectors.SearchResult, error) {
+func (f *fakeSearcher) Search(ctx context.Context, q connectors.Query, boards []string) (connectors.SearchResult, error) {
 	f.called, f.gotQuery, f.gotBoards = true, q, boards
+	f.progress = connectors.ProgressFrom(ctx)
+	f.progress.SetTotal(len(boards))
+	f.progress.BoardDone(3)
 	return f.result, f.err
 }
 
@@ -825,5 +829,37 @@ func TestStorageCleanupRejects(t *testing.T) {
 	}
 	if cache.cleared != 0 {
 		t.Error("a rejected request cleared the cache")
+	}
+}
+
+func TestSearchProgressIsOnlyKeptWhenAsked(t *testing.T) {
+	get := func(s *Server) connectors.ProgressSnapshot {
+		req := httptest.NewRequest("GET", "/v1/connectors/search/progress", nil)
+		req.Header.Set("Authorization", "Bearer "+testToken)
+		rec := httptest.NewRecorder()
+		s.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		var snap connectors.ProgressSnapshot
+		if err := json.NewDecoder(rec.Body).Decode(&snap); err != nil {
+			t.Fatal(err)
+		}
+		return snap
+	}
+
+	f := &fakeSearcher{}
+	s := newSearchServer(t, f)
+	if got := get(s); got != (connectors.ProgressSnapshot{}) {
+		t.Fatalf("before any search: %+v", got)
+	}
+	postFetch(t, s, `{"query":{"keywords":["analyst"],"boards":["acme","globex"]}}`) // not asked to be tracked
+	if f.progress != nil {
+		t.Fatal("a search that was not tracked was given a progress counter")
+	}
+	postFetch(t, s, `{"track":true,"query":{"keywords":["analyst"],"boards":["acme","globex"]}}`)
+	got := get(s)
+	if f.progress == nil || got.Active || got.BoardsDone != 1 || got.BoardsTotal != 2 || got.Matches != 3 {
+		t.Fatalf("after a tracked search: %+v (progress %v)", got, f.progress)
 	}
 }

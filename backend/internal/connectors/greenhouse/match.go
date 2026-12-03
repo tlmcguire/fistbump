@@ -20,7 +20,10 @@ var (
 		"principal": true, "staff": true,
 	}
 	// Multi-word spellings are folded first, then single words.
-	phraseFolds = [][2]string{{"front end", "frontend"}, {"back end", "backend"}, {"full stack", "fullstack"}}
+	phraseFolds = [][2]string{
+		{"front end", "frontend"}, {"back end", "backend"}, {"full stack", "fullstack"},
+		{"cyber security", "cybersecurity"}, {"dev ops", "devops"}, {"help desk", "helpdesk"},
+	}
 	// Roman numerals fold to digits, so "SOC Analyst I" matches "soc analyst 1".
 	wordFolds = map[string]string{"developer": "engineer", "dev": "engineer", "swe": "engineer", "i": "1", "ii": "2", "iii": "3", "iv": "4"}
 )
