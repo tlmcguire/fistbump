@@ -410,7 +410,7 @@
           const matched = (analysis?.required?.tech?.matched || []).map(x => x.skill);
           const missing = analysis?.required?.tech?.missing || [];
           const buildDefaultPrep = () => [
-            `# Interview Prep: ${a.company_name || "Company"} — ${a.position_title || "Role"}`,
+            `# Interview Prep: ${a.company_name || "Company"}, ${a.position_title || "Role"}`,
             `Stage: ${a.status}${a.next_step_date ? ` · Next step: ${a.next_step_date}` : ""}`,
             a.notes ? `\n## Your Notes\n${a.notes}` : "",
             `\n## Matched Required Skills\n${matched.length ? matched.join(", ") : "None listed"}`,
@@ -550,7 +550,7 @@
               const timer = setInterval(() => {
                 const sec = Math.round((Date.now() - started) / 1000);
                 prepStatus.textContent = sec >= 20
-                  ? `Generating prep sheet with AI… ${sec} s (taking longer than usual — check Settings → AI suggestions)`
+                  ? `Generating prep sheet with AI… ${sec} s (taking longer than usual. Check Settings → AI suggestions)`
                   : `Generating prep sheet with AI… ${sec} s`;
               }, 1000);
               let timeoutId = null;
@@ -785,7 +785,7 @@
             }),
             iconButton("trash", "Delete", async () => {
               const ok = await window.UI.ask(
-                `Delete "${a.company_name || "Unknown"} — ${a.position_title || "Role"}" from your Tracker?`,
+                `Delete "${a.company_name || "Unknown"}, ${a.position_title || "Role"}" from your Tracker?`,
                 {confirm: "Delete", danger: true, title: "Delete tracked application"}
               );
               if (!ok) return;
@@ -873,7 +873,7 @@
           fill(table, el("div", {class: "tr3-empty"}, pico("33-empty-tracker.png"),
             el("h2", {text: scope === "only" ? "No archived applications" : searching ? "No applications match your search" : "Nothing tracked yet"}),
             el("p", {text: scope === "only"
-              ? "Archived applications are hidden from Active, but nothing is deleted — unarchive them to bring them back."
+              ? "Archived applications are hidden from Active, but nothing is deleted. Unarchive them to bring them back."
               : searching ? "Try another search or view."
               : "Track a job from its listing, or from a tailored resume, and its next step shows up here."}),
             go));

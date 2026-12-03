@@ -156,11 +156,11 @@
         const {job} = current;
         const words = (job.position_title || "Untitled job").trim().split(/\s+/);
         const lastWord = words.pop();
+        //the same facts, in the same order, as the listing in Find jobs
         const facts = [
           el("span", {class: "fact", translate: "no"}, el("b", {text: job.company_name || "Unknown company"})),
-          [window.Places?.summary(job.location).short || job.location, job.work_mode].filter(Boolean).length
-            ? el("span", {class: "fact", text: [window.Places?.summary(job.location).short || job.location, job.work_mode].filter(Boolean).join(" · ")}) : null,
-          payLine(job) ? el("span", {class: "fact"}, el("b", {text: payLine(job)})) : null,
+          ...window.Listing.facts(job).filter(f => f.kind !== "fresh").map(f =>
+            el("span", {class: "fact"}, f.kind === "pay" ? el("b", {text: f.text}) : f.text)),
           job.created_at ? el("span", {class: "fact", text: `Saved ${ago(job.created_at)}`}) : null,
           job.close_date ? el("span", {class: "fact", text: `Closes ${shortDate(job.close_date)}`}) : null,
         ];
@@ -171,8 +171,12 @@
           el("h1", {id: "job3-title", class: "display-xl", translate: "no"},
             words.length ? `${words.join(" ")} ` : "", el("span", {class: "underlined"}, lastWord, ink("underline"))),
           el("div", {class: "job3-facts"}, facts),
+          el("div", {class: "glance-reqs", hidden: true, "aria-label": "What the posting asks for"}),
           state ? el("p", {class: "job3-state", text: state}) : null);
       }
+
+      //Tailor opens on this job, and its Back button returns here.
+      const tailor = () => window.Tailor.open(current.job.id, {back: {label: current.job.position_title || "this job", go: () => window.JobPage.open(current.job.id)}});
 
       // ---------- The one next step ----------
       function nextStep() {
@@ -184,20 +188,21 @@
         if (stage === "offer") return {label: "Compare offers", run: () => window.Tracker.open(app.id)};
         if (stage === "interview") return {label: "Prep for the interview", run: () => window.Tracker.open(app.id)};
         if (stage === "applied") return {label: app.next_step_date ? "Change follow-up date" : "Set a follow-up date", run: () => editNextStep()};
-        if (latest && ["queued", "running"].includes(latest.status)) return {label: "See suggestions as they arrive", run: () => window.Tailor.open(job.id)};
-        if (pending) return {label: pending === 1 ? "Review 1 change" : `Review ${pending} changes`, run: () => window.Tailor.open(job.id)};
+        if (latest && ["queued", "running"].includes(latest.status)) return {label: "See suggestions as they arrive", run: tailor};
+        if (pending) return {label: pending === 1 ? "Review 1 change" : `Review ${pending} changes`, run: tailor};
         if (stage === "tailored") return {label: "Mark as applied", run: () => setStatus("Applied")};
-        return {label: "Tailor resume", run: () => window.Tailor.open(job.id)};
+        return {label: "Tailor resume", run: tailor};
       }
 
       function fillDecide(fit = null) {
         const {job, app, pending} = current;
         const step = nextStep();
         const stage = stageOf(current);
+        const trend = fit && fit.total ? window.Hints?.fitTrend(window.Hints.recordFit(localStorage, job.id, fit.percent), window.I18n?.locale?.()) : "";
         const sub = fit === null ? "Comparing with your resume…"
-          : fit.total ? `${fit.have} of ${fit.total} required skills are on your resume` : "This posting lists no required skills to compare";
+          : fit.total ? `${fit.have} of ${fit.total} required skills are on your resume${trend ? `, ${trend}` : ""}` : "This posting lists no required skills to compare";
         const actions = [
-          stage === "tailored" && !pending ? el("button", {type: "button", class: "btn", text: "Open tailored resume", onclick: () => window.Tailor.open(job.id)}) : null,
+          stage === "tailored" && !pending ? el("button", {type: "button", class: "btn", text: "Open tailored resume", onclick: tailor}) : null,
           app ? el("button", {type: "button", class: "btn", text: "Open in tracker", onclick: () => window.Tracker.open(app.id)}) : null,
           el("button", {type: "button", class: "btn", text: "Plan an interview", onclick: () => window.CalendarView.plan({job_id: job.id, kind: "interview"})}),
           safeURL(job.listing_url || job.company_url) ? el("a", {class: "btn", href: safeURL(job.listing_url || job.company_url), target: "_blank", rel: "noopener noreferrer", text: "Open the listing"}) : null,
@@ -251,39 +256,16 @@
         try {
           const a = await api().jobs.analyze(job.id);
           if (mine !== seq) return;
-          const titles = Object.fromEntries((master?.experiences || []).map(x => [x.id, [x.job_title, x.company_name].filter(Boolean).join(", ")]));
-          const req = a.required || {}, pref = a.preferred || {};
-          const have = (req.tech?.matched || []).length;
-          const likely = (req.tech?.likely || []).length;
-          const total = have + likely + (req.tech?.missing || []).length;
-          fillDecide({have, total, percent: Math.round((a.score || 0) * 100)});
-          const row = (mark, name, detail, action) => el("div", {class: "job3-ri"}, ink(mark),
-            el("div", {}, el("b", {translate: "no", text: name}), detail ? el("span", {class: "ink-2", text: detail}) : null),
-            action || null);
-          const evidence = m => {
-            const where = (m.experience_ids || []).map(id => titles[id]).filter(Boolean);
-            return where.length ? `On your resume: ${where.slice(0, 2).join("; ")}` : "Listed in your skills";
-          };
-          const add = () => el("button", {type: "button", class: "btn", text: "I've used it", onclick: () => {
-            window.App.go("resume");
-            window.ResumeBuilder.reveal?.({add: "experience"});
-          }});
-          const group = g => [
-            ...(g.tech?.matched || []).map(m => row("check", m.skill, evidence(m))),
-            ...(g.tech?.likely || []).map(m => row("half", m.skill || m, "Close: your resume shows something like it")),
-            ...(g.tech?.missing || []).map(s => row("open", s, "Not on your resume", add())),
-            ...(g.soft?.matched || []).map(m => row("check", m.skill, evidence(m))),
-          ];
-          const soft = [...(req.soft?.unmentioned || []), ...(req.soft?.missing || [])];
-          const required = group(req);
-          const nice = group(pref);
-          fill(parts.req,
-            el("div", {class: "paper-head"}, el("h2", {id: "job3-req-h", text: "What they're asking for"}),
-              total ? el("span", {class: "aside", text: `${have} of ${total} skills on your resume`}) : null),
-            required.length ? el("div", {class: "ruled job3-ris"}, required) : el("p", {class: "ink-2", text: "No required skills were found in this posting."}),
-            soft.length ? el("p", {class: "job3-soft ink-2"}, "They also mention ", el("span", {translate: "no", text: soft.join(", ")}),
-              ". Resumes rarely list these, so show them through results instead.") : null,
-            nice.length ? [el("h3", {class: "job3-sub", text: "Nice to have"}), el("div", {class: "ruled job3-ris"}, nice)] : null);
+          const host = el("div", {class: "job3-fitpanel"});
+          fill(parts.req, el("div", {class: "paper-head"}, el("h2", {id: "job3-req-h", text: "What they're asking for"})), host);
+          window.FitPanel.render(host, {
+            analysis: a, master, key: window.Fit.keyFor(job),
+            //the score beside "Next step" and the glance under the title follow every correction
+            onChange: adj => {
+              fillDecide({have: adj.required.have.length, total: adj.total, percent: adj.percent});
+              window.Listing.fillRequirements(parts.hero.querySelector(".glance-reqs"), adj, {onMore: () => parts.req.scrollIntoView({block: "start", behavior: window.UI.motion() ? "smooth" : "auto"})});
+            },
+          });
         } catch (error) {
           if (mine !== seq) return;
           fillDecide({have: 0, total: 0, percent: 0});
@@ -335,7 +317,8 @@
             c.lifestyle ? el("p", {class: "ink-2 job3-life"}, `Living in ${c.location?.label || "this area"}: `,
               el("span", {class: `tag tag-${TONE[c.lifestyle.verdict] || "warn"}`, text: LIFE[c.lifestyle.verdict] || c.lifestyle.verdict}),
               ` ${(c.lifestyle.headline || "").replace(/^[A-Za-z]+:\s*/, "")}`) : null, //the tag already says the verdict
-            el("p", {class: "ink-2 job3-est", text: "Estimates from average figures, not live prices."}));
+            el("p", {class: "ink-2 job3-est", text: "Estimates from average figures, not live prices."}),
+            window.Listing.sources(c, safeURL));
           parts.pay.hidden = false;
         } catch {
           //the rest of the page stands without it
@@ -372,23 +355,27 @@
         fill(parts.notes,
           el("div", {class: "paper-head"}, el("h2", {id: "job3-notes-h", text: "Notes"}), status),
           area,
-          !app ? el("p", {class: "ink-2 job3-notes-hint", text: "Writing a note starts tracking this job."}) : null);
+          !app ? el("p", {class: "ink-2 job3-notes-hint", text: "Writing a note starts tracking this job."}) : null,
+          window.Templates?.forStatus(app?.status, job) ? el("button", {type: "button", class: "quiet", text: "Copy a message for this stage", onclick: async event => {
+            const button = event.currentTarget;
+            try { await navigator.clipboard.writeText(window.Templates.forStatus(current.app?.status, job)); status.textContent = "Message copied"; }
+            catch { status.textContent = "Could not copy"; }
+            button.blur();
+          }}) : null);
       }
 
       // ---------- The posting ----------
       function fillPosting() {
         const {job} = current;
         const reqs = Array.isArray(job.requirements) ? job.requirements.filter(Boolean) : [];
-        const text = (job.description || job.raw_text || "").trim();
-        const body = el("div", {class: "job3-posting-text", translate: "no", text});
-        const toggle = el("button", {type: "button", class: "btn btn-text", text: "Show the full posting", onclick: () => {
-          const open = body.classList.toggle("open");
-          toggle.textContent = open ? "Show less" : "Show the full posting";
-        }});
+        const full = (job.raw_text || "").trim();
+        const text = (job.description || "").trim() || full;
+        const body = el("div", {id: "job3-posting-copy", class: "posting-copy job3-posting-text", translate: "no"});
         fill(parts.posting,
           el("div", {class: "paper-head"}, el("h2", {id: "job3-posting-h", text: "The posting"})),
-          reqs.length ? el("ul", {class: "job3-reqs", translate: "no"}, reqs.slice(0, 8).map(r => el("li", {text: r}))) : null,
-          text ? [body, text.length > 600 ? toggle : null] : el("p", {class: "ink-2", text: "No posting text was saved for this job."}));
+          reqs.length ? el("ul", {class: "job3-reqs", "aria-label": "Requirements"}, reqs.slice(0, 8).map(r => el("li", {text: r, translate: "no"}))) : null,
+          text ? body : el("p", {class: "ink-2", text: "No posting text was saved for this job."}));
+        if (text) window.Listing.posting(body, {preview: text, full: full || text}); //opens in place, like the listing in Find jobs
       }
 
       // ---------- Actions ----------
@@ -399,8 +386,10 @@
           notify("applications");
           if (leftList) forgetListing();
           await refresh();
+          return true;
         } catch (error) {
           window.UI.alert(error.message);
+          return false;
         }
       }
 
@@ -446,12 +435,15 @@
         const {job, app} = current;
         if (app) {
           if (!await window.UI.ask("This job has an application in the Tracker, so it cannot go to the Trash.\n\nArchive keeps the job hidden without deleting it, and can be undone. Archive it instead?",
-            {confirm: "Archive it", title: "Cannot trash — job has an application"})) return;
+            {confirm: "Archive it", title: "Can't trash this job: it has an application"})) return;
           return act(() => api().jobs.archive(job.id, {archive_application: true}), {leftList: true});
         }
-        if (!await window.UI.ask(`Move "${job.position_title}" at ${job.company_name} to the Trash?\n\nIt leaves Saved jobs now and is deleted for good later, unless you restore it before then.`,
-          {confirm: "Move to Trash", danger: true, title: "Move to Trash"})) return;
-        return act(() => api().jobs.trash(job.id), {leftList: true});
+        if (!await act(() => api().jobs.trash(job.id), {leftList: true})) return; //a failed move says so; no Undo for what did not happen
+        window.UI.undoable(`Moved “${job.position_title}” to the Trash`, {undo: async () => {
+          await api().jobs.restore(job.id);
+          notify("jobs");
+          if (current?.job?.id === job.id) await refresh();
+        }});
       }
 
       async function remove() {

@@ -61,6 +61,26 @@ test('navigates between the main views', async ({ window }) => {
   await expect(window.locator('#search-form')).toBeVisible();
 });
 
+test('a saved posting shows extracted requirements and expands to formatted full text', async ({ window }) => {
+  await window.evaluate(async () => {
+    const job = await window.FistBumpAPI.jobs.create({
+      company_name: 'Tidewater Logistics', position_title: 'Data Analyst', source: 'pasted',
+      raw_text: 'Data Analyst\n\nAbout the role\nHelp our team report on shipping performance.\n\nEssential Criteria\n- SQL\nValid driver’s license required\n\nDesirable Criteria\n- Tableau\n\nBenefits\n1. Annual learning budget\n2. Paid vacation',
+    });
+    window.JobPage.open(job.id);
+  });
+  const posting = window.locator('.job3-posting');
+  await expect(posting.locator('.job3-reqs li')).toHaveText(['SQL', 'Valid driver’s license required']);
+  await expect(posting.getByRole('heading', {name: 'About the role'})).toBeVisible();
+  const toggle = posting.locator('.posting-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(posting.getByRole('heading', {name: 'Essential Criteria'})).toBeVisible();
+  await expect(posting.locator('.posting-copy ol li')).toHaveText(['Annual learning budget', 'Paid vacation']);
+  await toggle.click();
+  await expect(posting.getByRole('heading', {name: 'Benefits'})).toHaveCount(0);
+});
+
 test('master resume saves profile and renders PDF preview without stuck overlay on unmount', async ({ window }) => {
   await window.locator('#nav-resume').click();
   const nameInput = window.locator('input[id$="-full_name"]');
@@ -256,8 +276,9 @@ test('a saved job opens on its own page with its stage, fit, notes and next step
   await expect(window.locator('#job3-title')).toContainText('Data Analyst');
   await expect(window.locator('.job3-go')).toHaveText('Tailor resume');
   await expect(window.locator('.job3-stop.now b')).toHaveText('Saved');
-  await expect(window.locator('.job3-ri .ink-open').first()).toBeVisible();
-  await expect(window.locator('.job3-req .aside')).toHaveText('1 of 2 skills on your resume');
+  await expect(window.locator('.job3-fitpanel .fit-gap').first()).toBeVisible();
+  await expect(window.locator('.job3-fitpanel .fit-score-n')).toHaveText('50%');
+  await expect(window.locator('.job3-fit-sub')).toHaveText('1 of 2 required skills are on your resume');
   await expect(window.locator('#nav-jobs')).toHaveAttribute('aria-current', 'page');
 
   await window.locator('.job3-notes-area').fill('Recruiter is Dana Ruiz.');

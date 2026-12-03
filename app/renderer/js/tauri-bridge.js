@@ -70,6 +70,7 @@
       posting: (board, jobId) => call('connectors:posting', board, jobId),
       search: (query) => call('connectors:search', query),
       suggest: (query) => call('connectors:suggest', query),
+      progress: () => call('connectors:progress'),
       list: () => call('connectors:list'),
       categories: () => call('connectors:categories'),
       locationRadius: (query) => call('connectors:location-radius', query),
@@ -123,12 +124,19 @@
       create: (revisionId) => call('tailored:create', revisionId),
       createBlank: (jobId, baseResumeId) => call('tailored:createBlank', jobId, baseResumeId),
       list: (jobId) => call('tailored:list', jobId),
+      library: (q) => call('tailored:library', q),
       get: (id) => call('tailored:get', id),
       update: (id, content) => call('tailored:update', id, content),
       diff: (id) => call('tailored:diff', id),
       delete: (id) => call('tailored:delete', id),
       export: (id, format, style) => call('tailored:export', id, format, style),
       previewPdf: (id, style) => call('tailored:previewPdf', id, style),
+    },
+
+    sources: {
+      status: () => call('sources:status'),
+      test: (source) => call('sources:test', source),
+      setKeys: (keys) => call('sources:setKeys', keys),
     },
 
     ai: {

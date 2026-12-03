@@ -839,11 +839,14 @@ label.sort select {
   border-top: 1px solid var(--line);
 }
 
-#job-description {
-  white-space: pre-wrap;
-  line-height: 1.6;
-  font-size: 13.5px;
-}
+.posting-copy { max-width: 72ch; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.65; }
+.posting-copy p { margin: 0; white-space: pre-line; }
+.posting-copy :is(ul, ol) { margin: 0; padding-inline-start: 1.45em; }
+.posting-copy li + li { margin-block-start: 0.35em; }
+.posting-copy > :is(p, ul, ol):not(:first-child) { margin-block-start: 0.75em; }
+.posting-copy > :is(h3, h4) + :is(p, ul, ol):not(:first-child) { margin-block-start: 0.35em; }
+.posting-copy > :is(h3, h4) { margin-block: 1.45em 0.35em; font-size: 1em; font-weight: 700; line-height: 1.35; }
+.posting-copy > :first-child { margin-block-start: 0; }
 
 /* ---------- History menu ---------- */
 
@@ -1665,7 +1668,7 @@ input.switch:checked::after { transform: translateX(16px); }
 /* ---------- Accessibility preferences ---------- */
 
 /* Reduce motion: no transitions, fades or spinning. */
-.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after, .reduce-motion dialog::backdrop {
   animation: none !important;
   transition: none !important;
 }

@@ -218,6 +218,7 @@
           el("div", {class: "jl3-tools"}, board ? null : stageTabs,
             el("div", {class: "jl3-quicks"}, quick("remote", "Remote"), quick("pay", "Has pay"), quick("fit", "70%+ fit")),
             el("label", {class: "jl3-search"}, icon("search"), filter),
+            el("button", {type: "button", class: "btn jl3-library", text: "Tailored resumes", onclick: () => { location.hash = "#/library"; }}),
             el("button", {type: "button", class: "btn btn-mark jl3-add", text: "Paste a job",
               onclick: () => window.App.openTab("tab-paste")}),
             viewSwitch),
@@ -248,7 +249,7 @@
         const {job, next} = e;
         const move = MOVES[e.stage] || {};
         const go = status => run([e], x => x.app ? api().applications.update(x.app.id, {status}) : api().applications.create({job_id: x.job.id, status}));
-        return el("article", {class: "jl3-card"},
+        return el("article", {class: "jl3-card", "data-job": job.id},
           el("button", {type: "button", class: "jl3-card-open", onclick: () => window.JobPage.open(job.id), "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
@@ -303,45 +304,63 @@
           el("option", {value: "", text: "Move to stage"}), MOVE_TO.map(([v, label]) => el("option", {value: v, text: label})));
         move.addEventListener("change", () => move.value && run(chosen, e => e.app
           ? api().applications.update(e.app.id, {status: move.value})
-          : api().applications.create({job_id: e.job.id, status: move.value})));
+          : api().applications.create({job_id: e.job.id, status: move.value}),
+          //a job that already had an application goes back to its old stage; a new application is not undone
+          chosen.every(e => e.app) ? {message: n => `Moved ${jobs(n)} to ${MOVE_TO.find(([v]) => v === move.value)?.[1] || "a new stage"}`,
+            undo: e => api().applications.update(e.app.id, {status: e.app.status})} : {}));
         return el("div", {class: "jl3-bulk"}, el("b", {text: `${n} selected`}),
           closed ? [
             el("button", {type: "button", class: "btn", text: "Restore", onclick: () => run(chosen, e => e.gone === "trash" ? api().jobs.restore(e.job.id) : e.gone === "archived" ? api().jobs.unarchive(e.job.id) : e.app?.archived_at ? api().applications.unarchive(e.app.id) : null)}),
             el("button", {type: "button", class: "btn job3-danger", text: "Delete now", onclick: () => removeForGood(chosen)}),
           ] : [
             move,
-            el("button", {type: "button", class: "btn", text: "Archive", onclick: () => run(chosen, e => api().jobs.archive(e.job.id, {archive_application: Boolean(e.app)}))}),
+            el("button", {type: "button", class: "btn", text: "Archive", onclick: () => run(chosen, e => api().jobs.archive(e.job.id, {archive_application: Boolean(e.app)}),
+              {message: n => `Archived ${jobs(n)}`, undo: e => api().jobs.unarchive(e.job.id), leaves: true})}),
             el("button", {type: "button", class: "btn job3-danger", text: "Trash", onclick: () => trash(chosen)}),
           ],
           el("button", {type: "button", class: "btn btn-text", text: "Clear", onclick: () => { picked.clear(); draw(); }}));
       }
 
-      async function run(chosen, step) {
-        const failed = [];
+      //Runs step on each chosen job. When undo(e) is given, a notice offers to take the change back for the ones that worked.
+      async function run(chosen, step, {message = "", undo = null, leaves = false} = {}) {
+        const failed = [], worked = [];
         for (const e of chosen) {
-          try { await step(e); } catch (error) { failed.push(`${e.job.position_title}: ${error.message}`); }
+          try { await step(e); worked.push(e); } catch (error) { failed.push(`${e.job.position_title}: ${error.message}`); }
         }
         picked.clear();
-        window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
-        window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
+        //rows that leave the list fade out before it is drawn again
+        if (leaves && worked.length) await window.UI.leave(worked.flatMap(e => [...container.querySelectorAll(`[data-job="${e.job.id}"]`)]));
+        const announce = () => {
+          window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
+          window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
+        };
+        announce();
         await refresh();
         if (failed.length) window.UI.alert(failed.join("\n"));
+        if (undo && message && worked.length) {
+          window.UI.undoable(message(worked.length), {undo: async () => {
+            const stuck = [];
+            for (const e of worked) { try { await undo(e); } catch (error) { stuck.push(`${e.job.position_title}: ${error.message}`); } }
+            announce();
+            await refresh();
+            if (stuck.length) window.UI.alert(stuck.join("\n"));
+          }});
+        }
       }
 
+      const jobs = n => n === 1 ? "1 job" : `${n} jobs`;
+      //Archiving and trashing no longer ask first: the notice that follows takes them back.
       async function trash(chosen) {
-        const tracked = chosen.filter(e => e.app);
-        const free = chosen.filter(e => !e.app);
-        const parts = [free.length ? `${free.length === 1 ? "1 job goes" : `${free.length} jobs go`} to the Trash and ${free.length === 1 ? "is" : "are"} deleted for good later, unless restored.` : "",
-          tracked.length ? `${tracked.length === 1 ? "1 job is" : `${tracked.length} jobs are`} in the Tracker, so ${tracked.length === 1 ? "it is" : "they are"} archived instead: hidden, not deleted.` : ""];
-        if (!await window.UI.ask(parts.filter(Boolean).join("\n\n"), {confirm: free.length ? "Move to Trash" : "Archive", danger: free.length > 0, title: "Move to Trash"})) return;
-        await run(chosen, e => e.app ? api().jobs.archive(e.job.id, {archive_application: true}) : api().jobs.trash(e.job.id));
+        await run(chosen, e => e.app ? api().jobs.archive(e.job.id, {archive_application: true}) : api().jobs.trash(e.job.id),
+          {message: n => `Moved ${jobs(n)} to the Trash or archived ${n === 1 ? "it" : "them"}`,
+           undo: e => e.app ? api().jobs.unarchive(e.job.id) : api().jobs.restore(e.job.id), leaves: true});
       }
 
       async function removeForGood(chosen) {
         const n = chosen.length;
         if (!await window.UI.ask(`Delete ${n === 1 ? "this job" : `these ${n} jobs`} now?\n\nThis cannot be undone. A job that is in the Tracker cannot be deleted until its application is.`,
           {confirm: "Delete now", danger: true, title: "Delete jobs"})) return;
-        await run(chosen, e => api().jobs.delete(e.job.id));
+        await run(chosen, e => api().jobs.delete(e.job.id), {leaves: true});
       }
 
       const ink = id => {

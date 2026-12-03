@@ -139,6 +139,11 @@
         aside: "Open", onclick: () => window.JobPage.open(a.job_id),
       });
     }
+    for (const {app: a, days} of (window.Hints?.followUps(apps) || []).slice(0, 2)) {
+      if (items.length >= limit) break;
+      items.push({kind: "follow", title: [a.position_title, a.company_name || "Unknown company"].filter(Boolean).join(" at "),
+        detail: `Applied ${days} days ago. Time to follow up?`, aside: "Open", onclick: () => window.JobPage.open(a.job_id)});
+    }
     const tracked = new Set((apps || []).map(a => a.job_id));
     for (const job of (jobs || []).slice(0, 6)) {
       if (items.length >= limit) break;

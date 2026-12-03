@@ -81,9 +81,11 @@ window.JobParser = {
       let pages = new Map(); //page number -> the backend's response for it
       let currentPage = 1;
 
+      let checkedAt = 0, drawChecked = () => {}; //the "Checked 4 minutes ago" line; drawn once the results code below has set it up
       const showState = state => {
         RESULT_STATES.forEach(id => { $(id).hidden = id !== state; });
         poseDetailMascot();
+        drawChecked();
       };
 
       //The mascot in the empty detail pane: it holds out a job card beside a list of results.
@@ -98,7 +100,31 @@ window.JobParser = {
       const showLoading = (message, cancelable = false) => {
         $("loading-message").textContent = message;
         $("cancel-search").hidden = !cancelable;
+        clearProgress();
         showState("state-loading");
+      };
+
+      //While the boards are read, how many are done and how many postings fit so far. Asking the backend for this reads
+      //its memory, so it never costs a board request. Stops when the search ends (stopProgress).
+      let progressTimer = null;
+      const clearProgress = () => { $("loading-progress").hidden = true; $("loading-count").hidden = true; $("loading-live").textContent = ""; };
+      const stopProgress = () => { clearInterval(progressTimer); progressTimer = null; clearProgress(); };
+      const watchProgress = mine => {
+        stopProgress();
+        const bar = $("loading-progress"), count = $("loading-count");
+        let saidAt = 0; //a screen reader hears the count every few seconds, not at every update
+        const tick = async () => {
+          const p = await window.FistBumpAPI.progress();
+          if (mine !== searchSeq) return stopProgress(); //a newer search owns the page
+          if (!p?.active || !p.boards_total) return;
+          bar.max = p.boards_total;
+          bar.value = p.boards_done;
+          const matches = p.matches ? ` · ${p.matches.toLocaleString()} ${p.matches === 1 ? "match" : "matches"} so far` : "";
+          count.textContent = `Read ${p.boards_done.toLocaleString()} of ${p.boards_total.toLocaleString()} boards${matches}`;
+          bar.hidden = count.hidden = false;
+          if (Date.now() - saidAt > 6000) { saidAt = Date.now(); $("loading-live").textContent = count.textContent; }
+        };
+        progressTimer = setInterval(tick, 700);
       };
 
       //The mascot sets out to search, or puts the magnifier down when a search was canceled.
@@ -120,7 +146,7 @@ window.JobParser = {
         showDetail("detail-empty");
       };
 
-      const setSearchBusy = busy => { searchButton.disabled = busy; };
+      const setSearchBusy = busy => { searchButton.disabled = busy; window.JobParser.searching = busy; };
 
       //The listing each of Find jobs and Open a link had open, and how far each tab's panes were
       //scrolled, so switching back shows them as they were.
@@ -177,7 +203,7 @@ window.JobParser = {
         if (name === "saved") loadSaved();
 
         if (name === "find" && !results && $("state-results").hidden && $("state-loading").hidden) {
-          showInitial("Search by job title, location, company or industry — or paste a Greenhouse, Lever, or Ashby job link directly into the search bar.");
+          showInitial("Search by job title, location, company or industry, or paste a Greenhouse, Lever or Ashby job link into the search bar.");
         }
         ({find: $("search-keywords"), paste: $("paste-text"), saved: $("saved-q")})[name]?.focus();
       };
@@ -205,11 +231,13 @@ window.JobParser = {
       //saved job, archived ones included, and read when the view starts so search results know from the first
       //search which listings are already saved.
       const savedByListing = new Map();
+      const savedJobs = new Map(); //the same listings, with the saved job itself, to say what changed since it was saved
       const loadSavedIndex = async () => {
         try {
           const jobs = await window.FistBumpAPI.jobs.list("", {archived: "include"});
           savedByListing.clear();
-          for (const job of jobs) if (job.board && job.external_id) savedByListing.set(`${job.board}/${job.external_id}`, job.id);
+          savedJobs.clear();
+          for (const job of jobs) if (job.board && job.external_id) { savedByListing.set(`${job.board}/${job.external_id}`, job.id); savedJobs.set(`${job.board}/${job.external_id}`, job); }
         } catch {
           return; //the lists still work; a listing just reads as unsaved until the next try
         }
@@ -234,8 +262,33 @@ window.JobParser = {
           } else if (!saved && tag) {
             tag.remove();
           }
+          //a saved listing whose title, place or pay differs from what was saved says so
+          const posting = results?.postings?.find(r => keyOf(r) === row.dataset.key);
+          const diff = saved && posting ? window.Hints.changes(savedJobs.get(row.dataset.key), posting) : [];
+          const flag = body.querySelector(".result-changed");
+          if (diff.length && !flag) {
+            const small = document.createElement("small");
+            small.className = "result-state result-changed";
+            small.textContent = "Changed";
+            small.title = `Since you saved it: ${diff.join("; ")}`;
+            body.append(small);
+          } else if (!diff.length && flag) flag.remove();
         }
       };
+
+      //a quiet "Viewed" on the rows already opened, so what is new in a long list stands out
+      const markSeenRows = () => {
+        for (const row of document.querySelectorAll("#result-list .result")) {
+          const seen = window.SearchState.seen(row.dataset.key);
+          const tag = row.querySelector(".result-viewed");
+          if (seen && !tag) {
+            const small = el("small", "Viewed");
+            small.className = "result-state result-viewed";
+            row.querySelector(".result-body").append(small);
+          }
+        }
+      };
+      let newKeys = new Set(); //listings that the last check found and the list on screen did not have
 
       //highlights the open listing in the result list, if it is on this page
       const markSelected = () => {
@@ -271,7 +324,11 @@ window.JobParser = {
         }
       };
   
-      const SOURCE_NAMES = {greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", pasted: "Pasted", manual: "Manual"};
+      const SOURCE_NAMES = {greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", pasted: "Pasted", manual: "Manual",
+        smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR",
+        remotive: "Remotive", arbeitnow: "Arbeitnow", himalayas: "Himalayas", usajobs: "USAJOBS", adzuna: "Adzuna"};
+      //feeds are lists of jobs, not company boards: their results are read again from the feed, never from a board address
+      const FEEDS = new Set(["remotive", "arbeitnow", "himalayas", "usajobs", "adzuna"]);
       const sourceLabel = data => {
         const key = String(data?.source || "").toLowerCase();
         const url = String(data?.listing_url || "").toLowerCase();
@@ -290,17 +347,29 @@ window.JobParser = {
         return data?.board ? "Greenhouse" : "";
       };
 
-      //fills the detail pane with a listing
-      const displayPosting = (data, opened = false) => {
-        window.UI.play(detailPane, "enter", 360);
+      //The one primary button: "Save job" until the listing is saved, then "Tailor resume".
+      const setSaveMode = mode => {
+        const button = $("save-listing");
+        button.dataset.mode = mode;
+        button.textContent = mode === "tailor" ? "Tailor resume" : "Save job";
+        button.disabled = false;
+      };
+
+      //fills the detail pane with a listing.
+      //quiet: the same listing drawn again after saving it. It stays where it is scrolled and keeps the panels already
+      //drawn, so the button that was clicked is the only thing that changes.
+      const displayPosting = (data, opened = false, {quiet = false} = {}) => {
+        if (!quiet) window.UI.play(detailPane, "enter", 360);
         //A listing opened from results or reloaded has no id, but it may already be saved.
         const savedId = !data.id && data.board && savedByListing.get(`${data.board}/${data.external_id}`);
         if (savedId) data = {...data, id: savedId};
         detailSeq++;
         posting = data;
         fromResults = opened;
-        selectedKey = opened ? keyOf(data) : "";
+        if (!quiet) selectedKey = opened ? keyOf(data) : "";
+        if (opened && !quiet) window.SearchState.markSeen(selectedKey);
         markSelected();
+        markSeenRows();
 
         $("job-title").textContent = data.position_title || "Unknown position";
         $("job-company").textContent = data.company_name || "Unknown company";
@@ -309,9 +378,10 @@ window.JobParser = {
           $("job-source").textContent = src ? `Source: ${src}` : "";
           $("job-source").hidden = !src;
         }
-        $("job-location").textContent = data.location || "Location not listed";
-        $("job-updated").textContent = data.updated_at ? `Updated ${new Date(data.updated_at).toLocaleDateString()}` : "";
-        $("job-description").textContent = data.raw_text || "No description was given.";
+        if (!quiet) {
+          $("job-glance").replaceChildren(window.Listing.glance(data));
+          window.Listing.posting($("job-description"), {full: data.raw_text || ""});
+        }
 
         fillLogo($("job-logo"), data.company_name, data.company_url, data.board);
         setLink("job-link", data.listing_url); //a pasted job has no listing, so the button is not shown
@@ -319,26 +389,28 @@ window.JobParser = {
 
         main.classList.add("has-detail");
         showDetail("state-success");
-        $("detail-pane").scrollTop = 0;
+        if (!quiet) $("detail-pane").scrollTop = 0;
         rememberListing(data);
 
         const saved = Boolean(data.id);
         //A job that is already saved is never offered for saving again. From search, a link, or Community it offers to open the
         //saved copy; the archive, trash and delete controls belong to the Saved tab.
         const viewSaved = saved && activeTab !== "saved";
-        $("save-listing").hidden = saved || (!data.board && !data._community);
-        $("save-listing").textContent = "Save job";
-        $("save-listing").disabled = false;
+        //Save becomes Tailor in the same place once the job is saved, so the next step is where the pointer already is.
+        setSaveMode(viewSaved ? "tailor" : "save");
+        $("save-listing").hidden = !viewSaved && (saved || (!data.board && !data._community));
         $("view-saved").hidden = !viewSaved;
         $("delete-job").hidden = !saved || viewSaved;
         drawLifecycle(saved && !viewSaved ? data : null);
-        if (viewSaved) $("tailor-job").hidden = false;
+        if (viewSaved) $("tailor-job").hidden = true; //the Save button, now Tailor, is the one to press
         $("tailor-job").classList.toggle("primary", !viewSaved);
 
         $("reload-listing").hidden = saved || !data.board;
         $("back-to-results").hidden = !(opened && (results || activeTab === "saved"));
-        renderAnalysis(saved ? data.id : null, saved ? "" : (data.raw_text || ""));
-        renderCost(data);
+        if (!quiet) {
+          renderAnalysis(saved ? data.id : null, saved ? "" : (data.raw_text || ""), data);
+          renderCost(data);
+        }
 
       };
 
@@ -436,7 +508,11 @@ window.JobParser = {
         showDetailLoading("Reloading the listing\u2026");
         const mine = detailSeq;
         try {
-          const data = await window.FistBumpAPI.posting(current.board, current.external_id);
+          const other = current.source && current.source !== "greenhouse" && !FEEDS.has(current.source);
+          //a feed's posting is not on a board to be read again, so it stays as it is; another ATS is opened from its own link
+          const data = FEEDS.has(current.source) ? current
+            : other && current.listing_url ? await window.FistBumpAPI.link(current.listing_url)
+            : await window.FistBumpAPI.posting(current.board, current.external_id);
           if (mine === detailSeq) displayPosting(data, opened);
         } catch (error) {
           if (mine !== detailSeq) return;
@@ -521,18 +597,6 @@ window.JobParser = {
           logos.set(key, entry);
         }
         return logos.get(key);
-      };
-
-      //Asks for the logos of some results and waits for them, but never longer than budget milliseconds, so a
-      //slow site cannot hold the page back. Tiles for logos that are not in time fade in when they arrive.
-      const preloadLogos = (postings, budget = 700) => {
-        if (!window.Prefs.get("showLogos")) return Promise.resolve();
-        const waits = [...new Set(postings.map(result => {
-          const url = safeURL(result.company_url);
-          return url || result.board ? logoEntry(url || "", result.board) : null;
-        }))].filter(entry => entry && !entry.done).map(entry => entry.promise);
-        if (!waits.length) return Promise.resolve();
-        return Promise.race([Promise.all(waits), new Promise(resolve => setTimeout(resolve, budget))]);
       };
 
       //Paints a tile: the logo when it is ready, else a plain tile that fades to the logo, or to the company's
@@ -629,18 +693,29 @@ window.JobParser = {
 
       //Fit with the resume, as one pill. A posting that lists no required skills gets a plain "No skill list", so a
       //missing fit reads as a fact about the posting and not as something that failed to load.
-      const fitPill = fit => {
-        const level = fit.percent >= 70 ? "high" : fit.percent >= 40 ? "mid" : "low";
-        const likely = fit.likely || [];
-        const tip = `${fit.matched} of ${fit.required} required skills are on your resume` +
-          (likely.length ? `; ${likely.length} more look likely from related skills (${likely.join(", ")})` : "") + ".";
-        return pill("fit", level, "", `${fit.percent}% fit`, tip);
+      const fitTip = fit => `${fit.matched} of ${fit.required} required skills are on your resume` +
+        ((fit.likely || []).length ? `; ${fit.likely.length} more look likely from related skills (${fit.likely.join(", ")})` : "") +
+        "." + (fit.corrected ? " Includes your corrections." : "");
+      const fitLevel = percent => percent >= 70 ? "high" : percent >= 40 ? "mid" : "low";
+      const fitPill = (fit, result) => {
+        const shown = window.Fit.adjustFit(fit, window.Fit.get(window.Fit.keyFor(result)));
+        return pill("fit", fitLevel(shown.percent), "", `${shown.percent}% fit`, fitTip(shown));
+      };
+      //A correction made in the listing changes the pill on its row too, so the two never disagree.
+      const refreshFitPill = (data, adj) => {
+        if (!data || !adj?.total) return;
+        const row = [...document.querySelectorAll("#result-list .result")].find(r => r.dataset.key === selectedKey || r.dataset.key === keyOf(data));
+        const node = row?.querySelector('.signal[data-kind="fit"]');
+        if (!node) return;
+        node.dataset.level = fitLevel(adj.percent);
+        node.textContent = `${adj.percent}% fit`;
+        node.title = `${adj.required.have.length} of ${adj.total} required skills are on your resume.` + (adj.corrected ? " Includes your corrections." : "");
       };
 
       const signalLine = result => {
         const line = document.createElement("div");
         line.className = "signals";
-        if (result.fit && show.fit) line.append(fitPill(result.fit));
+        if (result.fit && show.fit) line.append(fitPill(result.fit, result));
         else if (!result.fit && show.fit && fitAvailable && result.raw_text) {
           line.append(pill("fit", "none", "", "No skill list", "This posting lists no required skills, so there is nothing to compare with your resume."));
         }
@@ -707,7 +782,8 @@ window.JobParser = {
         const tile = document.createElement("div");
         tile.className = "logo-tile";
         tile.setAttribute("aria-hidden", "true");
-        fillLogo(tile, result.company_name, result.company_url, result.board);
+        //a logo is looked up from a company's own site or its Greenhouse board; other sources' board names are not Greenhouse boards
+        fillLogo(tile, result.company_name, result.company_url, !result.source || result.source === "greenhouse" ? result.board : "");
         const body = document.createElement("div");
         body.className = "result-body";
         item.append(tile, body);
@@ -736,12 +812,19 @@ window.JobParser = {
             badge.className = "result-state result-source";
             body.append(badge);
           }
+          const oldNote = window.Hints?.stale(result);
+          if (oldNote) {
+            const old = el("small", "Old listing");
+            old.className = "result-state result-old";
+            old.title = `${oldNote}. It may already be filled.`;
+            body.append(old);
+          }
           if (result._pending) {
             const pend = el("small", "Pending review");
             pend.className = "result-state result-pending";
             body.append(pend);
           }
-          if (activePinnedSeen && !activePinnedSeen.has(keyOf(result))) {
+          if ((activePinnedSeen && !activePinnedSeen.has(keyOf(result))) || newKeys.has(keyOf(result))) {
             const fresh = el("small", "New");
             fresh.className = "result-state result-new";
             body.append(fresh);
@@ -922,6 +1005,19 @@ window.JobParser = {
         return out;
       };
       const FILTER_DEFAULTS = {"search-use-resume": true, "search-use-ratings": true};
+      //takes one filter off the form and searches again
+      const removeFilter = filter => {
+        for (const id of filter.ids) {
+          const field = $(id);
+          if (field.type === "checkbox") field.checked = id in FILTER_DEFAULTS ? FILTER_DEFAULTS[id] : false;
+          else if (field.tagName === "SELECT") field.value = field.options[0].value;
+          else field.value = "";
+        }
+        applyResumeSwitch();
+        applyRatingsSwitch();
+        saveForm();
+        searchForm.requestSubmit();
+      };
       const renderActiveFilters = q => {
         const host = $("result-filters");
         const filters = activeFilters(q);
@@ -939,25 +1035,49 @@ window.JobParser = {
           remove.className = "filter-chip-x";
           remove.textContent = "×";
           remove.setAttribute("aria-label", `Remove filter: ${filter.text}`);
-          remove.addEventListener("click", () => {
-            for (const id of filter.ids) {
-              const field = $(id);
-              if (field.type === "checkbox") field.checked = id in FILTER_DEFAULTS ? FILTER_DEFAULTS[id] : false;
-              else if (field.tagName === "SELECT") field.value = field.options[0].value;
-              else field.value = "";
-            }
-            applyResumeSwitch();
-            applyRatingsSwitch();
-            saveForm();
-            searchForm.requestSubmit();
-          });
+          remove.addEventListener("click", () => removeFilter(filter));
           chip.append(remove);
           return chip;
         }));
       };
 
+      //"Checked 4 minutes ago" and a Refresh button, so a list from the kept answer never looks fresher than it is
+      drawChecked = () => {
+        const host = $("result-checked");
+        host.hidden = !checkedAt || !searchedQuery || searchedQuery.source === "community" || $("state-results").hidden;
+        if (!host.hidden) $("result-checked-text").textContent = `Checked ${window.SearchState.age(checkedAt)}.`;
+      };
+      const setChecked = at => { checkedAt = at; drawChecked(); };
+      setInterval(drawChecked, 60000);
+      $("result-refresh").addEventListener("click", () => {
+        if (searchButton.disabled || !searchedQuery) return;
+        runSearch(searchedQuery, {background: true});
+        showFresh("Checking for new listings…", {busy: true});
+      });
+
+      //Group by company: a company with several openings reads as one block under its name.
+      let groupOn = false;
+      try { groupOn = localStorage.getItem("fistbump.group-by-company") === "1"; } catch { /* off */ }
+      $("group-by-company").checked = groupOn;
+      const groupHeader = (company, n) => {
+        const head = document.createElement("li");
+        head.className = "result-group";
+        head.append(el("b", company), el("small", ` ${n} openings`));
+        return head;
+      };
+      const resultNodes = postings => {
+        if (!groupOn) return postings.map(result => resultItem(result));
+        return window.SearchState.groupByCompany(postings).flatMap(({company, items}) => items.length < 2 ? items.map(r => resultItem(r))
+          : [groupHeader(company, items.length), ...items.map(r => resultItem(r))]);
+      };
+      $("group-by-company").addEventListener("change", event => {
+        groupOn = event.target.checked;
+        try { localStorage.setItem("fistbump.group-by-company", groupOn ? "1" : "0"); } catch { /* it just will not be kept */ }
+        if (results) keepPlace(() => renderResults(results, {animate: false}));
+      });
+
       //fill all results
-      const renderResults = data => {
+      const renderResults = (data, {rows = true, animate = true} = {}) => {
         const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
         //one short line; the postings scanned are in the tooltip, so the count never wraps beside the sort
         $("result-counts").textContent = `${data.matched.toLocaleString()}${data.partial ? "+" : ""} ${data.matched === 1 && !data.partial ? "match" : "matches"}` +
@@ -971,12 +1091,17 @@ window.JobParser = {
         //not map(resultItem): map's index argument would land in onOpen
         renderActiveFilters(searchedQuery);
         fitAvailable = searchedQuery.use_resume !== false && data.postings.some(result => result.fit);
-        $("result-list").replaceChildren(...data.postings.map(result => resultItem(result)));
-        window.UI.stagger($("result-list"), 22, 10);
-        markSelected();
-        markSavedRows();
+        if (rows) {
+          $("result-list").replaceChildren(...resultNodes(data.postings));
+          if (animate) window.UI.stagger($("result-list"), 22, 10);
+          markSelected();
+          markSavedRows();
+          markSeenRows();
+        }
 
         renderPager();
+        offerRelaxation(data, searchedQuery);
+        drawChecked();
 
         $("result-errors").hidden = data.errors.length === 0;
         $("result-errors-list").replaceChildren(
@@ -1032,23 +1157,162 @@ window.JobParser = {
         return {postings: matched.filter(item => nearby.has(String(item.location || ""))), scanned: all.length};
       };
 
-      //main function to run the search
-      const runSearch = async query => {
+      // ---- Results that arrive sooner and then stay put ----
+      //A search whose answer was kept shows that answer at once and asks the boards again in the background. The
+      //fresh list never moves what is on screen: if the reader has scrolled or opened a listing, new rows wait behind a
+      //"Show" button, and showing them keeps the open listing and its place in the list where they were.
+      const freshBar = $("result-fresh");
+      let pendingFresh = null; //a newer list held back, so the rows on screen do not move
+      let freshTimer = null;
+      const hideFresh = () => {
+        clearTimeout(freshTimer);
+        freshBar.hidden = true;
+        freshBar.classList.remove("busy", "fading");
+        freshBar.replaceChildren();
+      };
+      const dropFresh = () => { pendingFresh = null; hideFresh(); };
+      const showFresh = (text, {button = null, busy = false, fadeAfter = 0} = {}) => {
+        clearTimeout(freshTimer);
+        freshBar.hidden = false;
+        freshBar.classList.toggle("busy", busy);
+        freshBar.classList.remove("fading");
+        freshBar.replaceChildren(...[el("span", text), button].filter(Boolean));
+        if (fadeAfter) {
+          freshTimer = setTimeout(() => {
+            freshBar.classList.add("fading");
+            freshTimer = setTimeout(hideFresh, 240);
+          }, fadeAfter);
+        }
+      };
+
+      //Runs update() and puts the list back where it was: the open listing stays at the same height, or the first row in view does.
+      const keepPlace = update => {
+        const rows = () => [...document.querySelectorAll("#result-list .result")];
+        const top = listPane.getBoundingClientRect().top;
+        const anchor = rows().find(row => row.dataset.key === selectedKey) || rows().find(row => row.getBoundingClientRect().bottom > top);
+        const key = anchor?.dataset.key;
+        const before = anchor ? anchor.getBoundingClientRect().top : 0;
+        update();
+        const again = key && rows().find(row => row.dataset.key === key);
+        if (again) listPane.scrollTop += again.getBoundingClientRect().top - before;
+      };
+
+      const commitFresh = () => {
+        if (!pendingFresh) return;
+        const data = pendingFresh;
+        pendingFresh = null;
+        keepPlace(() => {
+          pages = new Map([[1, data]]);
+          currentPage = 1;
+          results = data;
+          renderResults(data, {animate: false});
+        });
+        syncPinnedSeen(data);
+        showFresh("Showing the newest results", {fadeAfter: 1600});
+      };
+
+      //What the answer from the boards does to what is on screen.
+      const applyFresh = (data, query) => {
+        if (currentPage !== 1) { //reading another page: page 1 is simply newer when they come back to it
+          pages.set(1, data);
+          hideFresh();
+          return;
+        }
+        const change = window.SearchState.diff(results?.postings || [], data.postings || [], keyOf);
+        newKeys = new Set(change.added.map(keyOf));
+        const untouched = listPane.scrollTop < 8 && !selectedKey; //nothing has been read yet, so nothing can move under the reader
+        if (change.same || untouched) {
+          pages = new Map([[1, data]]);
+          results = data;
+          renderResults(data, {rows: !change.same, animate: false});
+          syncPinnedSeen(data);
+          showFresh("Up to date", {fadeAfter: 1800});
+          return;
+        }
+        pendingFresh = data;
+        const added = change.added.length;
+        const show = el("button", "Show");
+        show.type = "button";
+        show.className = "quiet fresh-show";
+        show.addEventListener("click", commitFresh);
+        showFresh(added ? `${added.toLocaleString()} new ${added === 1 ? "match" : "matches"}` : "The list has changed", {button: show});
+      };
+
+      //Paints what was kept for this search, then lets runSearch(query, {background: true}) check it.
+      const showCached = (query, cached) => {
+        dropFresh();
+        newKeys = new Set();
+        main.classList.remove("has-detail");
+        searchedQuery = query;
+        results = cached.data;
+        pages = new Map([[1, cached.data]]);
+        currentPage = 1;
+        $("result-sort").value = query.sort || "relevance";
+        renderResults(cached.data);
+        syncPinnedSeen(cached.data);
+        showState("state-results");
+        listPane.scrollTop = 0;
+        setChecked(cached.at);
+        showFresh(`Showing results from ${window.SearchState.age(cached.at)}. Checking for new listings…`, {busy: true});
+      };
+
+      //With few matches, the one filter that, taken off, would bring back the most. Each filter is tried on the
+      //Home search channel, one at a time, so it never interrupts the search on screen.
+      const suggestBox = $("result-suggest");
+      let suggestSeq = 0;
+      const FEW_MATCHES = 5;
+      const offerRelaxation = async (data, query) => {
+        const mine = ++suggestSeq;
+        suggestBox.hidden = true;
+        suggestBox.replaceChildren();
+        if (!data || data.matched >= FEW_MATCHES || query.source === "community") return;
+        const filters = activeFilters(query);
+        if (!filters.some(filter => window.SearchState.canRelax(filter.ids))) return;
+        const best = await window.SearchState.bestRelaxation(query, filters, data.matched, async relaxed => {
+          const {include_community, ...backendQuery} = relaxed;
+          return (await window.FistBumpAPI.suggest({...backendQuery, limit: 1, offset: 0}))?.matched || 0;
+        }, {isStale: () => mine !== suggestSeq});
+        if (!best || mine !== suggestSeq) return;
+        const now = data.matched;
+        const apply = el("button", `Remove “${best.filter.text}”`);
+        apply.type = "button";
+        apply.className = "primary";
+        apply.addEventListener("click", () => removeFilter(best.filter));
+        suggestBox.replaceChildren(
+          el("p", `${now === 0 ? "Nothing matched" : `Only ${now} ${now === 1 ? "match" : "matches"}`}. Without “${best.filter.text}”, about ${best.count.toLocaleString()} would.`),
+          apply);
+        suggestBox.hidden = false;
+        window.UI.play(suggestBox, "settle-in", 220);
+      };
+
+      //A search asked before shows its kept answer now, and the boards are asked again behind it.
+      const startSearch = query => {
+        const kept = window.SearchState.get(query);
+        if (kept) showCached(query, kept);
+        return runSearch(query, {background: Boolean(kept)});
+      };
+
+      //main function to run the search. In the background it only refreshes what is already on screen.
+      const runSearch = async (query, {background = false} = {}) => {
         searchRetry = () => runSearch(query);
-        main.classList.remove("has-detail"); //a narrow window goes back to the list
         const previous = {pages, currentPage, results, searchedQuery};
         const mine = ++searchSeq;
         pageSeq++; //a page of the old search must not land on this one
-        searchedQuery = query;
-        results = null;
-        setSearchBusy(true);
+        if (!background) {
+          dropFresh();
+          main.classList.remove("has-detail"); //a narrow window goes back to the list
+          searchedQuery = query;
+          results = null;
+          setSearchBusy(true);
+        }
         const {include_community, ...backendQuery} = query;
         const wide = !query.company && !query.categories.length && boardTotal;
-        showLoading(query.source === "community"
-          ? "Searching community listings\u2026"
+        if (!background) showLoading(query.source === "community"
+          ? "Searching community listings…"
           : wide
-            ? `Searching ${boardTotal.toLocaleString()} boards\u2026 Boards read in the last 6 hours load from this computer; the rest are fetched from Greenhouse, Lever, and Ashby, which takes longer.`
-            : "Searching Greenhouse, Lever, and Ashby boards\u2026 Boards read in the last 6 hours load from this computer.", true);
+            ? `Searching ${boardTotal.toLocaleString()} boards… Boards read in the last 6 hours load from this computer; the rest are fetched from Greenhouse, Lever, and Ashby, which takes longer.`
+            : "Searching Greenhouse, Lever, and Ashby boards… Boards read in the last 6 hours load from this computer.", true);
+        if (!background && query.source !== "community") watchProgress(mine);
 
         try {
           let data;
@@ -1078,8 +1342,12 @@ window.JobParser = {
             }
           }
           if (mine !== searchSeq) return; //a newer search owns the page now
-          await preloadLogos(data.postings);
-          if (mine !== searchSeq) return;
+          window.SearchState.put(query, data);
+          if (query.source !== "community") setChecked(Date.now());
+          if (background) {
+            applyFresh(data, query);
+            return data;
+          }
           pages = new Map([[1, data]]);
           currentPage = 1;
           results = data;
@@ -1088,15 +1356,25 @@ window.JobParser = {
           syncPinnedSeen(data);
           showState("state-results");
           $("results-pane").scrollTop = 0;
-          return true;
+          return data;
         } catch (error) {
           if (mine !== searchSeq) return;
+          if (background) {
+            //the earlier results stay; say the check did not finish, and let it be tried again
+            if (error.message === "Search canceled") { hideFresh(); return; }
+            const retry = el("button", "Try again");
+            retry.type = "button";
+            retry.className = "quiet fresh-show";
+            retry.addEventListener("click", () => { searchRetry = null; runSearch(query, {background: true}); showFresh("Checking for new listings…", {busy: true}); });
+            showFresh("Could not check for new listings. These are the earlier results.", {button: retry});
+            return;
+          }
           if (error.message === "Search canceled") {
             //put back what was on screen before this search
             ({pages, currentPage, results, searchedQuery} = previous);
             $("result-sort").value = searchedQuery.sort || "relevance";
             if (results) {
-              renderResults(results);
+              renderResults(results, {animate: false});
               showState("state-results");
             } else {
               showInitial("Search canceled.", "09-search-stopped");
@@ -1105,7 +1383,7 @@ window.JobParser = {
           }
           showError(error);
         } finally {
-          if (mine === searchSeq) setSearchBusy(false);
+          if (mine === searchSeq && !background) { setSearchBusy(false); stopProgress(); }
         }
       };
 
@@ -1149,6 +1427,7 @@ window.JobParser = {
         if (page < 1 || page > pageCount()) return;
         const mine = ++pageSeq;
         searchRetry = () => goToPage(page);
+        dropFresh();
         let data = pages.get(page);
 
         if (!data) {
@@ -1168,9 +1447,6 @@ window.JobParser = {
           if (mine !== pageSeq) return;
           pages.set(page, data);
         }
-        await preloadLogos(data.postings);
-        if (mine !== pageSeq) return;
-
         //a posting is on one page only, since the backend's order is fixed; drop a repeat if the data moved between requests
         const shown = new Set();
         for (const [number, other] of pages) {
@@ -1178,7 +1454,7 @@ window.JobParser = {
         }
         currentPage = page;
         results = {...data, postings: data.postings.filter(p => !shown.has(`${p.board}/${p.external_id}`))};
-        renderResults(results);
+        renderResults(results, {animate: false});
         showState("state-results");
         $("results-pane").scrollTop = 0;
       };
@@ -1250,10 +1526,12 @@ window.JobParser = {
         activePinnedSeen = pinned ? new Set(pinned.seen_keys || []) : null;
         lastCompletedSearch = null;
         syncSaveSearchButton();
+        //A search asked before shows its kept answer now, and the boards are asked again behind it.
         //only a search that worked goes into the history and the suggestions
-        runSearch(query).then(ok => {
-          if (!ok) return;
-          lastCompletedSearch = {fields: searchFields, seenKeys: (results?.postings || []).map(keyOf)};
+        startSearch(query).then(done => {
+          if (!done) return;
+          lastCompletedSearch = {fields: searchFields, seenKeys: (done.postings || []).map(keyOf)};
+          window.SearchState.remember(query);
           syncSaveSearchButton();
           recordSearch(searchFields);
           window.Suggest.remember("keywords", query.keywords);
@@ -1273,10 +1551,42 @@ window.JobParser = {
       const jobsApi = window.FistBumpAPI.jobs;
 
       // ---- Save from ATS search or Community resources (both go through displayPosting) ----
-      $("save-listing").addEventListener("click", async () => {
+      //The first job ever saved is the one time Pico says so; after that, saving is just the small note where you clicked.
+      const celebrateFirstImport = () => window.UI.milestone("first-import", {
+        pose: "07-results-found.png",
+        title: "Your first saved job",
+        text: "Pico filed it. Tailor your resume to it next, or keep searching.",
+        action: "Tailor resume",
+        onAction: () => tailorFromHere(),
+      });
+
+      //Hands the open job on to Tailor, with the way back: the same listing, results and scroll position.
+      const tailorFromHere = () => {
+        const id = posting?.id;
+        if (!id) return;
+        const label = posting.position_title || "the listing";
+        window.Tailor.open(id, {back: {label, route: "jobs", go: () => window.App.go("jobs")}});
+      };
+
+      $("save-listing").addEventListener("click", async event => {
         const btn = $("save-listing");
+        if (btn.dataset.mode === "tailor") {
+          tailorFromHere();
+          return;
+        }
         const current = posting;
+        const answer = window.UI.answerAt(event, btn); //the small answer comes before the save has finished
         btn.disabled = true;
+        const saved = job => {
+          answer.done("Saved");
+          if (posting === current) {
+            displayPosting({...current, ...job}, fromResults, {quiet: true});
+            window.UI.play($("save-listing"), "pop", 380); //the same button, now saying what comes next
+          }
+          loadSaved();
+          notifyJobsChanged();
+          celebrateFirstImport();
+        };
         try {
           if (current._community) {
             const payload = {
@@ -1292,9 +1602,10 @@ window.JobParser = {
             const job = await jobsApi.create(payload);
             if (job) {
               savedByListing.set(`community/${current.community_id}`, job.id);
-              if (posting === current) displayPosting({...current, ...job}, fromResults);
-              loadSaved();
-              notifyJobsChanged();
+              saved(job);
+            } else {
+              answer.cancel();
+              btn.disabled = false;
             }
             return;
           }
@@ -1303,11 +1614,13 @@ window.JobParser = {
           if (job) {
             savedByListing.set(`${job.board}/${job.external_id}`, job.id);
             markSavedRows();
-            if (posting === current) displayPosting({...current, ...job}, fromResults); //now shown as saved
-            loadSaved();
-            notifyJobsChanged();
+            saved(job);
+          } else {
+            answer.cancel();
+            btn.disabled = false;
           }
         } catch (error) {
+          answer.cancel();
           btn.disabled = false;
           window.UI.alert(error.message); // for example, the posting has closed (404)
         }
@@ -1330,9 +1643,9 @@ window.JobParser = {
       let trashDays = 7;
       const applyTrashDays = () => {
         const option = [...$("saved-scope").options].find(o => o.value === "trash");
-        if (option) option.textContent = `Trash — deleted in ${trashDays} days`;
+        if (option) option.textContent = `Trash (deleted in ${trashDays} days)`;
         const trashScopeBtn = document.querySelector('#saved-scope-toggle button[data-scope="trash"]');
-        if (trashScopeBtn) trashScopeBtn.title = `Trash — deleted in ${trashDays} days`;
+        if (trashScopeBtn) trashScopeBtn.title = `Trash (deleted in ${trashDays} days)`;
         $("trash-job").title = `Take this job out of Saved jobs. It is deleted for good after ${trashDays} days unless you restore it first.`;
       };
       const loadTrashDays = async () => {
@@ -1394,7 +1707,7 @@ window.JobParser = {
           loadSavedIndex(); //deleted, trashed and newly saved jobs change which listings read as saved
           $("saved-list").replaceChildren(...jobs.map(savedRowItem));
           $("saved-empty-message").textContent = ({
-            archived: "No archived jobs. Archived jobs are hidden from Saved jobs, but nothing is deleted — you can bring them back any time.",
+            archived: "No archived jobs. Archived jobs are hidden from Saved jobs, but nothing is deleted, and you can bring them back any time.",
             trash: `The Trash is empty. A job you move to the Trash is deleted for good after ${trashDays} days, unless you restore it before then.`,
           })[$("saved-scope").value] || "No saved jobs yet. Save one from Find jobs or Paste a job.";
           $("saved-empty").hidden = jobs.length > 0;
@@ -1435,12 +1748,10 @@ window.JobParser = {
         const question = mode === "trash"
           ? `Move ${ids.length} ${noun} to the Trash?\n\nJobs with an active application in the Tracker will be skipped.`
           : `Delete ${ids.length} ${noun} permanently?\n\nThis cannot be undone. Jobs with an application in the Tracker will be skipped until their application is deleted in Tracker.`;
-        const ok = await window.UI.ask(question, {
-          confirm: mode === "trash" ? "Move to Trash" : "Delete permanently",
-          danger: true,
-          title: mode === "trash" ? "Move saved jobs to Trash" : "Delete saved jobs",
-        });
-        if (!ok) return;
+        if (mode !== "trash") {
+          const ok = await window.UI.ask(question, {confirm: "Delete permanently", danger: true, title: "Delete saved jobs"});
+          if (!ok) return;
+        }
         const settled = await Promise.allSettled(ids.map(id => mode === "trash" ? jobsApi.trash(id) : jobsApi.delete(id)));
         const succeeded = [];
         let skipped = 0;
@@ -1456,10 +1767,17 @@ window.JobParser = {
         if (posting?.id && succeeded.includes(posting.id)) showDetailEmpty();
         selectedSaved.clear();
         await loadSaved();
+        if (mode === "trash" && succeeded.length) {
+          window.UI.undoable(`Moved ${succeeded.length} ${succeeded.length === 1 ? "job" : "jobs"} to the Trash`, {undo: async () => {
+            await Promise.all(succeeded.map(id => jobsApi.restore(id)));
+            notifyJobsChanged();
+            loadSaved();
+          }});
+        }
         if (skipped > 0) {
           const actionWord = mode === "trash" ? "Moved" : "Deleted";
           window.UI.alert(
-            `${actionWord} ${succeeded.length} ${succeeded.length === 1 ? "job" : "jobs"}. Skipped ${skipped} ${skipped === 1 ? "job" : "jobs"} because ${skipped === 1 ? "it has" : "they have"} an application in the Tracker — delete ${skipped === 1 ? "that application" : "those applications"} in Tracker first.`,
+            `${actionWord} ${succeeded.length} ${succeeded.length === 1 ? "job" : "jobs"}. Skipped ${skipped} ${skipped === 1 ? "job" : "jobs"} because ${skipped === 1 ? "it has" : "they have"} an application in the Tracker. Delete ${skipped === 1 ? "that application" : "those applications"} in Tracker first.`,
             "Some jobs were skipped"
           );
         }
@@ -1517,7 +1835,7 @@ window.JobParser = {
           note.textContent = `This job is in the Trash. It is deleted for good after ${trashDays} days, unless you restore it before then.`;
         } else if (job?.archived_at) {
           note.dataset.state = "archive";
-          note.textContent = "This job is archived. It is hidden from Saved jobs, but nothing is deleted — unarchive it to bring it back.";
+          note.textContent = "This job is archived. It is hidden from Saved jobs, but nothing is deleted. Unarchive it to bring it back.";
         } else {
           note.textContent = "";
           note.hidden = true;
@@ -1609,7 +1927,7 @@ window.JobParser = {
       //A job with an application cannot go to the Trash, so the archive is offered instead.
       const archiveInstead = async () => {
         if (!await window.UI.ask("This job has an application in the Tracker, so it cannot go to the Trash.\n\nArchive keeps the job hidden without deleting it, and can be undone. Archive it instead?",
-          {confirm: "Archive it", title: "Cannot trash — job has an application"})) return;
+          {confirm: "Archive it", title: "Can't trash this job: it has an application"})) return;
         try {
           await archiveJob();
         } catch (archiveError) {
@@ -1620,8 +1938,6 @@ window.JobParser = {
       $("trash-job").addEventListener("click", async () => {
         if (!posting?.id) return;
         if (trackedApp) return archiveInstead();
-        const question = `Move "${posting.position_title}" at ${posting.company_name} to the Trash?\n\nIt leaves Saved jobs now, and it is deleted for good after ${trashDays} days, unless you restore it before then.`;
-        if (!await window.UI.ask(question, {confirm: "Move to Trash", danger: true, title: "Move to Trash"})) return;
         try {
           const target = posting;
           await jobsApi.trash(target.id);
@@ -1629,6 +1945,11 @@ window.JobParser = {
           notifyJobsChanged();
           showDetailEmpty();
           loadSaved();
+          window.UI.undoable(`Moved “${target.position_title}” to the Trash`, {undo: async () => {
+            await jobsApi.restore(target.id);
+            notifyJobsChanged();
+            loadSaved();
+          }});
         } catch (error) {
           //409: the job has an application, so it can be archived instead
           if (error.code !== "conflict") return window.UI.alert(error.message);
@@ -1651,9 +1972,7 @@ window.JobParser = {
       window.JobParser.openJob = id => window.JobPage.open(id);
 
       // ---- Tailor: open the saved job in the Tailor view ----
-      $("tailor-job").addEventListener("click", () => {
-        if (posting?.id) window.Tailor.open(posting.id);
-      });
+      $("tailor-job").addEventListener("click", () => tailorFromHere());
 
       // ---- Delete ----
       $("delete-job").addEventListener("click", async () => {
@@ -1672,26 +1991,31 @@ window.JobParser = {
         }
       });
 
-      // ---- Analysis panel: runs whenever a saved job opens ----
+      // ---- Resume fit: runs for every listing that opens, saved or not ----
       let analysisSeq = 0;
-      const renderAnalysis = async (id, text = "") => {
-        const {el, fill, chips} = window.ResumeBuilder;
+      const renderAnalysis = async (id, text = "", data = null) => {
         const box = $("analysis");
         const mine = ++analysisSeq;
+        const reqs = () => $("job-glance").querySelector(".glance-reqs");
         box.hidden = !id && !text;
         box.replaceChildren();
         if (!id && !text) return;
         try {
           const [a, master] = await Promise.all([(id ? jobsApi.analyze(id) : jobsApi.analyzeText(text)), window.FistBumpAPI.resume.get()]);
           if (mine !== analysisSeq) return; // a newer job opened meanwhile
-          const titles = Object.fromEntries(master.experiences.map(x => [x.id, `${x.job_title}, ${x.company_name}`]));
-          const {heading, groups} = window.ResumeBuilder.skillMatch(a, titles);
-          fill(box, el("h3", {text: heading}), ...groups);
+          window.FitPanel.render(box, {
+            analysis: a, master, key: window.Fit.keyFor(data),
+            //the glance at the top and the result row follow each correction
+            onChange: adj => {
+              window.Listing.fillRequirements(reqs(), adj, {onMore: () => box.scrollIntoView({block: "start", behavior: window.UI.motion() ? "smooth" : "auto"})});
+              refreshFitPill(data, adj);
+            },
+          });
         } catch (error) {
           // includes the 409 "create a profile first"
-          if (mine === analysisSeq) fill(box, el("p", {class: "note", text: error.message}));
+          if (mine === analysisSeq) box.replaceChildren(window.UI.make("p", {class: "note", text: error.message}));
         }
-      };      
+      };
 
       // ---- Pay, benefits and cost of living: runs for any posting, saved or not ----
       let costSeq = 0;
@@ -1753,21 +2077,8 @@ window.JobParser = {
           }
           for (const note of c.notes) parts.push(el("p", {class: "note", text: note}));
           parts.push(el("p", {class: "cost-meta", text: "Estimates from average figures for one person with a modest budget, not live prices. Taxes are simplified. Use them to compare, then check the real numbers."}));
-          if (Array.isArray(c.sources) && c.sources.length) {
-            const freshness = [c.data_updated_at ? `Updated ${c.data_updated_at}` : "",
-              c.refresh_days ? `Refreshes automatically every ${c.refresh_days} days` : "",
-              c.next_update_at ? `next check ${c.next_update_at}` : ""].filter(Boolean).join(" · ");
-            const items = c.sources.map(src => {
-              const href = safeURL(src.url);
-              const link = href
-                ? el("a", {href, target: "_blank", rel: "noopener noreferrer", text: src.name})
-                : el("strong", {text: src.name});
-              return el("li", {}, link, src.description ? ` — ${src.description}` : "");
-            });
-            parts.push(el("details", {class: "cost-sources"},
-              el("summary", {text: freshness ? `Data sources (${freshness})` : "Data sources"}),
-              el("ul", {class: "cost-source-list"}, items)));
-          }
+          const sources = window.Listing.sources(c, safeURL);
+          if (sources) parts.push(sources);
           fill(box, ...parts);
           box.hidden = false;
         } catch {
@@ -1886,10 +2197,11 @@ window.JobParser = {
           };
           keepLocal.addEventListener("change", updateAction);
           shareBox.addEventListener("change", updateAction);
-          save.addEventListener("click", async () => {
+          save.addEventListener("click", async event => {
             if (busy) return;
             if (!supported && !Object.values(manualPaste.inputs).every(input => input.reportValidity())) return;
             const body = postingDetails();
+            const answer = window.UI.answerAt(event, save);
             busy = true;
             manualPaste.clearErrors();
             updateAction();
@@ -1908,6 +2220,8 @@ window.JobParser = {
                 keepLocal.disabled = true;
                 open.hidden = false;
                 notifyJobsChanged();
+                answer.done("Saved");
+                celebrateFirstImport();
               }
               if (shareBox.checked && !shared) {
                 const result = await window.Community.shareListing({...body, raw_text: text, closes_at: body.close_date});
@@ -1928,6 +2242,8 @@ window.JobParser = {
                 keepLocal.disabled = true;
                 open.hidden = false;
                 notifyJobsChanged();
+              } else {
+                answer.cancel();
               }
               status.textContent = savedJob ? `Saved to your jobs. ${error.message}` : error.message;
               if (!savedJob && !supported) manualPaste.showError(error);
@@ -1942,7 +2258,12 @@ window.JobParser = {
           fill($("paste-result"),
             review,
             parsed.hidden_text && el("p", {class: "note", text: "Hidden text was removed from this posting."}),
-            supported ? el("p", {text: [initial.position_title, initial.company_name, initial.location].filter(Boolean).join(" · ") || "Review the pasted posting before saving."}) : null,
+            //the same glance a searched or saved listing opens with
+            initial.position_title || initial.company_name
+              ? el("div", {class: "paste-glance"},
+                  el("p", {class: "paste-glance-title", text: [initial.position_title, initial.company_name].filter(Boolean).join(" at ")}),
+                  window.Listing.glance(initial))
+              : supported ? el("p", {text: "Review the pasted posting before saving."}) : null,
             skills("Required skills", [...parsed.req_tech_skills, ...parsed.req_soft_skills]),
             skills("Preferred skills", [...parsed.pref_tech_skills, ...parsed.pref_soft_skills]),
             el("fieldset", {class: "paste-share-row"},
@@ -2396,7 +2717,7 @@ window.JobParser = {
         if (!box) return;
         show = {...show, [box.dataset.show]: box.checked};
         try { localStorage.setItem(SHOW_KEY, JSON.stringify(show)); } catch { /* the choice lasts until the app closes */ }
-        if (results) renderResults(results);
+        if (results) renderResults(results, {animate: false});
         if (activeTab === "saved") loadSaved();
       });
 
@@ -2413,12 +2734,37 @@ window.JobParser = {
       $("cancel-search").addEventListener("click", () => window.FistBumpAPI.cancelSearch());
 
       $("result-sort").addEventListener("change", () => {
-        if (results) runSearch({...searchedQuery, sort: $("result-sort").value});
+        if (results) startSearch({...searchedQuery, sort: $("result-sort").value});
       });
 
       window.Suggest.attach($("search-company"), {key: "company", fixed: companyNames});
       window.Suggest.attach($("search-keywords"), {key: "keywords", fixed: window.Suggest.TITLES, list: true});
       window.Suggest.attach($("search-location"), {key: "location", fixed: window.Suggest.PLACES});
+
+      //In the results: J and K open the next and previous listing, S saves it and T tailors a resume to it.
+      document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+        if (main.hidden || activeTab !== "find" || $("state-results").hidden || document.querySelector("dialog[open]")) return;
+        const target = event.target;
+        if (target?.closest?.("input, textarea, select, [contenteditable]")) return;
+        const key = event.key.toLowerCase();
+        if (key === "j" || key === "k") {
+          const rows = [...document.querySelectorAll("#result-list .result")];
+          if (!rows.length) return;
+          const at = rows.findIndex(row => row.dataset.key === selectedKey);
+          const next = key === "j" ? Math.min(rows.length - 1, at + 1) : Math.max(0, at < 0 ? 0 : at - 1);
+          const open = rows[next].querySelector(".result-open");
+          event.preventDefault();
+          open.click();
+          open.focus({preventScroll: true});
+          rows[next].scrollIntoView({block: "nearest"});
+        } else if ((key === "s" || key === "t") && posting) {
+          const button = $("save-listing");
+          if (button.disabled || button.hidden || (button.dataset.mode === "tailor") !== (key === "t")) return;
+          event.preventDefault();
+          button.click();
+        }
+      });
 
       //Keyboard shortcuts: Cmd/Ctrl+F to search and Cmd/Ctrl+, for settings; Esc closes the filters.
       //Cmd/Ctrl+1 to 5 belong to the whole app (app.js) and are not handled here.
@@ -2481,11 +2827,13 @@ window.JobParser = {
       $("result-sort").value = window.Prefs.get("defaultSort");
       window.Prefs.onChange(key => {
         if (key === "defaultSort" && !results) $("result-sort").value = window.Prefs.get("defaultSort");
-        if (key === "showLogos" && results) renderResults(results);
+        if (key === "showLogos" && results) renderResults(results, {animate: false});
       });
 
       showDetailEmpty();
       selectTab("find");
       loadSavedIndex();
+      //jobs saved, trashed or removed elsewhere change which listings read as saved
+      window.addEventListener("fistbump:jobs", () => loadSavedIndex());
     }
   };

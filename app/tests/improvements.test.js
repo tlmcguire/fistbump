@@ -54,6 +54,26 @@ test('WordDiff renders structured diff-line and diff-bullet elements', () => {
   assert.ok(!frag.children[1].className.includes('diff-changed'));
 });
 
+test('posting text uses headings and lists and preserves literal markup as text', () => {
+  const make = localName => ({
+    localName,
+    children: [],
+    append(node) { this.children.push(node); },
+  });
+  const sandbox = {window: {}, document: {
+    createDocumentFragment: () => make('#fragment'),
+    createElement: make,
+  }};
+  vm.runInNewContext(read('js/posting-text.js'), sandbox);
+  const target = {replaceChildren(fragment) { this.children = fragment.children; }};
+  sandbox.window.PostingText.render(target, 'About the role\nWork with <example> data.\n\n**Essential Criteria:**\n- SQL\n- Python\n\nBenefits: Learn on the job.\n2. Training\n3. Mentoring', 'h4');
+  assert.deepStrictEqual(target.children.map(node => node.localName), ['h4', 'p', 'h4', 'ul', 'h4', 'p', 'ol']);
+  assert.equal(target.children[1].textContent, 'Work with <example> data.');
+  assert.equal(target.children[2].textContent, 'Essential Criteria');
+  assert.deepStrictEqual(target.children[3].children.map(item => item.textContent), ['SQL', 'Python']);
+  assert.equal(target.children[6].start, 2);
+});
+
 test('Prefs accepts all 5 PDF styles and ignores invalid values', () => {
   const storage = new Map();
   const sandbox = {
@@ -75,6 +95,44 @@ test('Prefs accepts all 5 PDF styles and ignores invalid values', () => {
   for (const style of ['classic', 'modern', 'minimal', 'compact', 'executive']) {
     Prefs.set('pdfStyle', style);
     assert.equal(Prefs.get('pdfStyle'), style);
+  }
+});
+
+test('Match system updates motion live and leaves explicit preferences in control', () => {
+  for (const [platform, reducedClass] of [['MacIntel', 'reduce-motion'], ['Linux x86_64', 'motion-gentle'], ['Win32', 'motion-gentle']]) {
+    const classes = new Set();
+    const systemMotion = new EventTarget();
+    systemMotion.matches = false;
+    const sandbox = {
+      navigator: { platform },
+      window: { matchMedia: query => query.includes('reduced-motion') ? systemMotion : { matches: false } },
+      document: { documentElement: { classList: {
+        toggle(name, active) {
+          if (active) classes.add(name);
+          else classes.delete(name);
+        },
+      } } },
+      localStorage: { getItem: () => null, setItem() {} },
+    };
+    vm.runInNewContext(read('js/prefs.js'), sandbox);
+    const { Prefs } = sandbox.window;
+    const changeSystemMotion = matches => {
+      systemMotion.matches = matches;
+      systemMotion.dispatchEvent(new Event('change'));
+    };
+
+    Prefs.set('reduceMotion', 'system');
+    changeSystemMotion(true);
+    assert.deepStrictEqual([...classes], [reducedClass], platform);
+    changeSystemMotion(false);
+    assert.equal(classes.size, 0, platform);
+
+    Prefs.set('reduceMotion', 'off');
+    changeSystemMotion(true);
+    assert.equal(classes.size, 0, platform);
+    Prefs.set('reduceMotion', 'on');
+    changeSystemMotion(false);
+    assert.deepStrictEqual([...classes], ['reduce-motion'], platform);
   }
 });
 
