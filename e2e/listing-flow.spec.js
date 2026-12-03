@@ -77,6 +77,9 @@ async function stageSearch(window, rows) {
     };
   }, rows);
 }
+//where an element sits inside its scrolling pane: unaffected by the whole page being scrolled to reach a button
+const within = (window, selector, paneSelector) => window.evaluate(([sel, pane]) =>
+  document.querySelector(sel).getBoundingClientRect().top - document.querySelector(pane).getBoundingClientRect().top, [selector, paneSelector]);
 const search = async (window, text, fields = {}) => {
   await window.evaluate(() => window.App.openTab('tab-find'));
   //the form is restored from storage when the view first mounts, so fields are set after it is open
@@ -110,13 +113,15 @@ test('a search asked before answers from what it kept, and new rows wait for the
   //the banner sits at the top of the list, so the reader is there to press Show: measure from that scroll position
   const show = window.locator('#result-fresh').getByRole('button', { name: 'Show' });
   await show.scrollIntoViewIfNeeded();
-  const before = await window.locator('#result-list .result.selected').boundingBox();
+  const before = await within(window, '#result-list .result.selected', '#results-pane');
   await show.click();
   await expect(window.locator('#result-list .result')).toHaveCount(21);
   await expect(window.locator('#result-list .result.selected .result-open')).toContainText('Data Engineer 4');
   await expect(window.locator('#job-title')).toHaveText('Data Engineer 4');
-  const after = await window.locator('#result-list .result.selected').boundingBox();
-  expect(Math.abs(after.y - before.y)).toBeLessThan(4); //the open listing stayed where it was in the list
+  const after = await within(window, '#result-list .result.selected', '#results-pane');
+  console.log('PLACE', JSON.stringify({ before, after, snap: await window.evaluate(() => { const p = document.querySelector('#results-pane'); return { st: p.scrollTop, sh: p.scrollHeight, ch: p.clientHeight,
+    top: [...p.children].map(c => c.id + '.' + c.className + ':' + Math.round(c.getBoundingClientRect().height)) }; }) }));
+  expect(Math.abs(after - before)).toBeLessThan(4); //the open listing stayed where it was in the list
 });
 
 test('an unread list is simply brought up to date, with no button', async ({ window }) => {
@@ -165,14 +170,16 @@ test('Save turns into Tailor on the same button, Pico speaks once, and Back retu
   await expect(window.locator('#job-glance .glance-facts')).toContainText('$120k');
   await expect(window.locator('#job-glance .glance-chips')).toContainText(/kubernetes/i);
   const before = await button.boundingBox();
+  const beforeIn = await within(window, '#save-listing', '#detail-pane');
 
   await button.click();
   await expect(window.locator('.answer-note')).toContainText('Saved');
   await expect(button).toHaveText('Tailor resume');
   await expect(button).not.toHaveClass(/\bpop\b/); //the small settle has finished
   const after = await button.boundingBox();
+  const afterIn = await within(window, '#save-listing', '#detail-pane');
   expect(Math.abs(after.x - before.x)).toBeLessThan(2);
-  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+  expect(Math.abs(afterIn - beforeIn)).toBeLessThan(2); //inside its pane the button stays where it was
   await expect(window.locator('.milestone')).toContainText('first saved job');
   await window.locator('.milestone-x').click();
   await expect(window.locator('.milestone')).toHaveCount(0);
