@@ -230,10 +230,6 @@
           "company": "Snorkel AI"
         },
         {
-          "token": "xai",
-          "company": "SpaceXAI (xAI)"
-        },
-        {
           "token": "speechmatics",
           "company": "Speechmatics",
           "website": "https://www.speechmatics.com/"
@@ -1288,10 +1284,6 @@
           "token": "taskrabbit",
           "company": "Taskrabbit",
           "website": "https://www.taskrabbit.com/"
-        },
-        {
-          "token": "udemy",
-          "company": "Udemy"
         },
         {
           "token": "medium",
@@ -3728,10 +3720,6 @@
           "token": "udacity",
           "company": "Udacity",
           "website": "https://udacity.com/"
-        },
-        {
-          "token": "udemy",
-          "company": "Udemy"
         },
         {
           "token": "2u",

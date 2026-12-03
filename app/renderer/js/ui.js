@@ -63,13 +63,17 @@ window.UI = (() => {
       if (done) return;
       done = true;
       resolve(answer);
-      //it leaves faster than it came: a short fade and sink, then it is gone
-      dialog.classList.add("closing");
-      setTimeout(() => {
+      const close = () => {
         dialog.close();
         dialog.remove();
         if (previous && previous.isConnected) previous.focus();
-      }, motion() ? 140 : 90);
+      };
+      if (motion()) {
+        dialog.classList.add("closing");
+        setTimeout(close, 140);
+      } else {
+        close();
+      }
     };
     const yes = make("button", {type: "button", class: danger ? "danger-solid" : "primary", text: confirm, onclick: () => finish(true)});
     const no = cancel === null ? null : make("button", {type: "button", text: cancel, onclick: () => finish(false)});
@@ -132,10 +136,21 @@ window.UI = (() => {
   //Plays a one-shot class on a node, then takes it off again. Does nothing when motion is off.
   const play = (node, className, ms = 600) => {
     if (!motion() || !node) return;
-    node.classList.remove(className);
-    void node.offsetWidth; //restart if it is already running
+    if (node.classList.contains(className)) {
+      node.classList.remove(className);
+      void node.offsetWidth;
+    }
     node.classList.add(className);
     after(node, className, ms, () => node.classList.remove(className));
+  };
+
+  //Lets rows that are going away fade and lift out (160ms, faster than an arrival), then resolves so the caller can
+  //redraw. With motion off it resolves at once.
+  const leave = (nodes, ms = 160) => {
+    const list = [...nodes].filter(Boolean);
+    if (!motion() || !list.length) return Promise.resolve();
+    for (const node of list) node.classList.add("row-leaving");
+    return new Promise(done => setTimeout(done, ms + 10));
   };
 
   //Makes a list's children arrive one after another, then cleans up .stagger so view switches never replay it.
@@ -143,11 +158,7 @@ window.UI = (() => {
     if (!motion() || !parent) return;
     const count = parent.children.length;
     [...parent.children].forEach((child, i) => child.style.setProperty("--i", String(Math.min(i, max) * step) + "ms"));
-    parent.classList.remove("stagger");
-    void parent.offsetWidth;
-    parent.classList.add("stagger");
-    const totalMs = Math.min(count, max) * step + 240;
-    after(parent, "stagger", totalMs, () => parent.classList.remove("stagger"));
+    play(parent, "stagger", Math.min(count, max) * step + 240);
   };
 
   //Counts a number up to its value (progress, scores). Plain text under reduced motion.
@@ -165,13 +176,115 @@ window.UI = (() => {
   };
 
   //Runs a change that redraws much of the window as a view transition: the old picture fades out as the new
-  //one comes in. type picks the style in motion.css ("language"); reduced motion gets a short plain crossfade.
+  //one comes in. type picks the style in motion.css.
+  let activeTransition;
   const transition = (update, type) => {
-    if (!document.startViewTransition || document.hidden) { update(); return; }
+    if (!motion() || document.hidden) { update(); return; }
+    if (!document.startViewTransition) {
+      update();
+      play(document.querySelector(".app"), "language-enter", 240);
+      return;
+    }
+    activeTransition?.skipTransition();
     root.dataset.vt = type;
     const t = document.startViewTransition(update);
-    t.finished.finally(() => { delete root.dataset.vt; });
+    activeTransition = t;
+    const finish = () => {
+      if (activeTransition !== t) return;
+      activeTransition = null;
+      delete root.dataset.vt;
+    };
+    t.finished.then(finish, finish);
   };
 
-  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, stagger, countTo};
+  //The small answer to a click that saves something, given where the click happened. answerAt(event) rings the spot at once
+  //(before the save has finished); .done("Saved") then lifts a short note away from the same place. .cancel() takes the ring
+  //back when the save failed. Under Reduce motion the ring is skipped and the note simply stays for a moment.
+  const answerAt = (event, fallback) => {
+    const box = (fallback || event?.currentTarget || event?.target)?.getBoundingClientRect?.();
+    const at = event && (event.clientX || event.clientY)
+      ? {x: event.clientX, y: event.clientY}
+      : box ? {x: box.left + box.width / 2, y: box.top + box.height / 2} : {x: innerWidth / 2, y: innerHeight / 2};
+    const put = node => {
+      node.style.setProperty("--x", `${Math.round(at.x)}px`); //a style attribute would break the page's CSP; the CSSOM does not
+      node.style.setProperty("--y", `${Math.round(at.y)}px`);
+      document.body.append(node);
+      return node;
+    };
+    const ring = motion() ? put(make("span", {class: "answer-ring", "aria-hidden": "true"})) : null;
+    return {
+      done(text) {
+        ring?.remove();
+        const note = put(make("span", {class: "answer-note", role: "status"}, icon("check"), text));
+        setTimeout(() => note.remove(), motion() ? 900 : 1400);
+      },
+      cancel() { ring?.remove(); },
+    };
+  };
+
+  //Pico marks a first: the first job imported, the first draft finished. Each shows once, ever, on this computer, and then
+  //the same action goes by quietly. {pose, title, text, action, onAction}; answers whether it was shown.
+  const MILESTONES_KEY = "fistbump.milestones";
+  const milestone = (id, {pose, title, text, action = "", onAction = null}) => {
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem(MILESTONES_KEY) || "[]"); } catch {}
+    if (!Array.isArray(done) || done.includes(id) || document.querySelector(".milestone")) return false;
+    try { localStorage.setItem(MILESTONES_KEY, JSON.stringify([...done, id])); } catch {}
+    window.Sound?.cue("done");
+    let timer = null;
+    const close = () => {
+      clearTimeout(timer);
+      if (!card.isConnected) return;
+      if (motion()) {
+        card.classList.add("leaving");
+        setTimeout(() => card.remove(), 160);
+      } else {
+        card.remove();
+      }
+    };
+    const card = make("aside", {class: "milestone", role: "status", "aria-label": title},
+      pico(pose, "milestone-pico"),
+      make("div", {class: "milestone-body"}, make("b", {text: title}), make("p", {text})),
+      action ? make("button", {type: "button", class: "primary", text: action, onclick: () => { close(); onAction?.(); }}) : null,
+      make("button", {type: "button", class: "quiet milestone-x", "aria-label": "Dismiss", onclick: close}, icon("x")));
+    document.body.append(card);
+    timer = setTimeout(close, 9000);
+    return true;
+  };
+
+  //A quiet notice with an Undo, for an action that can be taken back: it does the thing at once and leaves a few seconds
+  //to change one's mind, instead of asking first. undoable("Moved to Trash", {undo: async () => ...}). One shows at a time;
+  //a new one replaces it. If undo fails, the failure is said in the notice instead.
+  let undoNote = null;
+  const undoable = (text, {undo, ms = 8000, label = "Undo"} = {}) => {
+    undoNote?.dismiss();
+    let timer = null;
+    const dismiss = () => {
+      clearTimeout(timer);
+      if (undoNote?.node === node) undoNote = null;
+      if (!motion() || node.classList.contains("leaving")) return node.remove();
+      node.classList.add("leaving"); //leaves faster than it came
+      node.addEventListener("animationend", () => node.remove(), {once: true});
+      setTimeout(() => node.remove(), 250);
+    };
+    const button = make("button", {type: "button", class: "quiet undo-button", text: label, onclick: async () => {
+      button.disabled = true;
+      clearTimeout(timer);
+      try {
+        await undo?.();
+        dismiss();
+      } catch (error) {
+        node.firstChild.textContent = error?.message || "Could not undo that.";
+        button.remove();
+        timer = setTimeout(dismiss, 4000);
+      }
+    }});
+    const node = make("div", {class: "undo-toast", role: "status"}, make("span", {text}), button);
+    document.body.append(node);
+    timer = setTimeout(dismiss, ms);
+    undoNote = {node, dismiss};
+    return {dismiss};
+  };
+
+  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, answerAt, milestone, undoable};
 })();

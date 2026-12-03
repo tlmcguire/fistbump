@@ -10,11 +10,15 @@ import (
 	"net/http"
 	"runtime/debug"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 	"github.com/tlmcguire/fistbump/backend/internal/analyze"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/ats"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
@@ -70,17 +74,24 @@ type Config struct {
 
 // Server holds the dependencies handlers need. Handlers are methods on it so they can reach them.
 type Server struct {
-	db      *sql.DB
-	store   *store.Store
-	gh      jobFetcher
-	lever   jobFetcher
-	ashby   jobFetcher
-	search  jobSearcher
-	logos   logoFinder
-	dataDir string
-	caches  []CacheClearer
-	token   string
-	version string
+	db     *sql.DB
+	store  *store.Store
+	gh     jobFetcher
+	lever  jobFetcher
+	ashby  jobFetcher
+	search jobSearcher
+	// progress is the search the app is watching, if any. Reading it reads memory only.
+	progress atomic.Pointer[connectors.Progress]
+	// The newer ATS readers, the aggregator feeds and the person's own keys for them (sources.go). Keys stay in memory.
+	sourcesMu  sync.RWMutex
+	atsClients map[string]*ats.Client
+	feeds      *feeds.Client
+	feedKeys   feeds.Keys
+	logos      logoFinder
+	dataDir    string
+	caches     []CacheClearer
+	token      string
+	version    string
 	// parse and analyze are parser.Parse and analyze.Run; tests swap them for fixed results.
 	parse     func(raw string) parser.Result
 	analyze   func(job models.Job, m models.Master) analyze.Result
@@ -106,6 +117,10 @@ func (s *Server) routes() []route {
 		{"GET /v1/health", s.health},
 		{"GET /v1/connectors", s.connectorList},
 		{"POST /v1/connectors/greenhouse/fetch", s.greenhouseFetch},
+		{"GET /v1/connectors/search/progress", s.searchProgress},
+		{"GET /v1/connectors/sources", s.sourcesStatus},
+		{"PUT /v1/connectors/sources/keys", s.setSourceKeys},
+		{"POST /v1/connectors/sources/test", s.testSource},
 		{"POST /v1/connectors/location-radius", s.locationRadius},
 		{"GET /v1/connectors/greenhouse/categories", s.categoryList},
 		{"GET /v1/connectors/greenhouse/logo", s.companyLogo},
@@ -184,6 +199,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/revisions/{id}/suggestions/{sid}/reject", s.suggestionReject},
 		{"POST /v1/revisions/{id}/suggestions/{sid}/edit", s.suggestionEdit},
 		{"POST /v1/tailored-resumes", s.tailoredCreate},
+		{"GET /v1/tailored-library", s.tailoredLibrary},
 		{"GET /v1/tailored-resumes", s.tailoredList},
 		{"GET /v1/tailored-resumes/{id}", s.tailoredGet},
 		{"PUT /v1/tailored-resumes/{id}", s.tailoredUpdate},

@@ -24,7 +24,7 @@ var catalog = []Category{
 		Boards: []Board{
 			{"openai", "OpenAI"}, {"cohere", "Cohere"}, {"perplexity", "Perplexity"},
 			{"elevenlabs", "ElevenLabs"}, {"harvey", "Harvey"}, {"sierra", "Sierra"},
-			{"cognition", "Cognition"}, {"cursor", "Cursor"}, {"poolside", "Poolside"},
+			{"cognition", "Cognition"}, {"poolside", "Poolside"},
 			{"character", "Character.AI"}, {"runway", "Runway"},
 			{"pika", "Pika"},
 			{"deepgram", "Deepgram"}, {"pinecone", "Pinecone"}, {"langchain", "LangChain"},
@@ -42,7 +42,7 @@ var catalog = []Category{
 			{"resend", "Resend"}, {"railway", "Railway"}, {"render", "Render"},
 			{"clerk", "Clerk"}, {"workos", "WorkOS"}, {"stytch", "Stytch"},
 			{"mintlify", "Mintlify"},
-			{"graphite", "Graphite"}, {"coder", "Coder"}, {"warp", "Warp"},
+			{"coder", "Coder"}, {"warp", "Warp"},
 			{"zed", "Zed"}, {"inngest", "Inngest"},
 			{"temporal", "Temporal"},
 			{"e2b", "E2B"}, {"sentry", "Sentry"},

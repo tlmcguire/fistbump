@@ -243,3 +243,17 @@ func (s *Server) tailoredDelete(w http.ResponseWriter, r *http.Request) error {
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
+
+// tailoredLibrary handles GET /v1/tailored-library?q=: every tailored resume with its job and stage, searchable.
+func (s *Server) tailoredLibrary(w http.ResponseWriter, r *http.Request) error {
+	q := r.URL.Query().Get("q")
+	if len([]rune(q)) > 100 {
+		return validationFailed("The search is too long")
+	}
+	list, err := s.store.LibraryTailored(r.Context(), q)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, list)
+	return nil
+}

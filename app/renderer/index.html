@@ -140,6 +140,20 @@
                                             <option value="greenhouse">Greenhouse</option>
                                             <option value="lever">Lever</option>
                                             <option value="ashby">Ashby</option>
+                                            <optgroup label="More company boards">
+                                                <option value="smartrecruiters">SmartRecruiters</option>
+                                                <option value="recruitee">Recruitee</option>
+                                                <option value="workable">Workable</option>
+                                                <option value="personio">Personio</option>
+                                                <option value="bamboohr">BambooHR</option>
+                                            </optgroup>
+                                            <optgroup label="Job feeds">
+                                                <option value="remotive">Remotive (remote)</option>
+                                                <option value="arbeitnow">Arbeitnow (Europe)</option>
+                                                <option value="himalayas">Himalayas (remote)</option>
+                                                <option value="usajobs">USAJOBS (needs a free key)</option>
+                                                <option value="adzuna">Adzuna (needs a free key)</option>
+                                            </optgroup>
                                             <option value="community">Community listings</option>
                                         </select>
                                     </label>
@@ -283,13 +297,13 @@
                         </div>
                         <select id="saved-scope" aria-label="Show" hidden>
                             <option value="">Active</option>
-                            <option value="archived">Archived — kept, hidden</option>
-                            <option value="trash">Trash — deleted in 7 days</option>
+                            <option value="archived">Archived (kept, hidden)</option>
+                            <option value="trash">Trash (deleted in 7 days)</option>
                         </select>
                         <div id="saved-scope-toggle" class="segmented" role="group" aria-label="Show">
                             <button type="button" data-scope="" aria-pressed="true" title="Active saved jobs">Active</button>
-                            <button type="button" data-scope="archived" aria-pressed="false" title="Archived jobs — kept, hidden from Active">Archived</button>
-                            <button type="button" data-scope="trash" aria-pressed="false" title="Trash — deleted in 7 days">Trash</button>
+                            <button type="button" data-scope="archived" aria-pressed="false" title="Archived jobs are kept and hidden from Active">Archived</button>
+                            <button type="button" data-scope="trash" aria-pressed="false" title="Trash (deleted in 7 days)">Trash</button>
                         </div>
                     </form>
                 </header>
@@ -325,19 +339,19 @@
                                             <option value="arcade">8-Bit Arcade</option>
                                         </optgroup>
                                         <optgroup label="Seasonal">
-                                            <option value="auto-season">Auto — Current Month</option>
-                                            <option value="january">January — Winter Frost</option>
-                                            <option value="february">February — Valentine Rose</option>
-                                            <option value="march">March — Emerald Clover</option>
-                                            <option value="april">April — Cherry Blossom</option>
-                                            <option value="may">May — Spring Meadow</option>
-                                            <option value="june">June — Summer Beach</option>
-                                            <option value="july">July — Starlight Coast</option>
-                                            <option value="august">August — Tropical Sunset</option>
-                                            <option value="september">September — Crisp Orchard</option>
-                                            <option value="october">October — Spooky Midnight</option>
-                                            <option value="november">November — Cranberry Harvest</option>
-                                            <option value="december">December — Holiday Evergreen</option>
+                                            <option value="auto-season">Auto: current month</option>
+                                            <option value="january">January: Winter Frost</option>
+                                            <option value="february">February: Valentine Rose</option>
+                                            <option value="march">March: Emerald Clover</option>
+                                            <option value="april">April: Cherry Blossom</option>
+                                            <option value="may">May: Spring Meadow</option>
+                                            <option value="june">June: Summer Beach</option>
+                                            <option value="july">July: Starlight Coast</option>
+                                            <option value="august">August: Tropical Sunset</option>
+                                            <option value="september">September: Crisp Orchard</option>
+                                            <option value="october">October: Spooky Midnight</option>
+                                            <option value="november">November: Cranberry Harvest</option>
+                                            <option value="december">December: Holiday Evergreen</option>
                                         </optgroup>
                                     </select>
                                 </div>
@@ -380,6 +394,13 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-sound-cues">Sound cues</label>
+                                        <p>A soft tone for milestones: your first save, a tailored resume built, an application sent, an offer. Off unless you turn it on.</p>
+                                    </div>
+                                    <input id="pref-sound-cues" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-high-contrast">Increase contrast</label>
                                         <p>Brighter secondary text and stronger outlines.</p>
                                     </div>
@@ -407,6 +428,7 @@
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Back and forward</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>[</kbd> <kbd>]</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Bigger, smaller, actual text size</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>+</kbd> <kbd>&minus;</kbd> <kbd>0</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Move, accept, reject, edit suggestions</span></div><span class="keys"><kbd>J</kbd> <kbd>K</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>E</kbd></span></div>
+                                <div class="setting"><div class="setting-text"><span class="setting-label">In Find jobs: next and previous result, save, tailor</span></div><span class="keys"><kbd>J</kbd> <kbd>K</kbd> <kbd>S</kbd> <kbd>T</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Open settings</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>,</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Close dialogs and panels</span></div><span class="keys"><kbd>Esc</kbd></span></div>
                             </div>
@@ -444,7 +466,7 @@
                                 <div class="setting setting-stack">
                                     <div class="setting-text">
                                         <label for="watchlist-input">Company watchlist (custom boards)</label>
-                                        <p>Add a Greenhouse, Lever, or Ashby board token (e.g. <code>stripe</code>, <code>lever:netflix</code>, <code>ashby:linear</code>) or paste a board URL.</p>
+                                        <p>Add a company's board name (e.g. <code>stripe</code>, <code>lever:netflix</code>, <code>ashby:linear</code>, <code>recruitee:bunq</code>) or paste its careers page address. Works for Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio and BambooHR.</p>
                                     </div>
                                     <div class="setting-actions">
                                         <input id="watchlist-input" type="text" placeholder="e.g. stripe or lever:netflix" autocomplete="off">
@@ -452,6 +474,13 @@
                                     </div>
                                     <ul id="watchlist-list" class="chips"></ul>
                                     <p id="watchlist-status" class="setting-status" role="status"></p>
+                                </div>
+                                <div class="setting setting-stack" id="job-sources">
+                                    <div class="setting-text">
+                                        <label>Job sources</label>
+                                        <p>More places to look, chosen under <b>Source</b> in Find jobs. Some need a free key that you get for yourself; it is kept in your computer's keychain and sent only to that source.</p>
+                                    </div>
+                                    <ul id="sources-list" class="sources-list"></ul>
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
@@ -757,12 +786,16 @@
                         <div id="state-loading" class="state state-message" hidden>
                             <div class="spinner" aria-hidden="true"></div>
                             <p id="loading-message" role="status"></p>
+                            <progress id="loading-progress" max="1" value="0" hidden aria-label="Boards searched"></progress>
+                            <p id="loading-count" class="hint" hidden></p>
+                            <p id="loading-live" class="visually-hidden" role="status" aria-live="polite"></p>
                             <button id="cancel-search" type="button" hidden>Cancel</button>
                         </div>
 
                         <div id="state-results" class="state" hidden>
                             <div class="results-head">
                                 <p id="result-counts"></p>
+                                <label class="sort group-toggle"><input id="group-by-company" type="checkbox"> Group by company</label>
                                 <label class="sort">Sort
                                     <select id="result-sort">
                                         <option value="relevance">Best match</option>
@@ -776,6 +809,9 @@
                                 </label>
                             </div>
                             <div id="result-filters" class="filter-chips" aria-label="Filters used for this search"></div>
+                            <p id="result-fresh" class="result-fresh" role="status" aria-live="polite" hidden></p>
+                            <p id="result-checked" class="result-checked hint" hidden><span id="result-checked-text"></span> <button id="result-refresh" type="button" class="quiet" aria-label="Check the job boards again">Refresh</button></p>
+                            <div id="result-suggest" class="result-suggest" hidden></div>
                             <p id="result-note" class="note" hidden></p>
                             <div id="result-empty" class="empty">
                                 <img class="mascot" src="views/graphics/mascots/08-no-results.png" alt="">
@@ -836,7 +872,8 @@
                                     <p id="job-company"></p>
                                 </div>
                             </div>
-                            <p class="job-meta"><span id="job-source"></span><span id="job-location"></span><span id="job-updated"></span></p>
+                            <p class="job-meta"><span id="job-source"></span></p>
+                            <div id="job-glance"></div>
                             <p id="job-state" class="job-state" hidden></p>
                             <div class="job-actions">
                                 <!--One gold action per state: Save job, Tailor resume or Restore. The rest are quiet, and what
@@ -851,15 +888,17 @@
                                 <span class="job-actions-gap" aria-hidden="true"></span>
                                 <button id="reload-listing" type="button" class="quiet">Reload</button>
                                 <button id="unarchive-job" type="button" class="quiet" hidden title="Bring this job back to Saved jobs. It stays in your data.">Unarchive</button>
-                                <button id="archive-job" type="button" class="quiet" hidden title="Hide this job from Saved jobs. Nothing is deleted — you can unarchive it at any time.">Archive</button>
+                                <button id="archive-job" type="button" class="quiet" hidden title="Hide this job from Saved jobs. Nothing is deleted, and you can unarchive it at any time.">Archive</button>
                                 <label id="archive-app-option" class="hint" hidden title="Also hide this job's application in the Tracker. It is kept, not deleted."><input id="archive-app" type="checkbox" checked> Also archive the application</label>
                                 <button id="trash-job" type="button" class="quiet danger-text" hidden title="Take this job out of Saved jobs. It is deleted for good after 7 days unless you restore it first.">Move to Trash</button>
                                 <button id="delete-job" type="button" class="quiet danger-text" hidden title="Delete this job right now, for good. It cannot be undone.">Delete now</button>
                             </div>
                             <section id="cost" class="cost" aria-label="Pay and cost of living" hidden></section>
                             <section id="analysis" hidden></section>
-                            <h3>Description</h3>
-                            <p id="job-description"></p>
+                            <section id="job-posting" class="listing-posting" aria-labelledby="job-posting-h">
+                                <h3 id="job-posting-h">The posting</h3>
+                                <div id="job-description" class="posting-copy" translate="no"></div>
+                            </section>
                         </article>
 
                         <div id="detail-error" class="detail-state state-message" hidden>
@@ -883,6 +922,7 @@
             <main id="view-calendar" class="main" hidden></main>
             <main id="view-job" class="main" hidden></main>
             <main id="view-list" class="main" hidden></main>
+            <main id="view-library" class="main" hidden></main>
         </div>
 
         <script src="js/tauri-bridge.js" defer></script>
@@ -893,6 +933,11 @@
         <script src="js/locales/de.js" defer></script>
         <script src="js/i18n-start.js" defer></script>
         <script src="js/ui.js" defer></script>
+        <script src="js/posting-text.js" defer></script>
+        <script src="js/search-state.js" defer></script>
+        <script src="js/fit.js" defer></script>
+        <script src="js/listing.js" defer></script>
+        <script src="js/fit-panel.js" defer></script>
         <script src="js/places.js" defer></script>
         <script src="js/pdf-preview.js" defer></script>
         <script src="js/tooltip.js" defer></script>
@@ -905,11 +950,16 @@
         <script src="js/worddiff.js" defer></script>
         <script src="views/diff-view/diff-view.js" defer></script>
         <script src="views/tracker/tracker.js" defer></script>
+        <script src="views/library/library.js" defer></script>
         <script src="views/home/home.js" defer></script>
         <script src="views/job/job.js" defer></script>
         <script src="views/jobs-list/jobs-list.js" defer></script>
         <script src="views/calendar/ics.js" defer></script>
         <script src="views/calendar/calendar.js" defer></script>
+        <script src="js/sound.js" defer></script>
+        <script src="js/templates.js" defer></script>
+        <script src="js/hints.js" defer></script>
+        <script src="js/commands.js" defer></script>
         <script src="js/omnibox.js" defer></script>
         <script src="js/report.js" defer></script>
         <script src="js/community.js" defer></script>

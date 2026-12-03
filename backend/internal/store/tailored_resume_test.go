@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -59,5 +60,32 @@ func TestDeleteTailored(t *testing.T) {
 	}
 	if err := s.DeleteTailored(ctx, created.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("deleting again = %v, want ErrNotFound", err)
+	}
+}
+
+func TestLibraryTailoredListsWithJobAndSearches(t *testing.T) {
+	s, ctx := newStore(t), context.Background()
+	rev := newRevision(t, s)
+	if _, err := s.CreateTailored(ctx, models.TailoredResume{JobID: rev.JobID, RevisionID: &rev.ID, Content: "# Ada Okafor\n\n- Built Kubernetes clusters\n- Wrote SQL reports"}); err != nil {
+		t.Fatal(err)
+	}
+	all, err := s.LibraryTailored(ctx, "")
+	if err != nil || len(all) != 1 {
+		t.Fatalf("library: %v %+v", err, all)
+	}
+	e := all[0]
+	if e.PositionTitle == "" || e.Words < 6 || e.Status != nil || !strings.Contains(e.Excerpt, "Kubernetes") || strings.Contains(e.Excerpt, "#") {
+		t.Fatalf("entry: %+v", e)
+	}
+	for _, q := range []string{"kubernetes", e.PositionTitle[:3], "SQL"} {
+		if got, _ := s.LibraryTailored(ctx, q); len(got) != 1 {
+			t.Errorf("%q should find it", q)
+		}
+	}
+	if got, _ := s.LibraryTailored(ctx, "no-such-words"); len(got) != 0 {
+		t.Error("a search that matches nothing finds nothing")
+	}
+	if got, _ := s.LibraryTailored(ctx, "100%"); len(got) != 0 {
+		t.Error("a percent sign is searched for, not read as a wildcard")
 	}
 }

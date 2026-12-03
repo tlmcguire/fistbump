@@ -352,7 +352,7 @@ func TestInlineHeading(t *testing.T) {
 
 func TestRequirementsLimitAndOrder(t *testing.T) {
 	var b strings.Builder
-	b.WriteString("Engineer\nRequirements\nSome intro line, not a bullet\n")
+	b.WriteString("Engineer\nRequirements\nCandidates must meet the following:\n")
 	for i := range 40 {
 		b.WriteString("- item " + string(rune('A'+i%26)) + "\n")
 	}
@@ -495,15 +495,20 @@ func TestHybridPolicyIsHybrid(t *testing.T) {
 	}
 }
 
-func TestPlainLinesAreRequirementsWhenBulletsWereLost(t *testing.T) {
+func TestPlainLinesAreRequirementsAlongsideBullets(t *testing.T) {
 	plain := Parse("Analyst at Acme\nMinimum qualifications\n\n    Three years of experience with SQL\n\n    Strong written communication skills\n\n    Python")
-	if len(plain.Requirements) != 2 {
-		t.Errorf("requirements = %q, want the two lines of four words or more", plain.Requirements)
+	if want := []string{"Three years of experience with SQL", "Strong written communication skills", "Python"}; !slices.Equal(plain.Requirements, want) {
+		t.Errorf("requirements = %q, want %q", plain.Requirements, want)
 	}
-	// With real bullets, only the bullets count.
-	bulleted := Parse("Analyst at Acme\nMinimum qualifications\n- Three years of experience with SQL\nAnd some other plain sentence here")
-	if len(bulleted.Requirements) != 1 {
-		t.Errorf("requirements = %q, want only the bullet", bulleted.Requirements)
+	mixed := Parse("Analyst at Acme\n**Essential Criteria:**\nCandidates must have:\n- Three years of experience with SQL\nValid driver's license required\n- Tableau is a plus\nDesirable Criteria\n- Python\nBenefits\n- Dental insurance")
+	if want := []string{"Three years of experience with SQL", "Valid driver's license required"}; !slices.Equal(mixed.Requirements, want) {
+		t.Errorf("requirements = %q, want %q", mixed.Requirements, want)
+	}
+	if want := []string{"python", "tableau"}; !slices.Equal(mixed.PrefTechSkills, want) {
+		t.Errorf("preferred skills = %q, want %q", mixed.PrefTechSkills, want)
+	}
+	if got := Parse("Essential criteria: SQL").Requirements; !slices.Equal(got, []string{"SQL"}) {
+		t.Errorf("inline requirements = %q, want [SQL]", got)
 	}
 }
 

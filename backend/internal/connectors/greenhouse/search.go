@@ -56,6 +56,8 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 		result.LevelWanted = "" // keywords naming several levels have no single level to report
 	}
 	oldest := c.cache().now().AddDate(0, 0, -q.PostedWithin)
+	progress := connectors.ProgressFrom(ctx) // nil unless the app is watching; counting costs the boards nothing
+	progress.SetTotal(len(boards))
 
 	var (
 		mu         sync.Mutex
@@ -96,6 +98,8 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 			}
 			mu.Lock()
 			defer mu.Unlock()
+			before := len(candidates)
+			defer func() { progress.BoardDone(len(candidates) - before) }()
 			if err != nil {
 				failed[board] = errorMessage(ctx, err)
 				return

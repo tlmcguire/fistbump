@@ -87,6 +87,10 @@
     savedAt = Date.now();
     return saved;
   };
+  let ideas = [];
+  const loadIdeas = async () => {
+    try { ideas = window.Hints?.searchIdeas(await window.FistBumpAPI.resume.get()) || []; } catch { ideas = []; }
+  };
   const svg = id => {
     const ns = "http://www.w3.org/2000/svg";
     const s = document.createElementNS(ns, "svg");
@@ -113,8 +117,11 @@
       if (jobs.length) groups.push({title: "Your jobs", rows: jobs.map(j => ({icon: "bookmark", label: j.position_title, detail: j.company_name, own: true,
         run: go(() => window.JobPage.open(j.id))}))});
     }
+    const commands = (window.Commands?.match(q) || []).map(c => ({icon: c.icon, label: c.label, detail: "Command", run: go(() => c.go(window.App))}));
+    if (commands.length) groups.splice(q ? 1 : 0, 0, {title: "Commands", rows: commands});
     const recent = (window.Home?.recentSearches?.(6) || []).filter(r => !low || `${r.title} ${r.detail}`.toLowerCase().includes(low)).slice(0, q ? 3 : 5);
     if (recent.length) groups.push({title: "Recent searches", rows: recent.map(r => ({icon: "clock", label: r.title, detail: r.detail, run: go(r.onclick)}))});
+    if (!q && ideas.length) groups.push({title: "From your resume", rows: ideas.map(i => ({icon: "search", label: `Search \u201c${i.query}\u201d`, detail: i.detail, run: () => route(i.query)}))});
     if (!q) groups.push({title: "Go to", rows: [
       {icon: "search", label: "Browse job boards", detail: "Search with filters for place, pay and fit", run: go(() => openFind())},
       {icon: "paste", label: "Paste a job posting", detail: "Save a posting to your jobs", run: go(() => window.App.openTab("tab-paste"))},
@@ -184,7 +191,7 @@
 
   input.addEventListener("focus", async () => {
     draw();
-    await loadSaved();
+    await Promise.all([loadSaved(), loadIdeas()]);
     if (document.activeElement === input) draw();
   });
   input.addEventListener("input", draw);

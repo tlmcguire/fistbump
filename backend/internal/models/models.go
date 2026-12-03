@@ -189,6 +189,22 @@ type TailoredResume struct {
 	CreatedAt    string `json:"created_at"`
 }
 
+// TailoredEntry is one row of the tailored-resume library: the resume with the job and application it belongs to.
+// The text itself is not sent, only an excerpt, so a long library stays light.
+type TailoredEntry struct {
+	ID            int64   `json:"id"`
+	JobID         int64   `json:"job_id"`
+	PositionTitle string  `json:"position_title"`
+	CompanyName   string  `json:"company_name"`
+	CreatedAt     string  `json:"created_at"`
+	Words         int     `json:"words"`
+	Excerpt       string  `json:"excerpt"`
+	Status        *string `json:"status"` // the job's application stage, or null when it is not tracked
+	ApplicationID *int64  `json:"application_id"`
+	Trashed       bool    `json:"trashed"`
+	Archived      bool    `json:"archived"`
+}
+
 // Application tracks one job through the pipeline. A job has at most one application. Archiving
 // sets ArchivedAt and leaves Status unchanged. CompanyName and PositionTitle are read-only, joined
 // from the job by every store read, and always sent (no omitempty) so the tracker can show them.

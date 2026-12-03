@@ -115,7 +115,6 @@ var catalog = []Category{
 	{
 		ID: "crypto_web3",
 		Boards: []Board{
-			{"kraken", "Kraken"},
 			{"anchorage", "Anchorage Digital"},
 			{"offchainlabs", "Offchain Labs"},
 		},
@@ -153,9 +152,7 @@ var catalog = []Category{
 	},
 	{
 		ID: "embedded_iot", Parent: ptr("technical"),
-		Boards: []Board{
-			{"latch", "Latch"},
-		},
+		Boards: []Board{},
 	},
 	{
 		ID: "productivity_collaboration", Parent: ptr("technical"),

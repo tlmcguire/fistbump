@@ -3,10 +3,15 @@
 (() => {
   window.Tailor = {
     jobId: null,
+    back: null,           //{label, go}: the page the person came from, so Back returns to the same listing
+    baseResumeId: undefined, //a resume version chosen before arriving; undefined keeps whatever was picked last
 
-    //jobs view calls this from "Tailor resume".
-    open(id) {
+    //Find jobs, the Job page and Home call this from "Tailor resume". opts.back says where Back goes ({label, go}), and
+    //opts.baseResumeId carries the resume version chosen there (null is the master resume).
+    open(id, opts = {}) {
       this.jobId = id;
+      this.back = opts.back || null;
+      this.baseResumeId = opts.baseResumeId;
       window.App.go("tailor");
     },
 
@@ -89,10 +94,24 @@
       const ownEdit = el("button", {type: "button", title: "Start from your resume and edit it yourself, with no suggestions", onclick: () => { showDrafts = false; startOwnEdit(); }}, "Edit it myself");
       const draftsBtn = el("button", {type: "button", title: "Write a cover letter or application Q&A answers for this job", onclick: () => { showDrafts = !showDrafts; drawBody(); }}, "Cover letter & Q&A");
       const engineChip = el("button", {type: "button", class: "engine-chip", onclick: () => window.App.openTab("tab-settings")});
+      const BASE_KEY = "fistbump.tailor-base";
+      baseSelect.addEventListener("change", () => { try { localStorage.setItem(BASE_KEY, baseSelect.value); } catch {} });
+      //Back to where Tailor was opened from. The page it returns to is still as it was left.
+      const backLink = el("button", {type: "button", class: "btn btn-text tailor-back", hidden: true, onclick: () => {
+        const back = window.Tailor.back;
+        window.Tailor.back = null;
+        back?.go?.();
+      }});
+      const drawBack = () => {
+        const back = window.Tailor.back;
+        backLink.hidden = !back;
+        if (back) fill(backLink, "\u2190 ", el("span", {text: `Back to ${back.label}`}));
+      };
       const field = (id, label, select) => el("div", {class: "picker"}, el("label", {for: id, text: label}), select);
 
       const toolbar = el("header", {class: "toolbar drag", "data-tauri-drag-region": ""},
         el("div", {class: "toolbar-form tailor-toolbar"},
+          backLink,
           el("h1", {class: "view-title display-xl"}, el("span", {class: "underlined"}, "Tailor", (() => {
             const ns = "http://www.w3.org/2000/svg";
             const svg = document.createElementNS(ns, "svg");
@@ -179,9 +198,16 @@
         fill(jobSelect,
           el("option", {value: ""}, "Choose a saved job"),
           (jobs?.value || []).map(j => el("option", {value: j.id}, `${j.position_title} at ${j.company_name}`)));
+        //the resume carried from where Tailor was opened, else the one already picked here, else the one used last time
+        const carried = window.Tailor.baseResumeId;
+        window.Tailor.baseResumeId = undefined;
+        let remembered = "";
+        try { remembered = localStorage.getItem(BASE_KEY) || ""; } catch {}
+        const want = carried !== undefined ? String(carried ?? "") : baseSelect.value || remembered;
         fill(baseSelect,
           el("option", {value: ""}, "Master resume"),
           (versions?.value || []).map(v => el("option", {value: v.id}, v.version_label)));
+        baseSelect.value = [...baseSelect.options].some(o => o.value === want) ? want : "";
         jobSelect.value = jobId ? String(jobId) : "";
       };
 
@@ -261,12 +287,27 @@
         drawBody();
       };
 
+      //On the empty page for a chosen job: the one thing that most holds the fit back, so the first press has a point.
+      //Filled from the sidebar's comparison, so it appears as soon as that arrives and follows a correction made there.
+      const gapLine = el("p", {class: "stage-gap", hidden: true});
+      const drawGapLine = () => {
+        const top = jobId && reqStats?.total ? [...(reqStats.missing || [])][0] : null;
+        if (!jobId || !reqStats?.total) { gapLine.hidden = true; return; }
+        const covered = `${reqStats.have} of ${reqStats.total} required skills are on your resume. `;
+        gapLine.replaceChildren(covered,
+          ...(top ? ["Biggest gap: ", el("b", {translate: "no", text: window.Fit.display(top)}),
+            ". Suggestions only reword what is already true, so this stays missing unless you add it yourself."]
+            : ["Nothing required is missing, so suggestions can focus on wording."]));
+        gapLine.hidden = false;
+      };
+
       // ---------- the job beside the suggestions ----------
       let asideSeq = 0;
       let asideJob = null; //the job the sidebar last arrived for
       const drawAside = async () => {
         const mine = ++asideSeq;
         gaps = [];
+        if (asideJob !== jobId) { reqStats = null; drawGapLine(); } //another job's numbers must not linger
         if (!jobId) {
           asideJob = null;
           fill(aside, el("div", {class: "aside-empty"}, pico("16-skill-gap.png"), el("p", {text: "Pick a saved job and its skill gaps show here while you review."})));
@@ -275,7 +316,8 @@
         const [job, analysis, master] = await Promise.all([attempt(() => api.jobs.get(jobId)), attempt(() => api.jobs.analyze(jobId)), attempt(() => api.resume.get())]);
         if (mine !== asideSeq) return;
         if (!job) return;
-        const a = analysis?.value;
+        //the person's corrections ("I have this", "Not a requirement") count here too, so every page shows the same score
+        const a = analysis?.value ? window.Fit.applyTo(analysis.value, window.Fit.get(window.Fit.keyFor(job.value))) : null;
         const missing = a ? [...a.required.tech.missing, ...a.required.soft.missing] : [];
         const preferredMissing = a ? [...a.preferred.tech.missing, ...a.preferred.soft.missing] : [];
         gaps = [...missing, ...preferredMissing].map(String);
@@ -291,7 +333,8 @@
           total: a.required.tech.matched.length + (a.required.tech.likely || []).length + a.required.tech.missing.length,
           missing: new Set(a.required.tech.missing.map(x => String(x).toLowerCase())),
         } : null;
-        const match = a ? window.ResumeBuilder.skillMatch(a, titles) : null;
+        const rawAnalysis = analysis?.value || null;
+        const fitHost = a ? el("div", {class: "skill-match tailor-fit"}) : null;
         const score = a ? Math.round(a.score * 100) : null;
         const scoreNode = el("span", {class: "score-number", text: String(score ?? 0)});
         const ring = el("div", {class: "score-ring"}, scoreNode, "%");
@@ -304,10 +347,23 @@
             el("p", {text: "of required skills are already on your resume"})) : null,
           a && preferredTotal ? el("p", {class: "aside-preferred", text: `${preferredHave} of ${preferredTotal} nice-to-have skills are on your resume`}) : null,
           //the percentage is the ring above (or the desk's meter); this list says which skills
-          match ? el("div", {class: "skill-match"}, el("h3", {text: "Skills this job asks for"}), ...match.groups) : null,
+          fitHost,
           bridgeBox,
           !a ? el("p", {class: "hint", text: analysis === null ? "" : "Add your master resume to see how it matches."}) : null,
           el("p", {class: "hint", text: "Suggestions only reword what is already true. Skills you have not used stay missing until you add them yourself."}));
+        //the same panel as the listing and the Job page; a correction there moves the ring and the review's fit meter here
+        if (fitHost) window.FitPanel.render(fitHost, {
+          analysis: rawAnalysis, master: master?.value || null, key: window.Fit.keyFor(job.value),
+          onChange: adj => {
+            scoreNode.textContent = String(adj.percent);
+            ring.style.setProperty("--pct", String(adj.percent));
+            reqStats = {score: adj.score, have: adj.required.have.length, total: adj.total,
+              missing: new Set(adj.required.missing.map(x => String(x).toLowerCase()))};
+            gaps = [...adj.required.missing, ...adj.preferred.missing].map(String);
+            drawGapLine();
+          },
+        });
+        drawGapLine();
         if (a && asideJob !== jobId) play(aside, "in", 220);
         asideJob = jobId;
         if (revId !== null && !tailoredId) markGaps();
@@ -503,7 +559,7 @@
           const ms = Date.now() - started;
           const s = Math.round(ms / 1000);
           if (ms >= warnMs) {
-            setMsg(`${label}… ${s} s (taking longer than usual — check Settings → AI suggestions if stalled)`);
+            setMsg(`${label}… ${s} s (taking longer than usual. If it seems stuck, check Settings → AI suggestions)`);
           } else {
             setMsg(`${label}… ${s} s`);
           }
@@ -539,7 +595,7 @@
               stall.className = "resume-status error tailor-stall-warn";
               stall.hidden = false;
             } else if (ms >= 25000) {
-              stall.textContent = `Taking longer than usual (${sec} s) — your local or remote model may be loading or stalled. You can keep waiting or click Cancel.`;
+              stall.textContent = `Taking longer than usual (${sec} s). Your model may still be loading, or it may be stuck. Keep waiting or click Cancel.`;
               stall.className = "hint tailor-stall-warn";
               stall.hidden = false;
             }
@@ -549,6 +605,12 @@
           stopPolling();
           if (r?.value?.status === "done") {
             say(`Suggestions ready in ${fmtSec(Date.now() - started)}.`);
+            //the first finished draft gets Pico's note; every later one is just the line above
+            window.UI.milestone("first-draft", {
+              pose: "20-pdf-exported.png",
+              title: "Your first draft is ready",
+              text: "Go through the suggestions and accept, edit or reject each one. Nothing changes until you decide.",
+            });
           }
           if (revId === id && !tailoredId) {
             await loadRounds();
@@ -712,7 +774,7 @@
             `# Interview Prep: ${role} at ${company}`,
             `\n## 60-Second Pitch\n${pitch}`,
             matched.length ? `\n## Core Strengths to Highlight\n- Direct overlap with required skills: ${matched.slice(0, 6).join(", ")}.` : "",
-            exps.length ? exps.map(e => `- ${cleanDot(e.job_title)} at ${cleanDot(e.company_name)}${e.impact ? ` — ${cleanDot(e.impact)}` : ""}`).join("\n") : "",
+            exps.length ? exps.map(e => `- ${cleanDot(e.job_title)} at ${cleanDot(e.company_name)}${e.impact ? `: ${cleanDot(e.impact)}` : ""}`).join("\n") : "",
             missing.length ? `\n## Gaps to Address Honestly\n- Skills not yet on your resume: ${missing.slice(0, 4).join(", ")}.\n- Framing: Be upfront about ramping up, connect adjacent fundamentals, and share how you're practicing.` : "",
             `\n## Practice Questions (STAR)\n1. Why ${company} and why this ${role} role right now?\n2. Walk through a tough problem you solved${matched.length ? ` using ${matched.slice(0, 2).join(" and ")}` : ""} and how you measured the outcome.\n3. ${missing.length ? `How do you plan to ramp up on ${missing[0]} in your first 30–60 days?` : "Tell me about a tough trade-off you had to make under tight constraints."}\n4. Describe a time you collaborated across teams or resolved a technical disagreement.`,
             `\n## Questions to Ask the Interviewer\n- What would success look like in the first 90 days for this ${role} role?\n- What are the biggest technical or product challenges the team at ${company} is tackling this quarter?\n- How does the team collaborate on code reviews, design decisions, and feedback?`,
@@ -766,7 +828,7 @@
             if (isAI) {
               const msg = usedRealAI
                 ? `Done with ${actualEngine} AI in ${elapsed}.`
-                : "Rebuild Go backend (npm run build:go) for AI drafts — used Instant mode.";
+                : "AI drafts need a rebuilt backend (npm run build:go), so Instant mode was used.";
               if (statusEl) statusEl.textContent = msg; else say(msg);
             } else if (!statusEl) {
               say("");
@@ -788,7 +850,7 @@
               }
               const res = await attempt(() => api.drafts.create(jobId, fallbackPayload));
               if (res?.value) {
-                if (isAI) say("Rebuild Go backend (npm run build:go) for AI drafts — saved using Instant mode for now.");
+                if (isAI) say("AI drafts need a rebuilt backend (npm run build:go), so this was saved using Instant mode.");
                 else say("");
                 return {value: res.value, groupKind: fallbackKind};
               }
@@ -857,10 +919,10 @@
             } catch (err) {
               const msg = err?.message || "";
               if (/unknown field mode|kind must be cover_letter or qa/i.test(msg)) {
-                fallbackNote = "Rebuild the Go backend (npm run build:go) for AI questions — showing Instant questions for now.";
+                fallbackNote = "AI questions need a rebuilt backend (npm run build:go), so these are Instant questions.";
               } else {
                 say(msg || "Could not generate AI questions", true);
-                fallbackNote = `${msg || "AI unavailable"} — showing Instant questions instead.`;
+                fallbackNote = `${msg || "AI is unavailable"}. Showing Instant questions instead.`;
               }
             }
           }
@@ -873,7 +935,7 @@
                   ? `Walk through a concrete project where you used ${matched[0]} and how you measured the impact.`
                   : "Describe a project you're most proud of and how you measured its impact.",
               missing.length
-                ? `This role mentions ${missing.slice(0, 2).join(" and ")} — how would you ramp up quickly?`
+                ? `This role mentions ${missing.slice(0, 2).join(" and ")}. How would you ramp up quickly?`
                 : "Tell us about a tough technical trade-off you had to make under constraints.",
               job.work_mode && job.work_mode !== "Any"
                 ? `How do you collaborate effectively and stay aligned in a ${job.work_mode.toLowerCase()} team?`
@@ -926,7 +988,7 @@
             const latest = g.versions.at(-1);
             return `## ${g.prompt} (v${g.versions.length})\n\n${latest.content.trim()}`;
           });
-          const title = activeJob ? `# Application Drafts — ${activeJob.position_title} at ${activeJob.company_name}` : "# Application Drafts";
+          const title = activeJob ? `# Application Drafts: ${activeJob.position_title} at ${activeJob.company_name}` : "# Application Drafts";
           downloadDraftFile(`${jobSlug}-drafts.md`, `${title}\n\n${sections.join("\n\n---\n\n")}\n`, "text/markdown;charset=utf-8");
           say("Exported all drafts as Markdown.");
         }}, "Export all (.md)") : null;
@@ -1195,6 +1257,7 @@
               ? "Press Generate suggestions and approve each change, or press Edit it myself to change your resume directly."
               : "Choose a saved job above. Nothing changes in your resume until you accept it."}));
           //with no job chosen, the saved jobs are offered here, so there is something to start from
+          if (jobId) { empty.insertBefore(gapLine, empty.querySelector("p").nextSibling); drawGapLine(); }
           if (!jobId) empty.append(savedJobs.length ? suggestedJobs() : noJobsYet());
           onPaper(false);
           fill(stage, empty);
@@ -1326,8 +1389,10 @@
               fitN.dataset.value = String(now);
             }
             shownFit = now;
-            fitNote.textContent = ifAll > now ? `fit · ${ifAll}% if you accept the rest` : "fit · required skills on your resume";
-            track.firstChild.style.width = `${now}%`; //CSSOM, allowed by the page's CSP
+            const base = pct(0); //the score before any suggestion, so the lift from tailoring is said plainly
+            fitNote.textContent = ifAll > now ? `fit · ${now > base ? `up from ${base}%, ` : ""}${ifAll}% if you accept the rest`
+              : now > base ? `fit · up from ${base}% before tailoring` : "fit · required skills on your resume";
+            track.firstChild.style.transform = `scaleX(${now / 100})`; //CSSOM, allowed by the page's CSP
           }
           const build = el("button", {
             type: "button", class: "btn btn-mark", disabled: left > 0,
@@ -1583,7 +1648,7 @@
               type: "button",
               class: "quiet unchanged-fold",
               onclick: () => { showAll = true; showAllBox.checked = true; drawHunks(); },
-            }, `${n} unchanged line${n === 1 ? "" : "s"} — show`));
+            }, `Show ${n} unchanged line${n === 1 ? "" : "s"}`));
           };
           for (const h of d.value.hunks) {
             if (h.status === "unchanged" && !showAll) {
@@ -1746,11 +1811,13 @@
           jobSelect.value = String(jobId);
           generate.disabled = false;
         }
+        drawBack();
         const pickers = loadPickers();
         if (changed) await swapJob();
         await pickers;
         loadEngine();
       };
+      drawBack();
       loadPickers().then(() => swapJob());
       loadEngine();
       return sync;

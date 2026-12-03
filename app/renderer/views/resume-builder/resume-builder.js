@@ -1257,7 +1257,16 @@
         focus(target.field && formEl?.querySelector(`[id$="-${target.field}"]`) || formEl?.querySelector("input, textarea"));
         return;
       }
-      focus(profileForm?.inputs[target.field]);
+      const input = profileForm?.inputs[target.field];
+      //{append} puts one more item at the end of a comma-separated field, typed for the person to read and save
+      if (input && target.append) {
+        const have = String(input.value || "").split(",").map(x => x.trim()).filter(Boolean);
+        if (!have.some(x => x.toLowerCase() === String(target.append).toLowerCase())) {
+          input.value = [...have, target.append].join(", ");
+          input.dispatchEvent(new Event("input", {bubbles: true}));
+        }
+      }
+      focus(input);
     };
  
     return () => {

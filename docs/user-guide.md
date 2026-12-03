@@ -70,9 +70,19 @@ Everything starts in the search box at the bottom of the window:
 - **Paste or drop the text of a posting** from any site, and it opens in **Paste a job**, ready to preview and save.
 
 In the search results, The **Filters** button opens company, ATS source, industry, work mode, date posted, pay, fit with your resume, and skills you are missing. Untick **Match with my resume** to search without your resume.
+
+Searches you have run before show their last results immediately. When Fistbump has been open a while, it also quietly refreshes your most recent search in the background, so it is up to date when you open it.
 Saved jobs are listed under **Jobs**. The list shows up to 25 jobs per page and puts jobs that need your attention first. The tabs filter by stage (Saved, Tailored, Applied, Interview, Offer, and Closed for archived, trashed and rejected jobs). Select several jobs to move them to a stage, archive them or move them to the Trash.
 
+Moving jobs to the Trash, archiving them and moving them between stages happen at once, with an **Undo** notice for a few seconds, including when you select several jobs. Deleting a job for good always asks first.
+
+In Find jobs, **J** and **K** move to the next and previous result, **S** saves the open listing and **T** tailors a resume to it. Rows you have opened say **Viewed**, and **Group by company** gathers a company's openings under its name.
+
 Use **Filters → Location & timing → Distance radius** to find postings within a chosen number of miles. The **Location** field sets the center. Leave it blank to use the location in your resume profile. Enter a U.S. city and state, such as Charleston, SC. Distance is straight-line between Census place points. Postings with no recognized location are excluded while the filter is on.
+
+Searching again shows what the last search found straight away, with a note saying how old it is, while Fistbump asks the boards again behind it. Your place in the list, the open listing, and the rows you can see do not move when the answer arrives. If there is something new, a **Show** button says how many new matches are waiting. When a search finds only a few postings, Fistbump tries taking off each filter and offers the one that would bring back the most.
+
+Every listing opens the same way, whether it came from a search, a pasted link, or your saved jobs: the place, work mode, pay, and the skills it asks for at the top, then the pay and cost-of-living figures and the full posting. A long posting opens in place with **Read the full posting**, and **Data sources** shows where the pay and cost-of-living figures come from. **Save job** turns into **Tailor resume** on the same button once the job is saved. Tailor's **Back** button returns you to the same listing, results, and scroll position.
 
 After a successful search, use the small bookmark inside the keyword field to save it. Select any entry in **Saved searches** under the search bar to run it again. The bar shows five saved searches by default. Use **Show all** to see the rest. **History** shows recent searches.
 
@@ -82,6 +92,8 @@ After a successful search, use the small bookmark inside the keyword field to sa
 
 Open a saved job from **Jobs** and its page shows where it stands, the one next step, and how well your resume covers it: a percentage with a word such as **Strong fit**, **Partial fit** or **Weak fit**, and the list of required skills you are missing. Below that it lists the technical and soft skills the posting asks for, marking each as matched or missing.
 
+Next to the percentage, **Why this score** names your strongest evidence and your biggest gap. Each matched skill shows the resume bullet that proves it, with **Open in resume** to jump to it. If Fistbump got something wrong, fix it on the spot: **I have this** counts a skill your resume does not show, **Not a requirement** takes a line the posting did not really ask for out of the score, and **Reset** undoes your corrections. They are kept on your computer for that listing, and the score follows everywhere you see it.
+
 This analysis is done with plain rules on your computer. It never uses AI, so it is instant and it never invents anything.
 
 The comparison is deliberately forgiving, because a resume is not a list of every skill you have. A skill you have under another name still counts: a resume that shows REST also covers API, and a resume that shows Google Analytics covers Analytics. A soft skill your resume does not name ("attention to detail" is the usual one) is listed as **Not mentioned** instead of missing, because resumes rarely list them and they are no evidence against you. The percentage counts the technical skills only.
@@ -89,7 +101,7 @@ The comparison is deliberately forgiving, because a resume is not a list of ever
 ### 4. Tailor the resume
 
 1. Open the saved job and click **Tailor resume**.
-2. Pick the base resume if you want one other than your master resume, and click **Generate suggestions**.
+2. Pick the base resume if you want one other than your master resume, and click **Generate suggestions**. Before you generate, the page tells you how many required skills are already on your resume and which gap matters most.
 3. Your resume appears as a page with each suggestion in place: added words highlighted, removed words struck through, and a note in the margin saying why. **Accept** it, **Reject** it, or **Edit** it to write your own wording (keys **A**, **R**, **E**; **J** and **K** move between changes). Nothing changes in your resume until you accept a suggestion.
 4. When you have decided on all of them, click **Build tailored resume**.
 5. The **Changes** tab shows the differences against your base resume, and the **PDF preview** tab shows the PDF exactly as it will be saved.
@@ -171,7 +183,7 @@ In **Settings**, under **Appearance & accessibility**, you can choose from 11 st
 - **Paper**: cream, white, or tinted with the accent.
 - **Ink marks**: the hand-drawn underlines, circles and stars, or off.
 - **Navigation bar**: at the bottom of the window or at the top.
-- **Motion**: Full, Gentle (short fades only) or None.
+- **Motion** offers Full, Gentle (short fades), None, and Match system. Match system responds when your computer’s reduced-motion preference changes. With reduced motion enabled, Windows and Linux use Gentle and macOS uses None.
 
 **Text size**, **Increase contrast** and **Underline links** apply across every theme. The **View** menu has Day or Night, the navigation bar and text size too.
 
@@ -209,3 +221,25 @@ To contribute a posting, open **Paste a job**, preview it, and select **Share wi
 - **Built-in job search covers Greenhouse, Lever, and Ashby.** You can also add custom Greenhouse, Lever, or Ashby boards in **Settings → Company watchlist**. For employers using a different applicant tracking system, copy the posting text and use **Paste a job**.
 - **Skill matching is strongest for technical roles.** The matching looks for skills and keywords in the posting's requirements. For roles that are described mostly in prose, the percentage and the missing list are less precise.
 - **The builds are unsigned.** macOS and Windows both warn you the first time you open the app. Updates install themselves: when Fistbump opens it looks for a newer version and, if there is one, asks whether to **Update and restart**. Fistbump then downloads the installer for your computer, closes, puts the new version in place of the old one and opens again; your data is kept. **Not now** asks again next time, and **Don't remind me about this version** skips that version until a newer one comes out. **Settings**, then **Updates**, has the same **Update and restart** button and a switch to stop the question at startup. On a Mac the app must be in Applications (not run from the disk image) to replace itself; otherwise **Open installer** opens the downloaded disk image.
+
+
+## More job sources
+
+**Source** in Find jobs also offers SmartRecruiters, Recruitee, Workable, Personio and BambooHR (company boards), and the feeds Remotive, Arbeitnow, Himalayas, USAJOBS and Adzuna. They are searched only when you pick them. To search a company on one of those boards, add its board name (for example `recruitee:bunq`) or paste its careers page address under **Settings → Search → Company watchlist**.
+
+USAJOBS and Adzuna need a free key that you get for yourself. **Settings → Job sources** lists the steps and checks the key when you save it. Keys are kept in your computer's keychain and are sent only to that source. Remotive shows each job a day late, and Adzuna gives only a short part of each description; open the listing for the rest.
+
+LinkedIn, Indeed, Handshake, Glassdoor and ZipRecruiter do not let other apps read their postings, so Fistbump does not open those links. On the posting, choose Apply or View on the company site and paste that address instead, or copy the posting's text and use **Paste**.
+
+## Tailored resumes
+
+**Jobs → Tailored resumes** is every resume you have tailored. Search by job, company or any words in the resume, filter by Applied or Not applied yet, and pick one to see the PDF it would export.
+
+## Small helpers
+
+- **Commands in the search bar.** Press **⌘K** (**Ctrl K** on Windows and Linux) and type a place, such as "settings" or "tailored", to jump there. With nothing typed, the bar also suggests searches drawn from your resume.
+- **Old and changed listings.** A result that has not been touched in two months is tagged **Old listing**, since it may already be filled. A saved listing whose title, place or pay differs from what you saved is tagged **Changed**; hover the tag to see what is different.
+- **Follow-up reminders.** Home lists applications that went out a week or more ago and have no next step, so you can follow up.
+- **A message for each stage.** On a job's page, **Copy a message for this stage** copies a short note you can paste into an email once the job is Applied, Interviewing or Offered.
+- **Fit over time.** A job's fit note says how its score has moved as your resume changed.
+- **Sound cues.** Off unless you turn on **Settings → Look and accessibility → Sound cues**. They play a soft tone for milestones only, and never when Motion is set to None.

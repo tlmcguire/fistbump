@@ -21,7 +21,8 @@ window.Sortable = (() => {
     svg.append(use);
     return svg;
   };
-  const reduced = () => document.documentElement.classList.contains("reduce-motion");
+  const rootClasses = document.documentElement.classList;
+  const canSlide = () => !rootClasses.contains("reduce-motion") && !rootClasses.contains("motion-gentle") && typeof Element.prototype.animate === "function";
 
   function list(items, {label, onChange, name = "Order"}) {
     let order = [...items];
@@ -31,16 +32,19 @@ window.Sortable = (() => {
     live.setAttribute("aria-live", "polite");
 
     //Rows slide to their new place: each row's old position is noted, then it animates from there (FLIP).
+    const rowAnimations = new WeakMap();
     const slide = mutate => {
+      if (!canSlide()) { mutate(); return; }
       const before = new Map([...root.children].map(n => [n, n.getBoundingClientRect().top]));
+      for (const node of before.keys()) rowAnimations.get(node)?.cancel();
       mutate();
-      if (reduced()) return;
       for (const node of root.children) {
         const from = before.get(node);
         if (from === undefined || node.classList.contains("dragging")) continue;
         const dy = from - node.getBoundingClientRect().top;
         if (!dy) continue;
-        node.animate([{transform: `translateY(${dy}px)`}, {transform: "translateY(0)"}], {duration: 220, easing: "cubic-bezier(0.2, 0.9, 0.2, 1)"});
+        rowAnimations.set(node, node.animate([{transform: `translateY(${dy}px)`}, {transform: "translateY(0)"}],
+          {duration: 220, easing: "cubic-bezier(0.2, 0.9, 0.2, 1)"}));
       }
     };
 
@@ -119,6 +123,7 @@ window.Sortable = (() => {
           if (!dragging && Math.abs(lastY - startY) < 4) return; //a click, not a drag
           if (!dragging) {
             dragging = true;
+            rowAnimations.get(node)?.cancel();
             node.classList.add("dragging");
             root.classList.add("sorting");
           }

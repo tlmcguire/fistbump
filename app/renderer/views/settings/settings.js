@@ -255,6 +255,8 @@ window.Settings = {
     });
     bind("pref-text-size", "textSize");
     bind("pref-reduce-motion", "reduceMotion");
+    bind("pref-sound-cues", "soundCues", ...checked);
+    $("pref-sound-cues")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("done"); }); //a sample, so the choice is heard
     bind("pref-high-contrast", "highContrast", ...checked);
     bind("pref-underline-links", "underlineLinks", ...checked);
     bind("pref-page-size", "pageSize", control => Number(control.value));
@@ -340,6 +342,19 @@ window.Settings = {
       if (lv) return `lever:${lv[1].toLowerCase()}`;
       const ash = s.match(/jobs\.ashbyhq\.com\/([a-z0-9_.-]+)/i);
       if (ash) return `ashby:${ash[1].toLowerCase()}`;
+      const more = [
+        [/apply\.workable\.com\/([a-z0-9_-]+)/i, "workable"],
+        [/(?:jobs|careers)\.smartrecruiters\.com\/([a-z0-9_-]+)/i, "smartrecruiters"],
+        [/([a-z0-9_-]+)\.recruitee\.com/i, "recruitee"],
+        [/([a-z0-9_-]+)\.jobs\.personio\.(?:de|com)/i, "personio"],
+        [/([a-z0-9_-]+)\.bamboohr\.com/i, "bamboohr"],
+      ];
+      for (const [pattern, name] of more) {
+        const found = s.match(pattern);
+        if (found) return `${name}:${found[1].toLowerCase()}`;
+      }
+      const newer = s.match(/^(workable|smartrecruiters|recruitee|personio|bamboohr):([a-z0-9_-]{1,63})$/i);
+      if (newer) return `${newer[1].toLowerCase()}:${newer[2].toLowerCase()}`;
       const prefixed = s.match(/^(greenhouse|lever|ashby):([a-z0-9_.-]{1,64})$/i);
       if (prefixed) return `${prefixed[1].toLowerCase()}:${prefixed[2].toLowerCase()}`;
       if (/^[a-z0-9_-]{1,64}$/i.test(s)) return `greenhouse:${s.toLowerCase()}`;
@@ -389,7 +404,7 @@ window.Settings = {
       const input = $("watchlist-input");
       const parsed = parseBoardEntry(input?.value);
       if (!parsed) {
-        setStatus("watchlist-status", "Enter a valid Greenhouse, Lever, or Ashby board token or URL.");
+        setStatus("watchlist-status", "Enter a company's board name or careers page address, such as stripe, lever:netflix or recruitee:bunq.");
         return;
       }
       if (customBoards.includes(parsed)) {
@@ -404,11 +419,101 @@ window.Settings = {
         if (input) input.value = "";
         renderWatchlist();
         setStatus("watchlist-status", `Added ${parsed} to your watchlist.`);
-        window.Community?.share([parsed]);
+        if (/^(greenhouse|lever|ashby):/.test(parsed)) window.Community?.share([parsed]); //only these are shared
       } catch (err) {
         setStatus("watchlist-status", err.message);
       }
     });
+
+    // ---------- Job sources: the feeds, and the free keys some of them need ----------
+
+    const KEY_FIELDS = {
+      usajobs: [
+        {name: "usajobs_email", label: "Email you registered with", type: "email", autocomplete: "off"},
+        {name: "usajobs_key", label: "Authorization key", type: "password"},
+      ],
+      adzuna: [
+        {name: "adzuna_id", label: "Application ID", type: "text"},
+        {name: "adzuna_key", label: "Application key", type: "password"},
+        {name: "adzuna_country", label: "Country (two letters, such as us or gb)", type: "text", maxlength: 2, keep: true},
+      ],
+    };
+    const KEY_STEPS = {
+      usajobs: ["Open the USAJOBS request page and fill in the short form (it is free).", "USAJOBS emails you an authorization key.", "Paste that key and the email you used here, then choose Save and test."],
+      adzuna: ["Open the Adzuna sign-up page and create a free developer account.", "Create an application there to get an Application ID and key.", "Paste both here, then choose Save and test. Adzuna may ask for a licence if you use it heavily."],
+    };
+    const make = (tag, props = {}, ...kids) => {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (v === false || v == null) continue;
+        if (k === "text") node.textContent = v;
+        else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, v === true ? "" : v);
+      }
+      node.append(...kids.flat().filter(Boolean));
+      return node;
+    };
+    const showSources = async () => {
+      const host = $("sources-list");
+      if (!host || !window.FistBumpAPI?.sources) return;
+      let info;
+      try { info = await window.FistBumpAPI.sources.status(); } catch { return; }
+      if (!host.children.length) queueMicrotask(() => window.UI.stagger(host, 25, 8)); //arrive once, not on every save
+      host.replaceChildren(...info.sources.map(src => {
+        const card = make("li", {class: "source-card", "data-source": src.id});
+        const status = make("span", {class: "source-state", text: src.kind === "ats" ? "Add boards" : src.needs_key ? (src.has_key ? "Key saved" : "Needs a key") : "Ready"});
+        card.append(make("div", {class: "source-head"}, make("b", {text: src.label}), status), make("p", {class: "hint", text: src.note}));
+        if (src.needs_key) {
+          const fields = KEY_FIELDS[src.id] || [];
+          const inputs = {};
+          const form = make("form", {class: "source-keys", autocomplete: "off"});
+          const log = make("p", {class: "setting-status", role: "status"});
+          for (const f of fields) {
+            const input = make("input", {type: f.type, id: `src-${f.name}`, autocomplete: "off", spellcheck: "false", maxlength: f.maxlength,
+              placeholder: src.has_key && f.type === "password" ? "Saved. Leave blank to keep it." : ""});
+            if (f.name === "usajobs_email" && info.usajobs_email) input.value = info.usajobs_email;
+            if (f.name === "adzuna_country") input.value = info.adzuna_country || "us";
+            inputs[f.name] = input;
+            form.append(make("label", {for: input.id}, f.label), input);
+          }
+          const steps = make("ol", {class: "source-steps"}, (KEY_STEPS[src.id] || []).map(t => make("li", {text: t})));
+          const link = src.signup_url ? make("a", {class: "button", href: src.signup_url, target: "_blank", rel: "noopener noreferrer", text: `Get a free ${src.label} key`}) : null;
+          const save = make("button", {type: "submit", text: "Save and test"});
+          const clear = src.has_key ? make("button", {type: "button", class: "quiet", text: "Remove key", onclick: async () => {
+            const blank = Object.fromEntries(fields.filter(f => !f.keep).map(f => [f.name, ""]));
+            try { await window.FistBumpAPI.sources.setKeys(blank); log.textContent = "Key removed."; showSources(); } catch (e) { log.textContent = e.message; }
+          }}) : null;
+          form.append(make("div", {class: "setting-actions"}, save, clear, link), log);
+          form.addEventListener("submit", async event => {
+            event.preventDefault();
+            const body = {};
+            for (const f of fields) {
+              const v = inputs[f.name].value.trim();
+              if (v || f.keep || f.type !== "password") body[f.name] = v; //a blank password box keeps the saved key
+            }
+            save.disabled = true;
+            log.textContent = "Saving…";
+            try {
+              const res = await window.FistBumpAPI.sources.setKeys(body);
+              const test = await window.FistBumpAPI.sources.test(src.id);
+              log.textContent = `Works: ${src.label} answered with ${test.postings.toLocaleString()} postings. ` +
+                (res?.key_remembered === false ? "Your keychain was not available, so the key is kept only until you quit." : "The key is kept in your computer's keychain.");
+              for (const f of fields) if (f.type === "password") inputs[f.name].value = "";
+              status.textContent = "Key saved";
+              window.UI.play(status, "settle-in", 220);
+            } catch (e) {
+              log.textContent = e.message || "Could not check the key.";
+            } finally {
+              save.disabled = false;
+            }
+          });
+          card.append(steps, form);
+        } else if (src.kind === "ats") {
+          card.append(make("p", {class: "hint", text: src.boards ? `${src.boards} boards are built in and searched when you pick ${src.label} as the source.` : `Nothing is built in. Add a company's board above, then pick ${src.label} as the source.`}));
+        }
+        return card;
+      }));
+    };
 
     // ---------- History ----------
 
@@ -699,7 +804,7 @@ window.Settings = {
         const sec = Math.round((Date.now() - started) / 1000);
         busy(sec);
         aiStatus(sec >= 15
-          ? `Testing ${engine} engine… ${sec} s (taking longer than usual — model may be loading or stalled)`
+          ? `Testing ${engine} engine… ${sec} s (taking longer than usual. The model may still be loading)`
           : `Testing ${engine} engine… ${sec} s`);
       }, 1000);
       let timeoutId = null;
@@ -1037,6 +1142,7 @@ window.Settings = {
     //Shown every time the view opens, so sizes and counts are current.
     window.Settings.refresh = () => {
       showWatchlist();
+      showSources();
       showHistory();
       showStorage();
       showAi();

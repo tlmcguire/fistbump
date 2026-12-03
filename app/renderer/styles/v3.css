@@ -756,16 +756,20 @@
 
 /* The posting */
 :root .v3 .job3-posting { grid-column: 1 / -1; }
-:root .v3 .job3-reqs { margin: 0 0 12px; padding-left: 20px; max-width: 80ch; }
-:root .v3 .job3-reqs li { margin-bottom: 4px; }
+:root .v3 .job3-reqs {
+  margin: 0 0 1em;
+  padding: 0.9em 1em 0.9em 2em;
+  max-width: 72ch;
+  border-radius: 12px;
+  background: var(--paper-2);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+:root .v3 .job3-reqs li + li { margin-block-start: 0.3em; }
 :root .v3 .job3-posting-text {
-  max-width: 80ch;
   max-height: 9.5em;
   overflow: hidden;
-  white-space: pre-wrap;
   color: color-mix(in oklab, var(--ink) 88%, var(--paper));
-  font-size: 14.5px;
-  line-height: 1.6;
   -webkit-mask-image: linear-gradient(#000 60%, transparent);
   mask-image: linear-gradient(#000 60%, transparent);
 }
@@ -797,7 +801,7 @@
 :root .v3 .t3-meter { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--on-canvas) 8%, transparent); }
 :root .v3 .t3-fit { font: 800 30px/1 var(--theme-font-display, var(--display)); font-variant-numeric: tabular-nums; }
 :root .v3 .t3-track { position: relative; width: 140px; height: 8px; border-radius: 5px; background: color-mix(in srgb, var(--on-canvas) 14%, transparent); overflow: hidden; }
-:root .v3 .t3-track i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 5px; background: var(--mark); transition: width 600ms var(--ease-settle); }
+:root .v3 .t3-track i { position: absolute; inset: 0; width: auto; border-radius: 5px; background: var(--mark); transform-origin: left; transform: scaleX(0); transition: transform 280ms var(--ease-out); }
 :root .v3 .t3-fit-note { display: block; margin-top: 4px; font-size: 12.5px; color: var(--on-canvas-2); }
 :root .v3 .t3-bar-acts { display: flex; gap: 8px; align-items: center; }
 :root .v3 .t3-bar-acts .btn-text { color: var(--on-canvas); }
@@ -1220,7 +1224,7 @@
 }
 .omnibox-panel[hidden] { display: none; }
 :root.bar-top .omnibox-panel { top: calc(100% + 12px); bottom: auto; transform-origin: top center; }
-  :root:not(.reduce-motion) .omnibox-panel:not([hidden]) { animation: omnibox-open 180ms var(--ease-settle); }
+  /* The panel opens with the keyboard (Cmd/Ctrl+K), so it appears at once, with no animation. */
 @keyframes omnibox-open { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 .omnibox-group + .omnibox-group { margin-top: 4px; padding-top: 4px; border-top: 1.5px dashed var(--rule); }
 .omnibox-group-title { margin: 6px 10px 4px; font: 700 12px system-ui, sans-serif; color: var(--ink-2); }
@@ -1392,17 +1396,11 @@
   :root .v3 .job3-ri .btn { grid-column: 2; justify-self: start; }
 }
 
-/* ==================== Page transitions ==================== */
+/* ==================== Language transitions ==================== */
 
-/* Views crossfade with a small lift; the bar and the window strip stay put while the page changes under them. */
 .bottombar { view-transition-name: navbar; }
 .titlebar { view-transition-name: windowstrip; }
-html[data-vt="page"]::view-transition-group(root) { animation-duration: 300ms; }
-html[data-vt="page"]::view-transition-old(root) { animation: v3-page-out 140ms ease-in both; }
-html[data-vt="page"]::view-transition-new(root) { animation: v3-page-in 300ms var(--ease-settle) both; }
 html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-group(windowstrip) { animation: none; }
-@keyframes v3-page-out { to { opacity: 0; } }
-@keyframes v3-page-in { from { opacity: 0; transform: translateY(10px); } }
 
 /* ==================== Entrances with @starting-style ==================== */
 
@@ -1854,15 +1852,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
     animation-delay: calc(var(--order, 0) * 60ms + 40ms);
   }
   :root:not(.reduce-motion) .v3.arriving .ink-underline { animation: ink-stroke 720ms cubic-bezier(0.55, 0, 0.25, 1) 260ms both; }
-  :root:not(.reduce-motion) .v3.arriving .ink-circle { animation: ink-sweep 760ms cubic-bezier(0.5, 0, 0.3, 1) 380ms both; }
+  :root:not(.reduce-motion) .v3.arriving .ink-circle { animation: fade-in 520ms var(--ease-settle) 250ms both; }
+  :root.typed-css:not(.reduce-motion):not(.motion-gentle) .v3.arriving .ink-circle { animation: ink-sweep 760ms cubic-bezier(0.5, 0, 0.3, 1) 380ms both; }
   :root:not(.reduce-motion) .v3.arriving .ink-star { animation: ink-twinkle 700ms var(--ease-settle) 520ms both; }
   :root:not(.reduce-motion) .v3.arriving .pico { animation: pico-arrive 640ms var(--ease-settle) 120ms both; }
   :root:not(.reduce-motion) .v3.arriving .bubble { animation: bubble-pop 460ms var(--ease-settle) 420ms both; }
   :root:not(.reduce-motion) .v3.arriving .display-xl { animation: words-dry 560ms ease-out both; }
-
-  /* Pages cross like ink drying: the old page fades, the new one comes into focus as it settles. */
-  html[data-vt="page"]::view-transition-new(root) { animation: v3-page-in 340ms var(--ease-settle) both; }
-  :root.motion-gentle[data-vt="page"]::view-transition-new(root) { animation: fade-in 180ms ease both; }
 
 /* Stagger: the first sheets of a view arrive in reading order. */
 :root .v3 :is(.home3-grid, .jl3-grid, .job3-grid, .rs3-grid, .content, .st3-col, .settings, .stage-job-list) > :nth-child(2) { --order: 1; }
@@ -1882,7 +1877,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
   from { --sweep: 0deg; }
   to { --sweep: 360deg; }
 }
-:root .v3 .ink-circle { -webkit-mask: conic-gradient(from 200deg, #000 var(--sweep), transparent 0); mask: conic-gradient(from 200deg, #000 var(--sweep), transparent 0); }
+:root.typed-css .v3 .ink-circle { -webkit-mask: conic-gradient(from 200deg, #000 var(--sweep, 360deg), transparent 0); mask: conic-gradient(from 200deg, #000 var(--sweep, 360deg), transparent 0); }
 @keyframes ink-twinkle {
   0% { opacity: 0; transform: scale(0.4) rotate(-40deg); }
   60% { opacity: 1; transform: scale(1.15) rotate(8deg); }
@@ -1901,10 +1896,11 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
   from { opacity: 0.001; filter: blur(4px); }
   to { opacity: 1; filter: none; }
 }
-@keyframes v3-page-in { from { opacity: 0; transform: translateY(var(--rise)); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 :root.motion-gentle .v3.arriving .ink-underline,
 :root.motion-gentle .v3.arriving .ink-circle,
-:root.motion-gentle .v3.arriving .ink-star { animation-name: fade-in; animation-duration: 240ms; }
+:root.motion-gentle .v3.arriving .ink-star,
+:root.motion-gentle .v3.arriving .pico,
+:root.motion-gentle .v3.arriving .bubble { animation-name: fade-in; animation-duration: 240ms; }
 :root.motion-gentle .v3.arriving .display-xl { animation: none; }
 :root .v3 .bubble.tail-right { transform-origin: 100% 58%; }
 :root .v3 .bubble.tail-down { transform-origin: 44px 100%; }
@@ -2158,3 +2154,210 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.tl3 .t3-bar-acts .btn-mark:disabled { background: var(--paper-2); color: var(--ink-2); outline: 1.5px dashed var(--rule); outline-offset: -1.5px; box-shadow: none; }
 /* the hint sits under the strip, quiet, on the canvas */
 :root .v3.tl3 .t3-hint { margin: -6px 6px 14px; }
+
+/* ==================== One listing, one reading experience ==================== */
+/* js/listing.js (the glance and the posting) and js/fit-panel.js (why the score is what it is), used by Find jobs' listing, the Job page and the paste preview. */
+
+:root .v3 .glance { display: grid; gap: 10px; margin: 2px 0 14px; }
+:root .v3 .glance-facts { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 14px; }
+:root .v3 .glance-fact + .glance-fact::before { content: "\00b7"; margin: 0 10px; opacity: 0.55; }
+:root .v3 .glance-pay { color: var(--ink); font-weight: 700; }
+:root .v3 .glance-reqs { display: grid; gap: 6px; }
+:root .v3 .glance-reqs[hidden] { display: none; }
+:root .v3 .glance-reqs-head { margin: 0; color: var(--ink-2); font-size: 13px; }
+:root .v3 .glance-reqs-label, :root .v3 .fit-point-label { color: var(--ink); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+:root .v3 .glance-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .glance-more { display: contents; }
+:root .v3 .glance-more button { min-height: 28px; padding: 0 8px; }
+/* on the Job page the glance sits on the canvas under the title */
+:root .v3.job3 .job3-hero .glance-reqs-head { color: var(--on-canvas-2); }
+:root .v3.job3 .job3-hero .glance-reqs-label { color: var(--on-canvas); }
+
+/* the posting: a long one is cut short by the page and opens in place */
+:root .v3 .listing-posting > h3 { margin: 18px 0 8px; font-size: 16px; }
+:root .v3 .posting-copy.clamped { max-height: 17em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+:root .v3 .posting-toggle { margin-top: 6px; }
+:root .v3 .paste-glance { margin: 8px 0 14px; }
+:root .v3 .paste-glance-title { margin: 0 0 4px; font-weight: 700; }
+
+/* ---------- Why this score ---------- */
+:root .v3 .fit-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
+:root .v3 .fit-score { flex: none; display: grid; place-items: center; min-width: 86px; padding: 10px 12px; border-radius: 16px; background: var(--paper-2); color: var(--ink); text-align: center; }
+:root .v3 .fit-score-n { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+:root .v3 .fit-score-l { margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+:root .v3 .fit-score[data-level="high"] { background: color-mix(in srgb, var(--success) 20%, var(--paper)); color: var(--success-ink); }
+:root .v3 .fit-score[data-level="low"] { background: color-mix(in srgb, var(--urgent) 16%, var(--paper)); color: var(--urgent-ink); }
+:root .v3 .fit-score[data-level="high"] .fit-score-l, :root .v3 .fit-score[data-level="low"] .fit-score-l { color: inherit; }
+:root .v3 .fit-explain { display: grid; gap: 6px; min-width: 0; }
+:root .v3 .fit-explain h3 { font-size: 16px; }
+:root .v3 .fit-point { margin: 0; }
+:root .v3 .fit-bullet { margin: 0; padding-left: 12px; border-left: 3px solid color-mix(in srgb, var(--success) 55%, transparent); color: var(--ink-2); font-size: 14px; }
+:root .v3 .fit-bullet-text { quotes: none; color: var(--ink); }
+:root .v3 .fit-bullet mark { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+:root .v3 .fit-where { color: var(--ink-2); }
+:root .v3 .fit-rows { display: grid; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; }
+:root .v3 .fit-row { display: flex; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--rule); }
+:root .v3 .fit-row:first-child { border-top: 0; }
+:root .v3 .fit-row > .skill-mark { flex: none; width: 1.2em; text-align: center; }
+:root .v3 .fit-have > .skill-mark { color: var(--success-ink); }
+:root .v3 .fit-gap > .skill-mark { color: var(--urgent-ink); }
+:root .v3 .fit-ignored { opacity: 0.65; }
+:root .v3 .fit-row-body { display: grid; gap: 4px; min-width: 0; }
+:root .v3 .fit-note { color: var(--ink-2); font-size: 13px; }
+:root .v3 .fit-fixes { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+:root .v3 .fit-fix, :root .v3 .fit-open { min-height: 28px; padding: 0 8px; font-size: 13px; }
+:root .v3 .fit-soft, :root .v3 .fit-corrections { margin: 10px 0 0; }
+:root .v3 .fit-nice { margin-top: 10px; }
+:root .v3 .fit-nice > summary { cursor: pointer; font-weight: 600; }
+
+/* ---------- Results that stay put ---------- */
+:root .v3.find3 .result-fresh { display: flex; align-items: center; gap: 10px; margin: 0 18px 10px; padding: 6px 12px; border-radius: 12px; background: var(--paper-2); color: var(--ink-2); font-size: 13px; }
+:root .v3.find3 .result-fresh[hidden] { display: none; }
+:root .v3.find3 .result-fresh.busy::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--rule); border-top-color: var(--ink-2); }
+:root .v3.find3 .fresh-show { min-height: 28px; margin-left: auto; padding: 0 12px; border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 700; }
+:root .v3.find3 .result-suggest { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 18px 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--mark) 14%, var(--paper)); color: var(--ink); }
+:root .v3.find3 .result-suggest[hidden] { display: none; }
+:root .v3.find3 .result-suggest p { margin: 0; }
+
+/* ---------- The answer to a save, and Pico's first-time notes ---------- */
+.answer-ring, .answer-note { position: fixed; left: var(--x, 50%); top: var(--y, 50%); z-index: 90; pointer-events: none; }
+.answer-ring { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid var(--mark, currentColor); }
+.answer-note { display: inline-flex; align-items: center; gap: 6px; transform: translate(-50%, -140%); padding: 5px 11px; border-radius: 999px; background: var(--ink, #1c1c1c); color: var(--paper, #fff); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
+.answer-note .icon { width: 14px; height: 14px; }
+.milestone { position: fixed; right: 20px; bottom: 76px; z-index: 80; display: flex; align-items: center; gap: 12px; max-width: min(420px, calc(100vw - 40px)); padding: 12px 14px 12px 10px; border-radius: 18px; background: var(--paper, #fff); color: var(--ink, #1c1c1c); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.28); }
+.milestone-pico { flex: none; width: 64px; height: auto; }
+.milestone-body { display: grid; gap: 2px; min-width: 0; }
+.milestone-body p { margin: 0; color: var(--ink-2, inherit); font-size: 13px; }
+.milestone-x { flex: none; align-self: flex-start; min-width: 28px; min-height: 28px; padding: 0; }
+.tailor-back { justify-self: start; }
+
+/* the new quiet buttons and the sources line on paper (the Job page's cards), where the canvas colours would vanish */
+:root .v3 .paper :is(.fit-fix, .fit-open, .posting-toggle, .fresh-show):not(.fresh-show) { background: var(--paper-2); color: var(--ink); border: 0; border-radius: 10px; font-weight: 600; box-shadow: none; }
+:root .v3 .paper :is(.fit-fix, .fit-open, .posting-toggle):hover:not(:disabled) { background: color-mix(in srgb, var(--mark) 30%, var(--paper-2)); }
+:root .v3 .paper .cost-sources { color: var(--ink-2); }
+:root .v3 .paper .cost-sources summary { color: var(--ink-2); cursor: pointer; }
+:root .v3 .paper .cost-sources a { color: var(--ink); }
+:root .v3 .job3-hero .glance-reqs { margin-top: 10px; }
+:root .v3 .job3-hero .glance-chips .chip { font-size: 13px; }
+
+/* ---------- Tailor toolbar: the way back sits on its own line, and the controls wrap instead of running off the window ---------- */
+:root .v3.tl3 .tailor-toolbar { flex-wrap: wrap; min-width: 0; }
+:root .v3.tl3 .tailor-toolbar .tailor-back { flex: 0 0 100%; justify-self: auto; margin: 0 0 -4px -8px; padding: 4px 8px; font-size: 14px; font-weight: 650; text-align: left; }
+:root .v3.tl3 .tailor-toolbar .tailor-back[hidden] { display: none; }
+:root .v3.tl3 .tailor-toolbar .tailor-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(60ch, 100%); display: inline-block; vertical-align: bottom; }
+:root .v3.tl3 .tailor-toolbar .toolbar-actions { flex: 1 1 520px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 10px; }
+:root .v3.tl3 .tailor-toolbar .picker { display: grid; gap: 4px; min-width: 0; flex: 1 1 180px; }
+:root .v3.tl3 .tailor-toolbar .picker select { width: 100%; min-width: 0; max-width: 100%; }
+:root .v3.tl3 .tailor-toolbar .picker label { line-height: 1.2; }
+:root .v3.tl3 .tailor-content { min-width: 0; }
+:root .v3.tl3 .tailor-aside { min-width: 0; overflow-wrap: anywhere; }
+:root .v3.tl3 .tailor-toolbar { align-items: center; }
+:root .v3.tl3 .tailor-toolbar .tailor-back { display: flex; justify-content: flex-start; align-items: center; align-self: flex-start; }
+:root .v3.tl3 .tailor-toolbar .toolbar-actions { align-self: flex-end; }
+:root .v3.tl3 .tailor-toolbar .picker:has(#tailor-job) { flex: 2 1 260px; }
+
+/* Undo notice: an action that can be taken back happens at once and leaves a few seconds to undo it */
+.undo-toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:12px;
+  max-width:min(520px,calc(100vw - 32px));padding:10px 12px 10px 16px;border-radius:10px;background:#14275A;color:#fff;
+  box-shadow:0 6px 24px rgba(20,39,90,.28);font-size:14px;line-height:1.35}
+.undo-toast .undo-button{color:#F2B01E;font-weight:600;padding:4px 10px;border:0;background:transparent;border-radius:6px;cursor:pointer}
+.undo-toast .undo-button:hover,.undo-toast .undo-button:focus-visible{background:rgba(255,255,255,.12)}
+
+/* Tailor's empty page, aimed at the skill that most holds the fit back */
+.stage-empty .stage-gap{max-width:46ch;margin:.25rem auto 0;font-size:.9rem;line-height:1.5;color:var(--ink-2,inherit)}
+.stage-empty .stage-gap b{font-weight:600}
+
+/* Search progress: boards read so far, drawn from the backend's own counters */
+#loading-progress{width:min(320px,80%);height:6px;border-radius:3px;overflow:hidden;appearance:none;border:0;background:rgba(20,39,90,.14);accent-color:#F2B01E}
+#loading-progress::-webkit-progress-bar{background:rgba(20,39,90,.14)}
+#loading-progress::-webkit-progress-value{background:#F2B01E;transition:width .5s linear}
+#loading-count{margin:.4rem 0 0}
+
+/* Tailor's sidebar already has the score ring above the panel; the panel's own score tile would say it twice */
+.tailor-fit .fit-score{display:none}
+
+/* On a narrow window the title suggestions sit in the flow instead of floating, so they never cover the Search button. */
+@media (max-width: 900px) {
+  :root .app .suggestions { position: static; margin-top: 6px; max-height: 180px; }
+}
+
+/* Group by company, the "Viewed" tag, and the line that says how old the results are. */
+.result-group { list-style: none; display: flex; align-items: baseline; gap: 4px; padding: 10px 4px 2px; color: var(--ink-2, var(--muted)); font-size: 13px; }
+.result-group small { color: var(--muted); }
+.result-viewed { opacity: 0.7; }
+.group-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 12px; font-size: 13px; }
+.result-checked { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; font-size: 12px; }
+.result-checked .quiet { padding: 0 6px; min-height: 0; }
+
+/* Settings → Job sources: one card per source, with the steps and fields for the ones that need a free key. */
+.sources-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.source-card { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--paper) 94%, var(--ink)); }
+.source-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.source-state { font-size: 12px; color: var(--muted); }
+.source-steps { margin: 6px 0 8px 18px; padding: 0; font-size: 13px; color: var(--muted); }
+.source-keys { display: grid; gap: 4px; max-width: 420px; }
+.source-keys label { font-size: 13px; margin-top: 6px; }
+.source-keys .setting-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* The tailored-resume library: a searchable list on the left, the PDF it would export on the right.
+   Rows and the preview are paper, like the other lists, so their text uses the ink colours. */
+.lib3 { display: flex; flex-direction: column; gap: 14px; padding: 22px 28px 96px; overflow: auto; }
+.lib3-head h1 { margin: 0 0 4px; font-size: 28px; }
+.lib3-body { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 18px; align-items: start; min-height: 0; }
+.lib3-tools { display: flex; gap: 8px; }
+.lib3-tools input[type="search"] { flex: 1; min-width: 0; }
+.lib3-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.lib3-filters .chip-button { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; border-radius: 999px; padding: 3px 12px; font-size: 13px; color: inherit; }
+.lib3-filters .chip-button[aria-pressed="true"] { background: var(--mark); border-color: transparent; color: var(--ink); }
+.lib3-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.lib3-row { position: relative; border-radius: 12px; background: var(--paper); color: var(--ink); }
+.lib3-row.selected { outline-color: var(--mark); }
+.lib3-open { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; width: 100%; height: auto; min-height: 64px; line-height: 1.35; text-align: left; padding: 10px 76px 10px 12px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.lib3-meta, .lib3-excerpt { font-size: 12px; color: var(--ink-2); }
+.lib3-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lib3-stage { position: absolute; top: 10px; right: 12px; font-size: 11px; color: var(--ink-2); }
+.lib3-none { padding: 14px; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 14px; display: grid; gap: 8px; justify-items: start; }
+.lib3-none .quiet { color: var(--ink); }
+.lib3-preview { position: sticky; top: 12px; min-width: 0; padding: 16px; border-radius: 16px; background: var(--paper); color: var(--ink); }
+.lib3-previewhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.lib3-previewhead h2 { margin: 0; font-size: 20px; }
+.lib3-preview .hint { color: var(--ink-2); }
+.lib3-preview .quiet { color: var(--ink); }
+.lib3-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.lib3-empty { padding: 28px; color: var(--ink-2); text-align: center; }
+.jl3-library { margin-left: auto; }
+@media (max-width: 900px) { .lib3-body { grid-template-columns: 1fr; } .lib3-preview { position: static; } }
+
+/* An old listing: it may already be filled */
+:root .v3.find3 .result-old { background: color-mix(in srgb, var(--warn) 14%, var(--paper)); color: var(--warn-ink); }
+
+/* Library: nothing in the list may push past its column and slide under the preview */
+.lib3-body > *, .lib3-listpane, .lib3-list, .lib3-row, .lib3-open, .lib3-open > * { min-width: 0; }
+.lib3-open > strong, .lib3-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib3-excerpt { overflow-wrap: anywhere; }
+.lib3-open { padding-right: 12px; }
+.lib3-stage { position: static; align-self: flex-start; }
+.lib3-row .lib3-stage { padding: 0 12px 8px; }
+.lib3-back { margin: 0 0 4px -10px; }
+
+:root .v3.find3 .result-changed { background: color-mix(in srgb, var(--mark) 24%, var(--paper)); color: var(--ink); }
+
+/* Tailor's sidebar: the score ring says the number, so the panel's own tile stays out (the rule above lost on
+   specificity). Everything stacks in one narrow column with room between the parts. */
+:root .v3 .tailor-fit .fit-score { display: none; }
+:root .v3 .tailor-aside .score { gap: 14px; margin-bottom: 4px; }
+:root .v3 .tailor-aside .score-ring { width: 72px; height: 72px; font-size: 16px; }
+:root .v3 .tailor-aside .score-ring::before { inset: 7px; }
+:root .v3 .tailor-aside .tailor-fit { margin-top: 18px; }
+:root .v3 .tailor-aside .fit-head { display: block; margin-bottom: 16px; }
+:root .v3 .tailor-aside .fit-explain { gap: 14px; }
+:root .v3 .tailor-aside .fit-explain h3 { margin: 0 0 2px; }
+:root .v3 .tailor-aside .fit-point { display: grid; gap: 4px; line-height: 1.4; }
+:root .v3 .tailor-aside .fit-bullet { display: grid; gap: 6px; justify-items: start; margin-top: 6px; padding: 2px 0 2px 12px; line-height: 1.45; }
+:root .v3 .tailor-aside .fit-where { display: block; font-size: 13px; line-height: 1.4; }
+:root .v3 .tailor-aside .fit-rows { gap: 0; margin-top: 14px; }
+:root .v3 .tailor-aside .fit-row { padding: 12px 2px; }
+:root .v3 .tailor-aside .fit-row-body { gap: 6px; }
+:root .v3 .tailor-aside .fit-fixes { gap: 6px; margin-top: 2px; }
+:root .v3 .tailor-aside .fit-nice, :root .v3 .tailor-aside .fit-soft, :root .v3 .tailor-aside .fit-corrections { margin-top: 14px; }
+:root .v3.tl3 .tailor-aside.paper { padding-bottom: 32px; }

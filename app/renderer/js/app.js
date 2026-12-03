@@ -1,5 +1,6 @@
 // Mark the platform on the page so the styles can follow its conventions, then start the router
 document.documentElement.classList.add(`platform-${window.api?.platform || "web"}`);
+document.documentElement.classList.toggle("typed-css", typeof window.CSS?.registerProperty === "function");
 
 // A file dropped on the window is ignored instead of opening in it.
 for (const type of ["dragover", "drop"]) {
@@ -58,6 +59,13 @@ const VIEWS = {
     redraw: true,
   },
 
+  //the tailored-resume library: search, sort and preview every tailored resume, at #/library. Drawn again each time.
+  library: {
+    container: "view-library",
+    mount: container => window.Library.mount(container),
+    redraw: true,
+  },
+
   //v3: one saved job, at #/job/<id>. Drawn again each time, and when the id changes.
   job: {
     container: "view-job",
@@ -97,18 +105,6 @@ const routeName = () => {
   return Object.hasOwn(VIEWS, name) ? name : "";
 };
 
-//For a moment after a view appears it is "arriving": its sheets settle in one after another and its ink marks draw
-//themselves (motion.css / v3.css). Content redrawn later, while you work, does not replay that.
-const arriveTimers = new WeakMap();
-function arrive(container) {
-  if (!window.UI.motion()) return;
-  clearTimeout(arriveTimers.get(container));
-  container.classList.remove("arriving");
-  void container.offsetWidth;
-  container.classList.add("arriving");
-  arriveTimers.set(container, setTimeout(() => container.classList.remove("arriving"), 1800));
-}
-
 function show(name) {
   if (current === name) {
     if (name === "job") mounted.get(name)?.(); //another job opened over this one
@@ -117,35 +113,11 @@ function show(name) {
   document.querySelector(".pdf-preview.expanded")?.collapse?.();
   const view = VIEWS[name];
   const container = document.getElementById(view.container);
-  //A view already opened once crossfades in with a view transition. Its data is redrawn first, out of sight, so
-  //code that opens a view and then works in it (open a listing, select a tab) finds it ready at once; only the
-  //visible swap waits for the transition. First visits and Reduce Motion swap directly.
-  if (current !== null && mounted.has(name) && !view.selfAnimated && window.UI.motion() && document.startViewTransition && !document.hidden) {
-    mounted.get(name)?.();
-    current = name;
-    const swap = () => {
-      for (const [key, v] of Object.entries(VIEWS)) {
-        const other = document.getElementById(v.container);
-        if (key !== name && !other.hidden) window.ViewState.hide(other);
-      }
-      window.ViewState.show(container);
-      arrive(container);
-      app.dataset.route = name;
-      markCurrent();
-    };
-    document.documentElement.dataset.vt = "page";
-    const t = document.startViewTransition(swap);
-    t.finished.finally(() => { if (document.documentElement.dataset.vt === "page") delete document.documentElement.dataset.vt; });
-    return;
-  }
   for (const [key, v] of Object.entries(VIEWS)) {
     const container = document.getElementById(v.container);
     if (key !== name && !container.hidden) window.ViewState.hide(container);
   }
   window.ViewState.show(container);
-  arrive(container);
-  //Tailor animates its own stage and sidebar as they fill, so the page does not also fade in around them
-  if (current !== null && !view.selfAnimated && !container.classList.contains("arriving")) window.UI.play(container, "view-enter", 320);
   if (!mounted.has(name)) {
     const redraw = view.mount(container);
     mounted.set(name, view.redraw ? redraw : null);
@@ -155,11 +127,16 @@ function show(name) {
   app.dataset.route = name;
   markCurrent();
   current = name;
+  //Animate the new content in place, so navigation and focus are immediate in every webview.
+  if (!view.selfAnimated) {
+    if (container.classList.contains("v3")) window.UI.play(container, "arriving", 1250);
+    else window.UI.play(container, "view-enter", 280);
+  }
 }
 
 // The bottom bar marks Home, Jobs or Resume; Jobs stays marked on Tracker and Tailor, which live under it for now.
 // Settings is a tab of the Jobs view, so while it is open nothing in the bar but the gear is marked.
-const JOBS_AREA = new Set(["jobs", "tracker", "tailor", "job", "list"]);
+const JOBS_AREA = new Set(["jobs", "tracker", "tailor", "job", "list", "library"]);
 function markCurrent() {
   const name = app.dataset.route;
   const settingsOpen = name === "jobs" && document.getElementById("tab-settings").getAttribute("aria-selected") === "true";
@@ -284,3 +261,7 @@ document.getElementById("tab-settings").addEventListener("click", mountSettings,
 window.api?.app?.onOpenSettings?.(mountSettings);
 (window.requestIdleCallback || (fn => setTimeout(fn, 600)))(mountSettings, {timeout: 1500});
 route();
+
+//The last search that worked is read again once the app is idle, so its answer is fresh when the person gets to Find jobs.
+setTimeout(() => window.SearchState?.prewarm(query => window.FistBumpAPI.search(query),
+  {isBusy: () => Boolean(window.JobParser?.searching)}), 2500);
