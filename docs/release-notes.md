@@ -1,26 +1,38 @@
 ![Fistbump](https://raw.githubusercontent.com/tlmcguire/fistbump/main/docs/images/github-banner.png)
 
-# Fistbump v0.6.0
+# Fistbump v0.7.0
 
-- **More reliable resume imports.** Education follows work experience by default. Previews and exports consolidate only degrees from the same known institution with compatible dates and GPAs. You can also choose separate lines.
-- **Faster search and posting workflows.** Filter by distance from your resume location or another U.S. city, run saved searches from the search bar, and browse saved jobs 25 at a time. Paste a job can fetch supported listings from a link and offers editable details for other sites before you save or optionally share.
-- **Flexible calendar times.** Set a start and end date and time for any plan, including overnight plans. New plans default to one hour. Week-view headings stay aligned with the hourly columns as you scroll.
-- **Safer credentials and exports.** Remote AI keys are bound to their provider. The bundled local model server requires a per-launch key. Tracker CSV exports open formula-like fields as text, and calendar exports handle embedded line breaks safely.
-- **Safer community publishing.** Expired listings are hidden, catalog fetches enforce origin and size limits, and the relay retries failed GitHub writes before removing submissions from its queue.
+This release makes searching faster and calmer, adds many more places to find jobs, and gives you one place for every resume you have tailored.
 
-## Job-board coverage
+## Find jobs
 
-The bundled catalog grew by **5,216 unique boards** since v0.5.1, a **389% increase**.
+- **Search answers sooner.** A search you have run before shows its last results at once while fresh ones load, and new matches wait behind a **Show** button instead of shifting the list.
+- **More places to look.** Search SmartRecruiters, Recruitee, Workable, Personio and BambooHR, plus the remote and European job feeds Remotive, Arbeitnow and Himalayas. USAJOBS and Adzuna work with a free key of your own, set up in **Settings → Job sources**. These are searched only when you pick them.
+- **Links from LinkedIn, Indeed and Handshake.** Fistbump does not read those sites. It follows a LinkedIn Apply link to the company's own page, and otherwise tells you how to get there.
+- **Easier to scan.** Results you have opened are tagged **Viewed**, new arrivals are tagged **New**, and **Group by company** gathers a company's openings together. Old listings and saved listings whose pay, title or place has changed are tagged too.
+- **Keyboard shortcuts.** **J** and **K** move through results, **S** saves one and **T** tailors a resume to it.
+- **Progress while you wait.** The loading screen counts boards read and matches found so far.
+- **Better matching.** Capital letters and spacing no longer matter, and more spellings of common titles are recognised.
 
-| Job board provider | v0.5.1 | v0.6.0 |
-| --- | ---: | ---: |
-| Greenhouse | 981 | 5,524 |
-| Lever | 144 | 405 |
-| Ashby | 216 | 628 |
-| **Total** | **1,341** | **6,557** |
+## Your resumes
 
-The public dataset contributes **4,300 boards** in about **364 KiB** of bundled data. Open-Apply discovery runs daily. StoreSignal and Common Crawl discovery runs monthly. Each run can verify up to **180 candidates** for review, and actual additions vary. While Fistbump is open, it refreshes eligible boards from past searches daily. Open job counts vary as listings are added and closed.
+- **Tailored resumes library.** **Jobs → Tailored resumes** lists every resume you have tailored. Search by job, company or any word in the resume, filter by stage, and preview the PDF before you export, copy or delete it.
+- **Why this score.** Fit now names your strongest evidence and biggest gap, links each match to the bullet behind it, and lets you correct a skill it missed. Missing skills can be added to your resume in one step.
+- **Fit over time.** A job's page says how its fit has moved as your resume improved.
+- **A clearer Tailor sidebar.** The score is shown once, with more room around each part.
 
-**Upgrading from 0.5.x?** Re-enter your remote AI key once in **Settings → Remote provider** so Fistbump can associate it with the correct provider. This applies to providers that use a key.
+## Staying on top of things
 
-[User guide](https://github.com/tlmcguire/fistbump/blob/v0.6.0/docs/user-guide.md) · [Security policy](https://github.com/tlmcguire/fistbump/blob/v0.6.0/docs/security-policy.md) · [Previous releases](https://github.com/tlmcguire/fistbump/releases)
+- **Undo instead of asking.** Trashing, archiving and moving jobs happens at once, and an **Undo** notice follows. Deleting for good still asks first.
+- **Follow-up reminders.** Home lists applications that went out a week ago with nothing planned.
+- **A message for each stage.** Copy a short follow-up, thank-you or offer reply from a job's page.
+- **Commands in the search bar.** Press **⌘K** and type "settings" or "tailored" to jump straight there.
+
+## Look and feel
+
+- **Smoother motion.** Screens, lists, dialogs and notices move more consistently, rows fade out when they leave, and nothing moves when you choose Motion: None.
+- **Sound cues.** Optional soft tones for milestones. Off until you turn them on in Settings.
+- **Fixes for Windows.** No console window stays open after launch.
+- **Plainer wording** in many messages and labels.
+
+[User guide](https://github.com/tlmcguire/fistbump/blob/v0.7.0/docs/user-guide.md) · [Security policy](https://github.com/tlmcguire/fistbump/blob/v0.7.0/docs/security-policy.md) · [Previous releases](https://github.com/tlmcguire/fistbump/releases)
