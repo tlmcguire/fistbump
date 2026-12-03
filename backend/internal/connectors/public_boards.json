@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-29",
+  "updated_at": "2026-12-03",
   "refresh_days": 30,
   "sources": [
     {
@@ -18,8 +18,8 @@
     {
       "id": "openapply_board_seeds",
       "name": "Open-Apply board seeds (Common Crawl-derived)",
-      "updated_at": "2026-11-29",
-      "boards_added": 96
+      "updated_at": "2026-12-03",
+      "boards_added": 100
     }
   ],
   "boards": {
@@ -1135,6 +1135,10 @@
       {
         "token": "applytopopulate",
         "company": "Populate"
+      },
+      {
+        "token": "applytoshelfcycle",
+        "company": "Applytoshelfcycle"
       },
       {
         "token": "applytosuno",
@@ -3909,6 +3913,10 @@
         "company": "Croí Health"
       },
       {
+        "token": "crookedmedia",
+        "company": "Crookedmedia"
+      },
+      {
         "token": "crossmediainc",
         "company": "Crossmedia Inc"
       },
@@ -5985,6 +5993,10 @@
         "company": "Global Accelerator"
       },
       {
+        "token": "globaldimensionsllc",
+        "company": "Globaldimensionsllc"
+      },
+      {
         "token": "globalenergyallianceforpeopleandplanetgeappllc",
         "company": "Global Energy Alliance for People and Planet (Global Energy Alliance) LLC"
       },
@@ -6187,6 +6199,10 @@
       {
         "token": "greenlightconsulting",
         "company": "Greenlight Consulting"
+      },
+      {
+        "token": "greenlightguru",
+        "company": "Greenlightguru"
       },
       {
         "token": "greenplaces",
@@ -8073,6 +8089,10 @@
         "company": "Ladder"
       },
       {
+        "token": "lafayettesquare",
+        "company": "Lafayettesquare"
+      },
+      {
         "token": "lakeasbury",
         "company": "Lake Asbury Learning Center"
       },
@@ -9713,6 +9733,10 @@
         "company": "Narvar"
       },
       {
+        "token": "nascompany",
+        "company": "Nascompany"
+      },
+      {
         "token": "nashvillezoo",
         "company": "Nashville Zoo"
       },
@@ -9863,6 +9887,10 @@
       {
         "token": "newtone",
         "company": "Newtone"
+      },
+      {
+        "token": "newtonresearch",
+        "company": "Newtonresearch"
       },
       {
         "token": "nex",
@@ -10771,6 +10799,10 @@
       {
         "token": "overstoryhealth",
         "company": "Overstory Health"
+      },
+      {
+        "token": "owenscompaniesasp",
+        "company": "Owenscompaniesasp"
       },
       {
         "token": "ownwell",
@@ -12237,6 +12269,10 @@
         "company": "Upsun (via Remote Woman)"
       },
       {
+        "token": "renaissancelearning-emea",
+        "company": "Renaissancelearning Emea"
+      },
+      {
         "token": "renaissancelearning-nam",
         "company": "Renaissance Learning North America"
       },
@@ -13141,6 +13177,10 @@
         "company": "Shennon Biotechnologies"
       },
       {
+        "token": "sherwoodmedia",
+        "company": "Sherwoodmedia"
+      },
+      {
         "token": "shieldshealthsolutions",
         "company": "Shields Health Solutions"
       },
@@ -13437,6 +13477,10 @@
         "company": "Sonder.io"
       },
       {
+        "token": "sonymusiccareersafrica",
+        "company": "Sonymusiccareersafrica"
+      },
+      {
         "token": "sonymusiccareerssweden",
         "company": "Sony Music Entertainment Sweden"
       },
@@ -13631,6 +13675,10 @@
       {
         "token": "stablekernel",
         "company": "Stable Kernel"
+      },
+      {
+        "token": "stackapprentice",
+        "company": "Stackapprentice"
       },
       {
         "token": "standardmetrics",
@@ -14985,6 +15033,10 @@
         "company": "Tuesday Health"
       },
       {
+        "token": "tuffgrowth",
+        "company": "Tuffgrowth"
+      },
+      {
         "token": "turbineone",
         "company": "TurbineOne"
       },
@@ -15383,6 +15435,10 @@
       {
         "token": "venncity",
         "company": "Venn"
+      },
+      {
+        "token": "venturewell",
+        "company": "Venturewell"
       },
       {
         "token": "veocorporatecareers",
@@ -16323,20 +16379,68 @@
     ],
     "lever": [
       {
+        "token": "actionlife",
+        "company": "Actionlife"
+      },
+      {
+        "token": "agatesoftware",
+        "company": "Agatesoftware"
+      },
+      {
+        "token": "aizon",
+        "company": "Aizon"
+      },
+      {
+        "token": "aragon",
+        "company": "Aragon"
+      },
+      {
+        "token": "blinkux",
+        "company": "Blinkux"
+      },
+      {
+        "token": "callan",
+        "company": "Callan"
+      },
+      {
+        "token": "cambiumnetworks",
+        "company": "Cambiumnetworks"
+      },
+      {
+        "token": "carboncapture",
+        "company": "Carboncapture"
+      },
+      {
         "token": "careology",
         "company": "Careology"
+      },
+      {
+        "token": "concurrency",
+        "company": "Concurrency"
       },
       {
         "token": "controlup",
         "company": "Controlup"
       },
       {
+        "token": "copia",
+        "company": "Copia"
+      },
+      {
         "token": "court-avenue",
         "company": "Court Avenue"
       },
       {
+        "token": "cxtsoftware",
+        "company": "Cxtsoftware"
+      },
+      {
         "token": "decilegroup",
         "company": "Decilegroup"
+      },
+      {
+        "token": "disher",
+        "company": "Disher"
       },
       {
         "token": "epsilon3",
@@ -16347,6 +16451,14 @@
         "company": "Flynncompanies"
       },
       {
+        "token": "fundrise",
+        "company": "Fundrise"
+      },
+      {
+        "token": "getcircuit",
+        "company": "Getcircuit"
+      },
+      {
         "token": "gettyimages",
         "company": "Gettyimages"
       },
@@ -16355,8 +16467,28 @@
         "company": "Gohighlevel"
       },
       {
+        "token": "hasi",
+        "company": "Hasi"
+      },
+      {
+        "token": "idealistconsulting",
+        "company": "Idealistconsulting"
+      },
+      {
         "token": "innophos",
         "company": "Innophos"
+      },
+      {
+        "token": "jobscan-2",
+        "company": "Jobscan 2"
+      },
+      {
+        "token": "kgroupcompanies",
+        "company": "Kgroupcompanies"
+      },
+      {
+        "token": "klearnow",
+        "company": "Klearnow"
       },
       {
         "token": "knrtherapy",
@@ -16375,24 +16507,68 @@
         "company": "Mulliganfunding"
       },
       {
+        "token": "murgadoautomotive",
+        "company": "Murgadoautomotive"
+      },
+      {
         "token": "neighbor",
         "company": "Neighbor"
+      },
+      {
+        "token": "networkconnex",
+        "company": "Networkconnex"
+      },
+      {
+        "token": "nevados",
+        "company": "Nevados"
+      },
+      {
+        "token": "nobody",
+        "company": "Nobody"
       },
       {
         "token": "nobullproject",
         "company": "Nobullproject"
       },
       {
+        "token": "nolapublicschools",
+        "company": "Nolapublicschools"
+      },
+      {
+        "token": "nuuds",
+        "company": "Nuuds"
+      },
+      {
         "token": "onit",
         "company": "Onit"
+      },
+      {
+        "token": "pacificoenergy",
+        "company": "Pacificoenergy"
       },
       {
         "token": "pison",
         "company": "Pison"
       },
       {
+        "token": "protrials",
+        "company": "Protrials"
+      },
+      {
         "token": "purplelandmgmt",
         "company": "Purplelandmgmt"
+      },
+      {
+        "token": "qonto",
+        "company": "Qonto"
+      },
+      {
+        "token": "quincyinst",
+        "company": "Quincyinst"
+      },
+      {
+        "token": "salesdemo-jr",
+        "company": "Salesdemo Jr"
       },
       {
         "token": "salvohealth",
@@ -16403,12 +16579,32 @@
         "company": "Serigraph"
       },
       {
+        "token": "skydance",
+        "company": "Skydance"
+      },
+      {
         "token": "source",
         "company": "Source"
       },
       {
+        "token": "stanleygroup",
+        "company": "Stanleygroup"
+      },
+      {
+        "token": "symplicity",
+        "company": "Symplicity"
+      },
+      {
         "token": "tekton",
         "company": "Tekton"
+      },
+      {
+        "token": "thrivecausemetics",
+        "company": "Thrivecausemetics"
+      },
+      {
+        "token": "tiberius",
+        "company": "Tiberius"
       },
       {
         "token": "unlimit",
@@ -16423,12 +16619,24 @@
         "company": "Valdeseng"
       },
       {
+        "token": "verdigris",
+        "company": "Verdigris"
+      },
+      {
+        "token": "waitwhat",
+        "company": "Waitwhat"
+      },
+      {
         "token": "woven-by-toyota",
         "company": "Woven By Toyota"
       },
       {
         "token": "yuno",
         "company": "Yuno"
+      },
+      {
+        "token": "zartis",
+        "company": "Zartis"
       },
       {
         "token": "zeeco",
@@ -16505,6 +16713,10 @@
         "company": "Aerovect"
       },
       {
+        "token": "agave",
+        "company": "Agave"
+      },
+      {
         "token": "agent",
         "company": "Agent"
       },
@@ -16563,6 +16775,10 @@
       {
         "token": "alloyriver",
         "company": "Alloyriver"
+      },
+      {
+        "token": "allwage",
+        "company": "Allwage"
       },
       {
         "token": "allwyn-corp",
@@ -16681,12 +16897,20 @@
         "company": "Apex Technology Inc"
       },
       {
+        "token": "apexgrowth",
+        "company": "Apexgrowth"
+      },
+      {
         "token": "applied",
         "company": "Applied"
       },
       {
         "token": "aptura",
         "company": "Aptura"
+      },
+      {
+        "token": "aqua-voice",
+        "company": "Aqua Voice"
       },
       {
         "token": "arbiter-ai",
@@ -16697,12 +16921,20 @@
         "company": "Arcade"
       },
       {
+        "token": "architect",
+        "company": "Architect"
+      },
+      {
         "token": "archive",
         "company": "Archive"
       },
       {
         "token": "arcturus",
         "company": "Arcturus"
+      },
+      {
+        "token": "arizent",
+        "company": "Arizent"
       },
       {
         "token": "array-behavioral-care",
@@ -16727,6 +16959,10 @@
       {
         "token": "artificial",
         "company": "Artificial"
+      },
+      {
+        "token": "assemble",
+        "company": "Assemble"
       },
       {
         "token": "assembledhq",
@@ -16799,6 +17035,10 @@
       {
         "token": "aurelian",
         "company": "Aurelian"
+      },
+      {
+        "token": "authorium",
+        "company": "Authorium"
       },
       {
         "token": "avartha",
@@ -16957,6 +17197,10 @@
         "company": "Bunkerhillhealth"
       },
       {
+        "token": "bynder",
+        "company": "Bynder"
+      },
+      {
         "token": "callosum",
         "company": "Callosum"
       },
@@ -16975,6 +17219,10 @@
       {
         "token": "canadavisa",
         "company": "Canadavisa"
+      },
+      {
+        "token": "canals",
+        "company": "Canals"
       },
       {
         "token": "canvas-medical",
@@ -17003,6 +17251,10 @@
       {
         "token": "causaprima",
         "company": "Causaprima"
+      },
+      {
+        "token": "centerfield",
+        "company": "Centerfield"
       },
       {
         "token": "centralize",
@@ -17309,6 +17561,10 @@
         "company": "Definelycareers"
       },
       {
+        "token": "deligo",
+        "company": "Deligo"
+      },
+      {
         "token": "delphi",
         "company": "Delphi"
       },
@@ -17321,8 +17577,20 @@
         "company": "Demandbase"
       },
       {
+        "token": "diligencesquared",
+        "company": "Diligencesquared"
+      },
+      {
+        "token": "envision-horizons",
+        "company": "Envision Horizons"
+      },
+      {
         "token": "excelerate",
         "company": "Excelerate"
+      },
+      {
+        "token": "exponential",
+        "company": "Exponential"
       },
       {
         "token": "fastino-ai",
@@ -17337,6 +17605,18 @@
         "company": "Firstround"
       },
       {
+        "token": "fortytwo",
+        "company": "Fortytwo"
+      },
+      {
+        "token": "fulcrum-inc",
+        "company": "Fulcrum Inc"
+      },
+      {
+        "token": "gelato",
+        "company": "Gelato"
+      },
+      {
         "token": "generate",
         "company": "Generate"
       },
@@ -17345,12 +17625,28 @@
         "company": "Gorgias"
       },
       {
+        "token": "govdash",
+        "company": "Govdash"
+      },
+      {
+        "token": "gradient",
+        "company": "Gradient"
+      },
+      {
+        "token": "hamstergarage",
+        "company": "Hamstergarage"
+      },
+      {
         "token": "handspring",
         "company": "Handspring"
       },
       {
         "token": "haystacknews",
         "company": "Haystacknews"
+      },
+      {
+        "token": "hexa",
+        "company": "Hexa"
       },
       {
         "token": "hookmusic",
@@ -17365,8 +17661,20 @@
         "company": "Interface"
       },
       {
+        "token": "jitter",
+        "company": "Jitter"
+      },
+      {
         "token": "jupus",
         "company": "Jupus"
+      },
+      {
+        "token": "klue",
+        "company": "Klue"
+      },
+      {
+        "token": "knowunity",
+        "company": "Knowunity"
       },
       {
         "token": "koahlabs",
@@ -17389,8 +17697,16 @@
         "company": "Lottie"
       },
       {
+        "token": "lumbra",
+        "company": "Lumbra"
+      },
+      {
         "token": "mach10usa",
         "company": "Mach10usa"
+      },
+      {
+        "token": "momentic",
+        "company": "Momentic"
       },
       {
         "token": "moonlake",
@@ -17401,8 +17717,20 @@
         "company": "Moraleshr"
       },
       {
+        "token": "namespace",
+        "company": "Namespace"
+      },
+      {
         "token": "neuralconcept",
         "company": "Neuralconcept"
+      },
+      {
+        "token": "newtonx",
+        "company": "Newtonx"
+      },
+      {
+        "token": "ninjatrader",
+        "company": "Ninjatrader"
       },
       {
         "token": "novaintelligence",
@@ -17413,6 +17741,18 @@
         "company": "Olix"
       },
       {
+        "token": "orionsleep",
+        "company": "Orionsleep"
+      },
+      {
+        "token": "outpostnow",
+        "company": "Outpostnow"
+      },
+      {
+        "token": "palup",
+        "company": "Palup"
+      },
+      {
         "token": "payzen-inc",
         "company": "Payzen Inc"
       },
@@ -17421,12 +17761,36 @@
         "company": "Predikt"
       },
       {
+        "token": "psi",
+        "company": "Psi"
+      },
+      {
+        "token": "pulse",
+        "company": "Pulse"
+      },
+      {
+        "token": "recharge",
+        "company": "Recharge"
+      },
+      {
+        "token": "riseguide",
+        "company": "Riseguide"
+      },
+      {
         "token": "rivet",
         "company": "Rivet"
       },
       {
+        "token": "rocketsciencegg",
+        "company": "Rocketsciencegg"
+      },
+      {
         "token": "sailpeak",
         "company": "Sailpeak"
+      },
+      {
+        "token": "satispay",
+        "company": "Satispay"
       },
       {
         "token": "searchable",
@@ -17441,6 +17805,26 @@
         "company": "Secondnaturecomputing"
       },
       {
+        "token": "sensorfact",
+        "company": "Sensorfact"
+      },
+      {
+        "token": "spearbio",
+        "company": "Spearbio"
+      },
+      {
+        "token": "sprig",
+        "company": "Sprig"
+      },
+      {
+        "token": "st-labs",
+        "company": "St Labs"
+      },
+      {
+        "token": "startplaying",
+        "company": "Startplaying"
+      },
+      {
         "token": "strix",
         "company": "Strix"
       },
@@ -17453,8 +17837,20 @@
         "company": "Tabz"
       },
       {
+        "token": "tandem-health",
+        "company": "Tandem Health"
+      },
+      {
+        "token": "tides",
+        "company": "Tides"
+      },
+      {
         "token": "trilitech",
         "company": "Trilitech"
+      },
+      {
+        "token": "tryalma",
+        "company": "Tryalma"
       },
       {
         "token": "volition-capital",
@@ -17475,6 +17871,10 @@
       {
         "token": "windfall",
         "company": "Windfall"
+      },
+      {
+        "token": "xero",
+        "company": "Xero"
       },
       {
         "token": "zenos",
