@@ -107,8 +107,11 @@ test('a search asked before answers from what it kept, and new rows wait for the
   await expect(window.locator('#result-list .result')).toHaveCount(20); //nothing moved
   await expect(window.locator('#job-title')).toHaveText('Data Engineer 4');
 
+  //the banner sits at the top of the list, so the reader is there to press Show: measure from that scroll position
+  const show = window.locator('#result-fresh').getByRole('button', { name: 'Show' });
+  await show.scrollIntoViewIfNeeded();
   const before = await window.locator('#result-list .result.selected').boundingBox();
-  await window.locator('#result-fresh').getByRole('button', { name: 'Show' }).click();
+  await show.click();
   await expect(window.locator('#result-list .result')).toHaveCount(21);
   await expect(window.locator('#result-list .result.selected .result-open')).toContainText('Data Engineer 4');
   await expect(window.locator('#job-title')).toHaveText('Data Engineer 4');

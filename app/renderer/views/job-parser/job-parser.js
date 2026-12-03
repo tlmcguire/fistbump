@@ -1206,9 +1206,10 @@ window.JobParser = {
           currentPage = 1;
           results = data;
           renderResults(data, {animate: false});
+          //inside the update: the line above the list changes height (a button goes, a sentence comes), and the place is kept after it
+          showFresh("Showing the newest results", {fadeAfter: 1600});
         });
         syncPinnedSeen(data);
-        showFresh("Showing the newest results", {fadeAfter: 1600});
       };
 
       //What the answer from the boards does to what is on screen.
