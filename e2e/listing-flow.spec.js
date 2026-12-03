@@ -80,15 +80,6 @@ async function stageSearch(window, rows) {
 //where an element sits inside its scrolling pane: unaffected by the whole page being scrolled to reach a button
 const within = (window, selector, paneSelector) => window.evaluate(([sel, pane]) =>
   document.querySelector(sel).getBoundingClientRect().top - document.querySelector(pane).getBoundingClientRect().top, [selector, paneSelector]);
-const paneSnap = window => window.evaluate(() => {
-  const p = document.querySelector('#results-pane');
-  const box = n => n ? Math.round(n.getBoundingClientRect().height * 10) / 10 : null;
-  const pt = p.getBoundingClientRect().top;
-  const rows = [...document.querySelectorAll('#result-list .result')].slice(0, 6);
-  return JSON.stringify({ st: p.scrollTop, fresh: box(document.querySelector('#result-fresh')), freshHidden: document.querySelector('#result-fresh').hidden,
-    checked: box(document.querySelector('#result-checked')), counts: box(document.querySelector('#result-counts')),
-    rows: rows.map(r => [Math.round(r.getBoundingClientRect().top - pt), Math.round(r.getBoundingClientRect().height)]) });
-});
 const search = async (window, text, fields = {}) => {
   await window.evaluate(() => window.App.openTab('tab-find'));
   //the form is restored from storage when the view first mounts, so fields are set after it is open
@@ -123,15 +114,12 @@ test('a search asked before answers from what it kept, and new rows wait for the
   const show = window.locator('#result-fresh').getByRole('button', { name: 'Show' });
   await show.scrollIntoViewIfNeeded();
   const before = await within(window, '#result-list .result.selected', '#results-pane');
-  console.log('PLACE-BEFORE', await paneSnap(window));
-  await show.click();
+  //a pointer click would first scroll the pane to reach the button, which moves what is being measured
+  await show.evaluate(button => button.click());
   await expect(window.locator('#result-list .result')).toHaveCount(21);
   await expect(window.locator('#result-list .result.selected .result-open')).toContainText('Data Engineer 4');
   await expect(window.locator('#job-title')).toHaveText('Data Engineer 4');
   const after = await within(window, '#result-list .result.selected', '#results-pane');
-  console.log('PLACE-AFTER', await paneSnap(window));
-  console.log('PLACE', JSON.stringify({ before, after, snap: await window.evaluate(() => { const p = document.querySelector('#results-pane'); return { st: p.scrollTop, sh: p.scrollHeight, ch: p.clientHeight,
-    top: [...p.children].map(c => c.id + '.' + c.className + ':' + Math.round(c.getBoundingClientRect().height)) }; }) }));
   expect(Math.abs(after - before)).toBeLessThan(4); //the open listing stayed where it was in the list
 });
 
@@ -183,13 +171,12 @@ test('Save turns into Tailor on the same button, Pico speaks once, and Back retu
   const before = await button.boundingBox();
   const beforeIn = await within(window, '#save-listing', '#detail-pane');
 
-  await button.click();
+  await button.evaluate(node => node.click()); //not a pointer click, which would scroll the page to reach the button first
   await expect(window.locator('.answer-note')).toContainText('Saved');
   await expect(button).toHaveText('Tailor resume');
   await expect(button).not.toHaveClass(/\bpop\b/); //the small settle has finished
   const after = await button.boundingBox();
   const afterIn = await within(window, '#save-listing', '#detail-pane');
-  console.log('SAVE', JSON.stringify({ beforeIn, afterIn, before, after, sy: await window.evaluate(() => [window.scrollY, document.querySelector('#detail-pane').scrollTop, document.scrollingElement.scrollTop]) }));
   expect(Math.abs(after.x - before.x)).toBeLessThan(2);
   expect(Math.abs(afterIn - beforeIn)).toBeLessThan(2); //inside its pane the button stays where it was
   await expect(window.locator('.milestone')).toContainText('first saved job');
