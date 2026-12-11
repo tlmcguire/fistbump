@@ -36,6 +36,7 @@ window.JobParser = {
         try {
           const host = new URL(normalizeJobLink(t)).hostname.replace(/^www\./i, "").toLowerCase();
           if (host === "candidateportal.ceipal.com") return "CEIPAL";
+          if (host === "joinhandshake.com" || host.endsWith(".joinhandshake.com")) return "Handshake";
           if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return "LinkedIn";
           if (host === "indeed.com" || host.endsWith(".indeed.com")) return "Indeed";
           if (host === "glassdoor.com" || host.endsWith(".glassdoor.com")) return "Glassdoor";
@@ -385,6 +386,7 @@ window.JobParser = {
         }
 
         fillLogo($("job-logo"), data.company_name, data.company_url, data.board === "catalog" ? "" : data.board);
+        setLink("job-employer-apply", data.apply_url && data.apply_url !== data.listing_url ? data.apply_url : "");
         setLink("job-link", data.listing_url); //a pasted job has no listing, so the button is not shown
         setLink("company-link", data.company_url);
 
@@ -421,9 +423,9 @@ window.JobParser = {
       function rememberListing(data) {
         if (!data.board || !data.external_id || data.archived_at || data.trashed_at) return;
         try {
-          const {id, catalog_id, source, board, external_id, position_title, company_name, location, work_mode, updated_at, raw_text, company_url, listing_url} = data;
+          const {id, catalog_id, source, board, external_id, position_title, company_name, location, work_mode, updated_at, raw_text, company_url, listing_url, apply_url, discovery_source} = data;
           localStorage.setItem(LISTING_KEY, JSON.stringify({id, catalog_id, source, board, external_id, position_title, company_name, location, work_mode,
-            updated_at, raw_text, company_url, listing_url, at: new Date().toISOString()}));
+            updated_at, raw_text, company_url, listing_url, apply_url, discovery_source, at: new Date().toISOString()}));
         } catch {
           //Home just won't offer it
         }

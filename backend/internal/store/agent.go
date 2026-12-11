@@ -52,43 +52,47 @@ func (s *Store) RevokeAgentConnection(ctx context.Context, id int64) error {
 }
 
 type CatalogListing struct {
-	ID            int64   `json:"catalog_id"`
-	NativeSource  string  `json:"source,omitempty"`
-	NativeBoard   string  `json:"board,omitempty"`
-	NativeID      string  `json:"external_id,omitempty"`
-	CompanyURL    *string `json:"company_url,omitempty"`
-	ListingURL    string  `json:"listing_url"`
-	CompanyName   string  `json:"company_name"`
-	PositionTitle string  `json:"position_title"`
-	Location      string  `json:"location,omitempty"`
-	WorkMode      string  `json:"work_mode,omitempty"`
-	RawText       string  `json:"raw_text,omitempty"`
-	CloseDate     *string `json:"close_date,omitempty"`
-	ImportedAt    string  `json:"imported_at"`
+	ID              int64   `json:"catalog_id"`
+	NativeSource    string  `json:"source,omitempty"`
+	NativeBoard     string  `json:"board,omitempty"`
+	NativeID        string  `json:"external_id,omitempty"`
+	CompanyURL      *string `json:"company_url,omitempty"`
+	ListingURL      string  `json:"listing_url"`
+	ApplyURL        string  `json:"apply_url,omitempty"`
+	DiscoverySource string  `json:"discovery_source,omitempty"`
+	CompanyName     string  `json:"company_name"`
+	PositionTitle   string  `json:"position_title"`
+	Location        string  `json:"location,omitempty"`
+	WorkMode        string  `json:"work_mode,omitempty"`
+	RawText         string  `json:"raw_text,omitempty"`
+	CloseDate       *string `json:"close_date,omitempty"`
+	ImportedAt      string  `json:"imported_at"`
 }
 
-const catalogCols = "id, listing_url, company_name, position_title, location, work_mode, raw_text, close_date, imported_at"
+const catalogCols = "id, listing_url, company_name, position_title, location, work_mode, raw_text, close_date, imported_at, apply_url, discovery_source"
 
 func scanCatalogListing(row scanner) (CatalogListing, error) {
 	var l CatalogListing
-	err := row.Scan(&l.ID, &l.ListingURL, &l.CompanyName, &l.PositionTitle, &l.Location, &l.WorkMode, &l.RawText, &l.CloseDate, &l.ImportedAt)
+	err := row.Scan(&l.ID, &l.ListingURL, &l.CompanyName, &l.PositionTitle, &l.Location, &l.WorkMode, &l.RawText, &l.CloseDate, &l.ImportedAt, &l.ApplyURL, &l.DiscoverySource)
 	return l, mapErr(err)
 }
 
 func (s *Store) ImportCatalogListing(ctx context.Context, l CatalogListing) (CatalogListing, error) {
 	// Keep the first discovery date and preserve details when a repeat import only has a link and title.
 	return scanCatalogListing(s.db.QueryRowContext(ctx, `INSERT INTO catalog_listings
-		(listing_url, company_name, position_title, location, work_mode, raw_text, close_date, imported_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		(listing_url, company_name, position_title, location, work_mode, raw_text, close_date, imported_at, apply_url, discovery_source)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(listing_url) DO UPDATE SET
 			company_name = excluded.company_name,
 			position_title = excluded.position_title,
 			location = COALESCE(NULLIF(excluded.location, ''), catalog_listings.location),
 			work_mode = COALESCE(NULLIF(excluded.work_mode, ''), catalog_listings.work_mode),
 			raw_text = COALESCE(NULLIF(excluded.raw_text, ''), catalog_listings.raw_text),
-			close_date = COALESCE(excluded.close_date, catalog_listings.close_date)
+			close_date = COALESCE(excluded.close_date, catalog_listings.close_date),
+			apply_url = COALESCE(NULLIF(excluded.apply_url, ''), catalog_listings.apply_url),
+			discovery_source = COALESCE(NULLIF(excluded.discovery_source, ''), catalog_listings.discovery_source)
 		RETURNING `+catalogCols,
-		l.ListingURL, l.CompanyName, l.PositionTitle, l.Location, l.WorkMode, l.RawText, l.CloseDate, now()))
+		l.ListingURL, l.CompanyName, l.PositionTitle, l.Location, l.WorkMode, l.RawText, l.CloseDate, now(), l.ApplyURL, l.DiscoverySource))
 }
 
 func (s *Store) CatalogListing(ctx context.Context, id int64) (CatalogListing, error) {
@@ -96,10 +100,14 @@ func (s *Store) CatalogListing(ctx context.Context, id int64) (CatalogListing, e
 }
 
 // FindCatalogListings checks active rows and narrows by keyword in SQLite before loading the listing texts.
-func (s *Store) FindCatalogListings(ctx context.Context, keywords []string) ([]CatalogListing, error) {
+func (s *Store) FindCatalogListings(ctx context.Context, keywords []string, discoverySource string) ([]CatalogListing, error) {
 	where := []string{`(close_date >= date('now') OR
 		(close_date IS NULL AND imported_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-45 days')))`}
 	args := []any{}
+	if discoverySource != "" {
+		where = append(where, "discovery_source = ?")
+		args = append(args, discoverySource)
+	}
 	if len(keywords) > 0 {
 		terms := make([]string, 0, len(keywords))
 		for _, word := range keywords {

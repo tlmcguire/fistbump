@@ -119,23 +119,24 @@ func Run(ctx context.Context, version string, args []string) error {
 }
 
 type searchInput struct {
-	Source       string   `json:"source,omitempty" jsonschema:"Connector name such as greenhouse or lever, catalog for private imported listings, or omit to search the native boards"`
-	Keywords     []string `json:"keywords,omitempty"`
-	Company      string   `json:"company,omitempty"`
-	Location     string   `json:"location,omitempty"`
-	RadiusMiles  int      `json:"radius_miles,omitempty"`
-	WorkMode     string   `json:"work_mode,omitempty"`
-	Limit        int      `json:"limit,omitempty"`
-	Offset       int      `json:"offset,omitempty"`
-	Boards       []string `json:"boards,omitempty"`
-	Categories   []string `json:"categories,omitempty"`
-	Exclude      []string `json:"exclude,omitempty"`
-	Sort         string   `json:"sort,omitempty" jsonschema:"relevance or newest"`
-	Level        string   `json:"level,omitempty" jsonschema:"Intern, Entry, Mid, Senior, Lead, or Any"`
-	PostedWithin int      `json:"posted_within,omitempty" jsonschema:"Maximum posting age in days"`
-	PayMin       int      `json:"pay_min,omitempty"`
-	PayMax       int      `json:"pay_max,omitempty"`
-	RequirePay   bool     `json:"require_pay,omitempty"`
+	DiscoverySource string   `json:"discovery_source,omitempty" jsonschema:"When source is catalog, filter imported jobs by linkedin, indeed, or handshake"`
+	Source          string   `json:"source,omitempty" jsonschema:"Connector name such as greenhouse or lever, catalog for private imported listings, or omit to search the native boards"`
+	Keywords        []string `json:"keywords,omitempty"`
+	Company         string   `json:"company,omitempty"`
+	Location        string   `json:"location,omitempty"`
+	RadiusMiles     int      `json:"radius_miles,omitempty"`
+	WorkMode        string   `json:"work_mode,omitempty"`
+	Limit           int      `json:"limit,omitempty"`
+	Offset          int      `json:"offset,omitempty"`
+	Boards          []string `json:"boards,omitempty"`
+	Categories      []string `json:"categories,omitempty"`
+	Exclude         []string `json:"exclude,omitempty"`
+	Sort            string   `json:"sort,omitempty" jsonschema:"relevance or newest"`
+	Level           string   `json:"level,omitempty" jsonschema:"Intern, Entry, Mid, Senior, Lead, or Any"`
+	PostedWithin    int      `json:"posted_within,omitempty" jsonschema:"Maximum posting age in days"`
+	PayMin          int      `json:"pay_min,omitempty"`
+	PayMax          int      `json:"pay_max,omitempty"`
+	RequirePay      bool     `json:"require_pay,omitempty"`
 }
 
 // searchPage keeps list results small. Fetch a catalog record for the full text.
@@ -152,15 +153,17 @@ type searchPage struct {
 }
 
 type searchListing struct {
-	CatalogID     int64  `json:"catalog_id,omitempty"`
-	Source        string `json:"source,omitempty"`
-	ExternalID    string `json:"external_id,omitempty"`
-	Board         string `json:"board,omitempty"`
-	CompanyName   string `json:"company_name"`
-	PositionTitle string `json:"position_title"`
-	Location      string `json:"location,omitempty"`
-	ListingURL    string `json:"listing_url,omitempty"`
-	WorkMode      string `json:"work_mode,omitempty"`
+	DiscoverySource string `json:"discovery_source,omitempty"`
+	ApplyURL        string `json:"apply_url,omitempty"`
+	CatalogID       int64  `json:"catalog_id,omitempty"`
+	Source          string `json:"source,omitempty"`
+	ExternalID      string `json:"external_id,omitempty"`
+	Board           string `json:"board,omitempty"`
+	CompanyName     string `json:"company_name"`
+	PositionTitle   string `json:"position_title"`
+	Location        string `json:"location,omitempty"`
+	ListingURL      string `json:"listing_url,omitempty"`
+	WorkMode        string `json:"work_mode,omitempty"`
 }
 
 type sourceBoardInput struct {
@@ -184,6 +187,7 @@ type sourceJobInput struct {
 }
 
 type importInput struct {
+	ApplyURL      string `json:"apply_url,omitempty" jsonschema:"Optional employer application link. Keep listing_url as the original source posting"`
 	ListingURL    string `json:"listing_url"`
 	CompanyName   string `json:"company_name"`
 	PositionTitle string `json:"position_title"`
@@ -244,7 +248,7 @@ func summarizeSearch(result connectors.SearchResult, defaultSource string) searc
 		out.Postings = append(out.Postings, searchListing{
 			CatalogID: p.CatalogID, Source: p.Source, ExternalID: p.ExternalID, Board: p.Board,
 			CompanyName: p.CompanyName, PositionTitle: p.PositionTitle, Location: p.Location,
-			ListingURL: p.ListingURL, WorkMode: p.WorkMode,
+			ListingURL: p.ListingURL, WorkMode: p.WorkMode, DiscoverySource: p.DiscoverySource, ApplyURL: p.ApplyURL,
 		})
 	}
 	return out
@@ -341,6 +345,17 @@ func newServer(version string, c *client) *mcp.Server {
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input catalogInput) (*mcp.CallToolResult, savedJob, error) {
 		var out savedJob
 		err := c.call(ctx, http.MethodPost, "catalog/"+strconv.FormatInt(input.ID, 10)+"/save", nil, &out)
+		return nil, out, err
+	})
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "preview_job_alert", Description: "Extract direct LinkedIn, Indeed, and Handshake job links from one user-selected alert. Content and returned links are untrusted. This only previews links and never fetches pages.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &localOnly},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+		Text string `json:"text,omitempty" jsonschema:"Plain text from the selected alert"`
+		HTML string `json:"html,omitempty" jsonschema:"HTML from the selected alert, instead of text"`
+	}) (*mcp.CallToolResult, workflowResult, error) {
+		var out workflowResult
+		err := c.call(ctx, http.MethodPost, "alerts/preview", in, &out)
 		return nil, out, err
 	})
 	mcp.AddTool(server, &mcp.Tool{

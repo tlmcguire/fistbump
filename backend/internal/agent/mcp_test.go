@@ -473,6 +473,56 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 		call(workflow, "list_applications", struct{}{}, true)
 	}
 
+	alert := call(search, "preview_job_alert", map[string]any{
+		"html": `<a href="https://www.linkedin.com/comm/jobs/view/4494373334?trackingId=private&amp;utm_source=email">Security Engineer</a>
+		<a href="https://www.linkedin.com/jobs/search/?currentJobId=4494373334&amp;eBP=tracking">Duplicate</a>
+		<a href="https://school.joinhandshake.com/stu/jobs/123456?ref=email">Security Internship</a>
+		<a href="https://app.joinhandshake.com/emp/jobs/123456">Duplicate internship</a>
+		<a href="https://www.linkedin.com/comm/jobs/alerts">Manage alerts</a>
+		<a href="https://notify.example.org/r/123">Opaque redirect</a>
+		<img src="https://www.linkedin.com/comm/jobs/view/123">
+		<a href="https://linkedin.com.other.example/jobs/view/123">Spoofed domain</a>`,
+	}, false)["data"].(map[string]any)
+	alertLinks := alert["listings"].([]any)
+	if len(alertLinks) != 2 ||
+		alertLinks[0].(map[string]any)["listing_url"] != "https://www.linkedin.com/jobs/view/4494373334/" ||
+		alertLinks[1].(map[string]any)["listing_url"] != "https://app.joinhandshake.com/jobs/123456" {
+		t.Fatalf("unexpected alert links: %#v", alertLinks)
+	}
+	plain := call(search, "preview_job_alert", map[string]any{
+		"text": "Job: (https://www.indeed.com/rc/clk?jk=abcdef1234567890&from=alert).",
+	}, false)["data"].(map[string]any)["listings"].([]any)
+	const indeedURL = "https://www.indeed.com/viewjob?jk=abcdef1234567890"
+	if len(plain) != 1 || plain[0].(map[string]any)["listing_url"] != indeedURL {
+		t.Fatalf("unexpected Indeed link: %#v", plain)
+	}
+	const employerURL = "https://jobs.example.com/openings/security-engineer"
+	indeed := call(automate, "import_external_job", importInput{
+		ListingURL: "https://www.indeed.com/rc/clk?jk=abcdef1234567890&from=alert", ApplyURL: employerURL,
+		CompanyName: "Example", PositionTitle: "Indeed Security Engineer",
+	}, false)
+	duplicate := call(automate, "import_external_job", importInput{
+		ListingURL: indeedURL, CompanyName: "Example", PositionTitle: "Indeed Security Engineer",
+	}, false)
+	if indeed["catalog_id"] != duplicate["catalog_id"] || duplicate["discovery_source"] != "indeed" || duplicate["apply_url"] != employerURL {
+		t.Fatalf("repeated Indeed imports lost provenance: %#v, %#v", indeed, duplicate)
+	}
+	indeedID := int64(indeed["catalog_id"].(float64))
+	promoted := call(automate, "save_catalog_job", catalogInput{ID: indeedID}, false)
+	if promoted["listing_url"] != employerURL {
+		t.Fatalf("saved job does not use the employer link: %#v", promoted)
+	}
+	found := call(search, "search_jobs", searchInput{Source: "catalog", DiscoverySource: "indeed"}, false)
+	results := found["postings"].([]any)
+	if len(results) != 1 || results[0].(map[string]any)["discovery_source"] != "indeed" ||
+		results[0].(map[string]any)["listing_url"] != indeedURL || results[0].(map[string]any)["apply_url"] != employerURL {
+		t.Fatalf("search does not include both links: %#v", found)
+	}
+	campus := call(automate, "import_external_job", importInput{
+		ListingURL: "https://school.joinhandshake.com/stu/jobs/123456", CompanyName: "Example", PositionTitle: "Campus Security Intern",
+	}, false)
+	call(automate, "propose_community_share", shareInput{ID: int64(campus["catalog_id"].(float64)), PublicURL: employerURL}, true)
+
 	if rec := request(http.MethodGet, "/v1/resume", autoToken, ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("agent token reached a desktop route: %d", rec.Code)
 	}

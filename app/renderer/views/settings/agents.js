@@ -98,7 +98,8 @@ window.AgentSettings = {
       const decline = el("button", {type: "button", onclick: () => decide("decline")}, "Decline");
       const facts = [
         ["Company", listing.company_name], [listing.board && !listing.external_id ? "Company board" : "Position", listing.position_title], ["Listing URL", listing.listing_url],
-        ["Company URL", listing.company_url], ["Source", listing.source], ["Board", listing.board],
+        ["Employer application", listing.apply_url], ["Company URL", listing.company_url],
+        ["Source", listing.discovery_source || listing.source], ["Board", listing.board],
         ["Location", listing.location], ["Work mode", listing.work_mode], ["Closing date", listing.close_date],
       ].filter(([, value]) => value);
       dialog.append(
@@ -146,17 +147,33 @@ window.AgentSettings = {
 
     const showSetup = (setup, token) => {
       const {el} = window.ResumeBuilder;
-      const localConfig = {
-        mcp: {fistbump: {
-          type: "local",
-          command: [setup.command, ...setup.args],
-          environment: {FISTBUMP_AGENT_TOKEN: token},
-        }},
+      const env = {FISTBUMP_AGENT_TOKEN: token};
+      const configs = {
+        opencode: {
+          value: {mcp: {fistbump: {
+            type: "local", command: [setup.command, ...setup.args], environment: env,
+          }}},
+          instructions: "Add the fistbump entry under mcp in your OpenCode settings.",
+        },
+        claude: {
+          value: {mcpServers: {fistbump: {command: setup.command, args: setup.args, env}}},
+          instructions: "Add the fistbump entry under mcpServers in Claude Desktop’s configuration, then restart Claude Desktop. For Indeed search, also enable Indeed in Claude’s Connectors menu.",
+        },
       };
       const dialog = el("dialog", {class: "ask", "aria-label": "Agent connection details"});
-      const text = el("textarea", {readonly: true, rows: 10, spellcheck: false, "aria-label": "OpenCode MCP config"});
-      text.value = JSON.stringify(localConfig, null, 2);
+      const client = el("select", {"aria-label": "Agent client"},
+        el("option", {value: "opencode", text: "OpenCode"}),
+        el("option", {value: "claude", text: "Claude Desktop"}));
+      const instructions = el("p");
+      const text = el("textarea", {readonly: true, rows: 10, spellcheck: false, "aria-label": "MCP configuration"});
       text.style.width = "100%";
+      const renderConfig = () => {
+        const config = configs[client.value];
+        instructions.textContent = config.instructions;
+        text.value = JSON.stringify(config.value, null, 2);
+      };
+      client.addEventListener("change", renderConfig);
+      renderConfig();
       const copied = el("p", {role: "status"});
       const copy = el("button", {type: "button", onclick: async () => {
         try {
@@ -171,7 +188,7 @@ window.AgentSettings = {
       const done = el("button", {type: "button", onclick: () => dialog.close()}, "Done");
       dialog.append(
         el("h2", {text: "Connect your agent"}),
-        el("p", {text: "Add this MCP entry to OpenCode. For another client, use the first command item as the executable, the remaining items as arguments, and the same environment variable."}),
+        el("label", {}, "Agent client ", client), instructions,
         el("p", {text: "This token is shown once. Keep it in your agent’s local configuration."}),
         text, copied, el("div", {class: "ask-actions"}, copy, done),
       );

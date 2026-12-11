@@ -110,3 +110,13 @@ Resume revision tools default to Fistbump’s rules engine and can use an instal
 An example request is “Find five entry-level security roles near Charleston. Save three, check them against my resume, tailor and export a resume for the best match, prepare a cover letter, and put a follow-up on my calendar for Tuesday at 10 a.m. Leave the Tracker record at Saved until I submit the application.”
 
 Community submissions and permanent deletion of saved jobs and Tracker records use the approval inbox. Employer application submission, employer messaging, native search integrations for additional providers, remote MCP connections, and runs while Fistbump is closed require separate integrations.
+
+### Find jobs on Indeed and import job alerts
+
+**Indeed.** In Fistbump, create a connection and select **Claude Desktop** in the setup dialog. Merge the generated `fistbump` entry into `mcpServers` in your Claude Desktop configuration. Restart Claude Desktop, then connect Indeed through Claude’s Connectors menu using your Indeed account. Fistbump must be open. [Indeed connector instructions](https://docs.indeed.com/mcp) · [Claude Desktop local MCP setup](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+
+Try “Use Indeed to find five entry-level security jobs near Charleston. Add the relevant ones to my private Fistbump catalog, keeping the Indeed listing link and including the employer application link if you find it. Shortlist the best two.” A Review first connection requests approval for each import or save. An automation connection can import and save its shortlist directly. Include only details the provider permits you to retain.
+
+**LinkedIn and Handshake.** Give your connected agent the text or HTML of a job alert you chose to share. Ask it to call `preview_job_alert`, match the returned links to the job titles and companies in the alert, and use the usual import or proposal tools. The preview extracts direct LinkedIn, Indeed, and Handshake posting links locally. Opaque email redirects need the direct posting link from the site. Handshake imports stay private. [LinkedIn job alerts](https://www.linkedin.com/help/linkedin/answer/a511279) · [Handshake job alerts](https://support.joinhandshake.com/hc/en-us/articles/218693388-Saving-Job-Searches-and-Receiving-Job-Alerts)
+
+Search with `source: "catalog"` and, optionally, `discovery_source: "linkedin"`, `"indeed"`, or `"handshake"`. Imported search results keep the original posting link and show the employer application link when supplied. A newly saved job uses that employer link when available.

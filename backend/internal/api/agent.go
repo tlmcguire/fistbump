@@ -90,6 +90,7 @@ func (s *Server) agentHandler(instance string) http.Handler {
 	mux.Handle("POST /v1/agent/watchlist", s.agentAccess("automate", s.agentWatchBoard))
 	mux.Handle("POST /v1/agent/approvals/watch-board", s.agentAccess("review", s.agentProposeWatchBoard))
 	mux.Handle("POST /v1/agent/approvals/share-board", s.agentAccess("review", s.agentProposeShareBoard))
+	mux.Handle("POST /v1/agent/alerts/preview", s.agentAccess("", s.agentPreviewAlert))
 	mux.Handle("POST /v1/agent/search", s.agentAccess("", s.agentSearch))
 	mux.Handle("POST /v1/agent/source-jobs/get", s.agentAccess("", s.agentGetSourceJob))
 	mux.Handle("POST /v1/agent/source-jobs/save", s.agentAccess("automate", s.agentSaveSourceJob))
@@ -190,6 +191,9 @@ func canonicalCatalogURL(raw string) (string, error) {
 	}
 	u.Host, u.Fragment, u.RawFragment, u.RawQuery = host, "", "", q.Encode()
 	u.ForceQuery = false
+	if _, stable := supportedExternalJob(u); stable != "" {
+		return stable, nil
+	}
 	if u.Path == "" {
 		u.Path = "/"
 	}
@@ -198,6 +202,7 @@ func canonicalCatalogURL(raw string) (string, error) {
 
 type catalogImportInput struct {
 	ListingURL    string  `json:"listing_url"`
+	ApplyURL      string  `json:"apply_url"`
 	CompanyName   string  `json:"company_name"`
 	PositionTitle string  `json:"position_title"`
 	Location      string  `json:"location"`
@@ -217,23 +222,35 @@ func decodeCatalogImport(w http.ResponseWriter, r *http.Request) (store.CatalogL
 }
 
 func normalizeCatalogImport(body catalogImportInput) (store.CatalogListing, error) {
-	url, err := canonicalCatalogURL(body.ListingURL)
+	listingURL, err := canonicalCatalogURL(body.ListingURL)
 	if err != nil {
 		return store.CatalogListing{}, err
 	}
+	applyURL := ""
+	if strings.TrimSpace(body.ApplyURL) != "" {
+		applyURL, err = canonicalCatalogURL(body.ApplyURL)
+		if err != nil {
+			return store.CatalogListing{}, validationError("apply_url", "Use an HTTPS application link from the employer.")
+		}
+	}
+	parsed, err := url.Parse(listingURL)
+	if err != nil {
+		return store.CatalogListing{}, err
+	}
+	source, _ := supportedExternalJob(parsed)
 	if len(body.RawText) > 25_000 {
 		return store.CatalogListing{}, validationError("raw_text", "Listing text must be at most 25,000 bytes")
 	}
 	raw, _ := textclean.StripInvisible(strings.TrimSpace(body.RawText))
 	j := models.Job{
 		CompanyName: body.CompanyName, PositionTitle: body.PositionTitle,
-		ListingURL: &url, Location: &body.Location, WorkMode: &body.WorkMode, CloseDate: body.CloseDate,
+		ListingURL: &listingURL, Location: &body.Location, WorkMode: &body.WorkMode, CloseDate: body.CloseDate,
 	}
 	if err := checkJob(&j); err != nil {
 		return store.CatalogListing{}, err
 	}
 	return store.CatalogListing{
-		ListingURL: url, CompanyName: j.CompanyName, PositionTitle: j.PositionTitle,
+		ListingURL: listingURL, ApplyURL: applyURL, DiscoverySource: source, CompanyName: j.CompanyName, PositionTitle: j.PositionTitle,
 		Location: stringValue(j.Location), WorkMode: stringValue(j.WorkMode), RawText: raw, CloseDate: j.CloseDate,
 	}, nil
 }
@@ -286,8 +303,12 @@ func (s *Server) catalogSave(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) saveCatalogListing(ctx context.Context, st *store.Store, l store.CatalogListing) (models.Job, error) {
 	externalID, board := "catalog:"+strconv.FormatInt(l.ID, 10), catalogBoard
+	link := l.ListingURL
+	if l.ApplyURL != "" {
+		link = l.ApplyURL
+	}
 	j := models.Job{
-		CompanyName: l.CompanyName, PositionTitle: l.PositionTitle, ListingURL: &l.ListingURL,
+		CompanyName: l.CompanyName, PositionTitle: l.PositionTitle, ListingURL: &link,
 		Source: "pasted", ExternalID: &externalID, Board: &board, WorkMode: &l.WorkMode, Location: &l.Location,
 		RawText: &l.RawText, CloseDate: l.CloseDate,
 	}
@@ -318,7 +339,7 @@ func (s *Server) catalogSearch(w http.ResponseWriter, r *http.Request, q connect
 	if len(q.Boards) > 0 || len(q.Categories) > 0 {
 		return validationFailed("Imported listings do not have board or industry filters")
 	}
-	rows, err := s.store.FindCatalogListings(r.Context(), q.Keywords)
+	rows, err := s.store.FindCatalogListings(r.Context(), q.Keywords, q.DiscoverySource)
 	if err != nil {
 		return storeError(err, "Catalog listing")
 	}
@@ -335,6 +356,7 @@ func (s *Server) catalogSearch(w http.ResponseWriter, r *http.Request, q connect
 		p := connectors.Posting{
 			CatalogID: l.ID, Source: "catalog", Board: catalogBoard, ExternalID: "catalog:" + strconv.FormatInt(l.ID, 10),
 			CompanyName: l.CompanyName, PositionTitle: l.PositionTitle, ListingURL: l.ListingURL,
+			DiscoverySource: l.DiscoverySource, ApplyURL: l.ApplyURL,
 			RawText: l.RawText, Location: l.Location, WorkMode: l.WorkMode, UpdatedAt: ts,
 		}
 		if q.Company != "" && !strings.Contains(strings.ToLower(p.CompanyName), strings.ToLower(strings.TrimSpace(q.Company))) {

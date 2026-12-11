@@ -23,6 +23,10 @@ func (s *Server) agentProposeShare(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return storeError(err, "Catalog listing")
 	}
+	source, _ := url.Parse(listing.ListingURL)
+	if source != nil && isExternalHost(source.Hostname(), "joinhandshake.com") {
+		return validationFailed("Handshake imports stay private. Import a separate public employer posting to share it with the community.")
+	}
 	candidate := strings.TrimSpace(body.PublicURL)
 	if candidate == "" {
 		candidate = listing.ListingURL
@@ -32,7 +36,8 @@ func (s *Server) agentProposeShare(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 	parsed, err := url.Parse(publicURL)
-	if err != nil || len(publicURL) > 500 || parsed.RawQuery != "" || parsed.Path == "/" {
+	if err != nil || len(publicURL) > 500 || parsed.RawQuery != "" || parsed.Path == "/" ||
+		isExternalHost(parsed.Hostname(), "joinhandshake.com") {
 		return validationError("public_url", "Use a public job or employer application link with a path and no query parameters.")
 	}
 	if listing.CloseDate != nil && *listing.CloseDate < time.Now().UTC().Format(time.DateOnly) {
@@ -40,6 +45,7 @@ func (s *Server) agentProposeShare(w http.ResponseWriter, r *http.Request) error
 	}
 	// Store only what the user can approve for sharing. Posting text stays in the private catalog.
 	listing.ListingURL, listing.RawText, listing.ImportedAt = publicURL, "", ""
+	listing.ApplyURL, listing.DiscoverySource = "", ""
 	return s.proposeAgentApproval(w, r, "share_listing", listing)
 }
 
