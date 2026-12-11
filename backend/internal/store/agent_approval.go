@@ -61,9 +61,9 @@ func (s *Store) ProposeAgentApproval(ctx context.Context, connection int64, acti
 		}
 		out, err = scanApproval(tx.db.QueryRowContext(ctx, `INSERT INTO agent_approvals (connection_id, action, payload)
 			SELECT id, ?, ? FROM agent_connections WHERE id = ? AND mode IN ('review', 'automate')
-			AND (SELECT count(*) FROM agent_approvals WHERE connection_id = ? AND (decision = 'pending' OR (decision = 'approved' AND action = 'share_listing' AND relay_status = ''))
+			AND (SELECT count(*) FROM agent_approvals WHERE connection_id = ? AND (decision = 'pending' OR (decision = 'approved' AND action IN ('share_listing', 'share_board') AND relay_status = ''))
 				AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) < ?
-			AND (SELECT count(*) FROM agent_approvals WHERE (decision = 'pending' OR (decision = 'approved' AND action = 'share_listing' AND relay_status = ''))
+			AND (SELECT count(*) FROM agent_approvals WHERE (decision = 'pending' OR (decision = 'approved' AND action IN ('share_listing', 'share_board') AND relay_status = ''))
 				AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) < ?
 			RETURNING `+approvalColumns, action, string(payload), connection, connection, maxPendingApprovals, maxInboxApprovals))
 		if !errors.Is(err, ErrNotFound) {
@@ -87,7 +87,7 @@ func (s *Store) AgentApprovalStatus(ctx context.Context, connection, id int64) (
 func (s *Store) PendingAgentApprovals(ctx context.Context) ([]PendingApproval, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT a.id, a.action, a.decision, a.expires_at, c.name, a.payload
 		FROM agent_approvals a JOIN agent_connections c ON c.id = a.connection_id
-		WHERE (a.decision = 'pending' OR (a.decision = 'approved' AND a.action = 'share_listing' AND a.relay_status = ''))
+		WHERE (a.decision = 'pending' OR (a.decision = 'approved' AND a.action IN ('share_listing', 'share_board') AND a.relay_status = ''))
 		AND a.expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 		ORDER BY a.id`)
 	if err != nil {
@@ -149,7 +149,7 @@ func (s *Store) ApprovedCommunityListing(ctx context.Context, id int64) (Catalog
 	var payload string
 	var listing CatalogListing
 	err := s.db.QueryRowContext(ctx, `SELECT payload FROM agent_approvals
-		WHERE id = ? AND action = 'share_listing' AND decision = 'approved' AND relay_status = ''
+		WHERE id = ? AND action IN ('share_listing', 'share_board') AND decision = 'approved' AND relay_status = ''
 		AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`, id).Scan(&payload)
 	if err != nil {
 		return listing, mapErr(err)
@@ -160,6 +160,8 @@ func (s *Store) ApprovedCommunityListing(ctx context.Context, id int64) (Catalog
 
 func (s *Store) RecordCommunityReceipt(ctx context.Context, id int64, status, relayID string) (AgentApproval, error) {
 	return scanApproval(s.db.QueryRowContext(ctx, `UPDATE agent_approvals SET relay_status = ?, relay_id = ?
-		WHERE id = ? AND action = 'share_listing' AND decision = 'approved' AND relay_status = ''
-		RETURNING `+approvalColumns, status, relayID, id))
+		WHERE id = ? AND decision = 'approved' AND relay_status = ''
+		AND ((action = 'share_listing' AND instr(?, ':') = 0) OR
+			(action = 'share_board' AND ? = json_extract(payload, '$.source') || ':' || json_extract(payload, '$.board')))
+		RETURNING `+approvalColumns, status, relayID, id, relayID, relayID))
 }

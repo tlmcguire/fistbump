@@ -178,15 +178,36 @@ async fn submit_agent_share(state: &AppState, id: i64) -> Value {
     if payload.get("error").is_some() {
         return payload;
     }
-    let relay = crate::relay::call("relay:share-listing", Some(&payload)).await;
+    let board = payload.pointer("/boards/0").and_then(Value::as_str);
+    let channel = if board.is_some() {
+        "relay:share-boards"
+    } else {
+        "relay:share-listing"
+    };
+    let relay = crate::relay::call(channel, Some(&payload)).await;
     if relay.get("error").is_some() {
         return relay;
     }
-    let status = relay.get("status").and_then(Value::as_str);
-    let relay_id = relay
-        .get("id")
-        .or_else(|| relay.pointer("/listing/id"))
-        .and_then(Value::as_str);
+    let (status, relay_id) = if let Some(key) = board {
+        let status = ["queued", "known"].into_iter().find(|status| {
+            relay
+                .get(status)
+                .and_then(Value::as_array)
+                .is_some_and(|boards| boards.iter().any(|value| value.as_str() == Some(key)))
+        });
+        if status.is_none() {
+            return bad("The community relay could not confirm that this board is active.");
+        }
+        (status, Some(key))
+    } else {
+        (
+            relay.get("status").and_then(Value::as_str),
+            relay
+                .get("id")
+                .or_else(|| relay.pointer("/listing/id"))
+                .and_then(Value::as_str),
+        )
+    };
     if !matches!(status, Some("known" | "queued")) || relay_id.is_none() {
         return bad("The community relay did not confirm the submission.");
     }

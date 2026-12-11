@@ -398,3 +398,37 @@ test('a saved listing whose pay changed says so on its result row', async ({ win
   await expect(row.locator('.result-changed')).toHaveAttribute('title', /Pay is now \$140k.\$170k, was \$120k.\$150k/);
   await expect(window.locator('#result-list .result', { hasText: 'Data Engineer 2' }).locator('.result-changed')).toHaveCount(0);
 });
+
+test('batch deletion names linked applications and removes them only after confirmation', async ({ window }) => {
+  const records = await window.evaluate(async () => {
+    const app = window.FistBumpAPI;
+    await app.resume.putProfile({full_name: 'Ada Lovelace'});
+    const tracked = await app.jobs.create({source: 'manual', company_name: 'Acme', position_title: 'Tracked Analyst'});
+    const plain = await app.jobs.create({source: 'manual', company_name: 'Acme', position_title: 'Saved Analyst'});
+    const application = await app.applications.create({job_id: tracked.id, status: 'Applied'});
+    await app.jobs.archive(tracked.id, {archive_application: true});
+    await app.jobs.trash(plain.id);
+    return {application: application.id, ids: [tracked.id, plain.id]};
+  });
+  await window.evaluate(() => { location.hash = '#/list'; });
+  await window.getByRole('tab', {name: /Closed/}).click();
+  await window.getByRole('checkbox', {name: 'Select Tracked Analyst', exact: true}).check();
+  await window.getByRole('checkbox', {name: 'Select Saved Analyst', exact: true}).check();
+  await window.locator('.jl3-bulk').getByRole('button', {name: 'Delete now'}).click();
+  const dialog = window.getByRole('dialog', {name: 'Delete jobs'});
+  await expect(dialog).toContainText('1 linked Tracker application');
+  await expect(dialog).toContainText('Tracked Analyst at Acme');
+  await dialog.getByRole('button', {name: 'Cancel'}).click();
+  await expect(dialog).toBeHidden();
+  await expect(window.locator('.jl3-bulk b')).toHaveText('2 selected');
+  await window.locator('.jl3-bulk').getByRole('button', {name: 'Delete now'}).click();
+  await dialog.getByRole('button', {name: 'Delete jobs and applications'}).click();
+  await expect(window.getByRole('checkbox', {name: 'Select Tracked Analyst', exact: true})).toHaveCount(0);
+  await expect(window.getByRole('checkbox', {name: 'Select Saved Analyst', exact: true})).toHaveCount(0);
+  const removed = await window.evaluate(async ({application, ids}) => {
+    const apps = await window.api.applications.list({archived: 'include'});
+    const jobs = await Promise.all(ids.map(id => window.api.jobs.get(id)));
+    return {application: apps.some(record => record.id === application), jobs: jobs.map(job => job.error?.code)};
+  }, records);
+  expect(removed).toEqual({application: false, jobs: ['not_found', 'not_found']});
+});

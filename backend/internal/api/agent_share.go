@@ -53,6 +53,12 @@ func (s *Server) agentSharePayload(w http.ResponseWriter, r *http.Request) error
 		return storeError(err, "Approved community submission")
 	}
 	w.Header().Set("Cache-Control", "no-store")
+	if listing.NativeSource != "" && listing.NativeBoard != "" {
+		writeJSON(w, http.StatusOK, struct {
+			Boards []string `json:"boards"`
+		}{[]string{listing.NativeSource + ":" + listing.NativeBoard}})
+		return nil
+	}
 	writeJSON(w, http.StatusOK, struct {
 		MetadataOnly  bool    `json:"metadata_only"`
 		ListingURL    string  `json:"listing_url"`
@@ -80,7 +86,11 @@ func (s *Server) agentShareReceipt(w http.ResponseWriter, r *http.Request) error
 	if body.Status != "queued" && body.Status != "known" {
 		return validationError("status", "The community relay must accept the submission.")
 	}
-	if _, err := hex.DecodeString(body.ID); err != nil || len(body.ID) != 16 {
+	if source, token, ok := strings.Cut(body.ID, ":"); ok {
+		if (source != "greenhouse" && source != "lever" && source != "ashby") || !relayBoardPattern.MatchString(token) {
+			return validationError("id", "The community relay returned an invalid board.")
+		}
+	} else if _, err := hex.DecodeString(body.ID); err != nil || len(body.ID) != 16 {
 		return validationError("id", "The community relay returned an invalid listing ID.")
 	}
 	out, err := s.store.RecordCommunityReceipt(r.Context(), id, body.Status, body.ID)

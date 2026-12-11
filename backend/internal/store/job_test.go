@@ -92,17 +92,17 @@ func TestListJobsArchivedAndTrashed(t *testing.T) {
 	}
 }
 
-func TestUpsertGreenhouseJob(t *testing.T) {
+func TestSaveConnectorJob(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	j := models.Job{CompanyName: "Acme", PositionTitle: "Analyst", ExternalID: ptr("123"), Board: ptr("acme"),
 		RawText: ptr("old"), ReqTechSkills: []string{"sql"}}
-	first, created, err := s.UpsertGreenhouseJob(ctx, j)
+	first, created, err := s.SaveConnectorJob(ctx, j, true)
 	if err != nil || !created || first.Source != "greenhouse" || *first.Board != "acme" {
 		t.Fatalf("first = %+v, %v, %v", first, created, err)
 	}
 	j.RawText, j.ReqTechSkills = ptr("new"), []string{"python"}
-	second, created, err := s.UpsertGreenhouseJob(ctx, j)
+	second, created, err := s.SaveConnectorJob(ctx, j, true)
 	if err != nil || created || second.ID != first.ID {
 		t.Fatalf("second = %+v, %v, %v; want the same row", second, created, err)
 	}

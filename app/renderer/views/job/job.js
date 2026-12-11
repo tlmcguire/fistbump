@@ -209,7 +209,7 @@
           job.trashed_at ? null : job.archived_at
             ? el("button", {type: "button", class: "btn", text: "Unarchive", onclick: () => act(() => api().jobs.unarchive(job.id))})
             : el("button", {type: "button", class: "btn", text: "Archive", onclick: () => act(() => api().jobs.archive(job.id, {archive_application: Boolean(app)}), {leftList: true})}),
-          job.trashed_at ? null : el("button", {type: "button", class: "btn job3-danger", text: app ? "Move to Trash" : "Move to Trash", onclick: trash}),
+          job.trashed_at || app ? null : el("button", {type: "button", class: "btn job3-danger", text: "Move to Trash", onclick: trash}),
           el("button", {type: "button", class: "btn job3-danger", text: "Delete now", onclick: remove}),
         ].filter(Boolean);
         fill(parts.decide,
@@ -448,12 +448,11 @@
 
       async function remove() {
         const {job} = current;
-        if (!await window.UI.ask(`Delete "${job.position_title}" at ${job.company_name} now?\n\nThis cannot be undone. To keep the job for a while and delete it later, move it to the Trash instead.`,
-          {confirm: "Delete now", danger: true, title: "Delete job"})) return;
         try {
-          await api().jobs.delete(job.id);
+          if (!await api().confirmJobDeletion([job.id])) return;
           forgetListing();
           notify("jobs");
+          notify("applications");
           window.App.go("list");
         } catch (error) {
           window.UI.alert(error.message);

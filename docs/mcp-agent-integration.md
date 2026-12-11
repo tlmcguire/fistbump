@@ -80,4 +80,12 @@ Direct imports store the supplied facts and optional text locally. Repeated impo
 2. In **Settings → Connected agents → Pending approvals**, review the public link and job facts. **Approve and send** sends those fields to the existing community moderation queue. The private posting text stays in the catalog.
 3. If the relay is unavailable, the approved proposal stays in the inbox until it expires. **Retry submission** uses the same approved payload. The agent can call `get_approval_status` to see whether the relay queued the listing or had already seen it.
 
-The community relay must be deployed with metadata-only listing support before this flow can send submissions. This flow shares individual listings. Board submissions still use the existing community board controls.
+The community relay must be deployed with metadata-only listing support before this flow can send submissions. For a Greenhouse, Lever, or Ashby company board, use `propose_community_board`. Approval submits the board for validation and community review through the existing board relay.
+
+
+### Work with native search results and company boards
+
+- Use `get_source_job` with the source, board, and external ID returned by `search_jobs`. Automation connections can use `save_source_job`. Review-first connections can use `propose_source_job_save`, which saves the reviewed listing snapshot after approval.
+- Use `list_sources` to inspect supported connectors and your private watchlist. Automation connections can add a supported company board using `watch_source_board`. Review-first connections can request it with `propose_watch_source_board`. Private watchlist additions and community board shares are separate actions.
+
+Automation connections can use `import_external_jobs` and `save_catalog_jobs` for batches of up to 20. If any item is invalid, none of that batch is written. Review-first connections propose individual imports or saves through the approval inbox.

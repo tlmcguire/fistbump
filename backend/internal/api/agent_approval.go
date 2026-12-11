@@ -88,8 +88,15 @@ func (s *Server) agentApproveOrDecline(w http.ResponseWriter, r *http.Request) e
 	ctx := r.Context()
 	out, err := s.store.DecideAgentApproval(ctx, id, body.Decision == "approve",
 		func(tx *store.Store, action string, listing store.CatalogListing) (int64, int64, error) {
-			if action == "share_listing" {
+			switch action {
+			case "share_listing", "share_board":
 				return listing.ID, 0, nil
+			case "watch_board":
+				return 0, 0, storeError(tx.WatchBoard(ctx, listing.PositionTitle), "Watchlist")
+			}
+			if action == "save" && listing.NativeSource != "" {
+				job, err := s.saveSourceSnapshot(ctx, tx, listing)
+				return 0, job.ID, err
 			}
 			if action == "save" {
 				current, err := tx.CatalogListing(ctx, listing.ID)

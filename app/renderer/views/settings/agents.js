@@ -16,7 +16,7 @@ window.AgentSettings = {
     }
     const request = window.FistBumpAPI.request;
     const labels = {search: "Search only", review: "Review first", automate: "Search, import, and save"};
-    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community"};
+    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community", share_board: "Share company board", watch_board: "Add company board to watchlist"};
 
     const render = async () => {
       refreshApprovals();
@@ -50,15 +50,16 @@ window.AgentSettings = {
     const sendShare = async id => {
       const result = await request(() => api.agents.submitShare(id));
       window.Community?.rememberSubmission(result.relay);
-      status.textContent = result.relay.status === "known"
-        ? "This listing was already submitted."
-        : "Listing sent for community review.";
+      const subject = result.approval.action === "share_board" ? "Board" : "Listing";
+      status.textContent = result.approval.relay_status === "known"
+        ? `${subject} was already submitted.`
+        : `${subject} sent for community review.`;
     };
 
     const showApproval = proposal => {
       const {el} = window.ResumeBuilder;
       const listing = proposal.listing;
-      const share = proposal.action === "share_listing";
+      const share = proposal.action === "share_listing" || proposal.action === "share_board";
       const retry = share && proposal.decision === "approved";
       const dialog = el("dialog", {class: "ask agent-approval-dialog", "aria-label": "Review an agent proposal"});
       const message = el("p", {role: "status"});
@@ -69,16 +70,17 @@ window.AgentSettings = {
           const result = retry ? proposal : await request(() => api.agents.decide(proposal.approval_id, decision));
           dialog.close();
           if (share && result.decision === "approved") {
-            status.textContent = "Sending listing for community review…";
+            status.textContent = "Sending for community review…";
             try {
               await sendShare(proposal.approval_id);
             } catch (err) {
-              status.textContent = `Could not send the approved listing. ${err.message}`;
+              status.textContent = `Could not send the approved submission. ${err.message}`;
             }
           } else {
             status.textContent = result.decision === "declined" ? "Proposal declined."
-              : result.job_id ? "Job saved." : "Listing added to your catalog.";
+              : result.job_id ? "Job saved." : result.action === "watch_board" ? "Board added to your watchlist." : "Listing added to your catalog.";
           }
+          if (result.action === "watch_board" && result.decision === "approved") window.dispatchEvent(new Event("fistbump:watchlist"));
           if (result.job_id) window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
           await refreshApprovals();
         } catch (err) {
@@ -90,13 +92,16 @@ window.AgentSettings = {
       const approve = el("button", {type: "button", class: "primary", onclick: () => decide("approve")}, retry ? "Retry submission" : share ? "Approve and send" : "Approve");
       const decline = el("button", {type: "button", onclick: () => decide("decline")}, "Decline");
       const facts = [
-        ["Company", listing.company_name], ["Position", listing.position_title], ["Listing URL", listing.listing_url],
+        ["Company", listing.company_name], [listing.board && !listing.external_id ? "Company board" : "Position", listing.position_title], ["Listing URL", listing.listing_url],
+        ["Company URL", listing.company_url], ["Source", listing.source], ["Board", listing.board],
         ["Location", listing.location], ["Work mode", listing.work_mode], ["Closing date", listing.close_date],
       ].filter(([, value]) => value);
       dialog.append(
         el("h2", {text: approvalActions[proposal.action]}),
         el("p", {text: proposal.connection_name}),
-        share ? el("p", {text: "The community review queue receives this public link and job details. Posting text stays private."}) : null,
+        share ? el("p", {text: proposal.action === "share_board"
+          ? "The community relay checks the public company board before sending it for review."
+          : "The community review queue receives this public link and job details. Posting text stays private."}) : null,
         el("dl", {}, facts.flatMap(([label, value]) => [el("dt", {text: label}), el("dd", {text: value})])),
         listing.raw_text ? el("details", {}, el("summary", {text: "Listing text"}), el("p", {text: listing.raw_text})) : null,
         message, el("div", {class: "ask-actions"}, close, retry ? null : decline, approve),

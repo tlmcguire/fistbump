@@ -456,6 +456,14 @@ pub fn route_for_channel(
             (Some(id), Some(b)) => Ok((Method::PUT, format!("/v1/jobs/{id}"), Some(b.clone()))),
             _ => Err(bad("Invalid job")),
         },
+        "jobs:delete-preview" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/jobs/delete-preview".into(), Some(body.clone()))),
+            None => Err(bad("Select jobs to delete.")),
+        },
+        "jobs:batch" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/jobs/batch".into(), Some(body.clone()))),
+            None => Err(bad("Select a batch job action.")),
+        },
         "jobs:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/jobs/{id}"), None)),
             None => Err(bad("Invalid job id")),

@@ -9,7 +9,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 )
 
-const jobCols = `id, company_name, position_title, listing_url, source, external_id, board, company_url, work_mode,
+const jobCols = `id, company_name, position_title, listing_url, COALESCE(connector_source, source), external_id, board, company_url, work_mode,
   employment_type, location, pay_min, pay_max, description, raw_text, req_tech_skills, pref_tech_skills,
   req_soft_skills, pref_soft_skills, requirements, close_date, created_at, searched_at, archived_at, trashed_at`
 
@@ -51,7 +51,7 @@ func (s *Store) ListJobs(ctx context.Context, f JobFilter) ([]models.Job, error)
 		args = append(args, like, like)
 	}
 	if f.Source != "" {
-		where = append(where, "source = ?")
+		where = append(where, "COALESCE(connector_source, source) = ?")
 		args = append(args, f.Source)
 	}
 	switch f.Archived {
@@ -114,7 +114,7 @@ func jobInsertArgs(j models.Job) []any {
 	return append(append([]any{j.Source, j.ExternalID}, jobArgs(j)...), ts, ts)
 }
 
-// CreateJob inserts a job with source and external_id as given. A duplicate (source, external_id)
+// CreateJob inserts a job with source and external_id as given. A duplicate (source, board, external_id)
 // is ErrConflict.
 func (s *Store) CreateJob(ctx context.Context, j models.Job) (models.Job, error) {
 	if j.Source == "" {
@@ -141,25 +141,55 @@ func (s *Store) UpdateJob(ctx context.Context, id int64, j models.Job) (models.J
 	return s.GetJob(ctx, id)
 }
 
-// UpsertGreenhouseJob saves a Greenhouse posting on (source, external_id): a new row, or the
-// existing one with new text, skills and searched_at. created reports which.
-func (s *Store) UpsertGreenhouseJob(ctx context.Context, j models.Job) (out models.Job, created bool, err error) {
-	j.Source = "greenhouse"
+// SaveConnectorJob keeps connector identity scoped to its source and board. The desktop
+// import also refreshes existing rows. An agent save uses refresh=false to keep user edits.
+func (s *Store) SaveConnectorJob(ctx context.Context, j models.Job, refresh bool) (out models.Job, created bool, err error) {
+	if j.Source == "" {
+		j.Source = "greenhouse"
+	}
 	err = s.WithTx(ctx, func(tx *Store) error {
-		var id int64
-		err := tx.db.QueryRowContext(ctx, `SELECT id FROM jobs WHERE source = 'greenhouse' AND external_id = ?`, j.ExternalID).Scan(&id)
-		switch err = mapErr(err); err {
-		case ErrNotFound:
-			created = true
-			out, err = tx.CreateJob(ctx, j)
-			return err
-		case nil:
-		default:
+		// Previous builds labeled all connector jobs Greenhouse. Match a legacy row
+		// only when its board, external ID, and listing URL agree with the posting.
+		const identity = `external_id = ? AND COALESCE(board, '') = COALESCE(?, '')
+			AND (COALESCE(connector_source, source) = ? OR
+			(source = 'greenhouse' AND connector_source IS NULL AND listing_url = ?))`
+		match := []any{j.ExternalID, j.Board, j.Source, j.ListingURL}
+		physical := j
+		physical.Source = "greenhouse"
+		var connector any
+		if j.Source != "greenhouse" {
+			connector = j.Source
+		}
+		insert, err := tx.db.ExecContext(ctx, `INSERT INTO jobs `+strings.TrimSuffix(jobInsertColumns, ")")+`, connector_source)
+			SELECT `+jobInsertPlaceholders+`, ?
+			WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE `+identity+`)
+			ON CONFLICT(COALESCE(connector_source, source), COALESCE(board, ''), external_id)
+			WHERE external_id IS NOT NULL DO NOTHING`,
+			append(append(jobInsertArgs(physical), connector), match...)...)
+		if err != nil {
+			return mapErr(err)
+		}
+		n, err := insert.RowsAffected()
+		if err != nil {
 			return err
 		}
-		if _, err := tx.db.ExecContext(ctx, `UPDATE jobs SET `+jobSet+`, searched_at = ? WHERE id = ?`,
-			append(jobArgs(j), now(), id)...); err != nil {
+		created = n == 1
+		var id int64
+		if err := tx.db.QueryRowContext(ctx, `SELECT id FROM jobs WHERE `+identity+
+			` ORDER BY (COALESCE(connector_source, source) = ?) DESC, id LIMIT 1`, append(match, j.Source)...).Scan(&id); err != nil {
 			return mapErr(err)
+		}
+		if !created && refresh {
+			if _, err := tx.db.ExecContext(ctx, `UPDATE jobs SET `+jobSet+`, connector_source = ?, searched_at = ? WHERE id = ?`,
+				append(jobArgs(j), connector, now(), id)...); err != nil {
+				return mapErr(err)
+			}
+		} else if !created && connector != nil {
+			// Repair the provider label on a matched legacy row while retaining user edits.
+			if _, err := tx.db.ExecContext(ctx, `UPDATE jobs SET connector_source = ?
+				WHERE id = ? AND connector_source IS NULL`, connector, id); err != nil {
+				return mapErr(err)
+			}
 		}
 		out, err = tx.GetJob(ctx, id)
 		return err

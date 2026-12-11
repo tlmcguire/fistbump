@@ -225,7 +225,8 @@ window.JobParser = {
         showDetail("detail-error");
       };
 
-      const keyOf = result => result._community ? `community/${result.community_id}` : result.id ? `job/${result.id}` : `${result.board}/${result.external_id}`;
+      const listingKey = job => `${job.board === "catalog" ? "catalog" : job.source || "greenhouse"}/${job.board}/${job.external_id}`;
+      const keyOf = result => result._community ? `community/${result.community_id}` : result.id ? `job/${result.id}` : listingKey(result);
 
       //Saved jobs by their Greenhouse listing, so a listing shown again still reads as saved. Kept for every
       //saved job, archived ones included, and read when the view starts so search results know from the first
@@ -237,14 +238,14 @@ window.JobParser = {
           const jobs = await window.FistBumpAPI.jobs.list("", {archived: "include"});
           savedByListing.clear();
           savedJobs.clear();
-          for (const job of jobs) if (job.board && job.external_id) { savedByListing.set(`${job.board}/${job.external_id}`, job.id); savedJobs.set(`${job.board}/${job.external_id}`, job); }
+          for (const job of jobs) if (job.board && job.external_id) { savedByListing.set(listingKey(job), job.id); savedJobs.set(listingKey(job), job); }
         } catch {
           return; //the lists still work; a listing just reads as unsaved until the next try
         }
         markSavedRows();
         //the listing on screen may have been saved before the index arrived
         const open = posting;
-        const id = open && !open.id && open.board && savedByListing.get(`${open.board}/${open.external_id}`);
+        const id = open && !open.id && open.board && savedByListing.get(listingKey(open));
         if (id) displayPosting({...open, id}, fromResults);
       };
 
@@ -365,7 +366,7 @@ window.JobParser = {
       const displayPosting = (data, opened = false, {quiet = false} = {}) => {
         if (!quiet) window.UI.play(detailPane, "enter", 360);
         //A listing opened from results or reloaded has no id, but it may already be saved.
-        const savedId = !data.id && data.board && savedByListing.get(`${data.board}/${data.external_id}`);
+        const savedId = !data.id && data.board && savedByListing.get(listingKey(data));
         if (savedId) data = {...data, id: savedId};
         detailSeq++;
         posting = data;
@@ -828,7 +829,7 @@ window.JobParser = {
             pend.className = "result-state result-pending";
             body.append(pend);
           }
-          if ((activePinnedSeen && !activePinnedSeen.has(keyOf(result))) || newKeys.has(keyOf(result))) {
+          if ((activePinnedSeen && !activePinnedSeen.has(keyOf(result)) && !activePinnedSeen.has(`${result.board}/${result.external_id}`)) || newKeys.has(keyOf(result))) {
             const fresh = el("small", "New");
             fresh.className = "result-state result-new";
             body.append(fresh);
@@ -1456,10 +1457,10 @@ window.JobParser = {
         //a posting is on one page only, since the backend's order is fixed; drop a repeat if the data moved between requests
         const shown = new Set();
         for (const [number, other] of pages) {
-          if (number < page) other.postings.forEach(p => shown.add(`${p.board}/${p.external_id}`));
+          if (number < page) other.postings.forEach(p => shown.add(listingKey(p)));
         }
         currentPage = page;
-        results = {...data, postings: data.postings.filter(p => !shown.has(`${p.board}/${p.external_id}`))};
+        results = {...data, postings: data.postings.filter(p => !shown.has(listingKey(p)))};
         renderResults(results, {animate: false});
         showState("state-results");
         $("results-pane").scrollTop = 0;
@@ -1596,7 +1597,7 @@ window.JobParser = {
         try {
           if (current.catalog_id) {
             const job = await window.FistBumpAPI.request(() => window.api.catalog.save(current.catalog_id));
-            savedByListing.set(`${current.board}/${current.external_id}`, job.id);
+            savedByListing.set(listingKey(current), job.id);
             saved(job);
             return;
           }
@@ -1624,7 +1625,7 @@ window.JobParser = {
           const {imported, refreshed} = await window.FistBumpAPI.importJobs([{source: current.source || "greenhouse", board: current.board, external_id: current.external_id}]);
           const job = imported[0] || refreshed[0];
           if (job) {
-            savedByListing.set(`${job.board}/${job.external_id}`, job.id);
+            savedByListing.set(listingKey(job), job.id);
             markSavedRows();
             saved(job);
           } else {
@@ -1688,7 +1689,10 @@ window.JobParser = {
         selectAll.indeterminate = picked > 0 && picked < savedRows.length;
         countEl.textContent = picked ? `${picked} selected` : "";
         actions.hidden = picked === 0;
-        if (trashBtn) trashBtn.hidden = $("saved-scope").value === "trash";
+        const active = $("saved-scope").value === "";
+        if (trashBtn) trashBtn.hidden = !active;
+        $("saved-bulk-archive").hidden = !active;
+        $("saved-bulk-restore").hidden = active;
       };
 
       const savedRowItem = job => {
@@ -1753,49 +1757,43 @@ window.JobParser = {
         syncSavedBulk();
       });
 
-      const runSavedBulk = async mode => {
-        const ids = savedRows.filter(j => selectedSaved.has(j.id)).map(j => j.id);
+      const savedBatchChanged = () => {
+        notifyJobsChanged();
+        window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
+        return loadSaved();
+      };
+      const runSavedBulk = async action => {
+        const selection = savedRows.filter(j => selectedSaved.has(j.id));
+        const ids = selection.map(j => j.id);
         if (!ids.length) return;
-        const noun = ids.length === 1 ? "saved job" : "saved jobs";
-        const question = mode === "trash"
-          ? `Move ${ids.length} ${noun} to the Trash?\n\nJobs with an active application in the Tracker will be skipped.`
-          : `Delete ${ids.length} ${noun} permanently?\n\nThis cannot be undone. Jobs with an application in the Tracker will be skipped until their application is deleted in Tracker.`;
-        if (mode !== "trash") {
-          const ok = await window.UI.ask(question, {confirm: "Delete permanently", danger: true, title: "Delete saved jobs"});
-          if (!ok) return;
-        }
-        const settled = await Promise.allSettled(ids.map(id => mode === "trash" ? jobsApi.trash(id) : jobsApi.delete(id)));
-        const succeeded = [];
-        let skipped = 0;
-        settled.forEach((r, idx) => {
-          if (r.status === "fulfilled") succeeded.push(ids[idx]);
-          else skipped++;
-        });
-        if (succeeded.length) {
-          const removedObjs = savedRows.filter(j => succeeded.includes(j.id));
-          forgetListingIfMatching(removedObjs);
-          notifyJobsChanged();
-        }
-        if (posting?.id && succeeded.includes(posting.id)) showDetailEmpty();
-        selectedSaved.clear();
-        await loadSaved();
-        if (mode === "trash" && succeeded.length) {
-          window.UI.undoable(`Moved ${succeeded.length} ${succeeded.length === 1 ? "job" : "jobs"} to the Trash`, {undo: async () => {
-            await Promise.all(succeeded.map(id => jobsApi.restore(id)));
-            notifyJobsChanged();
-            loadSaved();
+        try {
+          const result = action === "delete"
+            ? await window.FistBumpAPI.confirmJobDeletion(ids)
+            : await jobsApi.batch({action, job_ids: ids});
+          if (!result) return;
+          const removed = [...result.archived, ...result.trashed, ...result.deleted];
+          forgetListingIfMatching(selection.filter(job => removed.includes(job.id)));
+          if (removed.includes(posting?.id)) showDetailEmpty();
+          selectedSaved.clear();
+          await savedBatchChanged();
+          const reversible = [...result.archived, ...result.trashed];
+          if (!reversible.length) return;
+          const summary = [
+            result.archived.length ? `Archived ${result.archived.length}` : "",
+            result.trashed.length ? `Moved ${result.trashed.length} to Trash` : "",
+          ].filter(Boolean).join(" · ");
+          window.UI.undoable(summary, {undo: async () => {
+            await jobsApi.batch({action: "restore", job_ids: reversible});
+            await savedBatchChanged();
           }});
-        }
-        if (skipped > 0) {
-          const actionWord = mode === "trash" ? "Moved" : "Deleted";
-          window.UI.alert(
-            `${actionWord} ${succeeded.length} ${succeeded.length === 1 ? "job" : "jobs"}. Skipped ${skipped} ${skipped === 1 ? "job" : "jobs"} because ${skipped === 1 ? "it has" : "they have"} an application in the Tracker. Delete ${skipped === 1 ? "that application" : "those applications"} in Tracker first.`,
-            "Some jobs were skipped"
-          );
+        } catch (error) {
+          window.UI.alert(error.message);
         }
       };
 
-      $("saved-bulk-trash")?.addEventListener("click", () => runSavedBulk("trash"));
+      $("saved-bulk-archive")?.addEventListener("click", () => runSavedBulk("archive"));
+      $("saved-bulk-trash")?.addEventListener("click", () => runSavedBulk("remove"));
+      $("saved-bulk-restore")?.addEventListener("click", () => runSavedBulk("restore"));
       $("saved-bulk-delete")?.addEventListener("click", () => runSavedBulk("delete"));
 
       $("saved-q").addEventListener("input", loadSaved);
@@ -1989,13 +1987,12 @@ window.JobParser = {
       // ---- Delete ----
       $("delete-job").addEventListener("click", async () => {
         if (!posting?.id) return;
-        const question = `Delete "${posting.position_title}" at ${posting.company_name} now?\n\nThis cannot be undone. To keep the job for a while and delete it later, move it to the Trash instead.`;
-        if (!await window.UI.ask(question, {confirm: "Delete now", danger: true, title: "Delete job"})) return;
+        const target = posting;
         try {
-          const target = posting;
-          await jobsApi.delete(target.id);
+          if (!await window.FistBumpAPI.confirmJobDeletion([target.id])) return;
           forgetListingIfMatching(target);
           notifyJobsChanged();
+          window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
           showDetailEmpty();
           loadSaved();
         } catch (error) {

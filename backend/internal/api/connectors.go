@@ -1154,34 +1154,7 @@ func (s *Server) greenhouseImport(w http.ResponseWriter, r *http.Request) error 
 			if ctx.Err() != nil {
 				return
 			}
-			var p connectors.Posting
-			var err error
-			switch k.source {
-			case "lever":
-				client := s.lever
-				if client == nil {
-					client = lever.NewClient()
-				}
-				p, err = client.FetchJob(ctx, k.board, k.id)
-			case "ashby":
-				client := s.ashby
-				if client == nil {
-					client = ashby.NewClient()
-				}
-				p, err = client.FetchJob(ctx, k.board, k.id)
-			default:
-				switch {
-				case ats.Is(k.source):
-					p, err = s.atsClient(k.source).FetchJob(ctx, k.board, k.id)
-				case feeds.Is(k.source):
-					var found bool
-					if p, found = s.feedClient().Find(k.source, k.id); !found {
-						err = ats.ErrNotFound
-					}
-				default:
-					p, err = s.gh.FetchJob(ctx, k.board, k.id)
-				}
-			}
+			p, err := s.fetchConnectorPosting(ctx, k.source, k.board, k.id)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil && failed == nil {
@@ -1210,7 +1183,7 @@ func (s *Server) greenhouseImport(w http.ResponseWriter, r *http.Request) error 
 	}{[]models.Job{}, []models.Job{}}
 	err := s.store.WithTx(r.Context(), func(tx *store.Store) error {
 		for _, p := range postings {
-			j, created, err := tx.UpsertGreenhouseJob(r.Context(), s.jobFromPosting(p))
+			j, created, err := tx.SaveConnectorJob(r.Context(), s.jobFromPosting(p), true)
 			if err != nil {
 				return err
 			}
@@ -1227,6 +1200,39 @@ func (s *Server) greenhouseImport(w http.ResponseWriter, r *http.Request) error 
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// fetchConnectorPosting accepts only connector keys, with network access confined to the
+// configured connector implementation. Feeds resolve jobs from their current local cache.
+func (s *Server) fetchConnectorPosting(ctx context.Context, source, board, id string) (connectors.Posting, error) {
+	switch source {
+	case "greenhouse":
+		if s.gh == nil {
+			return connectors.Posting{}, notImplemented()
+		}
+		p, err := s.gh.FetchJob(ctx, board, id)
+		p.Source = "greenhouse"
+		return p, err
+	case "lever":
+		if s.lever != nil {
+			return s.lever.FetchJob(ctx, board, id)
+		}
+		return lever.NewClient().FetchJob(ctx, board, id)
+	case "ashby":
+		if s.ashby != nil {
+			return s.ashby.FetchJob(ctx, board, id)
+		}
+		return ashby.NewClient().FetchJob(ctx, board, id)
+	}
+	if ats.Is(source) {
+		return s.atsClient(source).FetchJob(ctx, board, id)
+	}
+	if feeds.Is(source) {
+		if p, found := s.feedClient().Find(source, id); found {
+			return p, nil
+		}
+	}
+	return connectors.Posting{}, ats.ErrNotFound
 }
 
 // jobFromPosting builds the job saved for a Greenhouse posting: the posting's own fields, with the

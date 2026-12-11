@@ -81,8 +81,17 @@ func (s *Server) agentConnectionDelete(w http.ResponseWriter, r *http.Request) e
 
 func (s *Server) agentHandler(instance string) http.Handler {
 	mux := http.NewServeMux()
+	mux.Handle("GET /v1/agent/sources", s.agentAccess("", s.agentListSources))
+	mux.Handle("POST /v1/agent/watchlist", s.agentAccess("automate", s.agentWatchBoard))
+	mux.Handle("POST /v1/agent/approvals/watch-board", s.agentAccess("review", s.agentProposeWatchBoard))
+	mux.Handle("POST /v1/agent/approvals/share-board", s.agentAccess("review", s.agentProposeShareBoard))
 	mux.Handle("POST /v1/agent/search", s.agentAccess("", s.agentSearch))
+	mux.Handle("POST /v1/agent/source-jobs/get", s.agentAccess("", s.agentGetSourceJob))
+	mux.Handle("POST /v1/agent/source-jobs/save", s.agentAccess("automate", s.agentSaveSourceJob))
+	mux.Handle("POST /v1/agent/approvals/source-save", s.agentAccess("review", s.agentProposeSourceSave))
 	mux.Handle("GET /v1/agent/catalog/{id}", s.agentAccess("", s.catalogGet))
+	mux.Handle("POST /v1/agent/catalog/import-batch", s.agentAccess("automate", s.agentCatalogImportBatch))
+	mux.Handle("POST /v1/agent/catalog/save-batch", s.agentAccess("automate", s.agentCatalogSaveBatch))
 	mux.Handle("POST /v1/agent/catalog", s.agentAccess("automate", s.catalogImport))
 	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess("automate", s.catalogSave))
 	mux.Handle("POST /v1/agent/approvals/import", s.agentAccess("review", s.agentProposeImport))
@@ -179,26 +188,33 @@ func canonicalCatalogURL(raw string) (string, error) {
 	return u.String(), nil
 }
 
+type catalogImportInput struct {
+	ListingURL    string  `json:"listing_url"`
+	CompanyName   string  `json:"company_name"`
+	PositionTitle string  `json:"position_title"`
+	Location      string  `json:"location"`
+	WorkMode      string  `json:"work_mode"`
+	RawText       string  `json:"raw_text"`
+	CloseDate     *string `json:"close_date"`
+	SaveJob       bool    `json:"save_job"`
+}
+
 func decodeCatalogImport(w http.ResponseWriter, r *http.Request) (store.CatalogListing, bool, error) {
-	var body struct {
-		ListingURL    string  `json:"listing_url"`
-		CompanyName   string  `json:"company_name"`
-		PositionTitle string  `json:"position_title"`
-		Location      string  `json:"location"`
-		WorkMode      string  `json:"work_mode"`
-		RawText       string  `json:"raw_text"`
-		CloseDate     *string `json:"close_date"`
-		SaveJob       bool    `json:"save_job"`
-	}
+	var body catalogImportInput
 	if err := decodeJSON(w, r, &body); err != nil {
 		return store.CatalogListing{}, false, err
 	}
+	listing, err := normalizeCatalogImport(body)
+	return listing, body.SaveJob, err
+}
+
+func normalizeCatalogImport(body catalogImportInput) (store.CatalogListing, error) {
 	url, err := canonicalCatalogURL(body.ListingURL)
 	if err != nil {
-		return store.CatalogListing{}, false, err
+		return store.CatalogListing{}, err
 	}
 	if len(body.RawText) > 25_000 {
-		return store.CatalogListing{}, false, validationError("raw_text", "Listing text must be at most 25,000 bytes")
+		return store.CatalogListing{}, validationError("raw_text", "Listing text must be at most 25,000 bytes")
 	}
 	raw, _ := textclean.StripInvisible(strings.TrimSpace(body.RawText))
 	j := models.Job{
@@ -206,12 +222,12 @@ func decodeCatalogImport(w http.ResponseWriter, r *http.Request) (store.CatalogL
 		ListingURL: &url, Location: &body.Location, WorkMode: &body.WorkMode, CloseDate: body.CloseDate,
 	}
 	if err := checkJob(&j); err != nil {
-		return store.CatalogListing{}, false, err
+		return store.CatalogListing{}, err
 	}
 	return store.CatalogListing{
 		ListingURL: url, CompanyName: j.CompanyName, PositionTitle: j.PositionTitle,
 		Location: stringValue(j.Location), WorkMode: stringValue(j.WorkMode), RawText: raw, CloseDate: j.CloseDate,
-	}, body.SaveJob, nil
+	}, nil
 }
 
 func (s *Server) catalogImport(w http.ResponseWriter, r *http.Request) error {

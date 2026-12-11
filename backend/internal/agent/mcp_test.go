@@ -37,6 +37,13 @@ func (boardSearcher) Search(_ context.Context, q connectors.Query, _ []string) (
 	}, nil
 }
 
+func (boardSearcher) FetchJob(_ context.Context, board, id string) (connectors.Posting, error) {
+	return connectors.Posting{
+		CompanyName: board, PositionTitle: "Security Analyst",
+		ListingURL: "https://example.org/" + board + "/jobs/" + id, RawText: "Required skills include SQL.",
+	}, nil
+}
+
 func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -54,7 +61,7 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	server := api.New(api.Config{
-		DB: conn, Token: desktopToken, AgentInstance: instance, Searcher: boardSearcher{},
+		DB: conn, Token: desktopToken, AgentInstance: instance, Searcher: boardSearcher{}, Greenhouse: boardSearcher{}, Lever: boardSearcher{},
 	})
 	request := func(method, path, token, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -122,7 +129,7 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	autoToken, autoID := connection("automate")
 	search := connect(searchToken)
 	automate := connect(autoToken)
-	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 8 {
+	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 17 {
 		t.Fatalf("list MCP tools: %v, %v", tools, err)
 	}
 	native := call(search, "search_jobs", searchInput{Source: "greenhouse", Keywords: []string{"security"}}, false)
@@ -174,6 +181,53 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	review := connect(reviewToken)
 	listing.ListingURL = "https://jobs.example.org/security?id=10"
 	proposalInput := proposeImportInput{importInput: listing, SaveJob: true}
+	board := sourceBoardInput{Source: "lever", Board: "example"}
+	call(search, "watch_source_board", board, true)
+	call(review, "watch_source_board", board, true)
+	watch := call(review, "propose_watch_source_board", board, false)
+	watchID := int64(watch["approval_id"].(float64))
+	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", watchID),
+		desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusOK {
+		t.Fatalf("approve watchlist addition: %d %s", rec.Code, rec.Body.String())
+	}
+	call(automate, "watch_source_board", board, false)
+	sources := call(search, "list_sources", map[string]any{}, false)
+	if boards := sources["watchlist"].([]any); len(boards) != 1 || boards[0] != "lever:example" {
+		t.Fatalf("watchlist was not shared and deduplicated: %#v", sources)
+	}
+	shareBoard := call(review, "propose_community_board", board, false)
+	shareBoardID := int64(shareBoard["approval_id"].(float64))
+	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", shareBoardID),
+		desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusOK {
+		t.Fatalf("approve board share: %d %s", rec.Code, rec.Body.String())
+	}
+	boardPayload := request(http.MethodGet, fmt.Sprintf("/v1/agent-shares/%d", shareBoardID), desktopToken, "")
+	if boardPayload.Code != http.StatusOK || strings.TrimSpace(boardPayload.Body.String()) != `{"boards":["lever:example"]}` {
+		t.Fatalf("unexpected board share payload: %d %s", boardPayload.Code, boardPayload.Body.String())
+	}
+
+	nativeKey := sourceJobInput{Source: "lever", Board: "example", ExternalID: "9"}
+	read := call(search, "get_source_job", nativeKey, false)
+	if read["source"] != "lever" || read["board"] != "example" {
+		t.Fatalf("native lookup lost source identity: %#v", read)
+	}
+	call(review, "save_source_job", nativeKey, true)
+	nativeApproval := call(review, "propose_source_job_save", nativeKey, false)
+	nativeApprovalID := int64(nativeApproval["approval_id"].(float64))
+	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", nativeApprovalID),
+		desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusOK {
+		t.Fatalf("approve native save: %d %s", rec.Code, rec.Body.String())
+	}
+	sourceSaved := call(automate, "save_source_job", nativeKey, false)
+	result := call(review, "get_approval_status", approvalInput{ID: nativeApprovalID}, false)
+	if sourceSaved["id"] != result["job_id"] {
+		t.Fatalf("direct save and approval produced different jobs: %#v %#v", sourceSaved, result)
+	}
+	nativeKey.Board = "other"
+	if other := call(automate, "save_source_job", nativeKey, false); other["id"] == sourceSaved["id"] {
+		t.Fatalf("native jobs were conflated across boards: %#v %#v", sourceSaved, other)
+	}
+
 	call(review, "import_external_job", listing, true)
 	call(search, "propose_external_job", proposalInput, true)
 	pending := call(review, "propose_external_job", proposalInput, false)
@@ -272,6 +326,27 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", revokedID.ID), desktopToken,
 		`{"decision":"approve"}`); rec.Code != http.StatusConflict {
 		t.Fatalf("revoked proposal should not execute: %d %s", rec.Code, rec.Body.String())
+	}
+
+	items := []importInput{
+		{CompanyName: "Acme", PositionTitle: "Batch analyst", ListingURL: "https://example.org/batch/1"},
+		{CompanyName: "Acme", PositionTitle: "Batch engineer", ListingURL: "https://example.org/batch/2"},
+	}
+	call(review, "import_external_jobs", map[string]any{"listings": items}, true)
+	importedBatch := call(automate, "import_external_jobs", map[string]any{"listings": items}, false)
+	importRows := importedBatch["listings"].([]any)
+	if len(importRows) != 2 {
+		t.Fatalf("batch import failed: %#v", importedBatch)
+	}
+	batchIDs := []int64{int64(importRows[0].(map[string]any)["catalog_id"].(float64)), int64(importRows[1].(map[string]any)["catalog_id"].(float64))}
+	call(automate, "save_catalog_jobs", map[string]any{"catalog_ids": []int64{batchIDs[0], 999999}}, true)
+	afterFailedSave := request(http.MethodGet, "/v1/jobs", desktopToken, "")
+	if strings.Contains(afterFailedSave.Body.String(), "Batch analyst") {
+		t.Fatalf("failed batch leaked a saved job: %s", afterFailedSave.Body.String())
+	}
+	batch := call(automate, "save_catalog_jobs", map[string]any{"catalog_ids": batchIDs}, false)
+	if len(batch["jobs"].([]any)) != 2 {
+		t.Fatalf("batch save failed: %#v", batch)
 	}
 
 	if rec := request(http.MethodGet, "/v1/resume", autoToken, ""); rec.Code != http.StatusUnauthorized {

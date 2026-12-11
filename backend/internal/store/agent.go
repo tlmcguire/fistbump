@@ -52,6 +52,10 @@ func (s *Store) RevokeAgentConnection(ctx context.Context, id int64) error {
 
 type CatalogListing struct {
 	ID            int64   `json:"catalog_id"`
+	NativeSource  string  `json:"source,omitempty"`
+	NativeBoard   string  `json:"board,omitempty"`
+	NativeID      string  `json:"external_id,omitempty"`
+	CompanyURL    *string `json:"company_url,omitempty"`
 	ListingURL    string  `json:"listing_url"`
 	CompanyName   string  `json:"company_name"`
 	PositionTitle string  `json:"position_title"`
@@ -128,15 +132,15 @@ func (s *Store) SaveCatalogJob(ctx context.Context, j models.Job) (models.Job, e
 		_, err := tx.db.ExecContext(ctx, `INSERT INTO jobs `+jobInsertColumns+
 			` SELECT `+jobInsertPlaceholders+`
 			WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE listing_url = ?)
-			ON CONFLICT(source, external_id) WHERE external_id IS NOT NULL DO NOTHING`,
+			ON CONFLICT(COALESCE(connector_source, source), COALESCE(board, ''), external_id) WHERE external_id IS NOT NULL DO NOTHING`,
 			append(jobInsertArgs(j), j.ListingURL)...)
 		if err != nil {
 			return mapErr(err)
 		}
 		return mapErr(tx.db.QueryRowContext(ctx, `SELECT id FROM jobs
-			WHERE (source = ? AND external_id = ?) OR listing_url = ?
+			WHERE (source = ? AND board = ? AND external_id = ?) OR listing_url = ?
 			ORDER BY (trashed_at IS NULL) DESC, (archived_at IS NULL) DESC, id LIMIT 1`,
-			j.Source, j.ExternalID, j.ListingURL).Scan(&id))
+			j.Source, j.Board, j.ExternalID, j.ListingURL).Scan(&id))
 	})
 	if err != nil {
 		return models.Job{}, err

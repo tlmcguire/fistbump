@@ -401,6 +401,7 @@ window.Settings = {
         // settings unavailable
       }
     };
+    window.addEventListener("fistbump:watchlist", showWatchlist);
     $("watchlist-add")?.addEventListener("click", async () => {
       const input = $("watchlist-input");
       const parsed = parseBoardEntry(input?.value);
