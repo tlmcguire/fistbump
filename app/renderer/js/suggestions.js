@@ -88,9 +88,12 @@ window.Suggest = (() => {
     }
   };
 
+  const recentFields = ["keywords", "location", "company"];
+  const hasRecent = () => recentFields.some(key => recent(key).length > 0);
+
   // clearRecent forgets the recent entries of every box, so they stop appearing as suggestions.
   const clearRecent = () => {
-    for (const key of ["keywords", "location", "company"]) {
+    for (const key of recentFields) {
       try {
         localStorage.removeItem(`fistbump.recent.${key}`);
       } catch {
@@ -222,5 +225,5 @@ window.Suggest = (() => {
     });
   };
 
-  return {attach, remember, clearRecent, matches, TITLES: ALL_TITLES, PLACES};
+  return {attach, remember, clearRecent, hasRecent, matches, TITLES: ALL_TITLES, PLACES};
 })();

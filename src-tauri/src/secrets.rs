@@ -28,6 +28,7 @@ fn provider_origin(base_url: &str) -> Option<String> {
 
 pub struct SecretsStore {
     pub(crate) remote_change: Mutex<()>,
+    pub(crate) sources_change: Mutex<()>,
     service: String,
     account: String,
 }
@@ -42,6 +43,7 @@ impl SecretsStore {
     pub fn new() -> Self {
         Self {
             remote_change: Mutex::new(()),
+            sources_change: Mutex::new(()),
             service: SERVICE_NAME.to_string(),
             account: REMOTE_KEY_USER.to_string(),
         }
@@ -73,6 +75,28 @@ impl SecretsStore {
         }
     }
 
+    fn entries(&self) -> [Result<keyring::Entry, keyring::Error>; 3] {
+        [
+            self.entry(),
+            self.source_entry(),
+            crate::calendar::credential_entry(),
+        ]
+    }
+
+    pub fn check_reset_access(&self) -> Result<(), String> {
+        for entry in self.entries() {
+            check_reset_credential(entry.and_then(|entry| entry.get_password()))?;
+        }
+        Ok(())
+    }
+
+    pub fn clear_for_reset(&self) -> Result<(), String> {
+        for entry in self.entries() {
+            check_reset_credential(entry.and_then(|entry| entry.delete_credential()))?;
+        }
+        Ok(())
+    }
+
     fn source_entry(&self) -> Result<keyring::Entry, keyring::Error> {
         keyring::Entry::new(&self.service, SOURCE_KEYS_USER)
     }
@@ -87,15 +111,26 @@ impl SecretsStore {
         self.source_entry().ok()?.get_password().ok().filter(|v| !v.is_empty())
     }
 
-    pub fn clear_source_keys(&self) {
-        if let Ok(entry) = self.source_entry() {
-            let _ = entry.delete_credential();
-        }
+    pub fn clear_source_keys(&self) -> bool {
+        matches!(
+            self.source_entry().and_then(|entry| entry.delete_credential()),
+            Ok(()) | Err(keyring::Error::NoEntry)
+        )
+    }
+}
+
+fn check_reset_credential<T>(result: Result<T, keyring::Error>) -> Result<(), String> {
+    match result {
+        Ok(_) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(err) => Err(format!(
+            "Could not access saved credentials. Check that your system keychain is available and unlocked. {err}"
+        )),
     }
 }
 
 /// At launch (and after a backend restart): hand the saved job-source keys to `fistbump-core`.
 pub async fn restore_source_keys(backend: &BackendManager, secrets: &SecretsStore) -> bool {
+    let _guard = secrets.sources_change.lock().await;
     let Some(raw) = secrets.get_source_keys() else {
         return false;
     };

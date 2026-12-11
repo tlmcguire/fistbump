@@ -20,7 +20,7 @@ window.Settings = {
     };
 
     //A button for something that cannot be undone asks to be pressed again within a few seconds.
-    const confirmFirst = (button, label, action) => {
+    const confirmFirst = (button, label, action, after) => {
       let original = button.textContent;
       let timer = null;
       const reset = () => {
@@ -42,6 +42,7 @@ window.Settings = {
           await action();
         } finally {
           button.disabled = false;
+          after?.();
         }
       });
       button.addEventListener("blur", reset);
@@ -292,10 +293,14 @@ window.Settings = {
       }
     });
     $("calendar-feed-clear")?.addEventListener("click", async () => {
-      await window.FistBumpAPI.calendar.clearFeeds().catch(() => {});
-      $("calendar-feed-clear").hidden = true;
-      feedStatus("Forgotten. Fistbump no longer reads your calendar.");
-      window.CalendarView?.refreshBusy();
+      try {
+        await window.FistBumpAPI.calendar.clearFeeds();
+        $("calendar-feed-clear").hidden = true;
+        feedStatus("Forgotten. Fistbump no longer reads your calendar.");
+        window.CalendarView?.refreshBusy();
+      } catch (err) {
+        feedStatus(err.message);
+      }
     });
     showFeeds();
     bind("pref-community-use", "communityUse", ...checked);
@@ -481,7 +486,13 @@ window.Settings = {
           const save = make("button", {type: "submit", text: "Save and test"});
           const clear = src.has_key ? make("button", {type: "button", class: "quiet", text: "Remove key", onclick: async () => {
             const blank = Object.fromEntries(fields.filter(f => !f.keep).map(f => [f.name, ""]));
-            try { await window.FistBumpAPI.sources.setKeys(blank); log.textContent = "Key removed."; showSources(); } catch (e) { log.textContent = e.message; }
+            try {
+              const res = await window.FistBumpAPI.sources.setKeys(blank);
+              if (res?.key_remembered === false) throw new Error("The key was cleared for this session, but the saved key could not be updated.");
+              showSources();
+            } catch (err) {
+              log.textContent = err.message;
+            }
           }}) : null;
           form.append(make("div", {class: "setting-actions"}, save, clear, link), log);
           form.addEventListener("submit", async event => {
@@ -536,8 +547,10 @@ window.Settings = {
         ? `${count} recent ${count === 1 ? "search" : "searches"}, and the suggestions each search box remembers.`
         : hasListing
           ? "No recent searches, but your last opened listing is still remembered on Home."
-          : "No recent searches.";
-      $("settings-clear-history").disabled = count === 0 && !hasListing;
+          : window.Suggest?.hasRecent()
+            ? "No recent searches. The search boxes still remember suggestions."
+            : "No recent searches.";
+      $("settings-clear-history").disabled = count === 0 && !hasListing && !window.Suggest?.hasRecent();
     };
     confirmFirst($("settings-clear-history"), "Clear all?", async () => {
       if (typeof window.JobParser?.clearHistory === "function") {
@@ -548,9 +561,8 @@ window.Settings = {
         window.Suggest?.clearRecent?.();
         window.dispatchEvent(new Event("fistbump:history"));
       }
-      showHistory();
       setStatus("history-status", "Recent searches and suggestions cleared.", {cleaned: true});
-    });
+    }, showHistory);
     confirmFirst($("settings-reset-form"), "Reset?", async () => {
       window.JobParser?.resetForm?.();
       setStatus("history-status", "Search form cleared. Fistbump will open with it blank.", {cleaned: true});
@@ -654,12 +666,12 @@ window.Settings = {
       try {
         const fb = window.FistBumpAPI;
         const [master, resumes, jobs, apps, savedSearches, settings] = await Promise.all([
-          fb.resume.get().catch(() => null),
-          fb.resumes.list().catch(() => []),
-          fb.jobs.list("", {archived: "include"}).catch(() => []),
-          fb.applications.list({archived: "include"}).catch(() => []),
-          api?.savedSearches?.list ? fb.savedSearches.list().catch(() => []) : [],
-          api?.settings?.get ? fb.request(() => api.settings.get()).catch(() => ({})) : {},
+          fb.resume.get(),
+          fb.resumes.list(),
+          fb.jobs.list("", {archived: "include"}),
+          fb.applications.list({archived: "include"}),
+          api?.savedSearches?.list ? fb.savedSearches.list() : [],
+          api?.settings?.get ? fb.request(() => api.settings.get()) : {},
         ]);
         const bundle = {
           schema: "fistbump-backup-v1",
@@ -704,7 +716,7 @@ window.Settings = {
               profile: data.master.profile,
               experiences: data.master.experiences || [],
               education: data.master.education || [],
-              skills: data.master.profile.skills || [],
+              skills: data.master.skills || data.master.profile.skills || [],
             },
             replace: false,
           });
@@ -719,7 +731,7 @@ window.Settings = {
         if (Array.isArray(data.saved_searches) && api?.savedSearches?.create) {
           for (const ss of data.saved_searches) {
             if (ss.name && ss.query_json) {
-              await fb.savedSearches.create({name: ss.name, query_json: ss.query_json, seen_keys: ss.seen_keys || []}).catch(() => {});
+              await fb.savedSearches.create({name: ss.name, query_json: ss.query_json, seen_keys: ss.seen_keys || []});
             }
           }
         }

@@ -14,7 +14,11 @@ const MAX_FEEDS: usize = 5;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 
 fn entry() -> Option<keyring::Entry> {
-    keyring::Entry::new(SERVICE_NAME, FEEDS_USER).ok()
+    credential_entry().ok()
+}
+
+pub(crate) fn credential_entry() -> Result<keyring::Entry, keyring::Error> {
+    keyring::Entry::new(SERVICE_NAME, FEEDS_USER)
 }
 
 fn read_feeds() -> Vec<String> {
@@ -93,10 +97,10 @@ pub async fn add_feed(url: Option<&Value>) -> Value {
 
 /// `calendar:clear-feeds` — forgets every connected calendar.
 pub fn clear() -> Value {
-    if let Some(e) = entry() {
-        let _ = e.delete_credential();
+    match credential_entry().and_then(|entry| entry.delete_credential()) {
+        Ok(()) | Err(keyring::Error::NoEntry) => json!({ "count": 0 }),
+        Err(err) => fail("internal", format!("Could not remove the connected calendars: {err}")),
     }
-    json!({ "count": 0 })
 }
 
 /// `calendar:busy` — the connected calendars' text, for the page to read busy times from.

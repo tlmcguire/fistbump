@@ -4,6 +4,7 @@
         <meta charset="UTF-8"/>
         <title>Fistbump</title>
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; worker-src 'self' blob:; frame-src blob:; object-src blob:">
+        <link rel="stylesheet" href="styles/reset.css">
         <link rel="stylesheet" href="styles/base.css" />
         <link rel="stylesheet" href="styles/views.css" />
         <link rel="stylesheet" href="styles/finish.css" />
@@ -601,7 +602,7 @@
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Database</span>
-                                        <p>Everything Fistbump stores, including the cache. <span id="db-size" class="size"></span></p>
+                                        <p>Saved jobs, applications, resumes, and other records. <span id="db-size" class="size"></span></p>
                                     </div>
                                 </div>
                                 <div class="setting">
@@ -638,7 +639,7 @@
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Local backup &amp; restore</span>
-                                        <p>Export your resume, jobs, applications, saved searches, and settings as a single local JSON file.</p>
+                                        <p>Export your resume, jobs, applications, saved searches, and settings to JSON. Import can restore your master resume, saved searches, and selected settings.</p>
                                     </div>
                                     <div class="setting-actions">
                                         <button type="button" id="backup-export">Export backup</button>
@@ -647,6 +648,13 @@
                                     </div>
                                 </div>
                                 <p id="storage-status" class="setting-status" role="status"></p>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Start over</span>
+                                        <p>Permanently delete this app’s local data and restore default settings.</p>
+                                    </div>
+                                    <button type="button" id="app-reset" class="danger-solid" hidden>Reset app and data</button>
+                                </div>
                             </div>
                             <p class="group-note">What leaves your computer: a job search asks public job boards for postings, a model is downloaded from the model library, and a remote provider only sees what you send it.</p>
                         </section>
@@ -963,6 +971,7 @@
         <script src="js/omnibox.js" defer></script>
         <script src="js/report.js" defer></script>
         <script src="js/community.js" defer></script>
+        <script src="js/app-reset.js" defer></script>
         <script src="views/settings/settings.js" defer></script>
         <script src="js/app.js" defer></script>
         <script src="js/desktop.js" defer></script>
