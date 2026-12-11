@@ -4,6 +4,7 @@
         <meta charset="UTF-8"/>
         <title>Fistbump could not start</title>
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+        <link rel="stylesheet" href="styles/reset.css">
         <style>
             /* The error screen follows the app's dark panes. Its styles live here, because this page
                stands on its own and does not use the app's stylesheets. */
@@ -100,6 +101,19 @@
             }
 
             #status.error { color: var(--danger-text); }
+            .reset-dialog {
+                width: min(420px, calc(100vw - 48px));
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--line);
+                border-radius: var(--radius);
+                padding: 20px;
+            }
+            .reset-dialog::backdrop { background: rgba(4, 12, 32, 0.6); }
+            .reset-dialog input { padding: 6px 8px; font: inherit; }
+            .reset-dialog button.danger-solid { background: #a52420; }
+            .reset-dialog button:disabled { opacity: 0.5; }
+            .ask-actions { display: flex; justify-content: end; gap: 8px; margin-top: 16px; }
         </style>
     </head>
     <body>
@@ -117,6 +131,7 @@
             <div class="actions">
                 <button type="button" id="copy" class="primary">Copy details</button>
                 <button type="button" id="folder">Open data folder</button>
+                <button type="button" id="app-reset" hidden>Reset app and data</button>
                 <button type="button" id="quit">Quit</button>
             </div>
 
@@ -124,6 +139,7 @@
         </main>
 
         <script src="js/tauri-bridge.js"></script>
+        <script src="js/app-reset.js"></script>
         <script>
             // The page only talks to the main process: the backend may be dead.
             (() => {

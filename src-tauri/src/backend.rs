@@ -65,6 +65,7 @@ pub struct BackendManager {
     data_dir: PathBuf,
     http: reqwest::Client,
     inner: Mutex<Inner>,
+    lifecycle: Mutex<()>,
     on_event: Mutex<Option<EventCallback>>,
 }
 
@@ -100,6 +101,7 @@ impl BackendManager {
                 restarting: false,
                 exit_notify: Arc::new(Notify::new()),
             }),
+            lifecycle: Mutex::new(()),
             on_event: Mutex::new(None),
         })
     }
@@ -149,6 +151,10 @@ impl BackendManager {
 
     /// Starts `fistbump-core`, reads its `PORT=<n>` line, and verifies `GET /v1/health`.
     pub async fn start(self: &Arc<Self>) -> Result<(), String> {
+        let _lifecycle = self.lifecycle.lock().await;
+        if self.inner.lock().await.quitting {
+            return Ok(());
+        }
         let bin = self.binary_path();
         if !bin.exists() {
             return Err(format!(
@@ -239,7 +245,7 @@ impl BackendManager {
         let port = match port_result {
             Ok(Ok(p)) => p,
             Ok(Err(msg)) => {
-                drop(child);
+                let _ = child.kill().await;
                 self.mark_startup_failed(generation).await;
                 let tail = self.tail_string(20).await;
                 return Err(if tail.is_empty() {
@@ -249,7 +255,7 @@ impl BackendManager {
                 });
             }
             Err(_) => {
-                drop(child);
+                let _ = child.kill().await;
                 self.mark_startup_failed(generation).await;
                 let tail = self.tail_string(20).await;
                 return Err(format!("Backend did not report a port in time.\n{tail}"));
@@ -262,19 +268,11 @@ impl BackendManager {
 
         {
             let mut inner = self.inner.lock().await;
-            if inner.quitting {
-                drop(inner);
-                drop(child);
-                let mut inner = self.inner.lock().await;
-                inner.stdin = None;
-                inner.state = BackendState::Stopped;
-                return Ok(());
-            }
             inner.port = Some(port);
         }
 
         if let Err(err) = self.health().await {
-            drop(child);
+            let _ = child.kill().await;
             self.mark_startup_failed(generation).await;
             return Err(err);
         }
@@ -283,6 +281,7 @@ impl BackendManager {
         {
             let mut inner = self.inner.lock().await;
             inner.abort_tx = Some(abort_tx);
+            inner.state = BackendState::Ready;
         }
 
         let mgr_watch = Arc::clone(self);
@@ -290,20 +289,12 @@ impl BackendManager {
             let code = tokio::select! {
                 status = child.wait() => status.ok().and_then(|s| s.code()),
                 _ = &mut abort_rx => {
-                    drop(child);
+                    let _ = child.kill().await;
                     None
                 }
             };
             mgr_watch.on_exit(generation, code).await;
         });
-
-        {
-            let mut inner = self.inner.lock().await;
-            if inner.quitting {
-                return Ok(());
-            }
-            inner.state = BackendState::Ready;
-        }
 
         self.emit(BackendEvent::Ready).await;
         if was_restart {
@@ -506,24 +497,27 @@ impl BackendManager {
         }
     }
 
-    /// Closes stdin (the quit signal for `fistbump-core`) and waits up to 5 seconds before stopping.
+    /// Stops the backend and waits for it to exit before releasing its data directory.
     pub async fn stop(&self) {
-        let (abort_tx, notify) = {
-            let mut inner = self.inner.lock().await;
-            inner.quitting = true;
-            if inner.abort_tx.is_none() && inner.stdin.is_none() {
-                inner.state = BackendState::Stopped;
-                return;
-            }
-            inner.state = BackendState::Stopping;
-            inner.stdin = None;
-            (inner.abort_tx.take(), Arc::clone(&inner.exit_notify))
+        let _lifecycle = self.lifecycle.lock().await;
+        let mut inner = self.inner.lock().await;
+        inner.quitting = true;
+        let Some(abort_tx) = inner.abort_tx.take() else {
+            inner.state = BackendState::Stopped;
+            return;
         };
 
-        if timeout(SHUTDOWN_TIMEOUT, notify.notified()).await.is_err() {
-            if let Some(tx) = abort_tx {
-                let _ = tx.send(());
-            }
+        let notify = Arc::clone(&inner.exit_notify);
+        let exited = notify.notified();
+        tokio::pin!(exited);
+        exited.as_mut().enable();
+        inner.state = BackendState::Stopping;
+        inner.stdin = None;
+        drop(inner);
+
+        if timeout(SHUTDOWN_TIMEOUT, exited.as_mut()).await.is_err() {
+            let _ = abort_tx.send(());
+            exited.await;
         }
     }
 }

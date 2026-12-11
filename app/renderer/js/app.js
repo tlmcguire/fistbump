@@ -215,6 +215,7 @@ window.api?.app?.onOpenSettings?.(() => {
 // Keyboard: Cmd/Ctrl+1..5 go to Home, Jobs, Resume, Tracker and Tailor; "/" goes to the search box on the view.
 const SHORTCUTS = {1: "nav-home", 2: "nav-jobs", 3: "nav-resume", 4: "nav-tracker", 5: "nav-tailor", 6: "nav-calendar"};
 document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
   if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && SHORTCUTS[event.key]) {
     event.preventDefault();
     document.getElementById(SHORTCUTS[event.key]).click();

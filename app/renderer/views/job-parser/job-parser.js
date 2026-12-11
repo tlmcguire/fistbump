@@ -2770,6 +2770,7 @@ window.JobParser = {
       //Keyboard shortcuts: Cmd/Ctrl+F to search and Cmd/Ctrl+, for settings; Esc closes the filters.
       //Cmd/Ctrl+1 to 5 belong to the whole app (app.js) and are not handled here.
       document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
         const mod = window.api?.platform === "darwin" ? event.metaKey : event.ctrlKey;
         if (mod && !event.shiftKey && !event.altKey) {
           if (main.hidden) {
@@ -2789,7 +2790,7 @@ window.JobParser = {
             event.preventDefault();
             selectTab("settings");
           }
-        } else if (event.key === "Escape" && !event.defaultPrevented && !main.hidden && !document.querySelector("dialog[open]")) {
+        } else if (event.key === "Escape" && !event.defaultPrevented && !main.hidden) {
           if (activeTab === "paste") {
             event.preventDefault();
             selectTab("find");

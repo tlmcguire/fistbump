@@ -1,0 +1,15 @@
+.reset-dialog { max-height: calc(100dvh - 32px); overflow: auto; }
+.reset-dialog p + p { margin-top: 8px; }
+.reset-confirmation { display: grid; gap: 6px; margin-top: 16px; }
+.reset-confirmation input { width: 100%; }
+.reset-dialog .reset-status { margin-top: 8px; }
+.reset-dialog .reset-status:empty { margin: 0; }
+
+.reset-start {
+  max-width: 36rem;
+  margin: 12vh auto;
+  padding: 24px;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: #f2f5fb;
+}
+body:has(.reset-start) { background: #0b2457; }

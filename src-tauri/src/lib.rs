@@ -4,6 +4,7 @@ pub mod commands;
 pub mod desktop;
 pub mod menus;
 pub mod relay;
+mod reset;
 pub mod routes;
 pub mod secrets;
 pub mod updates;
@@ -46,6 +47,8 @@ pub struct AppState {
     pub updates: SharedUpdateState,
     pub explicit_quit: AtomicBool,
     pub error_screen_shown: AtomicBool,
+    pub reset_restarting: AtomicBool,
+    pub reset_pending: AtomicBool,
 }
 
 fn configured_dev_url(app: &AppHandle) -> Option<tauri::Url> {
@@ -95,11 +98,22 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
 
+    if let Some(error) = app.get_webview_window("error") {
+        let _ = error.unminimize();
+        let _ = error.show();
+        let _ = error.set_focus();
+        return Ok(());
+    }
+    let Some(state) = app.try_state::<AppState>() else {
+        return Ok(());
+    };
+
     let nav_app = app.clone();
     let popup_app = app.clone();
     let dev_url = configured_dev_url(app);
-
-    let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+    let reset_pending = state.reset_pending.load(Ordering::SeqCst);
+    let page = if reset_pending { "reset.html" } else { "index.html" };
+    let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App(page.into()))
         .title("Fistbump")
         .inner_size(1240.0, 820.0)
         .min_inner_size(760.0, 520.0)
@@ -180,6 +194,9 @@ pub fn show_error_screen(app: &AppHandle, quit_on_close: bool) {
             win.on_window_event(move |event| {
                 if let WindowEvent::Destroyed = event {
                     if let Some(state) = app_handle.try_state::<AppState>() {
+                        if state.reset_restarting.load(Ordering::SeqCst) {
+                            return;
+                        }
                         state.explicit_quit.store(true, Ordering::SeqCst);
                     }
                     app_handle.exit(0);
@@ -214,7 +231,6 @@ pub fn run() {
                     let _ = create_main_window(app);
                 }
             }))
-            .plugin(tauri_plugin_window_state::Builder::default().build())
             .plugin(tauri_plugin_updater::Builder::new().build())
             .plugin(desktop::shortcut_plugin())
             .plugin(tauri_plugin_notification::init())
@@ -232,8 +248,14 @@ pub fn run() {
             let resource_dir = app.path().resource_dir().ok();
             let bin_dir = resolve_bin_dir(resource_dir);
 
-            let backend = BackendManager::new(bin_dir, data_dir);
             let secrets = Arc::new(SecretsStore::new());
+            let reset_result = reset::apply(app.handle(), &data_dir, &secrets);
+            let reset_pending = matches!(&reset_result, Ok(true));
+            // Load window geometry only after a pending reset has removed the saved state.
+            #[cfg(desktop)]
+            app.handle()
+                .plugin(tauri_plugin_window_state::Builder::default().build())?;
+            let backend = BackendManager::new(bin_dir, data_dir);
             let startup_error = Arc::new(Mutex::new(StartupError::default()));
 
             if let Ok(menu) = build_app_menu(app.handle()) {
@@ -252,6 +274,11 @@ pub fn run() {
             let error_for_setup = Arc::clone(&startup_error);
 
             let started_ok = tauri::async_runtime::block_on(async move {
+                if let Err(err) = reset_result {
+                    error_for_setup.lock().await.message =
+                        format!("Fistbump could not finish resetting. {err}");
+                    return false;
+                }
                 backend_for_setup
                     .set_event_callback(Arc::new(move |event| match event {
                         BackendEvent::Restarted => {
@@ -316,6 +343,8 @@ pub fn run() {
                 updates: Mutex::new(UpdateState::default()),
                 explicit_quit: AtomicBool::new(false),
                 error_screen_shown: AtomicBool::new(false),
+                reset_restarting: AtomicBool::new(false),
+                reset_pending: AtomicBool::new(reset_pending),
             });
 
             if started_ok {
