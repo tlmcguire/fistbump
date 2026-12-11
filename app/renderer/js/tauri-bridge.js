@@ -181,6 +181,8 @@
       info: () => call('app:info'),
       checkForUpdates: () => call('app:check-updates'),
       showDataFolder: () => call('app:show-data-folder'),
+      reset: (phrase) => call('app:reset', phrase),
+      finishReset: () => call('app:finish-reset'),
       openReleases: (url) => call('app:open-releases', url),
       downloadUpdate: () => call('app:download-update'),
       cancelUpdate: () => call('app:cancel-update'),

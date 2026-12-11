@@ -1,5 +1,22 @@
 ![Fistbump](https://raw.githubusercontent.com/tlmcguire/fistbump/main/docs/images/github-banner.png)
 
+# Fistbump v0.7.2
+
+## Start fresh
+
+- **Reset Fistbump from Settings.** Open **Settings → Your data → Storage → Reset app and data** and type `RESET` to confirm. Fistbump removes the local data it stores, including resumes, saved jobs, applications, search history, preferences, connected calendars, saved API credentials, and downloaded models. It then restarts with default settings. Files you exported outside the app are kept.
+- **Reset from the startup error screen.** If Fistbump cannot open its database, you can start over without opening Settings.
+
+## Fixes
+
+- Saving or removing a USAJOBS or Adzuna key keeps the other provider’s saved credentials.
+- Backup export reports failed reads, and restoring a master resume brings back its skills. Settings now spells out what the JSON import can restore.
+- You can clear remembered search suggestions even when the recent search list is empty.
+
+[User guide](https://github.com/tlmcguire/fistbump/blob/v0.7.2/docs/user-guide.md) · [Previous releases](https://github.com/tlmcguire/fistbump/releases)
+
+---
+
 # Fistbump v0.7.1
 
 A small fix release.

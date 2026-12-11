@@ -603,26 +603,35 @@ pub async fn ipc_call(
         //The person's own USAJOBS and Adzuna keys: kept in the OS keychain, held by the backend in memory only.
         "sources:setKeys" => match as_object(a0) {
             Some(keys) => {
+                let _guard = state.secrets.sources_change.lock().await;
                 let mut clean = serde_json::Map::new();
-                for (name, value) in keys.as_object().into_iter().flatten() {
-                    if let Some(text) = value.as_str() {
-                        clean.insert(name.clone(), Value::String(text.trim().to_string()));
+                for name in ["usajobs_key", "usajobs_email", "adzuna_id", "adzuna_key", "adzuna_country"] {
+                    if let Some(text) = keys.get(name).and_then(Value::as_str) {
+                        clean.insert(name.to_string(), Value::String(text.trim().to_string()));
                     }
                 }
-                let body = Value::Object(clean);
+                let body = Value::Object(clean.clone());
                 let mut res = state
                     .backend
                     .call(Method::PUT, "/v1/connectors/sources/keys", Some(body.clone()))
                     .await;
                 if res.get("error").is_none() {
-                    let any = body
-                        .as_object()
-                        .is_some_and(|m| m.values().any(|v| v.as_str().is_some_and(|s| !s.is_empty())));
-                    let remembered = if any {
-                        state.secrets.set_source_keys(&body.to_string())
+                    let mut saved = state
+                        .secrets
+                        .get_source_keys()
+                        .and_then(|raw| serde_json::from_str::<serde_json::Map<String, Value>>(&raw).ok())
+                        .unwrap_or_default();
+                    for (name, value) in clean {
+                        if value.as_str() == Some("") {
+                            saved.remove(&name);
+                        } else {
+                            saved.insert(name, value);
+                        }
+                    }
+                    let remembered = if saved.is_empty() {
+                        state.secrets.clear_source_keys()
                     } else {
-                        state.secrets.clear_source_keys();
-                        true
+                        state.secrets.set_source_keys(&Value::Object(saved).to_string())
                     };
                     if let Some(obj) = res.as_object_mut() {
                         obj.insert("key_remembered".into(), json!(remembered));
@@ -738,6 +747,37 @@ pub async fn ipc_call(
                 "arch": arch,
                 "dataDir": state.backend.data_dir().to_string_lossy().to_string(),
             })
+        }
+
+        "app:reset" => {
+            if a0.and_then(Value::as_str) != Some(crate::reset::CONFIRMATION) {
+                return Ok(bad("Type RESET to confirm."));
+            }
+            if state.reset_restarting.swap(true, Ordering::SeqCst) {
+                return Ok(bad("Fistbump is already restarting."));
+            }
+            let scheduled = state
+                .secrets
+                .check_reset_access()
+                .and_then(|()| crate::reset::schedule(&app));
+            if let Err(err) = scheduled {
+                state.reset_restarting.store(false, Ordering::SeqCst);
+                return Ok(bad(format!("Could not start the reset. {err}")));
+            }
+            state.explicit_quit.store(true, Ordering::SeqCst);
+            app.request_restart();
+            json!({ "ok": true })
+        }
+
+        "app:finish-reset" => {
+            if !state.reset_pending.load(Ordering::SeqCst) {
+                return Ok(bad("There is no reset to finish."));
+            }
+            if let Err(err) = crate::reset::finish(&app) {
+                return Ok(bad(format!("Could not finish resetting Fistbump: {err}")));
+            }
+            state.reset_pending.store(false, Ordering::SeqCst);
+            json!({ "ok": true })
         }
 
         "app:show-data-folder" => {
