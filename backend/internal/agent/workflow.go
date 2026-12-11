@@ -129,16 +129,19 @@ func queryPath(path string, params ...string) string {
 }
 
 type savedSearchInput struct {
-	CollectionID int64    `json:"collection_id,omitempty" jsonschema:"Private imported collection ID for catalog searches"`
-	Name         string   `json:"name"`
-	Keywords     string   `json:"keywords,omitempty" jsonschema:"Search words or phrases as entered in the app"`
-	Company      string   `json:"company,omitempty"`
-	Location     string   `json:"location,omitempty"`
-	Radius       int      `json:"radius_miles,omitempty"`
-	Source       string   `json:"source,omitempty" jsonschema:"Connector name, catalog, or community"`
-	WorkMode     string   `json:"work_mode,omitempty" jsonschema:"Remote, Hybrid, or On-site"`
-	SeenKeys     []string `json:"seen_keys,omitempty"`
-	Community    bool     `json:"include_community,omitempty"`
+	EmploymentType string   `json:"employment_type,omitempty"`
+	ExpandTitles   bool     `json:"expand_titles,omitempty"`
+	Clearance      string   `json:"clearance,omitempty" jsonschema:"Clearance filter accepted by search_jobs"`
+	CollectionID   int64    `json:"collection_id,omitempty" jsonschema:"Private imported collection ID for catalog searches"`
+	Name           string   `json:"name"`
+	Keywords       string   `json:"keywords,omitempty" jsonschema:"Search words or phrases as entered in the app"`
+	Company        string   `json:"company,omitempty"`
+	Location       string   `json:"location,omitempty"`
+	Radius         int      `json:"radius_miles,omitempty"`
+	Source         string   `json:"source,omitempty" jsonschema:"Connector name, catalog, or community"`
+	WorkMode       string   `json:"work_mode,omitempty" jsonschema:"Remote, Hybrid, or On-site"`
+	SeenKeys       []string `json:"seen_keys,omitempty"`
+	Community      bool     `json:"include_community,omitempty"`
 }
 
 type savedJobsInput struct {
@@ -186,6 +189,18 @@ type exportInput struct {
 }
 
 func addWorkflowTools(s *mcp.Server, c *client) {
+	workflowWrite[struct {
+		BeforeID int64 `json:"before_id,omitempty"`
+	}](s, c, "list_job_alert_inbox", "Read job links from messages the user placed in the local alert inbox.", http.MethodPost, "alerts/inbox")
+	workflowItem(s, c, "dismiss_job_alert", "Clear a processed link from the job alert inbox.", http.MethodDelete, "alerts/inbox", "")
+	workflowRead(s, c, "list_saved_search_schedules", "List recurring searches and their latest check times.", "saved-search-schedules")
+	workflowItem(s, c, "get_scheduled_search_result", "Read the latest scheduled check and its results.", http.MethodGet, "saved-searches", "/schedule")
+	workflowJSON(s, c, "schedule_saved_search", "Schedule an existing saved search while Fistbump is open, or turn the schedule off.", http.MethodPut, func(in struct {
+		workflowInput
+		IntervalHours int `json:"interval_hours" jsonschema:"6, 12, 24, or 168 hours, or 0 to disable"`
+	}) workflowCall {
+		return workflowCall{path: itemPath("saved-searches", in.ID) + "/schedule", body: map[string]int{"interval_hours": in.IntervalHours}}
+	})
 	workflowRead(s, c, "list_saved_searches", "List searches pinned in Fistbump.", "saved-searches")
 	workflowJSON(s, c, "create_saved_search", "Pin a reusable job search in Fistbump.", http.MethodPost, func(in savedSearchInput) workflowCall {
 		radius := ""
@@ -200,7 +215,7 @@ func addWorkflowTools(s *mcp.Server, c *client) {
 		}
 		fields := map[string]any{
 			"search-keywords": in.Keywords, "search-company": in.Company, "search-location": in.Location,
-			"search-radius": radius, "search-source": in.Source, "search-work-mode": in.WorkMode,
+			"search-radius": radius, "search-clearance": in.Clearance, "search-employment-type": in.EmploymentType, "search-expand-titles": in.ExpandTitles, "search-source": in.Source, "search-work-mode": in.WorkMode,
 			"search-include-community": in.Community, "search-use-resume": false, "search-use-ratings": false,
 		}
 		return workflowCall{path: "saved-searches", body: map[string]any{"name": in.Name, "query": fields, "seen_keys": in.SeenKeys}}

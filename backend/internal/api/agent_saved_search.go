@@ -13,26 +13,29 @@ import (
 
 // Pinned searches use the desktop's field names so either client can run the same filters.
 type pinnedSearchFields struct {
-	Keywords     string `json:"search-keywords"`
-	Company      string `json:"search-company"`
-	Location     string `json:"search-location"`
-	Radius       string `json:"search-radius"`
-	Source       string `json:"search-source"`
-	Community    bool   `json:"search-include-community"`
-	Industry     string `json:"search-industry"`
-	WorkMode     string `json:"search-work-mode"`
-	PostedWithin string `json:"search-posted"`
-	Exclude      string `json:"search-exclude"`
-	PayMin       string `json:"search-pay-min"`
-	PayMax       string `json:"search-pay-max"`
-	RequirePay   bool   `json:"search-require-pay"`
-	UseResume    *bool  `json:"search-use-resume"`
-	MinFit       string `json:"search-min-fit"`
-	MaxMissing   string `json:"search-max-missing"`
-	UseRatings   *bool  `json:"search-use-ratings"`
-	MinPayRating string `json:"search-min-pay-rating"`
-	MinBenefits  string `json:"search-min-benefits"`
-	MinLiving    string `json:"search-min-living"`
+	EmploymentType string `json:"search-employment-type"`
+	ExpandTitles   bool   `json:"search-expand-titles"`
+	Clearance      string `json:"search-clearance"`
+	Keywords       string `json:"search-keywords"`
+	Company        string `json:"search-company"`
+	Location       string `json:"search-location"`
+	Radius         string `json:"search-radius"`
+	Source         string `json:"search-source"`
+	Community      bool   `json:"search-include-community"`
+	Industry       string `json:"search-industry"`
+	WorkMode       string `json:"search-work-mode"`
+	PostedWithin   string `json:"search-posted"`
+	Exclude        string `json:"search-exclude"`
+	PayMin         string `json:"search-pay-min"`
+	PayMax         string `json:"search-pay-max"`
+	RequirePay     bool   `json:"search-require-pay"`
+	UseResume      *bool  `json:"search-use-resume"`
+	MinFit         string `json:"search-min-fit"`
+	MaxMissing     string `json:"search-max-missing"`
+	UseRatings     *bool  `json:"search-use-ratings"`
+	MinPayRating   string `json:"search-min-pay-rating"`
+	MinBenefits    string `json:"search-min-benefits"`
+	MinLiving      string `json:"search-min-living"`
 }
 
 var pinnedPayPattern = regexp.MustCompile(`^(\d+(?:\.\d+)?)([kK]?)$`)
@@ -78,12 +81,20 @@ func (s *Server) agentRunSavedSearch(w http.ResponseWriter, r *http.Request) err
 	if err != nil {
 		return storeError(err, "Saved search")
 	}
-	var fields pinnedSearchFields
-	if err := json.Unmarshal([]byte(pinned.QueryJSON), &fields); err != nil {
-		return validationFailed("Open this saved search in Fistbump to review its filters.")
+	q, err := savedConnectorQuery(pinned.QueryJSON, page.Limit, page.Offset)
+	if err != nil {
+		return err
 	}
-	if fields.Community || strings.EqualFold(strings.TrimSpace(fields.Source), "community") {
-		return validationFailed("Run this community search in Fistbump. Agent search supports native boards and imported listings.")
+	return s.searchPostings(w, r, q)
+}
+
+func savedConnectorQuery(savedJSON string, limit, offset int) (connectors.Query, error) {
+	var fields pinnedSearchFields
+	if err := json.Unmarshal([]byte(savedJSON), &fields); err != nil {
+		return connectors.Query{}, validationFailed("Open this saved search in Fistbump to review its filters.")
+	}
+	if fields.Community && fields.Source == "" {
+		fields.Source = "discovery"
 	}
 	number := func(raw string) int {
 		n, _ := strconv.Atoi(strings.TrimSpace(raw))
@@ -91,25 +102,25 @@ func (s *Server) agentRunSavedSearch(w http.ResponseWriter, r *http.Request) err
 	}
 	payMin, err := pinnedPay(fields.PayMin)
 	if err != nil {
-		return err
+		return connectors.Query{}, err
 	}
 	payMax, err := pinnedPay(fields.PayMax)
 	if err != nil {
-		return err
+		return connectors.Query{}, err
 	}
 	q := connectors.Query{
-		Source: fields.Source, Keywords: strings.Split(fields.Keywords, ","), Company: fields.Company,
+		Source: fields.Source, EmploymentType: fields.EmploymentType, ExpandTitles: fields.ExpandTitles, IncludeCommunity: fields.Community, Clearance: fields.Clearance, Keywords: strings.Split(fields.Keywords, ","), Company: fields.Company,
 		Location: fields.Location, RadiusMiles: number(fields.Radius), WorkMode: fields.WorkMode,
 		Exclude: strings.Split(fields.Exclude, ","), PostedWithin: number(fields.PostedWithin),
 		PayMin: payMin, PayMax: payMax, RequirePay: fields.RequirePay,
 		UseResume: fields.UseResume, MinFit: number(fields.MinFit), UseRatings: fields.UseRatings,
 		MinPayRating: fields.MinPayRating, MinBenefits: fields.MinBenefits, MinLiving: fields.MinLiving,
-		Limit: page.Limit, Offset: page.Offset,
+		Limit: limit, Offset: offset,
 	}
 	if identifier, ok := strings.CutPrefix(fields.Source, "catalog:"); ok {
 		q.CollectionID, err = strconv.ParseInt(identifier, 10, 64)
 		if err != nil || q.CollectionID < 1 {
-			return validationFailed("The saved search has an invalid imported collection.")
+			return connectors.Query{}, validationFailed("The saved search has an invalid imported collection.")
 		}
 		q.Source = "catalog"
 	}
@@ -120,5 +131,5 @@ func (s *Server) agentRunSavedSearch(w http.ResponseWriter, r *http.Request) err
 		n := number(fields.MaxMissing)
 		q.MaxMissing = &n
 	}
-	return s.searchPostings(w, r, q)
+	return q, nil
 }

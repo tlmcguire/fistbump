@@ -594,6 +594,14 @@ pub fn route_for_channel(
             }
         }
 
+        "connectors:watchBoard" => match as_object(a0) {
+            Some(body) => Ok((
+                Method::POST,
+                "/v1/connectors/watchlist".into(),
+                Some(body.clone()),
+            )),
+            None => Err(bad("Invalid employer board.")),
+        },
         "connectors:location-radius" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/connectors/location-radius".into(), Some(body.clone()))),
             None => Err(bad("Invalid location radius request")),
@@ -616,6 +624,23 @@ pub fn route_for_channel(
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
 
+        "savedSearches:schedules" => Ok((Method::GET, "/v1/saved-search-schedules".into(), None)),
+        "savedSearches:schedule" => match as_id(a0) {
+            Some(id) => Ok((
+                Method::GET,
+                format!("/v1/saved-searches/{id}/schedule"),
+                None,
+            )),
+            None => Err(bad("Invalid saved search.")),
+        },
+        "savedSearches:setSchedule" => match (as_id(a0), a1.and_then(Value::as_i64)) {
+            (Some(id), Some(hours)) => Ok((
+                Method::PUT,
+                format!("/v1/saved-searches/{id}/schedule"),
+                Some(json!({ "interval_hours": hours })),
+            )),
+            _ => Err(bad("Invalid saved search schedule.")),
+        },
         "savedSearches:list" => Ok((Method::GET, "/v1/saved-searches".into(), None)),
         "savedSearches:create" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/saved-searches".into(), Some(b.clone()))),

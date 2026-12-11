@@ -174,9 +174,18 @@ func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connectors.Query) error {
+	result, err := s.runSearch(r.Context(), q)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, result)
+	return nil
+}
+
+func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.SearchResult, error) {
 	q.Source = strings.ToLower(strings.TrimSpace(q.Source))
-	if q.Source != "catalog" && s.search == nil {
-		return notImplemented()
+	if q.Source != "catalog" && q.Source != "community" && q.Source != "discovery" && s.search == nil {
+		return connectors.SearchResult{}, notImplemented()
 	}
 	keywords := q.Keywords[:0]
 	for _, keyword := range q.Keywords {
@@ -187,7 +196,7 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 	q.Keywords = keywords
 	// With nothing to search by, fall back to the user's target positions, then their latest job title.
 	if len(q.Keywords) == 0 && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
-		q.Keywords = s.defaultKeywords(r.Context())
+		q.Keywords = s.defaultKeywords(ctx)
 	}
 	exclude := make([]string, 0, len(q.Exclude))
 	for _, word := range q.Exclude {
@@ -204,44 +213,44 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 	}
 
 	if err := q.Validate(); err != nil {
-		return validationFailed(err.Error())
+		return connectors.SearchResult{}, validationFailed(err.Error())
 	}
 	// Keywords are optional when the search is narrowed some other way: a place, an industry, ATS source or boards.
 	if len(q.Keywords) == 0 && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
-		return validationFailed("Enter keywords, a location or an industry to search")
+		return connectors.SearchResult{}, validationFailed("Enter keywords, a location or an industry to search")
 	}
 	if len(q.Keywords) > maxKeywords {
-		return validationFailed("Too many keywords")
+		return connectors.SearchResult{}, validationFailed("Too many keywords")
 	}
 	for _, word := range q.Exclude {
 		if len(word) > maxKeywordLen {
-			return validationFailed("A word to exclude is too long")
+			return connectors.SearchResult{}, validationFailed("A word to exclude is too long")
 		}
 	}
 	for _, keyword := range q.Keywords {
 		if len(keyword) > maxKeywordLen {
-			return validationFailed("A keyword is too long")
+			return connectors.SearchResult{}, validationFailed("A keyword is too long")
 		}
 	}
 	for _, category := range q.Categories {
 		if _, ok := greenhouse.FindCategory(category); !ok {
-			return validationFailed("Category is not valid")
+			return connectors.SearchResult{}, validationFailed("Category is not valid")
 		}
 	}
 	// Board tokens are checked here, not in Query.Validate, because boardPattern lives in this package.
 	if len(q.Boards) > maxBoards {
-		return validationFailed("Too many boards")
+		return connectors.SearchResult{}, validationFailed("Too many boards")
 	}
 	for _, board := range q.Boards {
 		if !boardPattern.MatchString(board) {
-			return validationFailed("Board token is not valid")
+			return connectors.SearchResult{}, validationFailed("Board token is not valid")
 		}
 	}
 
 	if q.RadiusMiles != 0 {
-		match, err := s.radiusMatcher(r.Context(), q.Location, q.RadiusMiles)
+		match, err := s.radiusMatcher(ctx, q.Location, q.RadiusMiles)
 		if err != nil {
-			return err
+			return connectors.SearchResult{}, err
 		}
 		q.WithinRadius = match
 		q.Location = "" // the entered location is the radius center in this mode
@@ -253,46 +262,73 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 		q.MinFit = 0
 		q.MaxMissing = nil
 	} else {
-		q.SkillScore = s.skillScorer(r.Context())
-		q.FitOf = s.fitOf(r.Context())
+		q.SkillScore = s.skillScorer(ctx)
+		q.FitOf = s.fitOf(ctx)
 	}
 	// A sort by fit or by a rating needs that part switched on.
 	switch q.Sort {
 	case connectors.SortFit:
 		if !q.MatchesResume() {
-			return validationFailed("Turn on matching with your resume to sort by fit")
+			return connectors.SearchResult{}, validationFailed("Turn on matching with your resume to sort by fit")
 		}
 	case connectors.SortPay, connectors.SortBenefits, connectors.SortLiving, connectors.SortOverall:
 		if !q.MatchesRatings() {
-			return validationFailed("Turn on the pay, benefits and cost of living ratings to sort this way")
+			return connectors.SearchResult{}, validationFailed("Turn on the pay, benefits and cost of living ratings to sort this way")
 		}
 	}
 	// The ratings can be turned off too; their filters then do not apply.
 	if !q.MatchesRatings() {
 		q.MinPayRating, q.MinBenefits, q.MinLiving = "", "", ""
 	} else {
-		q.RateOf = s.rateOf(r.Context())
+		q.RateOf = s.rateOf(ctx)
 	}
 	if q.HasFit() && q.FitOf == nil {
-		return conflict("Add your resume first, so jobs can be filtered by how well you fit")
+		return connectors.SearchResult{}, conflict("Add your resume first, so jobs can be filtered by how well you fit")
 	}
-	if q.Source == "catalog" {
-		return s.catalogSearch(w, r, q)
+	var expanded []string
+	if q.ExpandTitles {
+		expanded = connectors.RelatedTitles(q.Keywords, maxKeywords-len(q.Keywords))
+		q.Keywords = append(q.Keywords, expanded...)
 	}
-	if q.Source == "lever" || q.Source == "ashby" || ats.Is(q.Source) {
-		result := s.searchCustomATS(r.Context(), q, q.Source)
-		writeJSON(w, http.StatusOK, result)
-		return nil
+	result, err := s.findPostings(ctx, q)
+	result.ExpandedTitles = expanded
+	if err != nil {
+		return result, err
+	}
+	for i := range result.Postings {
+		p := &result.Postings[i]
+		if p.Source == "" {
+			p.Source = "greenhouse"
+		}
+		if p.Identity == "" {
+			p.Identity = postingIdentity(*p)
+		}
+	}
+	return result, nil
+}
+
+func (s *Server) findPostings(ctx context.Context, q connectors.Query) (connectors.SearchResult, error) {
+	switch q.Source {
+	case "catalog":
+		return s.catalogSearch(ctx, q)
+	case "community":
+		return s.communitySearch(ctx, q)
+	case "discovery":
+		return s.discoverySearch(ctx, q), nil
+	case "lever", "ashby":
+		return s.searchCustomATS(ctx, q, q.Source), nil
+	}
+	if ats.Is(q.Source) {
+		return s.searchCustomATS(ctx, q, q.Source), nil
 	}
 	if feeds.Is(q.Source) {
-		result, err := s.searchFeed(r.Context(), q, q.Source)
-		if err != nil {
-			return err
-		}
-		writeJSON(w, http.StatusOK, result)
-		return nil
+		return s.searchFeed(ctx, q, q.Source)
 	}
-	boards := s.chooseBoardsWithCustom(r.Context(), q)
+	if s.search == nil {
+		return connectors.SearchResult{}, notImplemented()
+	}
+
+	boards := s.chooseBoardsWithCustom(ctx, q)
 	named := strings.TrimSpace(q.Company) != "" && len(q.Boards) == 0 // the search is for one company
 	guessed := false
 	if len(boards) == 0 && named {
@@ -302,15 +338,15 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 	}
 	if len(boards) == 0 {
 		if named {
-			return writeNoCompany(w, q)
+			return noCompanyResult(q), nil
 		}
-		return validationFailed("No boards match this search")
+		return connectors.SearchResult{}, validationFailed("No boards match this search")
 	}
 
-	result, err := s.search.Search(r.Context(), q, boards)
+	result, err := s.search.Search(ctx, q, boards)
 	ghMissed := guessed && (err != nil || result.BoardsSearched == 0)
 	if !ghMissed && err != nil {
-		return greenhouseError(err)
+		return connectors.SearchResult{}, greenhouseError(err)
 	}
 	if ghMissed {
 		result = connectors.SearchResult{
@@ -341,7 +377,7 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 			if !pair.ok {
 				continue
 			}
-			extra := s.searchCustomATS(r.Context(), q, pair.src)
+			extra := s.searchCustomATS(ctx, q, pair.src)
 			if extra.BoardsTotal > 0 {
 				result.BoardsTotal += extra.BoardsTotal
 				result.BoardsSearched += extra.BoardsSearched
@@ -358,7 +394,7 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 		// The other ATSs are read for the boards the person watches only, so an "all sources" search asks them for nothing
 		// unless they were asked to look at one.
 		for _, src := range ats.Sources {
-			extra := s.searchCustomATS(r.Context(), q, src)
+			extra := s.searchCustomATS(ctx, q, src)
 			if extra.BoardsTotal == 0 {
 				continue
 			}
@@ -375,10 +411,9 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 		}
 	}
 	if ghMissed && result.BoardsSearched == 0 {
-		return writeNoCompany(w, q)
+		return noCompanyResult(q), nil
 	}
-	writeJSON(w, http.StatusOK, result)
-	return nil
+	return result, nil
 }
 
 // interleavePostings blends Greenhouse and Lever/Ashby postings so non-Greenhouse ATS matches
@@ -666,6 +701,24 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 // finishCustom sorts the matches, takes the page asked for and, for a source whose list carries no description,
 // reads the descriptions of that page only and scores them.
 func finishCustom(ctx context.Context, result *connectors.SearchResult, matched []connectors.Posting, q connectors.Query, enrich func(context.Context, []connectors.Posting) []connectors.Posting) {
+	if (q.Clearance != "" || q.EmploymentType != "") && enrich != nil {
+		// A short-listing connector needs posting bodies before a clearance filter can be evaluated.
+		// Bound the extra lookups and report when not every candidate could be examined.
+		const clearanceScanCap = 100
+		if len(matched) > clearanceScanCap {
+			matched = matched[:clearanceScanCap]
+			result.Partial = true
+		}
+		matched = enrich(ctx, matched)
+		enrich = nil
+	}
+	filtered := matched[:0]
+	for _, posting := range matched {
+		if q.ClearanceOK(&posting) && q.EmploymentOK(&posting) {
+			filtered = append(filtered, posting)
+		}
+	}
+	matched = filtered
 	sort.SliceStable(matched, func(i, j int) bool {
 		switch q.Sort {
 		case connectors.SortFit:
@@ -699,6 +752,8 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 			if q.RateOf != nil && q.MatchesRatings() && page[i].RawText != "" {
 				page[i].Ratings = q.RateOf(page[i])
 			}
+			q.ClearanceOK(&page[i])
+			q.EmploymentOK(&page[i])
 		}
 		result.Postings = page
 	}
@@ -877,17 +932,16 @@ func companyNames(boards []string) []string {
 	return names
 }
 
-// writeNoCompany answers a search for a company whose listings cannot be found: a normal empty
+// noCompanyResult answers a search for a company whose listings cannot be found: a normal empty
 // result with no companies, which the app explains, instead of an error.
-func writeNoCompany(w http.ResponseWriter, q connectors.Query) error {
-	writeJSON(w, http.StatusOK, connectors.SearchResult{
+func noCompanyResult(q connectors.Query) connectors.SearchResult {
+	return connectors.SearchResult{
 		Postings:     []connectors.Posting{},
 		Errors:       []connectors.SearchError{},
 		Companies:    []string{},
 		KeywordsUsed: q.Keywords,
 		WorkModeUsed: q.WorkMode,
-	})
-	return nil
+	}
 }
 
 // bodyError maps a request-body decode failure to an API error. The messages are fixed because

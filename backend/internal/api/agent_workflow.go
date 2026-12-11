@@ -12,6 +12,11 @@ import (
 // storage reset, credential settings and external submission outside this router.
 func (s *Server) registerAgentWorkflow(mux *http.ServeMux) {
 	for _, route := range []route{
+		{"POST /v1/agent/alerts/inbox", s.listJobAlertInbox},
+		{"DELETE /v1/agent/alerts/inbox/{id}", s.dismissJobAlert},
+		{"GET /v1/agent/saved-search-schedules", s.savedScheduleList},
+		{"GET /v1/agent/saved-searches/{id}/schedule", s.savedScheduleGet},
+		{"PUT /v1/agent/saved-searches/{id}/schedule", s.savedSchedulePut},
 		{"GET /v1/agent/saved-searches", s.savedSearchList},
 		{"POST /v1/agent/saved-searches", s.savedSearchCreate},
 		{"POST /v1/agent/saved-searches/{id}/run", s.agentRunSavedSearch},

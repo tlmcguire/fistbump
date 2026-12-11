@@ -52,30 +52,32 @@ func (s *Store) RevokeAgentConnection(ctx context.Context, id int64) error {
 }
 
 type CatalogListing struct {
-	CollectionID    int64   `json:"collection_id,omitempty"`
-	CollectionName  string  `json:"collection_name,omitempty"`
-	ID              int64   `json:"catalog_id"`
-	NativeSource    string  `json:"source,omitempty"`
-	NativeBoard     string  `json:"board,omitempty"`
-	NativeID        string  `json:"external_id,omitempty"`
-	CompanyURL      *string `json:"company_url,omitempty"`
-	ListingURL      string  `json:"listing_url"`
-	ApplyURL        string  `json:"apply_url,omitempty"`
-	DiscoverySource string  `json:"discovery_source,omitempty"`
-	CompanyName     string  `json:"company_name"`
-	PositionTitle   string  `json:"position_title"`
-	Location        string  `json:"location,omitempty"`
-	WorkMode        string  `json:"work_mode,omitempty"`
-	RawText         string  `json:"raw_text,omitempty"`
-	CloseDate       *string `json:"close_date,omitempty"`
-	ImportedAt      string  `json:"imported_at"`
+	VerificationStatus string  `json:"verification_status,omitempty"`
+	CheckedAt          string  `json:"checked_at,omitempty"`
+	CollectionID       int64   `json:"collection_id,omitempty"`
+	CollectionName     string  `json:"collection_name,omitempty"`
+	ID                 int64   `json:"catalog_id"`
+	NativeSource       string  `json:"source,omitempty"`
+	NativeBoard        string  `json:"board,omitempty"`
+	NativeID           string  `json:"external_id,omitempty"`
+	CompanyURL         *string `json:"company_url,omitempty"`
+	ListingURL         string  `json:"listing_url"`
+	ApplyURL           string  `json:"apply_url,omitempty"`
+	DiscoverySource    string  `json:"discovery_source,omitempty"`
+	CompanyName        string  `json:"company_name"`
+	PositionTitle      string  `json:"position_title"`
+	Location           string  `json:"location,omitempty"`
+	WorkMode           string  `json:"work_mode,omitempty"`
+	RawText            string  `json:"raw_text,omitempty"`
+	CloseDate          *string `json:"close_date,omitempty"`
+	ImportedAt         string  `json:"imported_at"`
 }
 
-const catalogCols = "id, listing_url, company_name, position_title, location, work_mode, raw_text, close_date, imported_at, apply_url, discovery_source"
+const catalogCols = "id, listing_url, company_name, position_title, location, work_mode, raw_text, close_date, imported_at, apply_url, discovery_source, verification_status, checked_at"
 
 func scanCatalogListing(row scanner) (CatalogListing, error) {
 	var l CatalogListing
-	err := row.Scan(&l.ID, &l.ListingURL, &l.CompanyName, &l.PositionTitle, &l.Location, &l.WorkMode, &l.RawText, &l.CloseDate, &l.ImportedAt, &l.ApplyURL, &l.DiscoverySource)
+	err := row.Scan(&l.ID, &l.ListingURL, &l.CompanyName, &l.PositionTitle, &l.Location, &l.WorkMode, &l.RawText, &l.CloseDate, &l.ImportedAt, &l.ApplyURL, &l.DiscoverySource, &l.VerificationStatus, &l.CheckedAt)
 	return l, mapErr(err)
 }
 
@@ -91,6 +93,10 @@ func (s *Store) ImportCatalogListing(ctx context.Context, l CatalogListing) (Cat
 			work_mode = COALESCE(NULLIF(excluded.work_mode, ''), catalog_listings.work_mode),
 			raw_text = COALESCE(NULLIF(excluded.raw_text, ''), catalog_listings.raw_text),
 			close_date = COALESCE(excluded.close_date, catalog_listings.close_date),
+			verification_status = CASE WHEN excluded.apply_url <> '' AND excluded.apply_url <> catalog_listings.apply_url
+				THEN '' ELSE catalog_listings.verification_status END,
+			checked_at = CASE WHEN excluded.apply_url <> '' AND excluded.apply_url <> catalog_listings.apply_url
+				THEN '' ELSE catalog_listings.checked_at END,
 			apply_url = COALESCE(NULLIF(excluded.apply_url, ''), catalog_listings.apply_url),
 			discovery_source = COALESCE(NULLIF(excluded.discovery_source, ''), catalog_listings.discovery_source)
 		RETURNING `+catalogCols,
@@ -99,6 +105,19 @@ func (s *Store) ImportCatalogListing(ctx context.Context, l CatalogListing) (Cat
 
 func (s *Store) CatalogListing(ctx context.Context, id int64) (CatalogListing, error) {
 	return scanCatalogListing(s.db.QueryRowContext(ctx, `SELECT `+catalogCols+` FROM catalog_listings WHERE id = ?`, id))
+}
+
+func (s *Store) RecordCatalogVerification(ctx context.Context, listing CatalogListing, status string) error {
+	result, err := s.db.ExecContext(ctx, `UPDATE catalog_listings SET verification_status = ?, checked_at = ?
+		WHERE id = ? AND listing_url = ? AND apply_url = ?`, status, now(), listing.ID, listing.ListingURL, listing.ApplyURL)
+	if err != nil {
+		return mapErr(err)
+	}
+	count, err := result.RowsAffected()
+	if err == nil && count == 0 {
+		return ErrConflict
+	}
+	return mapErr(err)
 }
 
 // FindCatalogListings checks active rows and narrows by keyword in SQLite before loading the listing texts.

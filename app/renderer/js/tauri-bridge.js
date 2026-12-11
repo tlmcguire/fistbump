@@ -68,6 +68,7 @@
     connectors: {
       link: (url) => call('connectors:link', url),
       posting: (board, jobId) => call('connectors:posting', board, jobId),
+      watchBoard: (board) => call('connectors:watchBoard', board),
       search: (query) => call('connectors:search', query),
       suggest: (query) => call('connectors:suggest', query),
       progress: () => call('connectors:progress'),
@@ -275,6 +276,9 @@
     },
 
     savedSearches: {
+      schedules: () => call('savedSearches:schedules'),
+      schedule: (id) => call('savedSearches:schedule', id),
+      setSchedule: (id, hours) => call('savedSearches:setSchedule', id, hours),
       list: () => call('savedSearches:list'),
       create: (body) => call('savedSearches:create', body),
       markSeen: (id, seenKeys) => call('savedSearches:markSeen', id, seenKeys),

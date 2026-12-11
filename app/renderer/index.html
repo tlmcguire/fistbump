@@ -154,6 +154,7 @@
                                                 <option value="usajobs">USAJOBS (needs a free key)</option>
                                                 <option value="adzuna">Adzuna (needs a free key)</option>
                                             </optgroup>
+                                            <option value="discovery">Native and imported jobs</option>
                                             <option value="community">Community listings</option>
                                             <option value="catalog">Imported listings</option>
                                             <optgroup id="search-catalog-collections" label="Imported collections" hidden></optgroup>
@@ -184,6 +185,33 @@
                                             <option value="Remote">Remote</option>
                                             <option value="Hybrid">Hybrid</option>
                                             <option value="On-site">On-site</option>
+                                        </select>
+                                    </label>
+                                    <label>Employment type
+                                        <select id="search-employment-type">
+                                            <option value="">Any</option>
+                                            <option value="full_time">Full-time</option>
+                                            <option value="part_time">Part-time</option>
+                                            <option value="internship">Internship or co-op</option>
+                                            <option value="contract">Contract or temporary</option>
+                                            <option value="unknown">Not stated</option>
+                                        </select>
+                                    </label>
+                                    <label class="check"><input id="search-expand-titles" type="checkbox"> Include related titles</label>
+                                    <label>Clearance requirement
+                                        <select id="search-clearance">
+                                            <option value="">Any</option>
+                                            <option value="none">Explicitly none</option>
+                                            <option value="no_stated">None stated or explicitly none</option>
+                                            <option value="unknown">Not stated</option>
+                                            <option value="required">Any stated requirement</option>
+                                            <option value="unspecified">Required, level unstated</option>
+                                            <option value="public_trust">Public Trust</option>
+                                            <option value="confidential">Confidential</option>
+                                            <option value="secret">Secret</option>
+                                            <option value="top_secret">Top Secret</option>
+                                            <option value="ts_sci">TS/SCI</option>
+                                            <option value="polygraph">Polygraph</option>
                                         </select>
                                     </label>
                                     <label>Posted within
@@ -618,6 +646,13 @@
                                         <button type="submit">Create connection</button>
                                     </div>
                                 </form>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label class="setting-label" for="job-alert-inbox">Job alert inbox</label>
+                                        <p>While Fistbump is open, collect job links from .eml files in the job-alerts folder inside the app data folder.</p>
+                                    </div>
+                                    <input id="job-alert-inbox" type="checkbox" disabled>
+                                </div>
                                 <div id="agent-connections"></div>
                                 <div class="setting" id="agent-approval-header">
                                     <div class="setting-text">
@@ -844,6 +879,8 @@
                                     </select>
                                 </label>
                             </div>
+                            <label id="result-new-only-control" class="check" hidden><input id="result-new-only" type="checkbox"> New or updated since last check</label>
+                            <p id="result-coverage" class="hint" hidden></p>
                             <div id="result-filters" class="filter-chips" aria-label="Filters used for this search"></div>
                             <p id="result-fresh" class="result-fresh" role="status" aria-live="polite" hidden></p>
                             <p id="result-checked" class="result-checked hint" hidden><span id="result-checked-text"></span> <button id="result-refresh" type="button" class="quiet" aria-label="Check the job boards again">Refresh</button></p>
@@ -923,6 +960,7 @@
                                 <button id="track-job" type="button" hidden>Track</button>
                                 <a id="job-employer-apply" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Open employer application</a>
                                 <a id="job-link" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Open original posting</a>
+                                <button id="job-watch-employer" type="button" class="quiet" hidden>Watch employer</button>
                                 <a id="company-link" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Company website</a>
                                 <span class="job-actions-gap" aria-hidden="true"></span>
                                 <button id="reload-listing" type="button" class="quiet">Reload</button>

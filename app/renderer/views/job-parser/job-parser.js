@@ -224,6 +224,32 @@ window.JobParser = {
 
       const listingKey = job => `${job.board === "catalog" ? "catalog" : job.source || "greenhouse"}/${job.board}/${job.external_id}`;
       const keyOf = result => result._community ? `community/${result.community_id}` : result.id ? `job/${result.id}` : listingKey(result);
+      const discoveryKey = result => result.identity ? `discovery/${result.identity}` : keyOf(result);
+      const versionKey = result => {
+        const facts = [result.position_title, result.company_name, result.location, result.work_mode,
+          result.pay_min, result.pay_max, result.close_date, result.clearance];
+        return `${discoveryKey(result)}::facts::${JSON.stringify(facts)}`;
+      };
+      const seenEntries = result => [discoveryKey(result), versionKey(result)];
+      const boundedSeen = keys => {
+        const encoder = new TextEncoder();
+        const kept = [];
+        let bytes = 0;
+        for (const key of [...keys].reverse()) {
+          bytes += encoder.encode(JSON.stringify(key)).length + 1;
+          if (bytes > 48 * 1024) break;
+          kept.push(key);
+        }
+        return kept.reverse();
+      };
+      const pinnedChange = result => {
+        if (!activePinnedSeen) return "";
+        const key = discoveryKey(result);
+        if (!activePinnedSeen.has(key) && !activePinnedSeen.has(keyOf(result)) &&
+            !activePinnedSeen.has(`${result.board}/${result.external_id}`)) return "New";
+        if (activePinnedVersions.has(key) && !activePinnedSeen.has(versionKey(result))) return "Updated";
+        return "";
+      };
 
       //Saved jobs by their Greenhouse listing, so a listing shown again still reads as saved. Kept for every
       //saved job, archived ones included, and read when the view starts so search results know from the first
@@ -322,7 +348,7 @@ window.JobParser = {
         }
       };
   
-      const SOURCE_NAMES = {greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", catalog: "Imported listing", pasted: "Pasted", manual: "Manual",
+      const SOURCE_NAMES = {discovery: "Native and imported jobs",greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", catalog: "Imported listing", pasted: "Pasted", manual: "Manual",
         smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR",
         remotive: "Remotive", arbeitnow: "Arbeitnow", himalayas: "Himalayas", usajobs: "USAJOBS", adzuna: "Adzuna"};
       //feeds are lists of jobs, not company boards: their results are read again from the feed, never from a board address
@@ -389,6 +415,23 @@ window.JobParser = {
         setLink("job-employer-apply", data.apply_url && data.apply_url !== data.listing_url ? data.apply_url : "");
         setLink("job-link", data.listing_url); //a pasted job has no listing, so the button is not shown
         setLink("company-link", data.company_url);
+        const watch = $("job-watch-employer");
+        const boardSource = data.source || (data.board ? "greenhouse" : "");
+        watch.hidden = !data.board || !["greenhouse", "lever", "ashby", "recruitee", "workable", "smartrecruiters", "personio", "bamboohr"].includes(boardSource) ||
+          !window.api?.connectors?.watchBoard;
+        watch.disabled = false;
+        watch.textContent = "Watch employer";
+        watch.onclick = async () => {
+          watch.disabled = true;
+          try {
+            await window.FistBumpAPI.request(() => window.api.connectors.watchBoard({source: boardSource, board: data.board}));
+            if (posting === data) watch.textContent = "Watching employer";
+            window.dispatchEvent(new Event("fistbump:watchlist"));
+          } catch (error) {
+            if (posting === data) watch.disabled = false;
+            window.UI.alert(error.message);
+          }
+        };
 
         main.classList.add("has-detail");
         showDetail("state-success");
@@ -815,6 +858,14 @@ window.JobParser = {
             badge.className = "result-state result-source";
             body.append(badge);
           }
+          if (result.clearance && result.clearance !== "unknown") {
+            const value = $("search-clearance").querySelector(`option[value="${CSS.escape(result.clearance)}"]`)?.textContent;
+            if (value) {
+              const badge = el("small", `Clearance · ${value}`);
+              badge.className = "result-state";
+              body.append(badge);
+            }
+          }
           const oldNote = window.Hints?.stale(result);
           if (oldNote) {
             const old = el("small", "Old listing");
@@ -827,8 +878,9 @@ window.JobParser = {
             pend.className = "result-state result-pending";
             body.append(pend);
           }
-          if ((activePinnedSeen && !activePinnedSeen.has(keyOf(result)) && !activePinnedSeen.has(`${result.board}/${result.external_id}`)) || newKeys.has(keyOf(result))) {
-            const fresh = el("small", "New");
+          const change = pinnedChange(result);
+          if (change || newKeys.has(keyOf(result))) {
+            const fresh = el("small", change || "New");
             fresh.className = "result-state result-new";
             body.append(fresh);
           }
@@ -986,8 +1038,11 @@ window.JobParser = {
         if (q.company) add(`At ${q.company}`, ["search-company"]);
         if (q.collection_id) add(optionName("search-source", `catalog:${q.collection_id}`) || "Imported collection", ["search-source"]);
         else if (q.source) add(`Source: ${SOURCE_NAMES[q.source] || q.source}`, ["search-source"]);
-        if (q.include_community && !q.source) add("Including community listings", ["search-include-community"]);
+        if (q.include_community && (!q.source || q.source === "discovery")) add("Including community listings", ["search-include-community"]);
         if (q.categories?.length) add(optionName("search-industry", q.categories[0]) || q.categories[0], ["search-industry"]);
+        if (q.employment_type) add(optionName("search-employment-type", q.employment_type), ["search-employment-type"]);
+        if (q.expand_titles) add("Related titles", ["search-expand-titles"]);
+        if (q.clearance) add(`Clearance: ${optionName("search-clearance", q.clearance)}`, ["search-clearance"]);
         if (q.work_mode && q.work_mode !== "Any") add(`${q.work_mode} only`, ["search-work-mode"]);
         if (q.posted_within) add(optionName("search-posted", q.posted_within).replace(/^Last/, "Posted in the last") || `Posted within ${q.posted_within} days`, ["search-posted"]);
         if (q.pay_min && q.pay_max) add(`Pay ${payLabel(q.pay_min)} to ${payLabel(q.pay_max)}`, ["search-pay-min", "search-pay-max"]);
@@ -1080,6 +1135,15 @@ window.JobParser = {
         if (results) keepPlace(() => renderResults(results, {animate: false}));
       });
 
+      $("result-new-only").addEventListener("change", () => {
+        if (results) renderResults(results, {animate: false});
+      });
+      const coverageLabels = {native: "Native boards", catalog: "Private catalog", community: "Community"};
+      const normalizeDiscoveryResults = result => ({
+        ...result, postings: (result.postings || []).map(p => p.source === "community"
+          ? {...p, _community: true, community_id: p.external_id} : p),
+      });
+
       //fill all results
       const renderResults = (data, {rows = true, animate = true} = {}) => {
         const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -1088,15 +1152,24 @@ window.JobParser = {
           ` \u00b7 ${count(data.boards_searched, "board", "boards")}`;
         $("result-counts").title = `${count(data.postings_scanned, "posting", "postings")} read on ${count(data.boards_searched, "board", "boards")}`;
         const {note, empty} = describeSearch(data, searchedQuery);
-        $("result-note").hidden = !note;
-        $("result-note").textContent = note;
-        $("result-empty-message").textContent = empty;
-        $("result-empty").hidden = data.postings.length > 0;
+        const titleNote = data.expanded_titles?.length ? `Related titles searched: ${data.expanded_titles.join(", ")}.` : "";
+        $("result-note").hidden = !note && !titleNote;
+        $("result-note").textContent = [note, titleNote].filter(Boolean).join(" ");
+        const filtered = activePinnedSeen && $("result-new-only").checked;
+        const visible = filtered ? data.postings.filter(pinnedChange) : data.postings;
+        $("result-new-only-control").hidden = !activePinnedSeen;
+        $("result-empty-message").textContent = filtered ? "No new or updated listings on this page." : empty;
+        $("result-empty").hidden = visible.length > 0;
+        const coverage = data.coverage || [];
+        $("result-coverage").hidden = coverage.length === 0;
+        $("result-coverage").textContent = coverage.map(source =>
+          `${coverageLabels[source.source] || source.source} · ${source.status === "complete" ? `${source.matched} matches` : source.status}`
+        ).join("  |  ");
         //not map(resultItem): map's index argument would land in onOpen
         renderActiveFilters(searchedQuery);
         fitAvailable = searchedQuery.use_resume !== false && data.postings.some(result => result.fit);
         if (rows) {
-          $("result-list").replaceChildren(...resultNodes(data.postings));
+          $("result-list").replaceChildren(...resultNodes(visible));
           if (animate) window.UI.stagger($("result-list"), 22, 10);
           markSelected();
           markSavedRows();
@@ -1254,7 +1327,7 @@ window.JobParser = {
         currentPage = 1;
         $("result-sort").value = query.sort || "relevance";
         renderResults(cached.data);
-        syncPinnedSeen(cached.data);
+
         showState("state-results");
         listPane.scrollTop = 0;
         setChecked(cached.at);
@@ -1311,6 +1384,10 @@ window.JobParser = {
           setSearchBusy(true);
         }
         const {include_community, ...backendQuery} = query;
+        if (!query.source && include_community && (query.clearance || query.employment_type || query.expand_titles)) {
+          backendQuery.source = "discovery";
+          backendQuery.include_community = true;
+        }
         const wide = !query.company && !query.categories.length && boardTotal;
         if (!background) showLoading(query.source === "community"
           ? "Searching community listings…"
@@ -1322,7 +1399,9 @@ window.JobParser = {
 
         try {
           let data;
-          if (query.source === "community") {
+          if (query.source === "discovery" || (query.source === "community" && (query.clearance || query.employment_type || query.expand_titles))) {
+            data = normalizeDiscoveryResults(await window.FistBumpAPI.search({...backendQuery, include_community, offset: 0}));
+          } else if (query.source === "community") {
             const c = await searchCommunityListings(query);
             data = {
               postings: c.postings,
@@ -1335,9 +1414,9 @@ window.JobParser = {
           } else {
             const [atsData, commData] = await Promise.all([
               window.FistBumpAPI.search({...backendQuery, offset: 0}),
-              !query.source && include_community ? searchCommunityListings(query) : Promise.resolve(null),
+              !query.source && include_community && !query.clearance && !query.employment_type && !query.expand_titles ? searchCommunityListings(query) : Promise.resolve(null),
             ]);
-            data = atsData;
+            data = backendQuery.source === "discovery" ? normalizeDiscoveryResults(atsData) : atsData;
             if (commData?.postings?.length) {
               data = {
                 ...atsData,
@@ -1440,8 +1519,13 @@ window.JobParser = {
           setSearchBusy(true);
           $("pager").querySelectorAll("button").forEach(node => { node.disabled = true; });
           try {
-            const {include_community: _ic, ...backendQuery} = searchedQuery;
+            const {include_community, ...backendQuery} = searchedQuery;
+            if (!searchedQuery.source && include_community && (searchedQuery.clearance || searchedQuery.employment_type || searchedQuery.expand_titles)) {
+              backendQuery.source = "discovery";
+            }
+            if (backendQuery.source === "discovery") backendQuery.include_community = include_community;
             data = await window.FistBumpAPI.search({...backendQuery, offset: (page - 1) * pageSize()});
+            if (["discovery", "community"].includes(backendQuery.source)) data = normalizeDiscoveryResults(data);
           } catch (error) {
             if (mine !== pageSeq) return;
             if (error.message === "Search canceled") renderPager(); //re-enable the page buttons
@@ -1456,11 +1540,12 @@ window.JobParser = {
         //a posting is on one page only, since the backend's order is fixed; drop a repeat if the data moved between requests
         const shown = new Set();
         for (const [number, other] of pages) {
-          if (number < page) other.postings.forEach(p => shown.add(listingKey(p)));
+          if (number < page) other.postings.forEach(p => shown.add(discoveryKey(p)));
         }
         currentPage = page;
-        results = {...data, postings: data.postings.filter(p => !shown.has(listingKey(p)))};
+        results = {...data, postings: data.postings.filter(p => !shown.has(discoveryKey(p)))};
         renderResults(results, {animate: false});
+        syncPinnedSeen(results);
         showState("state-results");
         $("results-pane").scrollTop = 0;
       };
@@ -1501,6 +1586,9 @@ window.JobParser = {
           location: $("search-location").value.trim(),
           ...(radiusMiles ? {radius_miles: radiusMiles} : {}),
           work_mode: $("search-work-mode").value,
+          ...($("search-clearance").value ? {clearance: $("search-clearance").value} : {}),
+          ...($("search-employment-type").value ? {employment_type: $("search-employment-type").value} : {}),
+          ...($("search-expand-titles").checked ? {expand_titles: true} : {}),
           company: $("search-company").value.trim(),
           categories: $("search-industry").value ? [$("search-industry").value] : [],
           posted_within: number("search-posted"),
@@ -1536,13 +1624,15 @@ window.JobParser = {
         const pinned = findSavedSearch(searchFields);
         activePinnedId = pinned?.id ?? null;
         activePinnedSeen = pinned ? new Set(pinned.seen_keys || []) : null;
+        activePinnedVersions = new Set((pinned?.seen_keys || []).filter(key => key.includes("::facts::")).map(key => key.split("::facts::")[0]));
+        $("result-new-only").checked = false;
         lastCompletedSearch = null;
         syncSaveSearchButton();
         //A search asked before shows its kept answer now, and the boards are asked again behind it.
         //only a search that worked goes into the history and the suggestions
         startSearch(query).then(done => {
           if (!done) return;
-          lastCompletedSearch = {fields: searchFields, seenKeys: (done.postings || []).map(keyOf)};
+          lastCompletedSearch = {fields: searchFields, seenKeys: boundedSeen((done.postings || []).flatMap(seenEntries))};
           window.SearchState.remember(query);
           syncSaveSearchButton();
           recordSearch(searchFields);
@@ -2326,7 +2416,7 @@ window.JobParser = {
       });
 
       //The filters row opens from the toolbar. Its button counts the filters in use, so they are not forgotten.
-      const FILTER_IDS = ["search-radius", "search-company", "search-source", "search-include-community", "search-industry", "search-work-mode", "search-posted",
+      const FILTER_IDS = ["search-radius", "search-company", "search-source", "search-include-community", "search-industry", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-posted",
         "search-pay-min", "search-pay-max", "search-exclude", "search-require-pay", "search-min-fit", "search-max-missing",
         "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const filterInUse = id => {
@@ -2389,7 +2479,7 @@ window.JobParser = {
       }).catch(() => {});
 
       //the search form is kept between launches; pay and word boxes are text, the rest are selects and a checkbox
-      const FORM_IDS = ["search-keywords", "search-location", "search-radius", "search-company", "search-source", "search-include-community", "search-work-mode", "search-industry",
+      const FORM_IDS = ["search-keywords", "search-location", "search-radius", "search-company", "search-source", "search-include-community", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-industry",
         "search-posted", "search-pay-min", "search-pay-max", "search-exclude", "search-require-pay", "search-use-resume",
         "search-min-fit", "search-max-missing", "search-use-ratings", "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const FORM_KEY = "fistbump.search-form";
@@ -2624,7 +2714,16 @@ window.JobParser = {
             storeHistory(loadHistory().filter((_, i) => i !== index));
             renderHistory();
           });
-          item.append(run, remove);
+          item.append(run);
+          if (window.api?.savedSearches?.setSchedule) {
+            const timer = el("button", schedules.has(entry.id) ? "Scheduled" : "Schedule");
+            timer.type = "button";
+            timer.className = "quiet";
+            timer.setAttribute("aria-label", `Schedule "${entry.name}"`);
+            timer.addEventListener("click", () => showSearchSchedule(entry));
+            item.append(timer);
+          }
+          item.append(remove);
           return item;
         }));
         window.dispatchEvent(new Event("fistbump:history"));
@@ -2648,8 +2747,10 @@ window.JobParser = {
       const SAVED_SEARCH_INLINE_LIMIT = 5;
       let showAllSavedSearches = false;
       let savedSearches = [];
+      let schedules = new Map();
       let activePinnedId = null;
       let activePinnedSeen = null;
+      let activePinnedVersions = new Set();
       let lastCompletedSearch = null;
       let savingSearch = false;
       const saveSearchButton = $("pin-search");
@@ -2668,6 +2769,52 @@ window.JobParser = {
         saveSearchButton.dataset.saved = String(Boolean(saved));
         saveSearchButton.title = saved ? "Search saved" : "Save search";
         saveSearchButton.setAttribute("aria-label", saveSearchButton.title);
+      };
+
+      const showSearchSchedule = async entry => {
+        const {el: node} = window.ResumeBuilder;
+        const dialog = node("dialog", {class: "ask", "aria-label": "Saved search schedule"});
+        const schedule = schedules.get(entry.id);
+        const frequency = node("select", {"aria-label": "Search frequency"},
+          ...[[0, "Off"], [6, "Every 6 hours"], [12, "Every 12 hours"], [24, "Daily"], [168, "Weekly"]]
+            .map(([value, text]) => node("option", {value, text})));
+        frequency.value = String(schedule?.interval_hours || 0);
+        const summary = node("p", {role: "status"});
+        const jobs = node("ul");
+        const save = node("button", {type: "button", class: "primary"}, "Save schedule");
+        const close = node("button", {type: "button", onclick: () => dialog.close()}, "Close");
+        dialog.append(node("h2", {text: entry.name}), node("p", {text: "Checks run while Fistbump is open."}),
+          frequency, summary, jobs, node("div", {class: "ask-actions"}, close, save));
+        dialog.addEventListener("close", () => dialog.remove(), {once: true});
+        document.body.append(dialog);
+        dialog.showModal();
+        save.addEventListener("click", async () => {
+          save.disabled = true;
+          try {
+            await window.FistBumpAPI.request(() => window.api.savedSearches.setSchedule(entry.id, Number(frequency.value)));
+            dialog.close();
+            await loadSavedSearches();
+          } catch (error) {
+            summary.textContent = error.message;
+            save.disabled = false;
+          }
+        });
+        if (schedule?.last_run_at) {
+          try {
+            const run = await window.FistBumpAPI.request(() => window.api.savedSearches.schedule(entry.id));
+            const result = run.latest_result;
+            summary.textContent = run.last_error || (result
+              ? `${result.new_since_last_check || 0} new and ${result.changed_since_last_check || 0} updated among ${result.postings.length} results.`
+              : "No results from the latest check.");
+            if (result) jobs.replaceChildren(...result.postings.slice(0, 8).map(posting => {
+              const label = `${posting.position_title} · ${posting.company_name}`;
+              const href = safeURL(posting.apply_url || posting.listing_url);
+              return node("li", {}, href ? node("a", {href, target: "_blank", rel: "noopener noreferrer", text: label}) : label);
+            }));
+          } catch (error) {
+            summary.textContent = error.message;
+          }
+        }
       };
 
       const savedSearchesMore = $("saved-searches-more");
@@ -2728,7 +2875,14 @@ window.JobParser = {
       const loadSavedSearches = async () => {
         if (!window.api?.savedSearches?.list) return;
         try {
-          savedSearches = await window.FistBumpAPI.savedSearches.list();
+          const [searches, scheduled] = await Promise.all([
+            window.FistBumpAPI.savedSearches.list(),
+            window.api.savedSearches.schedules
+              ? window.FistBumpAPI.request(() => window.api.savedSearches.schedules()).catch(() => [])
+              : Promise.resolve([]),
+          ]);
+          savedSearches = searches;
+          schedules = new Map(scheduled.map(entry => [entry.search_id, entry]));
           renderSavedSearches();
         } catch {
           // The rest of job search is available when saved searches cannot be read.
@@ -2766,8 +2920,13 @@ window.JobParser = {
       const syncPinnedSeen = data => {
         const entry = savedSearches.find(search => search.id === activePinnedId);
         if (!entry || !window.api?.savedSearches?.markSeen) return;
-        const merged = new Set([...(entry.seen_keys || []), ...data.postings.map(keyOf)]);
-        window.FistBumpAPI.savedSearches.markSeen(entry.id, [...merged]).then(updated => {
+        const current = new Set(data.postings.map(discoveryKey));
+        const retained = (entry.seen_keys || []).filter(key => {
+          const marker = key.indexOf("::facts::");
+          return marker < 0 || !current.has(key.slice(0, marker));
+        });
+        const merged = new Set([...retained, ...data.postings.flatMap(seenEntries)]);
+        window.FistBumpAPI.savedSearches.markSeen(entry.id, boundedSeen(merged)).then(updated => {
           const index = savedSearches.findIndex(search => search.id === entry.id);
           if (index >= 0) savedSearches[index] = updated;
         }).catch(() => {});

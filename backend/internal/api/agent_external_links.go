@@ -110,17 +110,34 @@ func previewAlertLinks(text, markup string) []alertJobLink {
 
 func (s *Server) agentPreviewAlert(w http.ResponseWriter, r *http.Request) error {
 	var body struct {
-		Text string `json:"text"`
-		HTML string `json:"html"`
+		Text  string `json:"text"`
+		HTML  string `json:"html"`
+		Email string `json:"email"`
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		return err
 	}
-	if (strings.TrimSpace(body.Text) == "") == (strings.TrimSpace(body.HTML) == "") {
-		return validationFailed("Supply either plain text or HTML from one selected alert.")
+	provided := 0
+	for _, form := range []string{body.Text, body.HTML, body.Email} {
+		if strings.TrimSpace(form) != "" {
+			provided++
+		}
+	}
+	if provided != 1 {
+		return validationFailed("Provide one selected alert as text, HTML, or original email contents.")
+	}
+	var links []alertJobLink
+	if strings.TrimSpace(body.Email) != "" {
+		var err error
+		links, err = previewAlertEmail(body.Email)
+		if err != nil {
+			return validationError("email", "The original alert email could not be read. Try pasting its text.")
+		}
+	} else {
+		links = previewAlertLinks(body.Text, body.HTML)
 	}
 	writeJSON(w, http.StatusOK, struct {
 		Listings []alertJobLink `json:"listings"`
-	}{previewAlertLinks(body.Text, body.HTML)})
+	}{links})
 	return nil
 }

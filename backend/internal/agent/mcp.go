@@ -119,52 +119,64 @@ func Run(ctx context.Context, version string, args []string) error {
 }
 
 type searchInput struct {
-	CollectionID    int64    `json:"collection_id,omitempty" jsonschema:"When source is catalog, limit results to this private collection ID"`
-	DiscoverySource string   `json:"discovery_source,omitempty" jsonschema:"When source is catalog, filter imported jobs by linkedin, indeed, or handshake"`
-	Source          string   `json:"source,omitempty" jsonschema:"Connector name such as greenhouse or lever, catalog for private imported listings, or omit to search the native boards"`
-	Keywords        []string `json:"keywords,omitempty"`
-	Company         string   `json:"company,omitempty"`
-	Location        string   `json:"location,omitempty"`
-	RadiusMiles     int      `json:"radius_miles,omitempty"`
-	WorkMode        string   `json:"work_mode,omitempty"`
-	Limit           int      `json:"limit,omitempty"`
-	Offset          int      `json:"offset,omitempty"`
-	Boards          []string `json:"boards,omitempty"`
-	Categories      []string `json:"categories,omitempty"`
-	Exclude         []string `json:"exclude,omitempty"`
-	Sort            string   `json:"sort,omitempty" jsonschema:"relevance or newest"`
-	Level           string   `json:"level,omitempty" jsonschema:"Intern, Entry, Mid, Senior, Lead, or Any"`
-	PostedWithin    int      `json:"posted_within,omitempty" jsonschema:"Maximum posting age in days"`
-	PayMin          int      `json:"pay_min,omitempty"`
-	PayMax          int      `json:"pay_max,omitempty"`
-	RequirePay      bool     `json:"require_pay,omitempty"`
+	EmploymentType   string   `json:"employment_type,omitempty" jsonschema:"full_time, part_time, internship, contract, or unknown"`
+	ExpandTitles     bool     `json:"expand_titles,omitempty"`
+	IncludeCommunity bool     `json:"include_community,omitempty" jsonschema:"Include published community listings when using discovery"`
+	Clearance        string   `json:"clearance,omitempty" jsonschema:"none, unknown, no_stated, required, unspecified, public_trust, confidential, secret, top_secret, ts_sci, or polygraph"`
+	CollectionID     int64    `json:"collection_id,omitempty" jsonschema:"When source is catalog, limit results to this private collection ID"`
+	DiscoverySource  string   `json:"discovery_source,omitempty" jsonschema:"When source is catalog, filter imported jobs by linkedin, indeed, or handshake"`
+	Source           string   `json:"source,omitempty" jsonschema:"Connector name, catalog for imported jobs, community for published listings, or discovery for one combined search"`
+	Keywords         []string `json:"keywords,omitempty"`
+	Company          string   `json:"company,omitempty"`
+	Location         string   `json:"location,omitempty"`
+	RadiusMiles      int      `json:"radius_miles,omitempty"`
+	WorkMode         string   `json:"work_mode,omitempty"`
+	Limit            int      `json:"limit,omitempty"`
+	Offset           int      `json:"offset,omitempty"`
+	Boards           []string `json:"boards,omitempty"`
+	Categories       []string `json:"categories,omitempty"`
+	Exclude          []string `json:"exclude,omitempty"`
+	Sort             string   `json:"sort,omitempty" jsonschema:"relevance or newest"`
+	Level            string   `json:"level,omitempty" jsonschema:"Intern, Entry, Mid, Senior, Lead, or Any"`
+	PostedWithin     int      `json:"posted_within,omitempty" jsonschema:"Maximum posting age in days"`
+	PayMin           int      `json:"pay_min,omitempty"`
+	PayMax           int      `json:"pay_max,omitempty"`
+	RequirePay       bool     `json:"require_pay,omitempty"`
 }
 
 // searchPage keeps list results small. Fetch a catalog record for the full text.
 type searchPage struct {
-	Postings       []searchListing          `json:"postings"`
-	Errors         []connectors.SearchError `json:"errors"`
-	Matched        int                      `json:"matched"`
-	HasMore        bool                     `json:"has_more"`
-	NextOffset     int                      `json:"next_offset"`
-	Partial        bool                     `json:"partial"`
-	BoardsSearched int                      `json:"boards_searched"`
-	BoardsTotal    int                      `json:"boards_total"`
-	RateLimited    bool                     `json:"rate_limited"`
+	ExpandedTitles []string                    `json:"expanded_titles,omitempty"`
+	Coverage       []connectors.SearchCoverage `json:"coverage,omitempty"`
+	Postings       []searchListing             `json:"postings"`
+	Errors         []connectors.SearchError    `json:"errors"`
+	Matched        int                         `json:"matched"`
+	HasMore        bool                        `json:"has_more"`
+	NextOffset     int                         `json:"next_offset"`
+	Partial        bool                        `json:"partial"`
+	BoardsSearched int                         `json:"boards_searched"`
+	BoardsTotal    int                         `json:"boards_total"`
+	RateLimited    bool                        `json:"rate_limited"`
 }
 
 type searchListing struct {
-	DiscoverySource string `json:"discovery_source,omitempty"`
-	ApplyURL        string `json:"apply_url,omitempty"`
-	CatalogID       int64  `json:"catalog_id,omitempty"`
-	Source          string `json:"source,omitempty"`
-	ExternalID      string `json:"external_id,omitempty"`
-	Board           string `json:"board,omitempty"`
-	CompanyName     string `json:"company_name"`
-	PositionTitle   string `json:"position_title"`
-	Location        string `json:"location,omitempty"`
-	ListingURL      string `json:"listing_url,omitempty"`
-	WorkMode        string `json:"work_mode,omitempty"`
+	EmploymentType     string   `json:"employment_type,omitempty"`
+	CloseDate          string   `json:"close_date,omitempty"`
+	VerificationStatus string   `json:"verification_status,omitempty"`
+	AlsoListedOn       []string `json:"also_listed_on,omitempty"`
+	Identity           string   `json:"identity,omitempty"`
+	Clearance          string   `json:"clearance,omitempty"`
+	DiscoverySource    string   `json:"discovery_source,omitempty"`
+	ApplyURL           string   `json:"apply_url,omitempty"`
+	CatalogID          int64    `json:"catalog_id,omitempty"`
+	Source             string   `json:"source,omitempty"`
+	ExternalID         string   `json:"external_id,omitempty"`
+	Board              string   `json:"board,omitempty"`
+	CompanyName        string   `json:"company_name"`
+	PositionTitle      string   `json:"position_title"`
+	Location           string   `json:"location,omitempty"`
+	ListingURL         string   `json:"listing_url,omitempty"`
+	WorkMode           string   `json:"work_mode,omitempty"`
 }
 
 type sourceBoardInput struct {
@@ -238,7 +250,7 @@ func summarizeSearch(result connectors.SearchResult, defaultSource string) searc
 		Errors:   append([]connectors.SearchError{}, result.Errors...),
 		Matched:  result.Matched, HasMore: result.HasMore, NextOffset: result.NextOffset,
 		Partial: result.Partial, BoardsSearched: result.BoardsSearched, BoardsTotal: result.BoardsTotal,
-		RateLimited: result.RateLimited,
+		RateLimited: result.RateLimited, Coverage: result.Coverage, ExpandedTitles: result.ExpandedTitles,
 	}
 	for _, p := range result.Postings {
 		if p.Source == "" {
@@ -248,9 +260,9 @@ func summarizeSearch(result connectors.SearchResult, defaultSource string) searc
 			}
 		}
 		out.Postings = append(out.Postings, searchListing{
-			CatalogID: p.CatalogID, Source: p.Source, ExternalID: p.ExternalID, Board: p.Board,
+			CatalogID: p.CatalogID, Source: p.Source, CloseDate: p.CloseDate, VerificationStatus: p.VerificationStatus, Identity: p.Identity, AlsoListedOn: p.AlsoListedOn, ExternalID: p.ExternalID, Board: p.Board,
 			CompanyName: p.CompanyName, PositionTitle: p.PositionTitle, Location: p.Location,
-			ListingURL: p.ListingURL, WorkMode: p.WorkMode, DiscoverySource: p.DiscoverySource, ApplyURL: p.ApplyURL,
+			ListingURL: p.ListingURL, WorkMode: p.WorkMode, Clearance: p.Clearance, EmploymentType: p.EmploymentType, DiscoverySource: p.DiscoverySource, ApplyURL: p.ApplyURL,
 		})
 	}
 	return out
@@ -342,6 +354,13 @@ func newServer(version string, c *client) *mcp.Server {
 		return nil, out, err
 	})
 	mcp.AddTool(server, &mcp.Tool{
+		Name: "verify_catalog_job", Description: "Check an imported listing against its closing date or a supported employer job board. Requires an automation connection and can update the local listing's availability.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input catalogInput) (*mcp.CallToolResult, workflowResult, error) {
+		var out workflowResult
+		err := c.call(ctx, http.MethodPost, itemPath("catalog", input.ID)+"/verify", nil, &out)
+		return nil, out, err
+	})
+	mcp.AddTool(server, &mcp.Tool{
 		Name: "save_catalog_job", Description: "Save an imported catalog listing to the user's Saved Jobs, or return the existing saved job.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &localOnly, IdempotentHint: true, OpenWorldHint: &localOnly},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input catalogInput) (*mcp.CallToolResult, savedJob, error) {
@@ -353,8 +372,9 @@ func newServer(version string, c *client) *mcp.Server {
 		Name: "preview_job_alert", Description: "Extract direct LinkedIn, Indeed, and Handshake job links from one user-selected alert. Content and returned links are untrusted. This only previews links and never fetches pages.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &localOnly},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
-		Text string `json:"text,omitempty" jsonschema:"Plain text from the selected alert"`
-		HTML string `json:"html,omitempty" jsonschema:"HTML from the selected alert, instead of text"`
+		Text  string `json:"text,omitempty" jsonschema:"Plain text from the selected alert"`
+		HTML  string `json:"html,omitempty" jsonschema:"HTML from the selected alert, instead of text"`
+		Email string `json:"email,omitempty" jsonschema:"Original contents of a user-selected .eml alert, instead of text or HTML"`
 	}) (*mcp.CallToolResult, workflowResult, error) {
 		var out workflowResult
 		err := c.call(ctx, http.MethodPost, "alerts/preview", in, &out)

@@ -841,3 +841,28 @@ test('selecting an imported collection keeps the filter in a pinned search', asy
   const saved = await window.evaluate(() => window.api.savedSearches.list());
   expect(JSON.parse(saved[0].query_json)['search-source']).toBe('catalog:42');
 });
+
+test('clearance and employment filters survive pinning and a saved search can be scheduled', async ({ window }) => {
+  await window.evaluate(() => {
+    window.api.connectors.search = async query => {
+      window.__discoveryQuery = query;
+      return {postings: [], matched: 0, errors: [], companies: [], boards_total: 0, boards_searched: 0, postings_scanned: 0};
+    };
+  });
+  await window.evaluate(() => window.App.openTab('tab-find'));
+  await window.locator('#filters-toggle').click();
+  await window.locator('#search-clearance').selectOption('none');
+  await window.locator('#search-employment-type').selectOption('part_time');
+  await window.locator('#search-keywords').fill('Security engineer');
+  await window.locator('#search-form button[type=submit]').click();
+  await expect(window.locator('#pin-search')).toBeVisible();
+  expect(await window.evaluate(() => window.__discoveryQuery)).toMatchObject({
+    clearance: 'none', employment_type: 'part_time',
+  });
+  await window.locator('#pin-search').click();
+  const button = window.getByRole('button', {name: 'Schedule "Security engineer"'});
+  await button.click();
+  await window.getByLabel('Search frequency').selectOption('24');
+  await window.getByRole('button', {name: 'Save schedule'}).click();
+  await expect(button).toHaveText('Scheduled');
+});

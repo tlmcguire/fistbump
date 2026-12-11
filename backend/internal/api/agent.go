@@ -104,6 +104,7 @@ func (s *Server) agentHandler(instance string) http.Handler {
 	mux.Handle("POST /v1/agent/catalog/import-batch", s.agentAccess("automate", s.agentCatalogImportBatch))
 	mux.Handle("POST /v1/agent/catalog/save-batch", s.agentAccess("automate", s.agentCatalogSaveBatch))
 	mux.Handle("POST /v1/agent/catalog", s.agentAccess("automate", s.catalogImport))
+	mux.Handle("POST /v1/agent/catalog/{id}/verify", s.agentAccess("automate", s.verifyCatalogJob))
 	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess("automate", s.catalogSave))
 	mux.Handle("POST /v1/agent/approvals/import", s.agentAccess("review", s.agentProposeImport))
 	mux.Handle("POST /v1/agent/approvals/save/{id}", s.agentAccess("review", s.agentProposeSave))
@@ -344,18 +345,18 @@ func stringValue(s *string) string {
 	return *s
 }
 
-func (s *Server) catalogSearch(w http.ResponseWriter, r *http.Request, q connectors.Query) error {
+func (s *Server) catalogSearch(ctx context.Context, q connectors.Query) (connectors.SearchResult, error) {
 	if len(q.Boards) > 0 || len(q.Categories) > 0 {
-		return validationFailed("Imported listings do not have board or industry filters")
+		return connectors.SearchResult{}, validationFailed("Imported listings do not have board or industry filters")
 	}
 	if q.CollectionID > 0 {
-		if _, err := s.store.CatalogCollection(r.Context(), q.CollectionID); err != nil {
-			return storeError(err, "Collection")
+		if _, err := s.store.CatalogCollection(ctx, q.CollectionID); err != nil {
+			return connectors.SearchResult{}, storeError(err, "Collection")
 		}
 	}
-	rows, err := s.store.FindCatalogListings(r.Context(), q.Keywords, q.DiscoverySource, q.CollectionID)
+	rows, err := s.store.FindCatalogListings(ctx, q.Keywords, q.DiscoverySource, q.CollectionID)
 	if err != nil {
-		return storeError(err, "Catalog listing")
+		return connectors.SearchResult{}, storeError(err, "Catalog listing")
 	}
 	now := time.Now()
 	oldest := now.AddDate(0, 0, -q.PostedWithin)
@@ -370,7 +371,8 @@ func (s *Server) catalogSearch(w http.ResponseWriter, r *http.Request, q connect
 		p := connectors.Posting{
 			CatalogID: l.ID, Source: "catalog", Board: catalogBoard, ExternalID: "catalog:" + strconv.FormatInt(l.ID, 10),
 			CompanyName: l.CompanyName, PositionTitle: l.PositionTitle, ListingURL: l.ListingURL,
-			DiscoverySource: l.DiscoverySource, ApplyURL: l.ApplyURL,
+			DiscoverySource: l.DiscoverySource, ApplyURL: l.ApplyURL, CloseDate: stringValue(l.CloseDate),
+			VerificationStatus: l.VerificationStatus, CheckedAt: l.CheckedAt,
 			RawText: l.RawText, Location: l.Location, WorkMode: l.WorkMode, UpdatedAt: ts,
 		}
 		if q.Company != "" && !strings.Contains(strings.ToLower(p.CompanyName), strings.ToLower(strings.TrimSpace(q.Company))) {
@@ -387,11 +389,10 @@ func (s *Server) catalogSearch(w http.ResponseWriter, r *http.Request, q connect
 		if q.RateOf != nil && p.RawText != "" {
 			p.Ratings = q.RateOf(p)
 		}
-		if q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) {
+		if q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) && q.ClearanceOK(&p) {
 			matched = append(matched, p)
 		}
 	}
-	finishCustom(r.Context(), &result, matched, q, nil)
-	writeJSON(w, http.StatusOK, result)
-	return nil
+	finishCustom(ctx, &result, matched, q, nil)
+	return result, nil
 }

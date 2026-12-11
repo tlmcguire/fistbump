@@ -247,6 +247,8 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("listening: %w", err)
 	}
+	go handler.RunSavedSearchSchedules(roundsCtx)
+	go handler.RunJobAlertInbox(roundsCtx)
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 
 	serveErr := make(chan error, 1)

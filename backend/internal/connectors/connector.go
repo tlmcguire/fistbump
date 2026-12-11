@@ -9,19 +9,26 @@ import (
 
 // Posting is a normalized job posting from any connector.
 type Posting struct {
-	DiscoverySource string    `json:"discovery_source,omitempty"`
-	ApplyURL        string    `json:"apply_url,omitempty"`
-	CatalogID       int64     `json:"catalog_id,omitempty"`
-	Source          string    `json:"source,omitempty"`
-	ExternalID      string    `json:"external_id"`
-	Board           string    `json:"board"`
-	CompanyName     string    `json:"company_name"`
-	PositionTitle   string    `json:"position_title"`
-	Location        string    `json:"location"`
-	ListingURL      string    `json:"listing_url"`
-	CompanyURL      *string   `json:"company_url"` // null when unknown
-	UpdatedAt       time.Time `json:"updated_at"`  // UTC
-	RawText         string    `json:"raw_text"`
+	EmploymentType     string    `json:"employment_type,omitempty"`
+	CloseDate          string    `json:"close_date,omitempty"`
+	VerificationStatus string    `json:"verification_status,omitempty"`
+	CheckedAt          string    `json:"checked_at,omitempty"`
+	AlsoListedOn       []string  `json:"also_listed_on,omitempty"`
+	Identity           string    `json:"identity,omitempty"`
+	Clearance          string    `json:"clearance,omitempty"`
+	DiscoverySource    string    `json:"discovery_source,omitempty"`
+	ApplyURL           string    `json:"apply_url,omitempty"`
+	CatalogID          int64     `json:"catalog_id,omitempty"`
+	Source             string    `json:"source,omitempty"`
+	ExternalID         string    `json:"external_id"`
+	Board              string    `json:"board"`
+	CompanyName        string    `json:"company_name"`
+	PositionTitle      string    `json:"position_title"`
+	Location           string    `json:"location"`
+	ListingURL         string    `json:"listing_url"`
+	CompanyURL         *string   `json:"company_url"` // null when unknown
+	UpdatedAt          time.Time `json:"updated_at"`  // UTC
+	RawText            string    `json:"raw_text"`
 	// Search results only. Phase 1's routes leave these zero, and omitempty keeps them out of the response.
 	WorkMode   string  `json:"work_mode,omitempty"`
 	PayMin     int     `json:"pay_min,omitempty"` // yearly USD read from the description; 0 when it lists none
@@ -171,18 +178,22 @@ const (
 
 // Query is a job search request. The API layer fills the defaults before calling Validate.
 type Query struct {
-	CollectionID    int64    `json:"collection_id,omitempty"`
-	DiscoverySource string   `json:"discovery_source,omitempty"` // original provider for imported listings
-	Source          string   `json:"source,omitempty"`           // "greenhouse", "lever", "ashby", or empty for any
-	Keywords        []string `json:"keywords"`
-	Location        string   `json:"location"`
-	RadiusMiles     int      `json:"radius_miles,omitempty"`
-	WorkMode        string   `json:"work_mode"`
-	Categories      []string `json:"categories"`
-	Boards          []string `json:"boards"`
-	Company         string   `json:"company"`
-	Limit           int      `json:"limit"`
-	Offset          int      `json:"offset"` // where in the ranked list this page starts; 0 for the first page
+	EmploymentType   string   `json:"employment_type,omitempty"`
+	ExpandTitles     bool     `json:"expand_titles,omitempty"`
+	IncludeCommunity bool     `json:"include_community,omitempty"`
+	Clearance        string   `json:"clearance,omitempty"`
+	CollectionID     int64    `json:"collection_id,omitempty"`
+	DiscoverySource  string   `json:"discovery_source,omitempty"` // original provider for imported listings
+	Source           string   `json:"source,omitempty"`           // "greenhouse", "lever", "ashby", or empty for any
+	Keywords         []string `json:"keywords"`
+	Location         string   `json:"location"`
+	RadiusMiles      int      `json:"radius_miles,omitempty"`
+	WorkMode         string   `json:"work_mode"`
+	Categories       []string `json:"categories"`
+	Boards           []string `json:"boards"`
+	Company          string   `json:"company"`
+	Limit            int      `json:"limit"`
+	Offset           int      `json:"offset"` // where in the ranked list this page starts; 0 for the first page
 
 	// Preferences. The zero value of each means no preference.
 	Sort         string   `json:"sort"`          // "relevance" (default) or "newest"
@@ -266,6 +277,12 @@ func (q Query) HasPay() bool { return q.PayMin > 0 || q.PayMax > 0 }
 // Validate checks the fields that do not depend on a connector. The messages are shown to the user.
 // Board tokens and categories belong to the connector, so its API layer checks them.
 func (q Query) Validate() error {
+	if !ValidEmploymentFilter(q.EmploymentType) {
+		return errors.New("Choose a valid employment type")
+	}
+	if !ValidClearanceFilter(q.Clearance) {
+		return errors.New("Choose a valid clearance requirement")
+	}
 	if q.CollectionID < 0 || (q.CollectionID > 0 && q.Source != "catalog") {
 		return errors.New("Select an imported job collection")
 	}
@@ -323,7 +340,7 @@ func (q Query) Validate() error {
 		return errors.New("Work mode must be Remote, Hybrid, On-site or Any")
 	}
 	switch strings.ToLower(strings.TrimSpace(q.Source)) {
-	case "", "greenhouse", "lever", "ashby", "catalog",
+	case "", "greenhouse", "lever", "ashby", "catalog", "community", "discovery",
 		// more company boards (package ats) and job feeds (package feeds)
 		"workable", "smartrecruiters", "recruitee", "personio", "bamboohr",
 		"remotive", "arbeitnow", "himalayas", "usajobs", "adzuna":
@@ -340,22 +357,33 @@ type SearchError struct {
 }
 
 // SearchResult is a ranked list of postings with the counts behind it.
+type SearchCoverage struct {
+	Source  string `json:"source"`
+	Status  string `json:"status"`
+	Scanned int    `json:"scanned"`
+	Matched int    `json:"matched"`
+}
+
 type SearchResult struct {
-	Postings        []Posting     `json:"postings"`
-	Matched         int           `json:"matched"`          // postings that passed the filters
-	HasMore         bool          `json:"has_more"`         // more ranked postings follow this page
-	NextOffset      int           `json:"next_offset"`      // the offset that asks for the next page
-	ExactMatched    int           `json:"exact_matched"`    // matched postings whose title is an exact match, when keywords were given
-	LevelWanted     string        `json:"level_wanted"`     // a level the keywords name ("Entry" for "junior developer"), else empty
-	Partial         bool          `json:"partial"`          // matched is a lower bound: a pay filter stopped scanning early
-	Companies       []string      `json:"companies"`        // companies searched when the query named one, else empty
-	LocationMatched int           `json:"location_matched"` // of those, postings in the requested location itself (0 when none was asked)
-	BoardsSearched  int           `json:"boards_searched"`  // boards listed without error
-	BoardsTotal     int           `json:"boards_total"`     // boards the search set out to list
-	BoardsCached    int           `json:"boards_cached"`    // of those, boards read from this computer's saved listings instead of Greenhouse
-	PostingsScanned int           `json:"postings_scanned"` // postings seen across those boards
-	Errors          []SearchError `json:"errors"`
-	RateLimited     bool          `json:"rate_limited"` // Greenhouse answered "too many requests", so some boards or descriptions were skipped
-	KeywordsUsed    []string      `json:"keywords_used"`
-	WorkModeUsed    string        `json:"work_mode_used"`
+	ChangedSinceLastCheck int              `json:"changed_since_last_check,omitempty"`
+	ExpandedTitles        []string         `json:"expanded_titles,omitempty"`
+	NewSinceLastCheck     int              `json:"new_since_last_check,omitempty"`
+	Coverage              []SearchCoverage `json:"coverage,omitempty"`
+	Postings              []Posting        `json:"postings"`
+	Matched               int              `json:"matched"`          // postings that passed the filters
+	HasMore               bool             `json:"has_more"`         // more ranked postings follow this page
+	NextOffset            int              `json:"next_offset"`      // the offset that asks for the next page
+	ExactMatched          int              `json:"exact_matched"`    // matched postings whose title is an exact match, when keywords were given
+	LevelWanted           string           `json:"level_wanted"`     // a level the keywords name ("Entry" for "junior developer"), else empty
+	Partial               bool             `json:"partial"`          // matched is a lower bound: a pay filter stopped scanning early
+	Companies             []string         `json:"companies"`        // companies searched when the query named one, else empty
+	LocationMatched       int              `json:"location_matched"` // of those, postings in the requested location itself (0 when none was asked)
+	BoardsSearched        int              `json:"boards_searched"`  // boards listed without error
+	BoardsTotal           int              `json:"boards_total"`     // boards the search set out to list
+	BoardsCached          int              `json:"boards_cached"`    // of those, boards read from this computer's saved listings instead of Greenhouse
+	PostingsScanned       int              `json:"postings_scanned"` // postings seen across those boards
+	Errors                []SearchError    `json:"errors"`
+	RateLimited           bool             `json:"rate_limited"` // Greenhouse answered "too many requests", so some boards or descriptions were skipped
+	KeywordsUsed          []string         `json:"keywords_used"`
+	WorkModeUsed          string           `json:"work_mode_used"`
 }

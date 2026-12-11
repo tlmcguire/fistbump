@@ -17,11 +17,34 @@ window.AgentSettings = {
       return () => {};
     }
     const request = window.FistBumpAPI.request;
+    const inbox = document.getElementById("job-alert-inbox");
+    const loadInboxSetting = async () => {
+      try {
+        const settings = await request(() => api.settings.get());
+        inbox.checked = settings["discovery.alert_inbox"] === "on";
+        inbox.disabled = false;
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    };
+    inbox.addEventListener("change", async () => {
+      const enabled = inbox.checked;
+      inbox.disabled = true;
+      try {
+        await request(() => api.settings.put({"discovery.alert_inbox": enabled ? "on" : "off"}));
+      } catch (error) {
+        inbox.checked = !enabled;
+        status.textContent = error.message;
+      } finally {
+        inbox.disabled = false;
+      }
+    });
     const labels = {search: "Search only", review: "Review first", automate: "Search, import, and save"};
     const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community", share_board: "Share company board", watch_board: "Add company board to watchlist", delete_records: "Permanently delete records"};
 
     const render = async () => {
       refreshApprovals();
+      loadInboxSetting();
       try {
         const connections = await request(() => api.agents.list());
         const {el} = window.ResumeBuilder;

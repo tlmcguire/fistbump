@@ -13,8 +13,8 @@ type CatalogCollection struct {
 	ActiveListings int    `json:"active_listings"`
 }
 
-const catalogActive = `(close_date >= date('now') OR
-	(close_date IS NULL AND imported_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-45 days')))`
+const catalogActive = `(verification_status <> 'closed' AND (close_date >= date('now') OR
+	(close_date IS NULL AND imported_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-45 days'))))`
 
 const collectionSelect = `SELECT c.id, c.name, c.provider, c.search_query, c.created_at, c.updated_at,
 	COUNT(l.id), COUNT(CASE WHEN ` + catalogActive + ` THEN 1 END)

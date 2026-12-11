@@ -213,7 +213,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 
 	var page []connectors.Posting
 	sortScores := q.SortsByScore()
-	if q.HasPay() || q.HasFit() || q.HasRatingFilter() || sortScores {
+	if q.HasPay() || q.HasFit() || q.HasRatingFilter() || q.Clearance != "" || q.EmploymentType != "" || sortScores {
 		// A pay range or a skill fit needs the description, so descriptions are read in rank order, a chunk at a
 		// time, until the page and one posting more are found or the scan cap is reached.
 		var passing []connectors.Posting
@@ -226,7 +226,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				}
 				annotateFit(p, q)
 				annotateRatings(p, q)
-				if PayOK(p.PayMin, p.PayMax, q.PayMin, q.PayMax, q.RequirePay) && q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) {
+				if PayOK(p.PayMin, p.PayMax, q.PayMin, q.PayMax, q.RequirePay) && q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) && q.ClearanceOK(p) && q.EmploymentOK(p) {
 					passing = append(passing, *p)
 				}
 			}
@@ -264,6 +264,8 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 			if p != nil {
 				annotateFit(p, q)
 				annotateRatings(p, q)
+				q.ClearanceOK(p)
+				q.EmploymentOK(p)
 				page = append(page, *p)
 			}
 		}
