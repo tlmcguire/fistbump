@@ -268,3 +268,42 @@ func TestCacheTablesRepairedWhenVersionSkippedThem(t *testing.T) {
 		t.Errorf("user_version = %d; the repair must not change it", version)
 	}
 }
+
+func TestApprovalMigrationPreservesExistingAgentConnections(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "upgrade.db")
+	initial, err := sql.Open("sqlite", dsn(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer initial.Close()
+	migrations, err := listMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations {
+		if m.version > 9 {
+			break
+		}
+		body, err := migrationsFS.ReadFile("migrations/" + m.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := apply(initial, m.version, string(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := initial.Exec(`INSERT INTO agent_connections
+		(id, name, mode, token_hash, created_at) VALUES (7, 'Existing agent', 'automate', 'existing-hash', '2026-01-01T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	initial.Close()
+	upgraded, err := Open(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer upgraded.Close()
+	var mode string
+	if err := upgraded.QueryRow(`SELECT mode FROM agent_connections WHERE id = 7 AND token_hash = 'existing-hash'`).Scan(&mode); err != nil || mode != "automate" {
+		t.Fatalf("connection after migration: mode=%q err=%v", mode, err)
+	}
+}

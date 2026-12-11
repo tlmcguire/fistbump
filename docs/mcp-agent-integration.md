@@ -60,9 +60,15 @@ Store source and canonical employer/apply URLs, provider listing ID when known, 
 
 ## Try the first implementation
 
-1. Open **Settings → Connected agents**, enter a name, then choose **Search only** or **Search, import, and save**. Create the connection and copy its OpenCode configuration. Add the `fistbump` entry under `mcp` in your OpenCode settings.
+1. Open **Settings → Connected agents**, enter a name, then choose **Search only**, **Review first**, or **Search, import, and save**. Create the connection and copy its OpenCode configuration. Add the `fistbump` entry under `mcp` in your OpenCode settings.
 2. In another stdio client, use the generated executable as the command, with arguments `mcp --data-dir <data-directory>`. Pass the generated token as `FISTBUMP_AGENT_TOKEN` through that client's local configuration. Leave Fistbump running.
 3. Ask the agent to search native boards, then import a permitted external listing. Search again with `source: "catalog"`, call `save_catalog_job` with its catalog ID, and check **Jobs → Saved**. In the desktop search form, choose **Imported listings** to browse the same private catalog.
 4. Revoke a connection in Settings when you are done. Create a new connection to change its permission level.
 
-The initial tools are `search_jobs`, `get_catalog_listing`, `import_external_job`, and `save_catalog_job`. Agent tokens cannot call the desktop API or read resumes. Import stores supplied facts and optional text. It makes no request to the listing host. Repeated imports deduplicate on the normalized listing URL, and repeated saves return the existing job. This version offers a dedicated imported source filter. The approval inbox, community submissions, approved direct provider integrations, and off-device connections are future milestones.
+### Review-first workflow
+
+1. Ask the agent to call `propose_external_job` for a private import. It can set `save_job: true` to propose importing and saving together. For a listing already in the catalog, it can use `propose_catalog_save`.
+2. In **Settings → Connected agents → Pending approvals**, refresh the inbox, open the proposal, and approve or decline it. The proposal shows the agent name, listing fields, and any supplied text.
+3. The agent can call `get_approval_status` with its proposal ID. Approval returns the new catalog or saved job ID. Pending proposals expire after 24 hours, and revoking a connection cancels its pending proposals.
+
+Direct imports store the supplied facts and optional text locally. Repeated imports use the normalized listing URL, and repeated saves return the existing job. Community submissions, direct provider integrations, and off-device connections remain future milestones.

@@ -39,10 +39,11 @@ func (s *Store) AgentConnections(ctx context.Context) ([]AgentConnection, error)
 	return out, mapErr(rows.Err())
 }
 
-func (s *Store) AgentMode(ctx context.Context, hash string) (string, error) {
-	var mode string
-	err := s.db.QueryRowContext(ctx, `SELECT mode FROM agent_connections WHERE token_hash = ?`, hash).Scan(&mode)
-	return mode, mapErr(err)
+func (s *Store) AgentIdentity(ctx context.Context, hash string) (AgentConnection, error) {
+	var c AgentConnection
+	err := s.db.QueryRowContext(ctx, `SELECT id, mode FROM agent_connections WHERE token_hash = ?`, hash).
+		Scan(&c.ID, &c.Mode)
+	return c, mapErr(err)
 }
 
 func (s *Store) RevokeAgentConnection(ctx context.Context, id int64) error {

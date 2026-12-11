@@ -156,6 +156,8 @@
       create: (body) => call('agents:create', body),
       revoke: (id) => call('agents:revoke', id),
       setup: () => call('agents:setup'),
+      approvals: () => call('agents:approvals'),
+      decide: (id, decision) => call('agents:decide', id, decision),
     },
 
     catalog: {

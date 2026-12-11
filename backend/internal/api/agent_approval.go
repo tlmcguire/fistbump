@@ -1,0 +1,120 @@
+package api
+
+import (
+	"errors"
+	"net/http"
+	"reflect"
+
+	"github.com/tlmcguire/fistbump/backend/internal/store"
+)
+
+func (s *Server) agentProposeImport(w http.ResponseWriter, r *http.Request) error {
+	listing, save, err := decodeCatalogImport(w, r)
+	if err != nil {
+		return err
+	}
+	action := "import"
+	if save {
+		action = "import_and_save"
+	}
+	return s.proposeAgentApproval(w, r, action, listing)
+}
+
+func (s *Server) agentProposeSave(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	listing, err := s.store.CatalogListing(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Catalog listing")
+	}
+	return s.proposeAgentApproval(w, r, "save", listing)
+}
+
+func (s *Server) proposeAgentApproval(w http.ResponseWriter, r *http.Request, action string, listing store.CatalogListing) error {
+	connection := r.Context().Value(agentIdentityKey{}).(int64)
+	out, err := s.store.ProposeAgentApproval(r.Context(), connection, action, listing)
+	switch {
+	case errors.Is(err, store.ErrApprovalLimit):
+		return &apiError{Status: http.StatusTooManyRequests, Code: "approval_inbox_full", Message: "Review existing proposals in Fistbump before sending more."}
+	case errors.Is(err, store.ErrNotFound):
+		return unauthorized()
+	case err != nil:
+		return storeError(err, "Agent approval")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) agentApprovalStatus(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	connection := r.Context().Value(agentIdentityKey{}).(int64)
+	out, err := s.store.AgentApprovalStatus(r.Context(), connection, id)
+	if err != nil {
+		return storeError(err, "Agent approval")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) agentApprovalList(w http.ResponseWriter, r *http.Request) error {
+	out, err := s.store.PendingAgentApprovals(r.Context())
+	if err != nil {
+		return storeError(err, "Agent approvals")
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) agentApproveOrDecline(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Decision string `json:"decision"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if body.Decision != "approve" && body.Decision != "decline" {
+		return validationError("decision", "Approve or decline the proposal.")
+	}
+	ctx := r.Context()
+	out, err := s.store.DecideAgentApproval(ctx, id, body.Decision == "approve",
+		func(tx *store.Store, action string, listing store.CatalogListing) (int64, int64, error) {
+			if action == "save" {
+				current, err := tx.CatalogListing(ctx, listing.ID)
+				if err != nil {
+					return 0, 0, storeError(err, "Catalog listing")
+				}
+				if !reflect.DeepEqual(current, listing) {
+					return 0, 0, conflict("This listing changed after the proposal was created. Decline this proposal and ask the agent to propose it again.")
+				}
+			} else {
+				imported, err := tx.ImportCatalogListing(ctx, listing)
+				if err != nil {
+					return 0, 0, storeError(err, "Catalog listing")
+				}
+				listing.ID = imported.ID
+			}
+			if action == "import" {
+				return listing.ID, 0, nil
+			}
+			job, err := s.saveCatalogListing(ctx, tx, listing)
+			return listing.ID, job.ID, err
+		})
+	if errors.Is(err, store.ErrNotFound) {
+		return conflict("This proposal is no longer pending. Refresh the inbox.")
+	}
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}

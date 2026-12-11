@@ -609,12 +609,21 @@
                                         <label for="agent-mode">Permissions</label>
                                         <select id="agent-mode">
                                             <option value="search">Search only</option>
+                                            <option value="review">Review first</option>
                                             <option value="automate">Search, import, and save</option>
                                         </select>
                                         <button type="submit">Create connection</button>
                                     </div>
                                 </form>
                                 <div id="agent-connections"></div>
+                                <div class="setting" id="agent-approval-header">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Pending approvals</span>
+                                        <p id="agent-approval-summary" aria-live="polite"></p>
+                                    </div>
+                                    <button type="button" id="agent-approval-refresh">Refresh</button>
+                                </div>
+                                <div id="agent-approvals"></div>
                                 <p id="agent-status" class="setting-status" role="status"></p>
                             </div>
                         </section>

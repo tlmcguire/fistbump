@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -48,8 +49,8 @@ func (s *Server) agentConnectionCreate(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return err
 	}
-	if body.Mode != "search" && body.Mode != "automate" {
-		return validationError("mode", "Choose Search only or Automate my search")
+	if body.Mode != "search" && body.Mode != "review" && body.Mode != "automate" {
+		return validationError("mode", "Choose Search only, Review first, or Search, import, and save")
 	}
 	var secret [32]byte
 	rand.Read(secret[:])
@@ -80,10 +81,13 @@ func (s *Server) agentConnectionDelete(w http.ResponseWriter, r *http.Request) e
 
 func (s *Server) agentHandler(instance string) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("POST /v1/agent/search", s.agentAccess(false, s.agentSearch))
-	mux.Handle("GET /v1/agent/catalog/{id}", s.agentAccess(false, s.catalogGet))
-	mux.Handle("POST /v1/agent/catalog", s.agentAccess(true, s.catalogImport))
-	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess(true, s.catalogSave))
+	mux.Handle("POST /v1/agent/search", s.agentAccess("", s.agentSearch))
+	mux.Handle("GET /v1/agent/catalog/{id}", s.agentAccess("", s.catalogGet))
+	mux.Handle("POST /v1/agent/catalog", s.agentAccess("automate", s.catalogImport))
+	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess("automate", s.catalogSave))
+	mux.Handle("POST /v1/agent/approvals/import", s.agentAccess("review", s.agentProposeImport))
+	mux.Handle("POST /v1/agent/approvals/save/{id}", s.agentAccess("review", s.agentProposeSave))
+	mux.Handle("GET /v1/agent/approvals/{id}", s.agentAccess("", s.agentApprovalStatus))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		// The instance is an OS-private discovery value. Reject stale descriptors and browser
@@ -102,23 +106,25 @@ func (s *Server) agentHandler(instance string) http.Handler {
 	})
 }
 
-func (s *Server) agentAccess(write bool, action handlerFunc) http.Handler {
+type agentIdentityKey struct{}
+
+func (s *Server) agentAccess(required string, action handlerFunc) http.Handler {
 	return handle(func(w http.ResponseWriter, r *http.Request) error {
 		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok || len(token) != 67 || !strings.HasPrefix(token, "fb_") {
 			return unauthorized()
 		}
-		mode, err := s.store.AgentMode(r.Context(), agentTokenHash(token))
+		identity, err := s.store.AgentIdentity(r.Context(), agentTokenHash(token))
 		if errors.Is(err, store.ErrNotFound) {
 			return unauthorized()
 		}
 		if err != nil {
 			return storeError(err, "Agent connection")
 		}
-		if write && mode != "automate" {
-			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "This connection can search. Add an automation connection in Fistbump to import or save jobs."}
+		if (required != "" && identity.Mode == "search") || (required == "automate" && identity.Mode != "automate") {
+			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "This connection cannot execute this action. Review-first connections can use the proposal tools."}
 		}
-		return action(w, r)
+		return action(w, r.WithContext(context.WithValue(r.Context(), agentIdentityKey{}, identity.ID)))
 	})
 }
 
@@ -172,7 +178,7 @@ func canonicalCatalogURL(raw string) (string, error) {
 	return u.String(), nil
 }
 
-func (s *Server) catalogImport(w http.ResponseWriter, r *http.Request) error {
+func decodeCatalogImport(w http.ResponseWriter, r *http.Request) (store.CatalogListing, bool, error) {
 	var body struct {
 		ListingURL    string  `json:"listing_url"`
 		CompanyName   string  `json:"company_name"`
@@ -181,16 +187,17 @@ func (s *Server) catalogImport(w http.ResponseWriter, r *http.Request) error {
 		WorkMode      string  `json:"work_mode"`
 		RawText       string  `json:"raw_text"`
 		CloseDate     *string `json:"close_date"`
+		SaveJob       bool    `json:"save_job"`
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
-		return err
+		return store.CatalogListing{}, false, err
 	}
 	url, err := canonicalCatalogURL(body.ListingURL)
 	if err != nil {
-		return err
+		return store.CatalogListing{}, false, err
 	}
 	if len(body.RawText) > 25_000 {
-		return validationError("raw_text", "Listing text must be at most 25,000 bytes")
+		return store.CatalogListing{}, false, validationError("raw_text", "Listing text must be at most 25,000 bytes")
 	}
 	raw, _ := textclean.StripInvisible(strings.TrimSpace(body.RawText))
 	j := models.Job{
@@ -198,12 +205,23 @@ func (s *Server) catalogImport(w http.ResponseWriter, r *http.Request) error {
 		ListingURL: &url, Location: &body.Location, WorkMode: &body.WorkMode, CloseDate: body.CloseDate,
 	}
 	if err := checkJob(&j); err != nil {
-		return err
+		return store.CatalogListing{}, false, err
 	}
-	out, err := s.store.ImportCatalogListing(r.Context(), store.CatalogListing{
+	return store.CatalogListing{
 		ListingURL: url, CompanyName: j.CompanyName, PositionTitle: j.PositionTitle,
 		Location: stringValue(j.Location), WorkMode: stringValue(j.WorkMode), RawText: raw, CloseDate: j.CloseDate,
-	})
+	}, body.SaveJob, nil
+}
+
+func (s *Server) catalogImport(w http.ResponseWriter, r *http.Request) error {
+	listing, save, err := decodeCatalogImport(w, r)
+	if err != nil {
+		return err
+	}
+	if save {
+		return validationError("save_job", "Use save_catalog_job after importing, or request both actions with propose_external_job.")
+	}
+	out, err := s.store.ImportCatalogListing(r.Context(), listing)
 	if err != nil {
 		return storeError(err, "Catalog listing")
 	}
@@ -233,7 +251,16 @@ func (s *Server) catalogSave(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return storeError(err, "Catalog listing")
 	}
-	externalID, board := "catalog:"+strconv.FormatInt(id, 10), catalogBoard
+	out, err := s.saveCatalogListing(r.Context(), s.store, l)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) saveCatalogListing(ctx context.Context, st *store.Store, l store.CatalogListing) (models.Job, error) {
+	externalID, board := "catalog:"+strconv.FormatInt(l.ID, 10), catalogBoard
 	j := models.Job{
 		CompanyName: l.CompanyName, PositionTitle: l.PositionTitle, ListingURL: &l.ListingURL,
 		Source: "pasted", ExternalID: &externalID, Board: &board, WorkMode: &l.WorkMode, Location: &l.Location,
@@ -243,17 +270,16 @@ func (s *Server) catalogSave(w http.ResponseWriter, r *http.Request) error {
 		applyParse(&j, s.parse(l.RawText))
 	}
 	if err := checkJob(&j); err != nil {
-		return err
+		return models.Job{}, err
 	}
-	out, err := s.store.SaveCatalogJob(r.Context(), j)
+	out, err := st.SaveCatalogJob(ctx, j)
 	if err != nil {
-		return storeError(err, "Job")
+		return models.Job{}, storeError(err, "Job")
 	}
 	if out.TrashedAt != nil || out.ArchivedAt != nil {
-		return conflict("You already saved this job. Restore it from the saved jobs archive or trash.")
+		return models.Job{}, conflict("You already saved this job. Restore it from the saved jobs archive or trash.")
 	}
-	writeJSON(w, http.StatusOK, out)
-	return nil
+	return out, nil
 }
 
 func stringValue(s *string) string {

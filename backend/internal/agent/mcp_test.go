@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -121,7 +122,7 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	autoToken, autoID := connection("automate")
 	search := connect(searchToken)
 	automate := connect(autoToken)
-	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 4 {
+	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 7 {
 		t.Fatalf("list MCP tools: %v, %v", tools, err)
 	}
 	native := call(search, "search_jobs", searchInput{Source: "greenhouse", Keywords: []string{"security"}}, false)
@@ -169,6 +170,77 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(jobs.Body.Bytes(), &saved); err != nil || len(saved) != 1 {
 		t.Fatalf("expected one saved job: %d %s (%v)", jobs.Code, jobs.Body.String(), err)
 	}
+	reviewToken, reviewID := connection("review")
+	review := connect(reviewToken)
+	listing.ListingURL = "https://jobs.example.org/security?id=10"
+	proposalInput := proposeImportInput{importInput: listing, SaveJob: true}
+	call(review, "import_external_job", listing, true)
+	call(search, "propose_external_job", proposalInput, true)
+	pending := call(review, "propose_external_job", proposalInput, false)
+	approval := approvalInput{ID: int64(pending["approval_id"].(float64))}
+	approvalPath := fmt.Sprintf("/v1/agent-approvals/%d", approval.ID)
+	repeated := call(review, "propose_external_job", proposalInput, false)
+	if pending["decision"] != "pending" || repeated["approval_id"] != pending["approval_id"] {
+		t.Fatalf("proposal was not pending and retry-safe: %#v %#v", pending, repeated)
+	}
+	call(automate, "get_approval_status", approval, true)
+	beforeApproval := call(review, "search_jobs", searchInput{Source: "catalog"}, false)
+	if beforeApproval["matched"] != float64(1) {
+		t.Fatalf("pending proposal changed the private catalog: %#v", beforeApproval)
+	}
+	if rec := request(http.MethodPost, approvalPath, reviewToken, `{"decision":"approve"}`); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("agent approved its own proposal: %d", rec.Code)
+	}
+	inbox := request(http.MethodGet, "/v1/agent-approvals", desktopToken, "")
+	if inbox.Code != http.StatusOK || !strings.Contains(inbox.Body.String(), "security?id=10") {
+		t.Fatalf("desktop inbox omitted the proposed listing: %d %s", inbox.Code, inbox.Body.String())
+	}
+	if rec := request(http.MethodPost, approvalPath, desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusOK {
+		t.Fatalf("desktop approval: %d %s", rec.Code, rec.Body.String())
+	}
+	approved := call(review, "get_approval_status", approval, false)
+	if approved["decision"] != "approved" || approved["job_id"] == nil || approved["catalog_id"] == nil {
+		t.Fatalf("approval did not return catalog and saved job IDs: %#v", approved)
+	}
+	if rec := request(http.MethodPost, approvalPath, desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusConflict {
+		t.Fatalf("repeat approval should not run again: %d", rec.Code)
+	}
+
+	decline := call(review, "propose_catalog_save", id, false)
+	declineID := approvalInput{ID: int64(decline["approval_id"].(float64))}
+	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", declineID.ID),
+		desktopToken, `{"decision":"decline"}`); rec.Code != http.StatusOK {
+		t.Fatalf("desktop decline: %d %s", rec.Code, rec.Body.String())
+	}
+	if got := call(review, "get_approval_status", declineID, false); got["decision"] != "declined" {
+		t.Fatalf("expected declined decision: %#v", got)
+	}
+
+	listing.ListingURL = "https://jobs.example.org/security?id=12"
+	expiring := call(review, "propose_external_job", proposeImportInput{importInput: listing}, false)
+	expiringID := approvalInput{ID: int64(expiring["approval_id"].(float64))}
+	if _, err := conn.Exec(`UPDATE agent_approvals SET expires_at = '2000-01-01T00:00:00Z' WHERE id = ?`, expiringID.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := call(review, "get_approval_status", expiringID, false); got["decision"] != "expired" {
+		t.Fatalf("expected expired decision: %#v", got)
+	}
+	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", expiringID.ID), desktopToken,
+		`{"decision":"approve"}`); rec.Code != http.StatusConflict {
+		t.Fatalf("expired proposal should not execute: %d %s", rec.Code, rec.Body.String())
+	}
+
+	listing.ListingURL = "https://jobs.example.org/security?id=11"
+	revoked := call(review, "propose_external_job", proposeImportInput{importInput: listing}, false)
+	revokedID := approvalInput{ID: int64(revoked["approval_id"].(float64))}
+	if rec := request(http.MethodDelete, "/v1/agent-connections/"+reviewID.String(), desktopToken, ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("revoking review connection: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", revokedID.ID), desktopToken,
+		`{"decision":"approve"}`); rec.Code != http.StatusConflict {
+		t.Fatalf("revoked proposal should not execute: %d %s", rec.Code, rec.Body.String())
+	}
+
 	if rec := request(http.MethodGet, "/v1/resume", autoToken, ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("agent token reached a desktop route: %d", rec.Code)
 	}

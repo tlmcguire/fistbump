@@ -5,14 +5,21 @@ window.AgentSettings = {
     const mode = document.getElementById("agent-mode");
     const list = document.getElementById("agent-connections");
     const status = document.getElementById("agent-status");
+    const approvalHeader = document.getElementById("agent-approval-header");
+    const approvalList = document.getElementById("agent-approvals");
+    const approvalSummary = document.getElementById("agent-approval-summary");
+    const refreshButton = document.getElementById("agent-approval-refresh");
     const submit = form.querySelector('[type="submit"]');
     if (!api?.agents) {
-      form.hidden = true;
+      form.hidden = approvalHeader.hidden = true;
       return () => {};
     }
     const request = window.FistBumpAPI.request;
+    const labels = {search: "Search only", review: "Review first", automate: "Search, import, and save"};
+    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job"};
 
     const render = async () => {
+      refreshApprovals();
       try {
         const connections = await request(() => api.agents.list());
         const {el} = window.ResumeBuilder;
@@ -32,13 +39,75 @@ window.AgentSettings = {
           return el("div", {class: "setting"},
             el("div", {class: "setting-text"},
               el("span", {class: "setting-label", text: connection.name}),
-              el("p", {text: connection.mode === "automate" ? "Search, import, and save" : "Search only"})),
+              el("p", {text: labels[connection.mode]})),
             revoke);
         }));
       } catch (err) {
         status.textContent = err.message;
       }
     };
+
+    const showApproval = proposal => {
+      const {el} = window.ResumeBuilder;
+      const listing = proposal.listing;
+      const dialog = el("dialog", {class: "ask agent-approval-dialog", "aria-label": "Review an agent proposal"});
+      const message = el("p", {role: "status"});
+      const close = el("button", {type: "button", autofocus: true, onclick: () => dialog.close()}, "Close");
+      const decide = async decision => {
+        close.disabled = approve.disabled = decline.disabled = true;
+        try {
+          const result = await request(() => api.agents.decide(proposal.approval_id, decision));
+          dialog.close();
+          status.textContent = result.decision === "declined" ? "Proposal declined."
+            : result.job_id ? "Job saved." : "Listing added to your catalog.";
+          if (result.job_id) window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
+          await refreshApprovals();
+        } catch (err) {
+          message.textContent = err.message;
+        } finally {
+          close.disabled = approve.disabled = decline.disabled = false;
+        }
+      };
+      const approve = el("button", {type: "button", class: "primary", onclick: () => decide("approve")}, "Approve");
+      const decline = el("button", {type: "button", onclick: () => decide("decline")}, "Decline");
+      const facts = [
+        ["Company", listing.company_name], ["Position", listing.position_title], ["Listing URL", listing.listing_url],
+        ["Location", listing.location], ["Work mode", listing.work_mode], ["Closing date", listing.close_date],
+      ].filter(([, value]) => value);
+      dialog.append(
+        el("h2", {text: approvalActions[proposal.action]}),
+        el("p", {text: proposal.connection_name}),
+        el("dl", {}, facts.flatMap(([label, value]) => [el("dt", {text: label}), el("dd", {text: value})])),
+        listing.raw_text ? el("details", {}, el("summary", {text: "Listing text"}), el("p", {text: listing.raw_text})) : null,
+        message, el("div", {class: "ask-actions"}, close, decline, approve),
+      );
+      dialog.addEventListener("cancel", event => { if (close.disabled) event.preventDefault(); });
+      dialog.addEventListener("close", () => dialog.remove(), {once: true});
+      document.body.append(dialog);
+      dialog.showModal();
+    };
+
+    let approvalLoad = 0;
+    const refreshApprovals = async () => {
+      const latest = ++approvalLoad;
+      refreshButton.disabled = true;
+      try {
+        const proposals = await request(() => api.agents.approvals());
+        if (latest !== approvalLoad) return;
+        const {el} = window.ResumeBuilder;
+        approvalSummary.textContent = proposals.length ? "Review what the agent proposes to change." : "No pending proposals.";
+        approvalList.replaceChildren(...proposals.map(proposal => el("div", {class: "setting"},
+          el("div", {class: "setting-text"},
+            el("span", {class: "setting-label", text: proposal.listing.position_title}),
+            el("p", {text: [proposal.listing.company_name, proposal.connection_name, approvalActions[proposal.action]].join(" · ")})),
+          el("button", {type: "button", onclick: () => showApproval(proposal)}, "Review"))));
+      } catch (err) {
+        if (latest === approvalLoad) approvalSummary.textContent = err.message;
+      } finally {
+        if (latest === approvalLoad) refreshButton.disabled = false;
+      }
+    };
+    refreshButton.addEventListener("click", refreshApprovals);
 
     const showSetup = (setup, token) => {
       const {el} = window.ResumeBuilder;

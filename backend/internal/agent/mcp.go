@@ -153,6 +153,15 @@ type importInput struct {
 	CloseDate     string `json:"close_date,omitempty"`
 }
 
+type proposeImportInput struct {
+	importInput
+	SaveJob bool `json:"save_job,omitempty" jsonschema:"Ask the user to approve saving the listing as a job as well as importing it"`
+}
+
+type approvalInput struct {
+	ID int64 `json:"approval_id"`
+}
+
 type catalogInput struct {
 	ID int64 `json:"catalog_id"`
 }
@@ -213,6 +222,30 @@ func newServer(version string, c *client) *mcp.Server {
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input catalogInput) (*mcp.CallToolResult, savedJob, error) {
 		var out savedJob
 		err := c.call(ctx, http.MethodPost, "catalog/"+strconv.FormatInt(input.ID, 10)+"/save", nil, &out)
+		return nil, out, err
+	})
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "propose_external_job", Description: "Ask the user to review an external listing for private catalog import, optionally also saving it. The user decides in Settings → Connected agents. A pending proposal does not change the catalog or Saved Jobs.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &localOnly, IdempotentHint: true, OpenWorldHint: &localOnly},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input proposeImportInput) (*mcp.CallToolResult, store.AgentApproval, error) {
+		var out store.AgentApproval
+		err := c.call(ctx, http.MethodPost, "approvals/import", input, &out)
+		return nil, out, err
+	})
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "propose_catalog_save", Description: "Ask the user to review saving an existing private catalog listing to Saved Jobs.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &localOnly, IdempotentHint: true, OpenWorldHint: &localOnly},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input catalogInput) (*mcp.CallToolResult, store.AgentApproval, error) {
+		var out store.AgentApproval
+		err := c.call(ctx, http.MethodPost, "approvals/save/"+strconv.FormatInt(input.ID, 10), nil, &out)
+		return nil, out, err
+	})
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "get_approval_status", Description: "Check a proposal created by this connection. If approved, returns the catalog or saved job ID. Pending requests expire after 24 hours.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &localOnly},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input approvalInput) (*mcp.CallToolResult, store.AgentApproval, error) {
+		var out store.AgentApproval
+		err := c.call(ctx, http.MethodGet, "approvals/"+strconv.FormatInt(input.ID, 10), nil, &out)
 		return nil, out, err
 	})
 	return server

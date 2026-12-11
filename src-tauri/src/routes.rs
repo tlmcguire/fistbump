@@ -403,6 +403,15 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::DELETE, format!("/v1/agent-connections/{id}"), None)),
             None => Err(bad("Invalid agent connection.")),
         },
+        "agents:approvals" => Ok((Method::GET, "/v1/agent-approvals".into(), None)),
+        "agents:decide" => match (as_id(a0), a1.and_then(Value::as_str)) {
+            (Some(id), Some(decision)) => Ok((
+                Method::POST,
+                format!("/v1/agent-approvals/{id}"),
+                Some(json!({ "decision": decision })),
+            )),
+            _ => Err(bad("Invalid agent approval.")),
+        },
         "catalog:save" => match as_id(a0) {
             Some(id) => Ok((Method::POST, format!("/v1/catalog/{id}/save"), None)),
             None => Err(bad("Invalid catalog listing.")),
