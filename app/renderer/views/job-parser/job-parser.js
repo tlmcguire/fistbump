@@ -25,21 +25,17 @@ window.JobParser = {
         if (host === "jobs.ashbyhq.com") return !action || action === "application";
         return ["jobs.lever.co", "jobs.eu.lever.co"].includes(host) && (!action || action === "apply");
       };
-      const looksLikeJobLink = value => {
-        const t = String(value || "").trim();
-        if (!t || /\s/.test(t)) return false;
-        return /^https?:\/\//i.test(t) || isDirectATSLink(t)
-          || /^(?:www\.)?(?:linkedin\.com|indeed\.com|glassdoor\.com|wellfound\.com|ziprecruiter\.com)\//i.test(t);
-      };
+      const looksLikeJobLink = value => Boolean(window.PostingInput.link(value));
       const normalizeJobLink = value => {
         const t = String(value || "").trim();
-        return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+        return window.PostingInput.link(t) || (/^https?:\/\//i.test(t) ? t : `https://${t}`);
       };
       const siteNameFromURL = value => {
         const t = String(value || "").trim();
         if (!t) return "";
         try {
           const host = new URL(normalizeJobLink(t)).hostname.replace(/^www\./i, "").toLowerCase();
+          if (host === "candidateportal.ceipal.com") return "CEIPAL";
           if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return "LinkedIn";
           if (host === "indeed.com" || host.endsWith(".indeed.com")) return "Indeed";
           if (host === "glassdoor.com" || host.endsWith(".glassdoor.com")) return "Glassdoor";
@@ -2116,10 +2112,12 @@ window.JobParser = {
       };
       const manualPaste = window.ResumeBuilder.makeForm(PASTE_SPEC, {}, {idPrefix: "paste"});
       $("paste-manual").append(manualPaste.el);
-      const pasteLink = () => $("paste-url").value.trim() ||
-        (looksLikeJobLink($("paste-text").value.trim()) ? $("paste-text").value.trim() : "");
+      const pasteFields = () => {
+        const posting = window.PostingInput.split($("paste-text").value);
+        return {url: $("paste-url").value.trim() || posting.url, text: posting.text};
+      };
       const syncPasteMode = () => {
-        const link = pasteLink();
+        const {url: link, text} = pasteFields();
         const supported = isDirectATSLink(link);
         const site = siteNameFromURL(link);
         const hint = $("paste-hint");
@@ -2127,7 +2125,8 @@ window.JobParser = {
         hint.classList.toggle("site-note", Boolean(site));
         hint.textContent = supported
           ? "Fistbump can fetch this listing. Paste the posting text too if you want to use your own copy."
-          : site ? `Paste the posting text from ${site} and check the listing details before saving.` : DEFAULT_PASTE_HINT;
+          : text ? "Preview the pasted posting and check its details before saving."
+            : site ? `Paste the posting text from ${site} and check the listing details before saving.` : DEFAULT_PASTE_HINT;
       };
       let pastePreviewSeq = 0;
       const invalidatePastePreview = () => {
@@ -2142,15 +2141,40 @@ window.JobParser = {
           syncPasteMode();
         });
       }
+      const putPostingPaste = (parsed, keepExistingLink = false) => {
+        if (parsed.url) $("paste-url").value = parsed.url;
+        else if (!keepExistingLink) $("paste-url").value = "";
+        if (parsed.text) $("paste-text").value = parsed.text;
+        invalidatePastePreview();
+        syncPasteMode();
+        $("paste-text").focus();
+      };
+      window.JobParser.pastePosting = value => {
+        selectTab("paste");
+        putPostingPaste(window.PostingInput.split(value), !$("paste-text").value.trim());
+      };
+      $("search-keywords").addEventListener("paste", event => {
+        const text = event.clipboardData?.getData("text/plain") || "";
+        if (!window.PostingInput.looksLikePosting(text)) return;
+        event.preventDefault();
+        window.JobParser.pastePosting(text);
+      });
+      for (const id of ["paste-url", "paste-text"]) {
+        $(id).addEventListener("paste", event => {
+          const value = event.clipboardData?.getData("text/plain") || "";
+          const parsed = window.PostingInput.split(value);
+          if (!parsed.url && (id === "paste-text" || !parsed.text)) return;
+          event.preventDefault();
+          putPostingPaste(parsed, true);
+        });
+      }
       syncPasteMode();
 
       pastePreviewButton.addEventListener("click", async () => {
         if (pastePreviewButton.getAttribute("aria-busy") === "true") return;
         const {el, fill, chips} = window.ResumeBuilder;
         const mine = ++pastePreviewSeq;
-        const postingText = $("paste-text").value;
-        const linkInText = looksLikeJobLink(postingText.trim());
-        const rawLink = pasteLink();
+        const {url: rawLink, text: pasted} = pasteFields();
         const listingUrl = rawLink ? normalizeJobLink(rawLink) : "";
         setPastePreviewBusy(true);
         try {
@@ -2162,7 +2186,6 @@ window.JobParser = {
             }
           }
           const supported = isDirectATSLink(listingUrl);
-          const pasted = linkInText ? "" : postingText.trim();
           let fetched;
           if (supported) {
             try {

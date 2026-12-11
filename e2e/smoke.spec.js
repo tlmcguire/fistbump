@@ -799,3 +799,23 @@ test('the Jobs list shows no more than 25 jobs per page', async ({ window }) => 
   await next.click();
   await expect(window.locator('.jl3-row')).toHaveCount(1);
 });
+
+test('pasting CEIPAL and LinkedIn job links preserves and previews the posting text', async ({ window }) => {
+  const source = 'https://candidateportal.ceipal.com/job-details/3H5CCkIkgzZFFifha9d3B97GdAGpqijLTmHahML8L2w';
+  const posting = 'Software Engineer at Acme. Build and maintain REST APIs with Go and PostgreSQL.';
+  const linkedIn = `https://www.linkedin.com/jobs/search-results/?currentJobId=4494373334&eBP=${'x'.repeat(500)}`;
+  const paste = (selector, text) => window.locator(selector).evaluate((node, value) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', value);
+    node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  }, text);
+  await window.evaluate(() => window.App.openTab('tab-paste'));
+  await paste('#paste-url', `${source}#.job_boards.LinkedIn\n\n${posting}`);
+  await expect(window.locator('#paste-url')).toHaveValue(source);
+  await expect(window.locator('#paste-text')).toHaveValue(posting);
+  await paste('#omnibox-input', linkedIn);
+  await expect(window.locator('#paste-url')).toHaveValue('https://www.linkedin.com/jobs/view/4494373334/');
+  await expect(window.locator('#paste-text')).toHaveValue(posting);
+  await window.locator('#paste-preview').click();
+  await expect(window.getByRole('heading', { name: 'Review posting' })).toBeVisible();
+});
