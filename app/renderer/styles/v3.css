@@ -1021,6 +1021,16 @@
 :root .v3.settings-pane { overflow-y: auto; }
 :root .v3 .st3-head { max-width: 1500px; margin: 0 auto; padding: 22px 44px 4px; }
 :root .v3 .st3-head h1 { font-size: var(--type-page); }
+:root .v3 .st3-search { margin-top: 16px; }
+:root .v3 .st3-search-field { display: flex; align-items: center; gap: 8px; max-width: 420px; color: var(--on-canvas); }
+:root .v3 .st3-search-field input { flex: 1; min-width: 0; }
+:root .v3 .st3-search-field svg { flex: none; }
+:root .v3 .st3-search-field input::-webkit-search-cancel-button { appearance: none; }
+:root .v3 .st3-search [role="status"]:empty { margin: 0; }
+:root .v3 .st3-search-hidden { display: none !important; }
+:root .v3.settings-pane .settings.st3-filtering { grid-template-columns: minmax(0, 1fr); }
+:root .v3.settings-pane .st3-filtering .st3-col { width: 100%; max-width: 760px; }
+:root .v3.settings-pane .st3-filtering .st3-col:empty { display: none; }
 :root .v3 .st3-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 :root .v3 .st3-jump a { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--on-canvas) 9%, transparent); color: var(--on-canvas-2); font-size: 13px; font-weight: 650; text-decoration: none; }
 :root .v3 .st3-jump a:hover { color: var(--on-canvas); background: color-mix(in srgb, var(--on-canvas) 14%, transparent); }

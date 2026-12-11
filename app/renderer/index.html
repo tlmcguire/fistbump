@@ -341,6 +341,14 @@
                 <section id="settings-pane" class="pane settings-pane v3" aria-label="Settings" hidden>
                     <header class="st3-head">
                         <h1 class="display-xl"><span class="underlined">Settings<svg class="ink ink-underline" aria-hidden="true"><use href="#ink-underline"/></svg></span></h1>
+                        <div class="st3-search" role="search" aria-label="Settings">
+                            <div class="st3-search-field">
+                                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                                <input id="settings-search" type="search" aria-label="Search settings" placeholder="Search settings" autocomplete="off">
+                                <button id="settings-search-clear" type="button" class="quiet" hidden>Clear</button>
+                            </div>
+                            <p id="settings-search-status" class="hint" role="status" aria-live="polite"></p>
+                        </div>
                         <nav class="st3-jump" aria-label="Settings sections">
                             <a href="#set-appearance">Look and accessibility</a><a href="#set-ai">AI and privacy</a><a href="#set-search">Job search</a><a href="#set-calendar">Calendar</a><a href="#set-agents">Connected agents</a><a href="#set-storage">Your data</a><a href="#set-updates">Updates</a><a href="#set-keys">Shortcuts</a>
                         </nav>
@@ -556,7 +564,7 @@
                             </div>
                         </section>
 
-                        <section class="settings-group paper-adapt" aria-labelledby="set-ai">
+                        <section class="settings-group paper-adapt" aria-labelledby="set-ai" data-settings-search-group>
                             <h2 id="set-ai">AI suggestions</h2>
                             <p class="group-note">Resume suggestions are written on this computer unless you turn on a remote provider below. Skill matching never uses AI.</p>
                             <div class="settings-card">
@@ -722,7 +730,7 @@
                             <p class="group-note">What leaves your computer: a job search asks public job boards for postings, a model is downloaded from the model library, and a remote provider only sees what you send it.</p>
                         </section>
 
-                        <section class="settings-group paper-adapt" aria-labelledby="set-cleanup">
+                        <section class="settings-group paper-adapt" aria-labelledby="set-cleanup" data-settings-search-group>
                             <h2 id="set-cleanup">Clean up</h2>
                             <div class="settings-card">
                                 <div class="setting">

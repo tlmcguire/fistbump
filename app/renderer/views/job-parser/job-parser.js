@@ -3010,7 +3010,7 @@ window.JobParser = {
           }
           if (event.key === "f") {
             event.preventDefault();
-            const box = $("search-keywords");
+            const box = activeTab === "settings" ? $("settings-search") : $("search-keywords");
             box.focus();
             box.select();
           } else if (event.key === ",") {

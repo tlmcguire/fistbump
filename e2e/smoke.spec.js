@@ -866,3 +866,22 @@ test('clearance and employment filters survive pinning and a saved search can be
   await window.getByRole('button', {name: 'Save schedule'}).click();
   await expect(button).toHaveText('Scheduled');
 });
+
+test('settings search finds individual controls and keeps cleanup actions available', async ({ window }) => {
+  await window.evaluate(() => window.App.openTab('tab-settings'));
+  const search = window.getByRole('searchbox', { name: 'Search settings' });
+  await search.fill('RESULTS PER PAGE');
+  await expect(window.getByLabel('Results per page')).toBeVisible();
+  await expect(window.getByLabel('Sort results by')).toBeHidden();
+  await expect(window.locator('#set-appearance')).toBeHidden();
+
+  await search.fill('jobs in the trash');
+  await expect(window.locator('#cleanup-trash')).toBeVisible();
+  await expect(window.locator('#cleanup-preview')).toBeVisible();
+  await search.fill('nothing with this name');
+  await expect(window.getByText('No matching settings.')).toBeVisible();
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(window.locator('#set-appearance')).toBeVisible();
+  await expect(window.locator('#settings-pane').getByRole('link', { name: 'Job search', exact: true })).toBeVisible();
+});
