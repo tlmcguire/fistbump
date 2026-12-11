@@ -5,6 +5,7 @@ window.Settings = {
   mount() {
     const $ = id => document.getElementById(id);
     const api = window.api;
+    const refreshAgents = window.AgentSettings.mount(api);
 
     //"1.4 MB"; sizes are decimal, as the system's file manager shows them
     const formatBytes = bytes => {
@@ -1141,6 +1142,7 @@ window.Settings = {
 
     //Shown every time the view opens, so sizes and counts are current.
     window.Settings.refresh = () => {
+      refreshAgents();
       showWatchlist();
       showSources();
       showHistory();

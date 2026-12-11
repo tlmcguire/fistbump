@@ -324,7 +324,7 @@ window.JobParser = {
         }
       };
   
-      const SOURCE_NAMES = {greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", pasted: "Pasted", manual: "Manual",
+      const SOURCE_NAMES = {greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", catalog: "Imported listing", pasted: "Pasted", manual: "Manual",
         smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR",
         remotive: "Remotive", arbeitnow: "Arbeitnow", himalayas: "Himalayas", usajobs: "USAJOBS", adzuna: "Adzuna"};
       //feeds are lists of jobs, not company boards: their results are read again from the feed, never from a board address
@@ -332,6 +332,10 @@ window.JobParser = {
       const sourceLabel = data => {
         const key = String(data?.source || "").toLowerCase();
         const url = String(data?.listing_url || "").toLowerCase();
+        if (data?.catalog_id || data?.board === "catalog") {
+          const site = siteNameFromURL(data.listing_url);
+          return site ? `Imported listing · ${site}` : "Imported listing";
+        }
         if (data?._community) {
           const site = siteNameFromURL(data?.listing_url) || (data?.source && key !== "community" ? data.source : "");
           return site ? `Community \u00b7 ${site}` : "Community";
@@ -383,7 +387,7 @@ window.JobParser = {
           window.Listing.posting($("job-description"), {full: data.raw_text || ""});
         }
 
-        fillLogo($("job-logo"), data.company_name, data.company_url, data.board);
+        fillLogo($("job-logo"), data.company_name, data.company_url, data.board === "catalog" ? "" : data.board);
         setLink("job-link", data.listing_url); //a pasted job has no listing, so the button is not shown
         setLink("company-link", data.company_url);
 
@@ -405,7 +409,7 @@ window.JobParser = {
         if (viewSaved) $("tailor-job").hidden = true; //the Save button, now Tailor, is the one to press
         $("tailor-job").classList.toggle("primary", !viewSaved);
 
-        $("reload-listing").hidden = saved || !data.board;
+        $("reload-listing").hidden = saved || !data.board || data.board === "catalog";
         $("back-to-results").hidden = !(opened && (results || activeTab === "saved"));
         if (!quiet) {
           renderAnalysis(saved ? data.id : null, saved ? "" : (data.raw_text || ""), data);
@@ -420,8 +424,8 @@ window.JobParser = {
       function rememberListing(data) {
         if (!data.board || !data.external_id || data.archived_at || data.trashed_at) return;
         try {
-          const {id, source, board, external_id, position_title, company_name, location, work_mode, updated_at, raw_text, company_url, listing_url} = data;
-          localStorage.setItem(LISTING_KEY, JSON.stringify({id, source, board, external_id, position_title, company_name, location, work_mode,
+          const {id, catalog_id, source, board, external_id, position_title, company_name, location, work_mode, updated_at, raw_text, company_url, listing_url} = data;
+          localStorage.setItem(LISTING_KEY, JSON.stringify({id, catalog_id, source, board, external_id, position_title, company_name, location, work_mode,
             updated_at, raw_text, company_url, listing_url, at: new Date().toISOString()}));
         } catch {
           //Home just won't offer it
@@ -1310,10 +1314,11 @@ window.JobParser = {
         const wide = !query.company && !query.categories.length && boardTotal;
         if (!background) showLoading(query.source === "community"
           ? "Searching community listings…"
+          : query.source === "catalog" ? "Searching imported listings…"
           : wide
             ? `Searching ${boardTotal.toLocaleString()} boards… Boards read in the last 6 hours load from this computer; the rest are fetched from Greenhouse, Lever, and Ashby, which takes longer.`
             : "Searching Greenhouse, Lever, and Ashby boards… Boards read in the last 6 hours load from this computer.", true);
-        if (!background && query.source !== "community") watchProgress(mine);
+        if (!background && !["community", "catalog"].includes(query.source)) watchProgress(mine);
 
         try {
           let data;
@@ -1589,6 +1594,12 @@ window.JobParser = {
           celebrateFirstImport();
         };
         try {
+          if (current.catalog_id) {
+            const job = await window.FistBumpAPI.request(() => window.api.catalog.save(current.catalog_id));
+            savedByListing.set(`${current.board}/${current.external_id}`, job.id);
+            saved(job);
+            return;
+          }
           if (current._community) {
             const payload = {
               company_name: current.company_name,

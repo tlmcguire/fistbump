@@ -155,6 +155,7 @@
                                                 <option value="adzuna">Adzuna (needs a free key)</option>
                                             </optgroup>
                                             <option value="community">Community listings</option>
+                                            <option value="catalog">Imported listings</option>
                                         </select>
                                     </label>
                                     <label>Industry
@@ -312,7 +313,7 @@
                     <header class="st3-head">
                         <h1 class="display-xl"><span class="underlined">Settings<svg class="ink ink-underline" aria-hidden="true"><use href="#ink-underline"/></svg></span></h1>
                         <nav class="st3-jump" aria-label="Settings sections">
-                            <a href="#set-appearance">Look and accessibility</a><a href="#set-ai">AI and privacy</a><a href="#set-search">Job search</a><a href="#set-calendar">Calendar</a><a href="#set-storage">Your data</a><a href="#set-updates">Updates</a><a href="#set-keys">Shortcuts</a>
+                            <a href="#set-appearance">Look and accessibility</a><a href="#set-ai">AI and privacy</a><a href="#set-search">Job search</a><a href="#set-calendar">Calendar</a><a href="#set-agents">Connected agents</a><a href="#set-storage">Your data</a><a href="#set-updates">Updates</a><a href="#set-keys">Shortcuts</a>
                         </nav>
                     </header>
                     <div class="settings">
@@ -592,6 +593,29 @@
                                     <button type="button" id="settings-reset-form">Reset</button>
                                 </div>
                                 <p id="history-status" class="setting-status" role="status"></p>
+                            </div>
+                        </section>
+
+                        <section class="settings-group paper-adapt" aria-labelledby="set-agents">
+                            <h2 id="set-agents">Connected agents</h2>
+                            <div class="settings-card">
+                                <form id="agent-connect" class="setting">
+                                    <div class="setting-text">
+                                        <label for="agent-name">Connection name</label>
+                                        <p>Connect an MCP client on this computer. Keep Fistbump open while it works.</p>
+                                        <input id="agent-name" required maxlength="120" autocomplete="off" placeholder="e.g. OpenCode">
+                                    </div>
+                                    <div class="setting-text">
+                                        <label for="agent-mode">Permissions</label>
+                                        <select id="agent-mode">
+                                            <option value="search">Search only</option>
+                                            <option value="automate">Search, import, and save</option>
+                                        </select>
+                                        <button type="submit">Create connection</button>
+                                    </div>
+                                </form>
+                                <div id="agent-connections"></div>
+                                <p id="agent-status" class="setting-status" role="status"></p>
                             </div>
                         </section>
 
@@ -963,6 +987,7 @@
         <script src="js/omnibox.js" defer></script>
         <script src="js/report.js" defer></script>
         <script src="js/community.js" defer></script>
+        <script src="views/settings/agents.js" defer></script>
         <script src="views/settings/settings.js" defer></script>
         <script src="js/app.js" defer></script>
         <script src="js/desktop.js" defer></script>

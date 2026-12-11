@@ -1,0 +1,310 @@
+package api
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"errors"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/greenhouse"
+	"github.com/tlmcguire/fistbump/backend/internal/models"
+	"github.com/tlmcguire/fistbump/backend/internal/store"
+	"github.com/tlmcguire/fistbump/backend/internal/textclean"
+)
+
+const catalogBoard = "catalog"
+
+func agentTokenHash(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+func (s *Server) agentConnectionList(w http.ResponseWriter, r *http.Request) error {
+	out, err := s.store.AgentConnections(r.Context())
+	if err != nil {
+		return storeError(err, "Agent connections")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) agentConnectionCreate(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		Name string `json:"name"`
+		Mode string `json:"mode"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	name, err := requiredText("name", body.Name)
+	if err != nil {
+		return err
+	}
+	if body.Mode != "search" && body.Mode != "automate" {
+		return validationError("mode", "Choose Search only or Automate my search")
+	}
+	var secret [32]byte
+	rand.Read(secret[:])
+	token := "fb_" + hex.EncodeToString(secret[:])
+	c, err := s.store.CreateAgentConnection(r.Context(), name, body.Mode, agentTokenHash(token))
+	if err != nil {
+		return storeError(err, "Agent connection")
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusCreated, struct {
+		store.AgentConnection
+		Token string `json:"token"`
+	}{c, token})
+	return nil
+}
+
+func (s *Server) agentConnectionDelete(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	if err := s.store.RevokeAgentConnection(r.Context(), id); err != nil {
+		return storeError(err, "Agent connection")
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) agentHandler(instance string) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("POST /v1/agent/search", s.agentAccess(false, s.agentSearch))
+	mux.Handle("GET /v1/agent/catalog/{id}", s.agentAccess(false, s.catalogGet))
+	mux.Handle("POST /v1/agent/catalog", s.agentAccess(true, s.catalogImport))
+	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess(true, s.catalogSave))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		// The instance is an OS-private discovery value. Reject stale descriptors and browser
+		// origin requests before accepting scoped agent credentials.
+		if instance == "" || r.Header.Get("Origin") != "" ||
+			subtle.ConstantTimeCompare([]byte(instance), []byte(r.Header.Get("X-Fistbump-Instance"))) != 1 {
+			writeError(w, unauthorized())
+			return
+		}
+		if r.Method == http.MethodGet && r.URL.Path == "/v1/agent/instance" {
+			w.Header().Set("X-Fistbump-Instance", instance)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) agentAccess(write bool, action handlerFunc) http.Handler {
+	return handle(func(w http.ResponseWriter, r *http.Request) error {
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if !ok || len(token) != 67 || !strings.HasPrefix(token, "fb_") {
+			return unauthorized()
+		}
+		mode, err := s.store.AgentMode(r.Context(), agentTokenHash(token))
+		if errors.Is(err, store.ErrNotFound) {
+			return unauthorized()
+		}
+		if err != nil {
+			return storeError(err, "Agent connection")
+		}
+		if write && mode != "automate" {
+			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "This connection can search. Add an automation connection in Fistbump to import or save jobs."}
+		}
+		return action(w, r)
+	})
+}
+
+func (s *Server) agentSearch(w http.ResponseWriter, r *http.Request) error {
+	var q connectors.Query
+	if err := decodeJSONLimit(w, r, &q, maxFetchBody); err != nil {
+		return err
+	}
+	// Explicit queries allow native search without returning private resume-derived defaults.
+	if strings.TrimSpace(q.Source) == "" && strings.TrimSpace(q.Location) == "" && strings.TrimSpace(q.Company) == "" &&
+		len(q.Boards) == 0 && len(q.Categories) == 0 && strings.TrimSpace(strings.Join(q.Keywords, "")) == "" {
+		return validationFailed("Enter keywords, a company, a location, or a source")
+	}
+	disabled := false
+	q.UseResume = &disabled
+	q.UseRatings = &disabled
+	if q.Limit == 0 {
+		q.Limit = 10
+	}
+	if q.Limit > 20 {
+		return validationFailed("Agent search returns up to 20 listings per page")
+	}
+	return s.searchPostings(w, r, q)
+}
+
+func canonicalCatalogURL(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || len(raw) > maxLinkLen {
+		return "", validationError("listing_url", "Use a public HTTPS job listing link")
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if u.Scheme != "https" || u.User != nil || u.Port() != "" && u.Port() != "443" ||
+		net.ParseIP(host) != nil || !strings.Contains(host, ".") || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
+		return "", validationError("listing_url", "Use a public HTTPS job listing link")
+	}
+	q, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return "", validationError("listing_url", "The listing link has invalid query parameters")
+	}
+	for key := range q {
+		lower := strings.ToLower(key)
+		if strings.HasPrefix(lower, "utm_") || lower == "gclid" || lower == "fbclid" || lower == "msclkid" {
+			q.Del(key)
+		}
+	}
+	u.Host, u.Fragment, u.RawFragment, u.RawQuery = host, "", "", q.Encode()
+	u.ForceQuery = false
+	if u.Path == "" {
+		u.Path = "/"
+	}
+	return u.String(), nil
+}
+
+func (s *Server) catalogImport(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		ListingURL    string  `json:"listing_url"`
+		CompanyName   string  `json:"company_name"`
+		PositionTitle string  `json:"position_title"`
+		Location      string  `json:"location"`
+		WorkMode      string  `json:"work_mode"`
+		RawText       string  `json:"raw_text"`
+		CloseDate     *string `json:"close_date"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	url, err := canonicalCatalogURL(body.ListingURL)
+	if err != nil {
+		return err
+	}
+	if len(body.RawText) > 25_000 {
+		return validationError("raw_text", "Listing text must be at most 25,000 bytes")
+	}
+	raw, _ := textclean.StripInvisible(strings.TrimSpace(body.RawText))
+	j := models.Job{
+		CompanyName: body.CompanyName, PositionTitle: body.PositionTitle,
+		ListingURL: &url, Location: &body.Location, WorkMode: &body.WorkMode, CloseDate: body.CloseDate,
+	}
+	if err := checkJob(&j); err != nil {
+		return err
+	}
+	out, err := s.store.ImportCatalogListing(r.Context(), store.CatalogListing{
+		ListingURL: url, CompanyName: j.CompanyName, PositionTitle: j.PositionTitle,
+		Location: stringValue(j.Location), WorkMode: stringValue(j.WorkMode), RawText: raw, CloseDate: j.CloseDate,
+	})
+	if err != nil {
+		return storeError(err, "Catalog listing")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) catalogGet(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	l, err := s.store.CatalogListing(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Catalog listing")
+	}
+	writeJSON(w, http.StatusOK, l)
+	return nil
+}
+
+func (s *Server) catalogSave(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	l, err := s.store.CatalogListing(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Catalog listing")
+	}
+	externalID, board := "catalog:"+strconv.FormatInt(id, 10), catalogBoard
+	j := models.Job{
+		CompanyName: l.CompanyName, PositionTitle: l.PositionTitle, ListingURL: &l.ListingURL,
+		Source: "pasted", ExternalID: &externalID, Board: &board, WorkMode: &l.WorkMode, Location: &l.Location,
+		RawText: &l.RawText, CloseDate: l.CloseDate,
+	}
+	if l.RawText != "" {
+		applyParse(&j, s.parse(l.RawText))
+	}
+	if err := checkJob(&j); err != nil {
+		return err
+	}
+	out, err := s.store.SaveCatalogJob(r.Context(), j)
+	if err != nil {
+		return storeError(err, "Job")
+	}
+	if out.TrashedAt != nil || out.ArchivedAt != nil {
+		return conflict("You already saved this job. Restore it from the saved jobs archive or trash.")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func stringValue(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func (s *Server) catalogSearch(w http.ResponseWriter, r *http.Request, q connectors.Query) error {
+	if len(q.Boards) > 0 || len(q.Categories) > 0 {
+		return validationFailed("Imported listings do not have board or industry filters")
+	}
+	rows, err := s.store.FindCatalogListings(r.Context(), q.Keywords)
+	if err != nil {
+		return storeError(err, "Catalog listing")
+	}
+	now := time.Now()
+	oldest := now.AddDate(0, 0, -q.PostedWithin)
+	result := connectors.SearchResult{
+		Postings: []connectors.Posting{}, Errors: []connectors.SearchError{}, Companies: []string{},
+		KeywordsUsed: q.Keywords, WorkModeUsed: q.WorkMode, BoardsSearched: 1, BoardsTotal: 1,
+		PostingsScanned: len(rows), Partial: len(rows) >= 5001,
+	}
+	var matched []connectors.Posting
+	for _, l := range rows {
+		ts, _ := time.Parse(time.RFC3339, l.ImportedAt)
+		p := connectors.Posting{
+			CatalogID: l.ID, Source: "catalog", Board: catalogBoard, ExternalID: "catalog:" + strconv.FormatInt(l.ID, 10),
+			CompanyName: l.CompanyName, PositionTitle: l.PositionTitle, ListingURL: l.ListingURL,
+			RawText: l.RawText, Location: l.Location, WorkMode: l.WorkMode, UpdatedAt: ts,
+		}
+		if q.Company != "" && !strings.Contains(strings.ToLower(p.CompanyName), strings.ToLower(strings.TrimSpace(q.Company))) {
+			continue
+		}
+		p.PayMin, p.PayMax, _ = greenhouse.ParsePay(p.RawText)
+		if !greenhouse.LevelOK(greenhouse.Level(p.PositionTitle), q.Level) ||
+			!customPostingMatches(p, q, strings.ToLower(strings.TrimSpace(q.Location)), oldest) {
+			continue
+		}
+		if q.FitOf != nil && p.RawText != "" {
+			p.Fit = q.FitOf(p.RawText)
+		}
+		if q.RateOf != nil && p.RawText != "" {
+			p.Ratings = q.RateOf(p)
+		}
+		if q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) {
+			matched = append(matched, p)
+		}
+	}
+	finishCustom(r.Context(), &result, matched, q, nil)
+	writeJSON(w, http.StatusOK, result)
+	return nil
+}

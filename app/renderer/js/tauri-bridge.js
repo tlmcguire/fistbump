@@ -151,6 +151,17 @@
       showItem: (filePath) => call('shell:showItem', filePath),
     },
 
+    agents: {
+      list: () => call('agents:list'),
+      create: (body) => call('agents:create', body),
+      revoke: (id) => call('agents:revoke', id),
+      setup: () => call('agents:setup'),
+    },
+
+    catalog: {
+      save: (id) => call('catalog:save', id),
+    },
+
     settings: {
       get: () => call('settings:get'),
       put: (values) => call('settings:put', values),

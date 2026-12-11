@@ -665,6 +665,11 @@ pub async fn ipc_call(
             None => bad("Invalid cleanup request"),
         },
 
+        "agents:setup" => json!({
+            "command": state.backend.binary_path().to_string_lossy(),
+            "args": ["mcp", "--data-dir", state.backend.data_dir().to_string_lossy().as_ref()],
+        }),
+
         "app:info" => {
             let (platform, arch) = node_platform_arch();
             json!({

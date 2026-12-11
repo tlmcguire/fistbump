@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,6 +17,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/tlmcguire/fistbump/backend/internal/agent"
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 	"github.com/tlmcguire/fistbump/backend/internal/api"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
@@ -49,7 +52,11 @@ const (
 )
 
 func main() {
-	if err := run(); err != nil {
+	runMain := run
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		runMain = func() error { return agent.Run(context.Background(), version, os.Args[2:]) }
+	}
+	if err := runMain(); err != nil {
 		fmt.Fprintln(os.Stderr, "fistbump-core:", err)
 		os.Exit(1)
 	}
@@ -211,7 +218,12 @@ func run() error {
 	}
 	defer local.Stop()
 
+	nonce := make([]byte, 32)
+	rand.Read(nonce)
+	instance := hex.EncodeToString(nonce)
 	handler := api.New(api.Config{
+		AgentInstance: instance,
+
 		DB:          conn,
 		Greenhouse:  gh,
 		Lever:       leverClient,
@@ -241,7 +253,14 @@ func run() error {
 	go func() { serveErr <- server.Serve(listener) }()
 
 	// The Tauri host reads this line to find the port. Everything else goes to stderr.
-	fmt.Printf("PORT=%d\n", listener.Addr().(*net.TCPAddr).Port)
+	port := listener.Addr().(*net.TCPAddr).Port
+	endpoint := agent.Endpoint{Port: port, Instance: instance}
+	if err := agent.Publish(*dataDir, endpoint); err != nil {
+		slog.Warn("publishing the agent endpoint", "error", err)
+	} else {
+		defer agent.RemoveEndpoint(*dataDir, endpoint)
+	}
+	fmt.Printf("PORT=%d\n", port)
 
 	// stdin is a pipe from the Tauri host, so it closes when the app quits or crashes.
 	stdinClosed := make(chan struct{})

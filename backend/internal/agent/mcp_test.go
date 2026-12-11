@@ -1,0 +1,179 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/tlmcguire/fistbump/backend/internal/api"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+	"github.com/tlmcguire/fistbump/backend/internal/db"
+)
+
+type handlerTransport struct{ handler http.Handler }
+
+func (transport handlerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	rec := httptest.NewRecorder()
+	transport.handler.ServeHTTP(rec, req)
+	return rec.Result(), nil
+}
+
+type boardSearcher struct{}
+
+func (boardSearcher) Search(_ context.Context, q connectors.Query, _ []string) (connectors.SearchResult, error) {
+	if q.MatchesResume() || q.MatchesRatings() {
+		panic("agent search must not use the private profile")
+	}
+	return connectors.SearchResult{
+		Postings: []connectors.Posting{{PositionTitle: "Security Analyst", ExternalID: "9"}}, Matched: 1,
+	}, nil
+}
+
+func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	dir := t.TempDir()
+	conn, err := db.Open(filepath.Join(dir, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	const desktopToken = "desktop"
+	instance := strings.Repeat("a", 64)
+	endpoint := Endpoint{Port: 8007, Instance: instance}
+	if err := Publish(dir, endpoint); err != nil {
+		t.Fatal(err)
+	}
+	server := api.New(api.Config{
+		DB: conn, Token: desktopToken, AgentInstance: instance, Searcher: boardSearcher{},
+	})
+	request := func(method, path, token, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("X-Fistbump-Instance", instance)
+		rec := httptest.NewRecorder()
+		server.ServeHTTP(rec, req)
+		return rec
+	}
+	connection := func(mode string) (token string, id json.Number) {
+		t.Helper()
+		rec := request(http.MethodPost, "/v1/agent-connections", desktopToken, `{"name":"Test agent","mode":"`+mode+`"}`)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("create connection: %d %s", rec.Code, rec.Body.String())
+		}
+		var result struct {
+			ID    json.Number `json:"id"`
+			Token string      `json:"token"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		if result.Token == "" {
+			t.Fatal("no agent token returned")
+		}
+		return result.Token, result.ID
+	}
+	connect := func(token string) *mcp.ClientSession {
+		t.Helper()
+		local, remote := mcp.NewInMemoryTransports()
+		mcpServer := newServer("test", &client{dataDir: dir, token: token, http: &http.Client{Transport: handlerTransport{server}}})
+		session, err := mcpServer.Connect(ctx, remote, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { session.Close() })
+		testClient := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "test"}, nil)
+		clientSession, err := testClient.Connect(ctx, local, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { clientSession.Close() })
+		return clientSession
+	}
+	call := func(c *mcp.ClientSession, tool string, args any, wantError bool) map[string]any {
+		t.Helper()
+		result, err := c.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: args})
+		if err != nil {
+			t.Fatalf("call %s: %v", tool, err)
+		}
+		if result.IsError != wantError {
+			t.Fatalf("%s IsError = %v, want %v (%#v)", tool, result.IsError, wantError, result.Content)
+		}
+		if wantError {
+			return nil
+		}
+		out, ok := result.StructuredContent.(map[string]any)
+		if !ok {
+			t.Fatalf("%s unexpected output: %#v", tool, result.StructuredContent)
+		}
+		return out
+	}
+
+	searchToken, _ := connection("search")
+	autoToken, autoID := connection("automate")
+	search := connect(searchToken)
+	automate := connect(autoToken)
+	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 4 {
+		t.Fatalf("list MCP tools: %v, %v", tools, err)
+	}
+	native := call(search, "search_jobs", searchInput{Source: "greenhouse", Keywords: []string{"security"}}, false)
+	if native["matched"] != float64(1) {
+		t.Fatalf("native search result: %#v", native)
+	}
+
+	listing := importInput{
+		ListingURL:  "https://jobs.example.org/security?id=9&utm_campaign=agent#apply",
+		CompanyName: "Acme", PositionTitle: "Security Analyst", Location: "Charleston",
+		RawText: "Required skills include network security and Python.",
+	}
+	call(search, "import_external_job", listing, true)
+	first := call(automate, "import_external_job", listing, false)
+	listing.ListingURL = "https://jobs.example.org/security?id=9"
+	retry := call(automate, "import_external_job", listing, false)
+	if first["catalog_id"] != retry["catalog_id"] || first["listing_url"] != listing.ListingURL {
+		t.Fatalf("listing duplicate or incorrect canonical URL: %#v, %#v", first, retry)
+	}
+
+	desktop := request(http.MethodPost, "/v1/connectors/greenhouse/fetch", desktopToken, `{"query":{"source":"catalog","keywords":["security"]}}`)
+	if desktop.Code != http.StatusOK || !strings.Contains(desktop.Body.String(), `"matched":1`) {
+		t.Fatalf("desktop catalog search: %d %s", desktop.Code, desktop.Body.String())
+	}
+	fromCatalog := call(search, "search_jobs", searchInput{Source: "catalog", Keywords: []string{"security"}}, false)
+	if fromCatalog["matched"] != float64(1) {
+		t.Fatalf("agent catalog search: %#v", fromCatalog)
+	}
+
+	id := catalogInput{ID: int64(first["catalog_id"].(float64))}
+	call(search, "get_catalog_listing", id, false)
+	call(search, "save_catalog_job", id, true)
+	var wg sync.WaitGroup
+	jobIDs := make(chan any, 2)
+	for range 2 {
+		wg.Go(func() { jobIDs <- call(automate, "save_catalog_job", id, false)["id"] })
+	}
+	wg.Wait()
+	close(jobIDs)
+	if one, two := <-jobIDs, <-jobIDs; one == nil || one != two {
+		t.Fatalf("saved jobs were not idempotent: %v, %v", one, two)
+	}
+	jobs := request(http.MethodGet, "/v1/jobs", desktopToken, "")
+	var saved []savedJob
+	if err := json.Unmarshal(jobs.Body.Bytes(), &saved); err != nil || len(saved) != 1 {
+		t.Fatalf("expected one saved job: %d %s (%v)", jobs.Code, jobs.Body.String(), err)
+	}
+	if rec := request(http.MethodGet, "/v1/resume", autoToken, ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("agent token reached a desktop route: %d", rec.Code)
+	}
+	if rec := request(http.MethodDelete, "/v1/agent-connections/"+autoID.String(), desktopToken, ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("revoking agent: %d %s", rec.Code, rec.Body.String())
+	}
+	call(automate, "search_jobs", searchInput{Source: "catalog"}, true)
+}

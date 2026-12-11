@@ -394,6 +394,20 @@ pub fn route_for_channel(
             None => Err(bad("Invalid model id")),
         },
 
+        "agents:list" => Ok((Method::GET, "/v1/agent-connections".into(), None)),
+        "agents:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/agent-connections".into(), Some(body.clone()))),
+            None => Err(bad("Enter an agent connection name and permission level.")),
+        },
+        "agents:revoke" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/agent-connections/{id}"), None)),
+            None => Err(bad("Invalid agent connection.")),
+        },
+        "catalog:save" => match as_id(a0) {
+            Some(id) => Ok((Method::POST, format!("/v1/catalog/{id}/save"), None)),
+            None => Err(bad("Invalid catalog listing.")),
+        },
+
         "settings:get" => Ok((Method::GET, "/v1/settings".into(), None)),
         "settings:put" => match as_object(a0) {
             Some(v) => Ok((Method::PUT, "/v1/settings".into(), Some(v.clone()))),

@@ -103,17 +103,25 @@ const jobSet = `company_name = ?, position_title = ?, listing_url = ?, board = ?
   employment_type = ?, location = ?, pay_min = ?, pay_max = ?, description = ?, raw_text = ?, req_tech_skills = ?,
   pref_tech_skills = ?, req_soft_skills = ?, pref_soft_skills = ?, requirements = ?, close_date = ?`
 
+const jobInsertColumns = `(source, external_id, company_name, position_title, listing_url,
+  board, company_url, work_mode, employment_type, location, pay_min, pay_max, description, raw_text, req_tech_skills,
+  pref_tech_skills, req_soft_skills, pref_soft_skills, requirements, close_date, created_at, searched_at)`
+
+const jobInsertPlaceholders = "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?"
+
+func jobInsertArgs(j models.Job) []any {
+	ts := now()
+	return append(append([]any{j.Source, j.ExternalID}, jobArgs(j)...), ts, ts)
+}
+
 // CreateJob inserts a job with source and external_id as given. A duplicate (source, external_id)
 // is ErrConflict.
 func (s *Store) CreateJob(ctx context.Context, j models.Job) (models.Job, error) {
 	if j.Source == "" {
 		j.Source = "pasted"
 	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO jobs (source, external_id, company_name, position_title, listing_url,
-  board, company_url, work_mode, employment_type, location, pay_min, pay_max, description, raw_text, req_tech_skills,
-  pref_tech_skills, req_soft_skills, pref_soft_skills, requirements, close_date, created_at, searched_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		append(append([]any{j.Source, j.ExternalID}, jobArgs(j)...), now(), now())...)
+	res, err := s.db.ExecContext(ctx, `INSERT INTO jobs `+jobInsertColumns+
+		` VALUES (`+jobInsertPlaceholders+`)`, jobInsertArgs(j)...)
 	if err != nil {
 		return j, mapErr(err)
 	}

@@ -9,6 +9,7 @@ import (
 
 // Posting is a normalized job posting from any connector.
 type Posting struct {
+	CatalogID     int64     `json:"catalog_id,omitempty"`
 	Source        string    `json:"source,omitempty"`
 	ExternalID    string    `json:"external_id"`
 	Board         string    `json:"board"`
@@ -306,7 +307,7 @@ func (q Query) Validate() error {
 		return errors.New("Work mode must be Remote, Hybrid, On-site or Any")
 	}
 	switch strings.ToLower(strings.TrimSpace(q.Source)) {
-	case "", "greenhouse", "lever", "ashby",
+	case "", "greenhouse", "lever", "ashby", "catalog",
 		// more company boards (package ats) and job feeds (package feeds)
 		"workable", "smartrecruiters", "recruitee", "personio", "bamboohr",
 		"remotive", "arbeitnow", "himalayas", "usajobs", "adzuna":

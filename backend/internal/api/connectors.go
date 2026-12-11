@@ -156,9 +156,6 @@ func (s *Server) searchProgress(w http.ResponseWriter, r *http.Request) error {
 // greenhouseFetch searches the curated boards and returns ranked postings with their descriptions.
 // It answers 422 for an invalid query and 502 only when every board failed.
 func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
-	if s.search == nil {
-		return notImplemented() // no searcher configured yet
-	}
 	var body struct {
 		Query connectors.Query `json:"query"`
 		Track bool             `json:"track"` // the app will ask how far this search has got
@@ -173,8 +170,14 @@ func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
 		r = r.WithContext(connectors.WithProgress(r.Context(), progress))
 	}
 
-	q := body.Query
+	return s.searchPostings(w, r, body.Query)
+}
+
+func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connectors.Query) error {
 	q.Source = strings.ToLower(strings.TrimSpace(q.Source))
+	if q.Source != "catalog" && s.search == nil {
+		return notImplemented()
+	}
 	keywords := q.Keywords[:0]
 	for _, keyword := range q.Keywords {
 		if keyword = strings.TrimSpace(keyword); keyword != "" {
@@ -272,6 +275,9 @@ func (s *Server) greenhouseFetch(w http.ResponseWriter, r *http.Request) error {
 	}
 	if q.HasFit() && q.FitOf == nil {
 		return conflict("Add your resume first, so jobs can be filtered by how well you fit")
+	}
+	if q.Source == "catalog" {
+		return s.catalogSearch(w, r, q)
 	}
 	if q.Source == "lever" || q.Source == "ashby" || ats.Is(q.Source) {
 		result := s.searchCustomATS(r.Context(), q, q.Source)
