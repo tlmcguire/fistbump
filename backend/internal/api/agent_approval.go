@@ -88,6 +88,9 @@ func (s *Server) agentApproveOrDecline(w http.ResponseWriter, r *http.Request) e
 	ctx := r.Context()
 	out, err := s.store.DecideAgentApproval(ctx, id, body.Decision == "approve",
 		func(tx *store.Store, action string, listing store.CatalogListing) (int64, int64, error) {
+			if action == "share_listing" {
+				return listing.ID, 0, nil
+			}
 			if action == "save" {
 				current, err := tx.CatalogListing(ctx, listing.ID)
 				if err != nil {

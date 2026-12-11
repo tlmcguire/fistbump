@@ -158,6 +158,11 @@ type proposeImportInput struct {
 	SaveJob bool `json:"save_job,omitempty" jsonschema:"Ask the user to approve saving the listing as a job as well as importing it"`
 }
 
+type shareInput struct {
+	ID        int64  `json:"catalog_id"`
+	PublicURL string `json:"public_url,omitempty" jsonschema:"A public employer or job link with a path and no query parameters if the catalog URL is unsuitable"`
+}
+
 type approvalInput struct {
 	ID int64 `json:"approval_id"`
 }
@@ -241,7 +246,18 @@ func newServer(version string, c *client) *mcp.Server {
 		return nil, out, err
 	})
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "get_approval_status", Description: "Check a proposal created by this connection. If approved, returns the catalog or saved job ID. Pending requests expire after 24 hours.",
+		Name: "propose_community_share", Description: "Request approval to share public job facts from an imported listing. The user reviews the public link and metadata in Fistbump. Posting text stays private.",
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &localOnly, IdempotentHint: true, OpenWorldHint: &localOnly},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input shareInput) (*mcp.CallToolResult, store.AgentApproval, error) {
+		var out store.AgentApproval
+		body := struct {
+			PublicURL string `json:"public_url,omitempty"`
+		}{PublicURL: input.PublicURL}
+		err := c.call(ctx, http.MethodPost, "approvals/share/"+strconv.FormatInt(input.ID, 10), body, &out)
+		return nil, out, err
+	})
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "get_approval_status", Description: "Check a proposal created by this connection. If approved, returns the catalog or saved job ID. Community proposals also report the relay receipt once submitted. Pending requests expire after 24 hours.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &localOnly},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input approvalInput) (*mcp.CallToolResult, store.AgentApproval, error) {
 		var out store.AgentApproval

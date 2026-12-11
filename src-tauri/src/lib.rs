@@ -37,6 +37,7 @@ pub struct StartupError {
 }
 
 pub struct AppState {
+    pub agent_share_submit: Mutex<()>,
     pub backend: Arc<BackendManager>,
     pub secrets: Arc<SecretsStore>,
     pub active_search: Mutex<Option<CancellationToken>>,
@@ -307,6 +308,7 @@ pub fn run() {
             });
 
             app.manage(AppState {
+                agent_share_submit: Mutex::new(()),
                 backend,
                 secrets,
                 active_search: Mutex::new(None),

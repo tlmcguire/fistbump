@@ -71,4 +71,13 @@ Store source and canonical employer/apply URLs, provider listing ID when known, 
 2. In **Settings → Connected agents → Pending approvals**, refresh the inbox, open the proposal, and approve or decline it. The proposal shows the agent name, listing fields, and any supplied text.
 3. The agent can call `get_approval_status` with its proposal ID. Approval returns the new catalog or saved job ID. Pending proposals expire after 24 hours, and revoking a connection cancels its pending proposals.
 
-Direct imports store the supplied facts and optional text locally. Repeated imports use the normalized listing URL, and repeated saves return the existing job. Community submissions, direct provider integrations, and off-device connections remain future milestones.
+Direct imports store the supplied facts and optional text locally. Repeated imports use the normalized listing URL, and repeated saves return the existing job. Direct provider integrations and off-device connections remain future milestones.
+
+
+### Share a listing with the community
+
+1. Ask a **Review first** or **Search, import, and save** connection to call `propose_community_share` for an existing catalog ID. If the catalog URL needs query parameters, supply a public employer or job link with a path and no query parameters.
+2. In **Settings → Connected agents → Pending approvals**, review the public link and job facts. **Approve and send** sends those fields to the existing community moderation queue. The private posting text stays in the catalog.
+3. If the relay is unavailable, the approved proposal stays in the inbox until it expires. **Retry submission** uses the same approved payload. The agent can call `get_approval_status` to see whether the relay queued the listing or had already seen it.
+
+The community relay must be deployed with metadata-only listing support before this flow can send submissions. This flow shares individual listings. Board submissions still use the existing community board controls.

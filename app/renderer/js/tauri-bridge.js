@@ -158,6 +158,7 @@
       setup: () => call('agents:setup'),
       approvals: () => call('agents:approvals'),
       decide: (id, decision) => call('agents:decide', id, decision),
+      submitShare: (id) => call('agents:submit-share', id),
     },
 
     catalog: {

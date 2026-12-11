@@ -1604,8 +1604,8 @@ window.JobParser = {
             const payload = {
               company_name: current.company_name,
               position_title: current.position_title,
-              source: "pasted",
-              raw_text: current.raw_text,
+              source: current.raw_text ? "pasted" : "manual",
+              raw_text: current.raw_text || undefined,
             };
             if (current.location) payload.location = current.location;
             if (current.work_mode) payload.work_mode = current.work_mode;

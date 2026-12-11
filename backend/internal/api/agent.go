@@ -87,6 +87,7 @@ func (s *Server) agentHandler(instance string) http.Handler {
 	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess("automate", s.catalogSave))
 	mux.Handle("POST /v1/agent/approvals/import", s.agentAccess("review", s.agentProposeImport))
 	mux.Handle("POST /v1/agent/approvals/save/{id}", s.agentAccess("review", s.agentProposeSave))
+	mux.Handle("POST /v1/agent/approvals/share/{id}", s.agentAccess("review", s.agentProposeShare))
 	mux.Handle("GET /v1/agent/approvals/{id}", s.agentAccess("", s.agentApprovalStatus))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

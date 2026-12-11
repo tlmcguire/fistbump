@@ -16,7 +16,7 @@ window.AgentSettings = {
     }
     const request = window.FistBumpAPI.request;
     const labels = {search: "Search only", review: "Review first", automate: "Search, import, and save"};
-    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job"};
+    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community"};
 
     const render = async () => {
       refreshApprovals();
@@ -47,19 +47,38 @@ window.AgentSettings = {
       }
     };
 
+    const sendShare = async id => {
+      const result = await request(() => api.agents.submitShare(id));
+      window.Community?.rememberSubmission(result.relay);
+      status.textContent = result.relay.status === "known"
+        ? "This listing was already submitted."
+        : "Listing sent for community review.";
+    };
+
     const showApproval = proposal => {
       const {el} = window.ResumeBuilder;
       const listing = proposal.listing;
+      const share = proposal.action === "share_listing";
+      const retry = share && proposal.decision === "approved";
       const dialog = el("dialog", {class: "ask agent-approval-dialog", "aria-label": "Review an agent proposal"});
       const message = el("p", {role: "status"});
       const close = el("button", {type: "button", autofocus: true, onclick: () => dialog.close()}, "Close");
       const decide = async decision => {
         close.disabled = approve.disabled = decline.disabled = true;
         try {
-          const result = await request(() => api.agents.decide(proposal.approval_id, decision));
+          const result = retry ? proposal : await request(() => api.agents.decide(proposal.approval_id, decision));
           dialog.close();
-          status.textContent = result.decision === "declined" ? "Proposal declined."
-            : result.job_id ? "Job saved." : "Listing added to your catalog.";
+          if (share && result.decision === "approved") {
+            status.textContent = "Sending listing for community review…";
+            try {
+              await sendShare(proposal.approval_id);
+            } catch (err) {
+              status.textContent = `Could not send the approved listing. ${err.message}`;
+            }
+          } else {
+            status.textContent = result.decision === "declined" ? "Proposal declined."
+              : result.job_id ? "Job saved." : "Listing added to your catalog.";
+          }
           if (result.job_id) window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
           await refreshApprovals();
         } catch (err) {
@@ -68,7 +87,7 @@ window.AgentSettings = {
           close.disabled = approve.disabled = decline.disabled = false;
         }
       };
-      const approve = el("button", {type: "button", class: "primary", onclick: () => decide("approve")}, "Approve");
+      const approve = el("button", {type: "button", class: "primary", onclick: () => decide("approve")}, retry ? "Retry submission" : share ? "Approve and send" : "Approve");
       const decline = el("button", {type: "button", onclick: () => decide("decline")}, "Decline");
       const facts = [
         ["Company", listing.company_name], ["Position", listing.position_title], ["Listing URL", listing.listing_url],
@@ -77,9 +96,10 @@ window.AgentSettings = {
       dialog.append(
         el("h2", {text: approvalActions[proposal.action]}),
         el("p", {text: proposal.connection_name}),
+        share ? el("p", {text: "The community review queue receives this public link and job details. Posting text stays private."}) : null,
         el("dl", {}, facts.flatMap(([label, value]) => [el("dt", {text: label}), el("dd", {text: value})])),
         listing.raw_text ? el("details", {}, el("summary", {text: "Listing text"}), el("p", {text: listing.raw_text})) : null,
-        message, el("div", {class: "ask-actions"}, close, decline, approve),
+        message, el("div", {class: "ask-actions"}, close, retry ? null : decline, approve),
       );
       dialog.addEventListener("cancel", event => { if (close.disabled) event.preventDefault(); });
       dialog.addEventListener("close", () => dialog.remove(), {once: true});
@@ -100,7 +120,7 @@ window.AgentSettings = {
           el("div", {class: "setting-text"},
             el("span", {class: "setting-label", text: proposal.listing.position_title}),
             el("p", {text: [proposal.listing.company_name, proposal.connection_name, approvalActions[proposal.action]].join(" · ")})),
-          el("button", {type: "button", onclick: () => showApproval(proposal)}, "Review"))));
+          el("button", {type: "button", onclick: () => showApproval(proposal)}, proposal.decision === "approved" ? "Retry submission" : "Review"))));
       } catch (err) {
         if (latest === approvalLoad) approvalSummary.textContent = err.message;
       } finally {

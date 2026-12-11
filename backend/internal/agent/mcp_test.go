@@ -122,7 +122,7 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	autoToken, autoID := connection("automate")
 	search := connect(searchToken)
 	automate := connect(autoToken)
-	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 7 {
+	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 8 {
 		t.Fatalf("list MCP tools: %v, %v", tools, err)
 	}
 	native := call(search, "search_jobs", searchInput{Source: "greenhouse", Keywords: []string{"security"}}, false)
@@ -204,6 +204,39 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	}
 	if rec := request(http.MethodPost, approvalPath, desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusConflict {
 		t.Fatalf("repeat approval should not run again: %d", rec.Code)
+	}
+
+	call(search, "propose_community_share", shareInput{ID: id.ID}, true)
+	call(review, "propose_community_share", shareInput{ID: id.ID, PublicURL: "https://example.org/jobs/10?token=private"}, true)
+	share := call(review, "propose_community_share", shareInput{ID: id.ID, PublicURL: "https://example.org/jobs/10"}, false)
+	shareID := approvalInput{ID: int64(share["approval_id"].(float64))}
+	sharePath := fmt.Sprintf("/v1/agent-shares/%d", shareID.ID)
+	if rec := request(http.MethodGet, sharePath, desktopToken, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("pending share could be sent before user approval: %d", rec.Code)
+	}
+	if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", shareID.ID),
+		desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusOK {
+		t.Fatalf("approve community share: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := request(http.MethodGet, sharePath, reviewToken, ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("agent could access community submission route: %d", rec.Code)
+	}
+	payload := request(http.MethodGet, sharePath, desktopToken, "")
+	if payload.Code != http.StatusOK || !strings.Contains(payload.Body.String(), `"metadata_only":true`) ||
+		!strings.Contains(payload.Body.String(), "https://example.org/jobs/10") ||
+		strings.Contains(payload.Body.String(), "raw_text") || strings.Contains(payload.Body.String(), "Python") {
+		t.Fatalf("unexpected community submission payload: %d %s", payload.Code, payload.Body.String())
+	}
+	if rec := request(http.MethodPost, sharePath+"/receipt", desktopToken,
+		`{"status":"queued","id":"1234567890abcdef"}`); rec.Code != http.StatusOK {
+		t.Fatalf("record community receipt: %d %s", rec.Code, rec.Body.String())
+	}
+	if got := call(review, "get_approval_status", shareID, false); got["relay_status"] != "queued" ||
+		got["relay_id"] != "1234567890abcdef" {
+		t.Fatalf("missing relay receipt: %#v", got)
+	}
+	if rec := request(http.MethodGet, sharePath, desktopToken, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("accepted share can be sent again: %d", rec.Code)
 	}
 
 	decline := call(review, "propose_catalog_save", id, false)

@@ -171,6 +171,39 @@ async fn preview_pdf(state: &AppState, url_path: &str, style: Option<&str>) -> V
     }
 }
 
+async fn submit_agent_share(state: &AppState, id: i64) -> Value {
+    let _guard = state.agent_share_submit.lock().await;
+    let path = format!("/v1/agent-shares/{id}");
+    let payload = state.backend.call(Method::GET, &path, None).await;
+    if payload.get("error").is_some() {
+        return payload;
+    }
+    let relay = crate::relay::call("relay:share-listing", Some(&payload)).await;
+    if relay.get("error").is_some() {
+        return relay;
+    }
+    let status = relay.get("status").and_then(Value::as_str);
+    let relay_id = relay
+        .get("id")
+        .or_else(|| relay.pointer("/listing/id"))
+        .and_then(Value::as_str);
+    if !matches!(status, Some("known" | "queued")) || relay_id.is_none() {
+        return bad("The community relay did not confirm the submission.");
+    }
+    let receipt = state
+        .backend
+        .call(
+            Method::POST,
+            &format!("{path}/receipt"),
+            Some(json!({ "status": status, "id": relay_id })),
+        )
+        .await;
+    if receipt.get("error").is_some() {
+        return receipt;
+    }
+    json!({ "approval": receipt, "relay": relay })
+}
+
 #[tauri::command]
 pub async fn ipc_call(
     app: AppHandle,
@@ -663,6 +696,11 @@ pub async fn ipc_call(
                     .await
             }
             None => bad("Invalid cleanup request"),
+        },
+
+        "agents:submit-share" => match as_id(a0) {
+            Some(id) => submit_agent_share(&state, id).await,
+            None => bad("Invalid community submission."),
         },
 
         "agents:setup" => json!({

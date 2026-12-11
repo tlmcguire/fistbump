@@ -12,12 +12,14 @@ const maxInboxApprovals = 50
 var ErrApprovalLimit = errors.New("agent approval inbox is full")
 
 type AgentApproval struct {
-	ID        int64  `json:"approval_id"`
-	Action    string `json:"action"`
-	Decision  string `json:"decision"`
-	ExpiresAt string `json:"expires_at"`
-	CatalogID int64  `json:"catalog_id,omitempty"`
-	JobID     int64  `json:"job_id,omitempty"`
+	ID          int64  `json:"approval_id"`
+	Action      string `json:"action"`
+	Decision    string `json:"decision"`
+	ExpiresAt   string `json:"expires_at"`
+	CatalogID   int64  `json:"catalog_id,omitempty"`
+	JobID       int64  `json:"job_id,omitempty"`
+	RelayStatus string `json:"relay_status,omitempty"`
+	RelayID     string `json:"relay_id,omitempty"`
 }
 
 type PendingApproval struct {
@@ -28,11 +30,11 @@ type PendingApproval struct {
 
 const approvalColumns = `id, action, CASE WHEN decision = 'pending' AND
 	expires_at <= strftime('%Y-%m-%dT%H:%M:%SZ', 'now') THEN 'expired' ELSE decision END,
-	expires_at, catalog_id, job_id`
+	expires_at, catalog_id, job_id, relay_status, relay_id`
 
 func scanApproval(row scanner) (AgentApproval, error) {
 	var a AgentApproval
-	err := row.Scan(&a.ID, &a.Action, &a.Decision, &a.ExpiresAt, &a.CatalogID, &a.JobID)
+	err := row.Scan(&a.ID, &a.Action, &a.Decision, &a.ExpiresAt, &a.CatalogID, &a.JobID, &a.RelayStatus, &a.RelayID)
 	return a, mapErr(err)
 }
 
@@ -59,9 +61,9 @@ func (s *Store) ProposeAgentApproval(ctx context.Context, connection int64, acti
 		}
 		out, err = scanApproval(tx.db.QueryRowContext(ctx, `INSERT INTO agent_approvals (connection_id, action, payload)
 			SELECT id, ?, ? FROM agent_connections WHERE id = ? AND mode IN ('review', 'automate')
-			AND (SELECT count(*) FROM agent_approvals WHERE connection_id = ? AND decision = 'pending'
+			AND (SELECT count(*) FROM agent_approvals WHERE connection_id = ? AND (decision = 'pending' OR (decision = 'approved' AND action = 'share_listing' AND relay_status = ''))
 				AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) < ?
-			AND (SELECT count(*) FROM agent_approvals WHERE decision = 'pending'
+			AND (SELECT count(*) FROM agent_approvals WHERE (decision = 'pending' OR (decision = 'approved' AND action = 'share_listing' AND relay_status = ''))
 				AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) < ?
 			RETURNING `+approvalColumns, action, string(payload), connection, connection, maxPendingApprovals, maxInboxApprovals))
 		if !errors.Is(err, ErrNotFound) {
@@ -85,7 +87,8 @@ func (s *Store) AgentApprovalStatus(ctx context.Context, connection, id int64) (
 func (s *Store) PendingAgentApprovals(ctx context.Context) ([]PendingApproval, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT a.id, a.action, a.decision, a.expires_at, c.name, a.payload
 		FROM agent_approvals a JOIN agent_connections c ON c.id = a.connection_id
-		WHERE a.decision = 'pending' AND a.expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+		WHERE (a.decision = 'pending' OR (a.decision = 'approved' AND a.action = 'share_listing' AND a.relay_status = ''))
+		AND a.expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 		ORDER BY a.id`)
 	if err != nil {
 		return nil, mapErr(err)
@@ -139,4 +142,24 @@ func (s *Store) DecideAgentApproval(ctx context.Context, id int64, approve bool,
 		return err
 	})
 	return out, err
+}
+
+// ApprovedCommunityListing returns the exact public payload approved in the desktop inbox.
+func (s *Store) ApprovedCommunityListing(ctx context.Context, id int64) (CatalogListing, error) {
+	var payload string
+	var listing CatalogListing
+	err := s.db.QueryRowContext(ctx, `SELECT payload FROM agent_approvals
+		WHERE id = ? AND action = 'share_listing' AND decision = 'approved' AND relay_status = ''
+		AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`, id).Scan(&payload)
+	if err != nil {
+		return listing, mapErr(err)
+	}
+	err = json.Unmarshal([]byte(payload), &listing)
+	return listing, err
+}
+
+func (s *Store) RecordCommunityReceipt(ctx context.Context, id int64, status, relayID string) (AgentApproval, error) {
+	return scanApproval(s.db.QueryRowContext(ctx, `UPDATE agent_approvals SET relay_status = ?, relay_id = ?
+		WHERE id = ? AND action = 'share_listing' AND decision = 'approved' AND relay_status = ''
+		RETURNING `+approvalColumns, status, relayID, id))
 }

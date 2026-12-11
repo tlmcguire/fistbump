@@ -236,3 +236,31 @@ test("a community catalog over the inline response limit is read by blob SHA", a
   assert.deepEqual(await response.json(), { version: 1, listings: [] });
   assert.equal(calls.length, 2);
 });
+
+test("metadata-only sharing omits text, rejects private URLs, and queues one listing without discovering a board", async () => {
+  const calls = fakeFetch({
+    "GET api.github.com/repos/owner/app/contents/data/community-listings.json": () => [200, {
+      content: btoa(JSON.stringify({ version: 1, listings: [] })), sha: "listings",
+    }],
+  });
+  const e = env();
+  const listing = {
+    metadata_only: true, company_name: "New Co", position_title: "Engineer",
+    listing_url: "https://boards.greenhouse.io/newco/jobs/101",
+    company_url: "https://example.org/other",
+    raw_text: "Private description that must stay off the public catalog.",
+  };
+  const rejected = await relay.fetch(post("/v1/listings", { ...listing, listing_url: listing.listing_url + "?token=secret" }), e);
+  assert.equal(rejected.status, 400);
+  const response = await relay.fetch(post("/v1/listings", listing), e);
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.listing.raw_text, "");
+  assert.equal(body.listing.company_url, "");
+  assert.equal(body.listing.metadata_only, true);
+  assert.equal(body.discovered_board, undefined);
+  assert.equal(calls.length, 1);
+  assert.equal([...e.RELAY.m.keys()].filter(key => key.startsWith("listing:")).length, 1);
+  const duplicate = await relay.fetch(post("/v1/listings", listing), e);
+  assert.deepEqual(await duplicate.json(), { status: "known", id: body.id });
+});

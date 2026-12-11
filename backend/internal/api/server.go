@@ -122,6 +122,8 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/agent-connections/{id}", s.agentConnectionDelete},
 		{"GET /v1/agent-approvals", s.agentApprovalList},
 		{"POST /v1/agent-approvals/{id}", s.agentApproveOrDecline},
+		{"GET /v1/agent-shares/{id}", s.agentSharePayload},
+		{"POST /v1/agent-shares/{id}/receipt", s.agentShareReceipt},
 		{"POST /v1/catalog/{id}/save", s.catalogSave},
 		{"GET /v1/connectors", s.connectorList},
 		{"POST /v1/connectors/greenhouse/fetch", s.greenhouseFetch},

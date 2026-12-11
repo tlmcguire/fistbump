@@ -558,19 +558,20 @@ export function isLongRunningListing(title, text) {
 }
 
 export function readListing(body) {
+  const metadataOnly = body?.metadata_only === true;
   const company_name = scrub(body?.company_name, 120);
   const position_title = scrub(body?.position_title, 160);
   const location = scrub(body?.location, 120);
   const work_mode = WORK_MODES.has(body?.work_mode) ? body.work_mode : "";
   const listing_url = safeHttpsUrl(body?.listing_url, 500);
-  const company_url = safeHttpsUrl(body?.company_url, 300);
-  const raw_text = scrub(body?.raw_text, 25000);
-  const source = siteFromUrl(listing_url) || scrub(body?.source, 40) || "Community";
+  const company_url = metadataOnly ? "" : safeHttpsUrl(body?.company_url, 300);
+  const raw_text = metadataOnly ? "" : scrub(body?.raw_text, 25000);
+  const source = siteFromUrl(listing_url) || (!metadataOnly && scrub(body?.source, 40)) || "Community";
   const suppliedClose = parseIsoDate(body?.closes_at) ? body.closes_at.trim() : "";
   const extractedClose = extractCloseDate(raw_text);
   const closes_at = [suppliedClose, extractedClose].filter(Boolean).sort()[0] || "";
   const evergreen = isLongRunningListing(position_title, raw_text);
-  return { source, company_name, position_title, location, work_mode, listing_url, company_url, raw_text, ...(closes_at ? { closes_at } : {}), ...(evergreen ? { evergreen: true } : {}) };
+  return { source, company_name, position_title, location, work_mode, listing_url, company_url, raw_text, ...(metadataOnly ? { metadata_only: true } : {}), ...(closes_at ? { closes_at } : {}), ...(evergreen ? { evergreen: true } : {}) };
 }
 
 async function cachedSharedListings(env) {
@@ -601,7 +602,14 @@ async function shareListing(env, request) {
   if (await limited(env, request, "listings", 20)) return problem(429, "rate_limited", "Too many listings shared in one hour. Please try again later.");
   const l = readListing(await readJsonBody(request));
   if (l.company_name.length < 2 || l.position_title.length < 2) return problem(400, "validation_failed", "A shared listing needs a company name and position title.");
-  if (l.raw_text.length < 40) return problem(400, "validation_failed", "Include the job listing content so others can read and match against it.");
+  if (l.metadata_only) {
+    const publicURL = l.listing_url ? new URL(l.listing_url) : null;
+    if (!publicURL || publicURL.pathname === "/" || publicURL.port || publicURL.href.includes("?") || publicURL.href.includes("#")) {
+      return problem(400, "validation_failed", "Use a public job link with a path and no query parameters or fragment.");
+    }
+  } else if (l.raw_text.length < 40) {
+    return problem(400, "validation_failed", "Include the job listing content so others can read and match against it.");
+  }
   const today = new Date().toISOString().slice(0, 10);
   if (l.closes_at && l.closes_at < today) {
     return problem(400, "listing_expired", "This job listing's closing date has already passed.");
@@ -614,7 +622,7 @@ async function shareListing(env, request) {
     : `${l.company_name.toLowerCase()}|${l.position_title.toLowerCase()}|${l.location.toLowerCase()}`;
   const id = (await sha256(identity)).slice(0, 16);
   const known = new Set(((await cachedSharedListings(env)).listings || []).map(x => x.id));
-  const discovered_board = await maybeQueueDiscoveredBoard(env, l);
+  const discovered_board = l.metadata_only ? "" : await maybeQueueDiscoveredBoard(env, l);
   if (known.has(id) || (env.RELAY && await env.RELAY.get(`listing:${id}`))) {
     return json({ status: "known", id, ...(discovered_board ? { discovered_board } : {}) });
   }

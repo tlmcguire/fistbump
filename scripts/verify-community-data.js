@@ -66,6 +66,7 @@ function checkHttpsUrl(raw, label) {
     errors.push(`${label}: IP or local host not allowed (${host})`);
   }
   if (SHORTENERS.has(host.replace(/^www\./, ''))) errors.push(`${label}: URL shortener not allowed (${host})`);
+  return u;
 }
 
 function loadCuratedTokens(root) {
@@ -144,7 +145,11 @@ if (listingsCatalog) {
         errors.push(`${label}: invisible/bidi/tag characters found in ${field}`);
       }
     }
-    checkHttpsUrl(l.listing_url, `${label}.listing_url`);
+    const listingURL = checkHttpsUrl(l.listing_url, `${label}.listing_url`);
+    if (l.metadata_only === true && (l.raw_text || l.company_url || !listingURL || listingURL.pathname === "/" ||
+        listingURL.port || listingURL.href.includes("?") || listingURL.href.includes("#"))) {
+      errors.push(`${label}: metadata-only entries require a public job URL without query parameters or fragment, and empty posting text and company URL`);
+    }
     checkHttpsUrl(l.company_url, `${label}.company_url`);
     const added = parseIsoDate(l.added) ? String(l.added).trim() : '';
     const expires = parseIsoDate(l.expires_at) ? String(l.expires_at).trim() : '';
