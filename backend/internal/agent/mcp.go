@@ -82,7 +82,18 @@ func (c *client) call(ctx context.Context, method, path string, body any, out an
 		}
 		return fmt.Errorf("Fistbump returned HTTP %d", res.StatusCode)
 	}
-	return input.Decode(out)
+	switch result := out.(type) {
+	case *workflowResult:
+		if res.StatusCode == http.StatusNoContent {
+			return nil
+		}
+		input.UseNumber()
+		return input.Decode(&result.Data)
+	case *download:
+		return result.read(res)
+	default:
+		return input.Decode(out)
+	}
 }
 
 // Run starts the stdio helper. Protocol output belongs exclusively to the SDK.
@@ -108,14 +119,23 @@ func Run(ctx context.Context, version string, args []string) error {
 }
 
 type searchInput struct {
-	Source      string   `json:"source,omitempty" jsonschema:"Connector name such as greenhouse or lever, catalog for private imported listings, or omit to search the native boards"`
-	Keywords    []string `json:"keywords,omitempty"`
-	Company     string   `json:"company,omitempty"`
-	Location    string   `json:"location,omitempty"`
-	RadiusMiles int      `json:"radius_miles,omitempty"`
-	WorkMode    string   `json:"work_mode,omitempty"`
-	Limit       int      `json:"limit,omitempty"`
-	Offset      int      `json:"offset,omitempty"`
+	Source       string   `json:"source,omitempty" jsonschema:"Connector name such as greenhouse or lever, catalog for private imported listings, or omit to search the native boards"`
+	Keywords     []string `json:"keywords,omitempty"`
+	Company      string   `json:"company,omitempty"`
+	Location     string   `json:"location,omitempty"`
+	RadiusMiles  int      `json:"radius_miles,omitempty"`
+	WorkMode     string   `json:"work_mode,omitempty"`
+	Limit        int      `json:"limit,omitempty"`
+	Offset       int      `json:"offset,omitempty"`
+	Boards       []string `json:"boards,omitempty"`
+	Categories   []string `json:"categories,omitempty"`
+	Exclude      []string `json:"exclude,omitempty"`
+	Sort         string   `json:"sort,omitempty" jsonschema:"relevance or newest"`
+	Level        string   `json:"level,omitempty" jsonschema:"Intern, Entry, Mid, Senior, Lead, or Any"`
+	PostedWithin int      `json:"posted_within,omitempty" jsonschema:"Maximum posting age in days"`
+	PayMin       int      `json:"pay_min,omitempty"`
+	PayMax       int      `json:"pay_max,omitempty"`
+	RequirePay   bool     `json:"require_pay,omitempty"`
 }
 
 // searchPage keeps list results small. Fetch a catalog record for the full text.
@@ -206,6 +226,30 @@ type savedJobsBatch struct {
 	Jobs []savedJob `json:"jobs"`
 }
 
+func summarizeSearch(result connectors.SearchResult, defaultSource string) searchPage {
+	out := searchPage{
+		Postings: make([]searchListing, 0, len(result.Postings)),
+		Errors:   append([]connectors.SearchError{}, result.Errors...),
+		Matched:  result.Matched, HasMore: result.HasMore, NextOffset: result.NextOffset,
+		Partial: result.Partial, BoardsSearched: result.BoardsSearched, BoardsTotal: result.BoardsTotal,
+		RateLimited: result.RateLimited,
+	}
+	for _, p := range result.Postings {
+		if p.Source == "" {
+			p.Source = defaultSource
+			if p.Source == "" {
+				p.Source = "greenhouse"
+			}
+		}
+		out.Postings = append(out.Postings, searchListing{
+			CatalogID: p.CatalogID, Source: p.Source, ExternalID: p.ExternalID, Board: p.Board,
+			CompanyName: p.CompanyName, PositionTitle: p.PositionTitle, Location: p.Location,
+			ListingURL: p.ListingURL, WorkMode: p.WorkMode,
+		})
+	}
+	return out
+}
+
 func newServer(version string, c *client) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "fistbump", Version: version}, nil)
 	localOnly := false
@@ -217,27 +261,7 @@ func newServer(version string, c *client) *mcp.Server {
 		if err := c.call(ctx, http.MethodPost, "search", input, &result); err != nil {
 			return nil, searchPage{}, err
 		}
-		out := searchPage{
-			Postings: make([]searchListing, 0, len(result.Postings)),
-			Errors:   append([]connectors.SearchError{}, result.Errors...),
-			Matched:  result.Matched, HasMore: result.HasMore, NextOffset: result.NextOffset,
-			Partial: result.Partial, BoardsSearched: result.BoardsSearched, BoardsTotal: result.BoardsTotal,
-			RateLimited: result.RateLimited,
-		}
-		for _, p := range result.Postings {
-			if p.Source == "" {
-				p.Source = input.Source
-				if p.Source == "" {
-					p.Source = "greenhouse"
-				}
-			}
-			out.Postings = append(out.Postings, searchListing{
-				CatalogID: p.CatalogID, Source: p.Source, ExternalID: p.ExternalID, Board: p.Board,
-				CompanyName: p.CompanyName, PositionTitle: p.PositionTitle, Location: p.Location,
-				ListingURL: p.ListingURL, WorkMode: p.WorkMode,
-			})
-		}
-		return nil, out, nil
+		return nil, summarizeSearch(result, input.Source), nil
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "list_sources", Description: "List native connector names and the user's private company watchlist.",
@@ -374,5 +398,6 @@ func newServer(version string, c *client) *mcp.Server {
 		err := c.call(ctx, http.MethodGet, "approvals/"+strconv.FormatInt(input.ID, 10), nil, &out)
 		return nil, out, err
 	})
+	addWorkflowTools(server, c)
 	return server
 }

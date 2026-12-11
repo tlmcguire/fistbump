@@ -1,0 +1,117 @@
+package api
+
+import (
+	"encoding/json"
+	"math"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+)
+
+// Pinned searches use the desktop's field names so either client can run the same filters.
+type pinnedSearchFields struct {
+	Keywords     string `json:"search-keywords"`
+	Company      string `json:"search-company"`
+	Location     string `json:"search-location"`
+	Radius       string `json:"search-radius"`
+	Source       string `json:"search-source"`
+	Community    bool   `json:"search-include-community"`
+	Industry     string `json:"search-industry"`
+	WorkMode     string `json:"search-work-mode"`
+	PostedWithin string `json:"search-posted"`
+	Exclude      string `json:"search-exclude"`
+	PayMin       string `json:"search-pay-min"`
+	PayMax       string `json:"search-pay-max"`
+	RequirePay   bool   `json:"search-require-pay"`
+	UseResume    *bool  `json:"search-use-resume"`
+	MinFit       string `json:"search-min-fit"`
+	MaxMissing   string `json:"search-max-missing"`
+	UseRatings   *bool  `json:"search-use-ratings"`
+	MinPayRating string `json:"search-min-pay-rating"`
+	MinBenefits  string `json:"search-min-benefits"`
+	MinLiving    string `json:"search-min-living"`
+}
+
+var pinnedPayPattern = regexp.MustCompile(`^(\d+(?:\.\d+)?)([kK]?)$`)
+
+func pinnedPay(raw string) (int, error) {
+	if strings.TrimSpace(raw) == "" {
+		return 0, nil
+	}
+	raw = strings.Join(strings.Fields(strings.NewReplacer("$", "", ",", "").Replace(raw)), "")
+	parts := pinnedPayPattern.FindStringSubmatch(raw)
+	if parts == nil {
+		return 0, validationFailed("A saved pay filter must be a yearly amount such as 90000 or 90k.")
+	}
+	n, err := strconv.ParseFloat(parts[1], 64)
+	if parts[2] != "" {
+		n *= 1000
+	}
+	if err != nil || n > maxPay || math.Round(n) == 0 {
+		return 0, validationFailed("A saved pay filter is outside the supported range.")
+	}
+	return int(math.Round(n)), nil
+}
+
+func (s *Server) agentRunSavedSearch(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var page struct {
+		Limit  int `json:"limit"`
+		Offset int `json:"offset"`
+	}
+	if err := decodeJSON(w, r, &page); err != nil {
+		return err
+	}
+	if page.Limit == 0 {
+		page.Limit = 10
+	}
+	if page.Limit < 1 || page.Limit > 20 {
+		return validationError("limit", "Agent search returns up to 20 listings per page")
+	}
+	pinned, err := s.store.GetSavedSearch(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Saved search")
+	}
+	var fields pinnedSearchFields
+	if err := json.Unmarshal([]byte(pinned.QueryJSON), &fields); err != nil {
+		return validationFailed("Open this saved search in Fistbump to review its filters.")
+	}
+	if fields.Community || strings.EqualFold(strings.TrimSpace(fields.Source), "community") {
+		return validationFailed("Run this community search in Fistbump. Agent search supports native boards and imported listings.")
+	}
+	number := func(raw string) int {
+		n, _ := strconv.Atoi(strings.TrimSpace(raw))
+		return max(0, n)
+	}
+	payMin, err := pinnedPay(fields.PayMin)
+	if err != nil {
+		return err
+	}
+	payMax, err := pinnedPay(fields.PayMax)
+	if err != nil {
+		return err
+	}
+	q := connectors.Query{
+		Source: fields.Source, Keywords: strings.Split(fields.Keywords, ","), Company: fields.Company,
+		Location: fields.Location, RadiusMiles: number(fields.Radius), WorkMode: fields.WorkMode,
+		Exclude: strings.Split(fields.Exclude, ","), PostedWithin: number(fields.PostedWithin),
+		PayMin: payMin, PayMax: payMax, RequirePay: fields.RequirePay,
+		UseResume: fields.UseResume, MinFit: number(fields.MinFit), UseRatings: fields.UseRatings,
+		MinPayRating: fields.MinPayRating, MinBenefits: fields.MinBenefits, MinLiving: fields.MinLiving,
+		Limit: page.Limit, Offset: page.Offset,
+	}
+	if fields.Industry != "" {
+		q.Categories = []string{fields.Industry}
+	}
+	if strings.TrimSpace(fields.MaxMissing) != "" {
+		n := number(fields.MaxMissing)
+		q.MaxMissing = &n
+	}
+	return s.searchPostings(w, r, q)
+}

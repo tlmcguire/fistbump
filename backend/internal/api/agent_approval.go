@@ -35,6 +35,10 @@ func (s *Server) agentProposeSave(w http.ResponseWriter, r *http.Request) error 
 func (s *Server) proposeAgentApproval(w http.ResponseWriter, r *http.Request, action string, listing store.CatalogListing) error {
 	connection := r.Context().Value(agentIdentityKey{}).(int64)
 	out, err := s.store.ProposeAgentApproval(r.Context(), connection, action, listing)
+	return writeAgentProposal(w, out, err)
+}
+
+func writeAgentProposal(w http.ResponseWriter, out store.AgentApproval, err error) error {
 	switch {
 	case errors.Is(err, store.ErrApprovalLimit):
 		return &apiError{Status: http.StatusTooManyRequests, Code: "approval_inbox_full", Message: "Review existing proposals in Fistbump before sending more."}
@@ -87,8 +91,11 @@ func (s *Server) agentApproveOrDecline(w http.ResponseWriter, r *http.Request) e
 	}
 	ctx := r.Context()
 	out, err := s.store.DecideAgentApproval(ctx, id, body.Decision == "approve",
-		func(tx *store.Store, action string, listing store.CatalogListing) (int64, int64, error) {
+		func(tx *store.Store, action string, details store.ApprovalPayload) (int64, int64, error) {
+			listing := details.CatalogListing
 			switch action {
+			case "delete_records":
+				return 0, 0, applyAgentDeletion(ctx, tx, details.Deletion)
 			case "share_listing", "share_board":
 				return listing.ID, 0, nil
 			case "watch_board":

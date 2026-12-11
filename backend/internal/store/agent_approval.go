@@ -26,6 +26,18 @@ type PendingApproval struct {
 	AgentApproval
 	ConnectionName string         `json:"connection_name"`
 	Listing        CatalogListing `json:"listing"`
+	Deletion       *AgentDeletion `json:"deletion,omitempty"`
+}
+
+// AgentDeletion captures precisely what the desktop inbox is being asked to remove.
+type AgentDeletion struct {
+	Jobs        []JobDeletionPreview `json:"jobs,omitempty"`
+	Application *JobDeletionPreview  `json:"application,omitempty"`
+}
+
+type ApprovalPayload struct {
+	CatalogListing
+	Deletion *AgentDeletion `json:"deletion,omitempty"`
 }
 
 const approvalColumns = `id, action, CASE WHEN decision = 'pending' AND
@@ -40,7 +52,15 @@ func scanApproval(row scanner) (AgentApproval, error) {
 
 // ProposeAgentApproval returns the same request for identical retries within its review window.
 func (s *Store) ProposeAgentApproval(ctx context.Context, connection int64, action string, listing CatalogListing) (AgentApproval, error) {
-	payload, err := json.Marshal(listing)
+	return s.proposeAgentApproval(ctx, connection, action, ApprovalPayload{CatalogListing: listing})
+}
+
+func (s *Store) ProposeAgentDeletion(ctx context.Context, connection int64, deletion AgentDeletion) (AgentApproval, error) {
+	return s.proposeAgentApproval(ctx, connection, "delete_records", ApprovalPayload{Deletion: &deletion})
+}
+
+func (s *Store) proposeAgentApproval(ctx context.Context, connection int64, action string, details ApprovalPayload) (AgentApproval, error) {
+	payload, err := json.Marshal(details)
 	if err != nil {
 		return AgentApproval{}, err
 	}
@@ -61,11 +81,12 @@ func (s *Store) ProposeAgentApproval(ctx context.Context, connection int64, acti
 		}
 		out, err = scanApproval(tx.db.QueryRowContext(ctx, `INSERT INTO agent_approvals (connection_id, action, payload)
 			SELECT id, ?, ? FROM agent_connections WHERE id = ? AND mode IN ('review', 'automate')
+			AND (? <> 'delete_records' OR workflow_access = 1)
 			AND (SELECT count(*) FROM agent_approvals WHERE connection_id = ? AND (decision = 'pending' OR (decision = 'approved' AND action IN ('share_listing', 'share_board') AND relay_status = ''))
 				AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) < ?
 			AND (SELECT count(*) FROM agent_approvals WHERE (decision = 'pending' OR (decision = 'approved' AND action IN ('share_listing', 'share_board') AND relay_status = ''))
 				AND expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')) < ?
-			RETURNING `+approvalColumns, action, string(payload), connection, connection, maxPendingApprovals, maxInboxApprovals))
+			RETURNING `+approvalColumns, action, string(payload), connection, action, connection, maxPendingApprovals, maxInboxApprovals))
 		if !errors.Is(err, ErrNotFound) {
 			return err
 		}
@@ -101,9 +122,11 @@ func (s *Store) PendingAgentApprovals(ctx context.Context) ([]PendingApproval, e
 		if err := rows.Scan(&a.ID, &a.Action, &a.Decision, &a.ExpiresAt, &a.ConnectionName, &payload); err != nil {
 			return nil, mapErr(err)
 		}
-		if err := json.Unmarshal([]byte(payload), &a.Listing); err != nil {
+		var details ApprovalPayload
+		if err := json.Unmarshal([]byte(payload), &details); err != nil {
 			return nil, err
 		}
+		a.Listing, a.Deletion = details.CatalogListing, details.Deletion
 		out = append(out, a)
 	}
 	return out, mapErr(rows.Err())
@@ -112,7 +135,7 @@ func (s *Store) PendingAgentApprovals(ctx context.Context) ([]PendingApproval, e
 // DecideAgentApproval claims a pending request and applies its exact payload within the same transaction.
 // Failure rolls both changes back. A repeated decision cannot execute the action again.
 func (s *Store) DecideAgentApproval(ctx context.Context, id int64, approve bool,
-	apply func(*Store, string, CatalogListing) (int64, int64, error)) (AgentApproval, error) {
+	apply func(*Store, string, ApprovalPayload) (int64, int64, error)) (AgentApproval, error) {
 	var out AgentApproval
 	err := s.WithTx(ctx, func(tx *Store) error {
 		decision := "declined"
@@ -128,11 +151,11 @@ func (s *Store) DecideAgentApproval(ctx context.Context, id int64, approve bool,
 		}
 		var catalogID, jobID int64
 		if approve {
-			var listing CatalogListing
-			if err := json.Unmarshal([]byte(payload), &listing); err != nil {
+			var details ApprovalPayload
+			if err := json.Unmarshal([]byte(payload), &details); err != nil {
 				return err
 			}
-			catalogID, jobID, err = apply(tx, action, listing)
+			catalogID, jobID, err = apply(tx, action, details)
 			if err != nil {
 				return err
 			}

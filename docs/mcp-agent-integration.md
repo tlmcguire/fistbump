@@ -89,3 +89,24 @@ The community relay must be deployed with metadata-only listing support before t
 - Use `list_sources` to inspect supported connectors and your private watchlist. Automation connections can add a supported company board using `watch_source_board`. Review-first connections can request it with `propose_watch_source_board`. Private watchlist additions and community board shares are separate actions.
 
 Automation connections can use `import_external_jobs` and `save_catalog_jobs` for batches of up to 20. If any item is invalid, none of that batch is written. Review-first connections propose individual imports or saves through the approval inbox.
+
+### Manage a job search through MCP
+
+Create a connection with **Settings → Connected agents → Manage my job search**. This permission lets the connected client read and change your resume and private job-search records, and receive copies of documents you export. Existing connections retain their permissions. Keep Fistbump running while the client is working.
+
+| Workflow | Tools to start with |
+| --- | --- |
+| Search and organize | `search_jobs`, `create_saved_search`, `list_saved_searches`, `run_saved_search`, `list_saved_jobs`, `update_saved_job`, `batch_update_saved_jobs` |
+| Evaluate a posting | `preview_pasted_job`, `get_saved_job`, `analyze_saved_job_fit`, `get_master_resume` |
+| Tailor a resume | `start_resume_revision`, `get_resume_revision`, `accept_resume_suggestion`, `create_tailored_resume`, `update_tailored_resume`, `export_tailored_resume` |
+| Prepare the application | `create_application_draft` saves a cover letter, answers, or interview prep. It can use supplied content or Fistbump’s local rules. |
+| Track and follow up | `create_application`, `update_application`, `create_calendar_event`, `export_application_follow_up`, `export_applications` |
+| Remove records | `propose_record_deletion` stages up to 20 saved jobs or one Tracker record. The desktop inbox lists the exact jobs and linked applications before deletion. |
+
+Use `preview_resume_import` and `apply_resume_import` to bring a resume into Fistbump from pasted text or file contents.
+
+Resume revision tools default to Fistbump’s rules engine and can use an installed local model. Exports return a filename, content type, encoding, and content. Markdown, CSV, and ICS use plain text. PDF and DOCX use base64. The client decides how to save the returned content.
+
+An example request is “Find five entry-level security roles near Charleston. Save three, check them against my resume, tailor and export a resume for the best match, prepare a cover letter, and put a follow-up on my calendar for Tuesday at 10 a.m. Leave the Tracker record at Saved until I submit the application.”
+
+Community submissions and permanent deletion of saved jobs and Tracker records use the approval inbox. Employer application submission, employer messaging, native search integrations for additional providers, remote MCP connections, and runs while Fistbump is closed require separate integrations.

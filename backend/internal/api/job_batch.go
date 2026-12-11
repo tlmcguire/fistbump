@@ -59,6 +59,9 @@ func (s *Server) jobBatch(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	case "delete":
+		if r.Context().Value(agentIdentityKey{}) != nil {
+			return validationError("action", "Use the deletion proposal tool and approve the records in Fistbump.")
+		}
 		if err := checkJobBatchIDs("confirmed_application_ids", body.Applications, true); err != nil {
 			return err
 		}

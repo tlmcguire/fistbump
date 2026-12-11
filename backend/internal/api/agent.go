@@ -39,8 +39,9 @@ func (s *Server) agentConnectionList(w http.ResponseWriter, r *http.Request) err
 
 func (s *Server) agentConnectionCreate(w http.ResponseWriter, r *http.Request) error {
 	var body struct {
-		Name string `json:"name"`
-		Mode string `json:"mode"`
+		Name           string `json:"name"`
+		Mode           string `json:"mode"`
+		WorkflowAccess bool   `json:"workflow_access"`
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		return err
@@ -52,10 +53,13 @@ func (s *Server) agentConnectionCreate(w http.ResponseWriter, r *http.Request) e
 	if body.Mode != "search" && body.Mode != "review" && body.Mode != "automate" {
 		return validationError("mode", "Choose Search only, Review first, or Search, import, and save")
 	}
+	if body.WorkflowAccess && body.Mode != "automate" {
+		return validationError("workflow_access", "Job search management requires the automation preset")
+	}
 	var secret [32]byte
 	rand.Read(secret[:])
 	token := "fb_" + hex.EncodeToString(secret[:])
-	c, err := s.store.CreateAgentConnection(r.Context(), name, body.Mode, agentTokenHash(token))
+	c, err := s.store.CreateAgentConnection(r.Context(), name, body.Mode, agentTokenHash(token), body.WorkflowAccess)
 	if err != nil {
 		return storeError(err, "Agent connection")
 	}
@@ -81,6 +85,7 @@ func (s *Server) agentConnectionDelete(w http.ResponseWriter, r *http.Request) e
 
 func (s *Server) agentHandler(instance string) http.Handler {
 	mux := http.NewServeMux()
+	s.registerAgentWorkflow(mux)
 	mux.Handle("GET /v1/agent/sources", s.agentAccess("", s.agentListSources))
 	mux.Handle("POST /v1/agent/watchlist", s.agentAccess("automate", s.agentWatchBoard))
 	mux.Handle("POST /v1/agent/approvals/watch-board", s.agentAccess("review", s.agentProposeWatchBoard))
@@ -130,6 +135,9 @@ func (s *Server) agentAccess(required string, action handlerFunc) http.Handler {
 		}
 		if err != nil {
 			return storeError(err, "Agent connection")
+		}
+		if required == "workflow" && (identity.Mode != "automate" || !identity.WorkflowAccess) {
+			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "Create a connection with Manage my job search permission in Settings → Connected agents."}
 		}
 		if (required != "" && identity.Mode == "search") || (required == "automate" && identity.Mode != "automate") {
 			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "This connection cannot execute this action. Review-first connections can use the proposal tools."}

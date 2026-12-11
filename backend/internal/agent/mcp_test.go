@@ -71,9 +71,10 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 		server.ServeHTTP(rec, req)
 		return rec
 	}
-	connection := func(mode string) (token string, id json.Number) {
+	connection := func(mode string, workflow ...bool) (token string, id json.Number) {
 		t.Helper()
-		rec := request(http.MethodPost, "/v1/agent-connections", desktopToken, `{"name":"Test agent","mode":"`+mode+`"}`)
+		rec := request(http.MethodPost, "/v1/agent-connections", desktopToken,
+			fmt.Sprintf(`{"name":"Test agent","mode":%q,"workflow_access":%t}`, mode, len(workflow) > 0 && workflow[0]))
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("create connection: %d %s", rec.Code, rec.Body.String())
 		}
@@ -129,8 +130,18 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	autoToken, autoID := connection("automate")
 	search := connect(searchToken)
 	automate := connect(autoToken)
-	if tools, err := automate.ListTools(ctx, nil); err != nil || len(tools.Tools) != 17 {
-		t.Fatalf("list MCP tools: %v, %v", tools, err)
+	tools, err := automate.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, tool := range tools.Tools {
+		names[tool.Name] = true
+	}
+	for _, name := range []string{"search_jobs", "import_external_jobs", "update_application", "export_tailored_resume"} {
+		if !names[name] {
+			t.Fatalf("missing MCP tool %s", name)
+		}
 	}
 	native := call(search, "search_jobs", searchInput{Source: "greenhouse", Keywords: []string{"security"}}, false)
 	if native["matched"] != float64(1) {
@@ -347,6 +358,119 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	batch := call(automate, "save_catalog_jobs", map[string]any{"catalog_ids": batchIDs}, false)
 	if len(batch["jobs"].([]any)) != 2 {
 		t.Fatalf("batch save failed: %#v", batch)
+	}
+
+	{
+		call(search, "get_master_resume", struct{}{}, true)
+		call(review, "list_calendar_events", struct{}{}, true)
+		call(automate, "list_saved_jobs", struct{}{}, true)
+		workflowToken, workflowID := connection("automate", true)
+		workflow := connect(workflowToken)
+		if rec := request(http.MethodGet, "/v1/agent/resume", workflowToken, ""); rec.Code != http.StatusOK {
+			t.Fatalf("workflow token rejected: %d %s", rec.Code, rec.Body.String())
+		}
+		if rec := request(http.MethodGet, "/v1/settings", workflowToken, ""); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("workflow token reached desktop settings: %d", rec.Code)
+		}
+
+		call(workflow, "replace_resume_profile", map[string]any{"record": map[string]any{
+			"full_name": "Example Candidate", "skills": []string{"Python"},
+		}}, false)
+		list := call(workflow, "list_saved_jobs", savedJobsInput{}, false)
+		if len(list["data"].([]any)) < 1 {
+			t.Fatalf("saved jobs missing: %#v", list)
+		}
+		jobID := saved[0].ID
+		call(workflow, "analyze_saved_job_fit", workflowInput{ID: jobID}, false)
+		call(workflow, "start_resume_revision", map[string]any{"job_id": jobID, "engine": "remote"}, true)
+		round := call(workflow, "start_resume_revision", map[string]any{"job_id": jobID}, false)["data"].(map[string]any)
+		revisionID := int64(round["id"].(float64))
+		deadline := time.Now().Add(3 * time.Second)
+		for {
+			detail := call(workflow, "get_resume_revision", workflowInput{ID: revisionID}, false)["data"].(map[string]any)
+			if detail["status"] == "done" {
+				break
+			}
+			if detail["status"] == "failed" || time.Now().After(deadline) {
+				t.Fatalf("revision did not complete: %#v", detail)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		tailored := call(workflow, "create_tailored_resume", map[string]any{"job_id": jobID}, false)["data"].(map[string]any)
+		tailoredID := int64(tailored["id"].(float64))
+		exported := call(workflow, "export_tailored_resume", map[string]any{"id": tailoredID, "format": "md"}, false)
+		if exported["encoding"] != "utf-8" || !strings.Contains(exported["content"].(string), "Example Candidate") {
+			t.Fatalf("bad resume export: %#v", exported)
+		}
+		call(workflow, "create_application_draft", map[string]any{"job_id": jobID, "kind": "cover_letter", "content": "A cover letter"}, false)
+		app := call(workflow, "create_application", applicationInput{JobID: jobID, TailoredResumeID: &tailoredID}, false)["data"].(map[string]any)
+		call(workflow, "update_application", map[string]any{
+			"id": app["id"], "record": map[string]any{"status": "Interviewing", "next_step_date": "2026-12-15", "tailored_resume_id": tailoredID},
+		}, false)
+		csv := call(workflow, "export_applications", struct{}{}, false)
+		if !strings.Contains(csv["content"].(string), "Interviewing") {
+			t.Fatalf("bad Tracker export: %#v", csv)
+		}
+		event := call(workflow, "create_calendar_event", calendarEvent{
+			JobID: &jobID, Title: "Follow up", Kind: "follow_up", StartsAt: "2026-12-15T10:00:00-05:00", EndsAt: "2026-12-15T10:30:00-05:00",
+		}, false)["data"].(map[string]any)
+		call(workflow, "delete_calendar_event", map[string]any{"id": event["id"]}, false)
+		pinned := call(workflow, "create_saved_search", savedSearchInput{Name: "Security in Charleston", Keywords: "security", Source: "catalog", Radius: 40}, false)["data"].(map[string]any)
+		desktopSearches := request(http.MethodGet, "/v1/saved-searches", desktopToken, "")
+		if !strings.Contains(pinned["query_json"].(string), `"search-radius":"40"`) ||
+			!strings.Contains(desktopSearches.Body.String(), "Security in Charleston") {
+			t.Fatalf("desktop and agent pinned searches differ: %#v, %s", pinned, desktopSearches.Body.String())
+		}
+		runnable := call(workflow, "create_saved_search", savedSearchInput{Name: "Imported security jobs", Keywords: "security", Source: "catalog"}, false)["data"].(map[string]any)
+		page := call(workflow, "run_saved_search", map[string]any{"id": runnable["id"], "limit": 1}, false)
+		if page["matched"].(float64) < 1 || len(page["postings"].([]any)) != 1 {
+			t.Fatalf("saved search did not return matching catalog jobs: %#v", page)
+		}
+
+		followUp := call(workflow, "export_application_follow_up", map[string]any{"id": app["id"]}, false)
+		if !strings.Contains(followUp["content"].(string), "BEGIN:VEVENT") {
+			t.Fatalf("bad calendar export: %#v", followUp)
+		}
+		call(workflow, "update_application", map[string]any{
+			"id": app["id"], "record": map[string]any{"exported_pdf_path": "/tmp/agent-supplied.pdf"},
+		}, true)
+		if rec := request(http.MethodPost, "/v1/agent/jobs/batch", workflowToken, fmt.Sprintf(
+			`{"action":"delete","job_ids":[%d],"confirmed_application_ids":[%v]}`, jobID, app["id"],
+		)); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("agent bypassed permanent deletion approval: %d %s", rec.Code, rec.Body.String())
+		}
+		proposal := call(workflow, "propose_record_deletion", map[string]any{"job_ids": []int64{jobID}}, false)["data"].(map[string]any)
+		firstApprovalID := int64(proposal["approval_id"].(float64))
+		call(workflow, "get_saved_job", workflowInput{ID: jobID}, false)
+		inbox := request(http.MethodGet, "/v1/agent-approvals", desktopToken, "")
+		if !strings.Contains(inbox.Body.String(), `"deletion":{"jobs":[`) ||
+			!strings.Contains(inbox.Body.String(), fmt.Sprintf(`"application_id":%v`, app["id"])) {
+			t.Fatalf("deletion preview lacks the linked application: %s", inbox.Body.String())
+		}
+		if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", firstApprovalID), workflowToken,
+			`{"decision":"approve"}`); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("agent could decide its own proposal: %d %s", rec.Code, rec.Body.String())
+		}
+		call(workflow, "update_saved_job", map[string]any{
+			"id": jobID, "record": map[string]any{"position_title": "Updated title after proposal"},
+		}, false)
+		if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", firstApprovalID), desktopToken,
+			`{"decision":"approve"}`); rec.Code != http.StatusConflict {
+			t.Fatalf("stale deletion confirmed: %d %s", rec.Code, rec.Body.String())
+		}
+		fresh := call(workflow, "propose_record_deletion", map[string]any{"job_ids": []int64{jobID}}, false)["data"].(map[string]any)
+		approvalID := int64(fresh["approval_id"].(float64))
+		if rec := request(http.MethodPost, fmt.Sprintf("/v1/agent-approvals/%d", approvalID), desktopToken,
+			`{"decision":"approve"}`); rec.Code != http.StatusOK {
+			t.Fatalf("confirmed deletion failed: %d %s", rec.Code, rec.Body.String())
+		}
+		call(workflow, "get_saved_job", workflowInput{ID: jobID}, true)
+		call(workflow, "get_application", map[string]any{"id": app["id"]}, true)
+
+		if rec := request(http.MethodDelete, "/v1/agent-connections/"+workflowID.String(), desktopToken, ""); rec.Code != http.StatusNoContent {
+			t.Fatalf("revoke workflow token: %d %s", rec.Code, rec.Body.String())
+		}
+		call(workflow, "list_applications", struct{}{}, true)
 	}
 
 	if rec := request(http.MethodGet, "/v1/resume", autoToken, ""); rec.Code != http.StatusUnauthorized {

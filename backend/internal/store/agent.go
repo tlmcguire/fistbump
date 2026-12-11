@@ -8,22 +8,23 @@ import (
 )
 
 type AgentConnection struct {
-	ID        int64  `json:"id"`
-	Name      string `json:"name"`
-	Mode      string `json:"mode"`
-	CreatedAt string `json:"created_at"`
+	ID             int64  `json:"id"`
+	Name           string `json:"name"`
+	Mode           string `json:"mode"`
+	CreatedAt      string `json:"created_at"`
+	WorkflowAccess bool   `json:"workflow_access"`
 }
 
-func (s *Store) CreateAgentConnection(ctx context.Context, name, mode, hash string) (AgentConnection, error) {
+func (s *Store) CreateAgentConnection(ctx context.Context, name, mode, hash string, workflowAccess bool) (AgentConnection, error) {
 	var out AgentConnection
-	err := s.db.QueryRowContext(ctx, `INSERT INTO agent_connections (name, mode, token_hash, created_at)
-		VALUES (?, ?, ?, ?) RETURNING id, name, mode, created_at`, name, mode, hash, now()).
-		Scan(&out.ID, &out.Name, &out.Mode, &out.CreatedAt)
+	err := s.db.QueryRowContext(ctx, `INSERT INTO agent_connections (name, mode, token_hash, created_at, workflow_access)
+		VALUES (?, ?, ?, ?, ?) RETURNING id, name, mode, created_at, workflow_access`, name, mode, hash, now(), workflowAccess).
+		Scan(&out.ID, &out.Name, &out.Mode, &out.CreatedAt, &out.WorkflowAccess)
 	return out, mapErr(err)
 }
 
 func (s *Store) AgentConnections(ctx context.Context) ([]AgentConnection, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, mode, created_at FROM agent_connections ORDER BY id`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, mode, created_at, workflow_access FROM agent_connections ORDER BY id`)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -31,7 +32,7 @@ func (s *Store) AgentConnections(ctx context.Context) ([]AgentConnection, error)
 	out := []AgentConnection{}
 	for rows.Next() {
 		var c AgentConnection
-		if err := rows.Scan(&c.ID, &c.Name, &c.Mode, &c.CreatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Mode, &c.CreatedAt, &c.WorkflowAccess); err != nil {
 			return nil, mapErr(err)
 		}
 		out = append(out, c)
@@ -41,8 +42,8 @@ func (s *Store) AgentConnections(ctx context.Context) ([]AgentConnection, error)
 
 func (s *Store) AgentIdentity(ctx context.Context, hash string) (AgentConnection, error) {
 	var c AgentConnection
-	err := s.db.QueryRowContext(ctx, `SELECT id, mode FROM agent_connections WHERE token_hash = ?`, hash).
-		Scan(&c.ID, &c.Mode)
+	err := s.db.QueryRowContext(ctx, `SELECT id, mode, workflow_access FROM agent_connections WHERE token_hash = ?`, hash).
+		Scan(&c.ID, &c.Mode, &c.WorkflowAccess)
 	return c, mapErr(err)
 }
 

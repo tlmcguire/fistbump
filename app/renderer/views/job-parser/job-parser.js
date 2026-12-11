@@ -2867,5 +2867,8 @@ window.JobParser = {
       loadSavedIndex();
       //jobs saved, trashed or removed elsewhere change which listings read as saved
       window.addEventListener("fistbump:jobs", () => loadSavedIndex());
+      window.addEventListener("focus", () => {
+        loadSavedSearches();
+      });
     }
   };

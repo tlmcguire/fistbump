@@ -51,6 +51,9 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 	if mode == "" {
 		mode = "deterministic"
 	}
+	if mode == "ai" && r.Context().Value(agentIdentityKey{}) != nil {
+		return validationError("mode", "Agent draft generation supports deterministic mode")
+	}
 	if mode != "deterministic" && mode != "rules" && mode != "ai" {
 		return validationError("mode", "mode must be deterministic or ai")
 	}

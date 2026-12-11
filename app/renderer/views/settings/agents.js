@@ -3,6 +3,8 @@ window.AgentSettings = {
     const form = document.getElementById("agent-connect");
     const name = document.getElementById("agent-name");
     const mode = document.getElementById("agent-mode");
+    const workflowDetails = document.getElementById("agent-workflow-details");
+    mode.addEventListener("change", () => { workflowDetails.hidden = mode.value !== "workflow"; });
     const list = document.getElementById("agent-connections");
     const status = document.getElementById("agent-status");
     const approvalHeader = document.getElementById("agent-approval-header");
@@ -16,7 +18,7 @@ window.AgentSettings = {
     }
     const request = window.FistBumpAPI.request;
     const labels = {search: "Search only", review: "Review first", automate: "Search, import, and save"};
-    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community", share_board: "Share company board", watch_board: "Add company board to watchlist"};
+    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community", share_board: "Share company board", watch_board: "Add company board to watchlist", delete_records: "Permanently delete records"};
 
     const render = async () => {
       refreshApprovals();
@@ -39,7 +41,7 @@ window.AgentSettings = {
           return el("div", {class: "setting"},
             el("div", {class: "setting-text"},
               el("span", {class: "setting-label", text: connection.name}),
-              el("p", {text: labels[connection.mode]})),
+              el("p", {text: connection.workflow_access ? "Manage my job search" : labels[connection.mode]})),
             revoke);
         }));
       } catch (err) {
@@ -59,6 +61,8 @@ window.AgentSettings = {
     const showApproval = proposal => {
       const {el} = window.ResumeBuilder;
       const listing = proposal.listing;
+      const deletion = proposal.deletion;
+      const deletionRows = deletion?.jobs || (deletion?.application ? [deletion.application] : []);
       const share = proposal.action === "share_listing" || proposal.action === "share_board";
       const retry = share && proposal.decision === "approved";
       const dialog = el("dialog", {class: "ask agent-approval-dialog", "aria-label": "Review an agent proposal"});
@@ -78,10 +82,11 @@ window.AgentSettings = {
             }
           } else {
             status.textContent = result.decision === "declined" ? "Proposal declined."
-              : result.job_id ? "Job saved." : result.action === "watch_board" ? "Board added to your watchlist." : "Listing added to your catalog.";
+              : deletion ? "Selected records deleted." : result.job_id ? "Job saved." : result.action === "watch_board" ? "Board added to your watchlist." : "Listing added to your catalog.";
           }
           if (result.action === "watch_board" && result.decision === "approved") window.dispatchEvent(new Event("fistbump:watchlist"));
-          if (result.job_id) window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
+          if (result.job_id || (deletion && result.decision === "approved")) window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
+          if (deletion && result.decision === "approved") window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
           await refreshApprovals();
         } catch (err) {
           message.textContent = err.message;
@@ -89,7 +94,7 @@ window.AgentSettings = {
           close.disabled = approve.disabled = decline.disabled = false;
         }
       };
-      const approve = el("button", {type: "button", class: "primary", onclick: () => decide("approve")}, retry ? "Retry submission" : share ? "Approve and send" : "Approve");
+      const approve = el("button", {type: "button", class: "primary", onclick: () => decide("approve")}, retry ? "Retry submission" : share ? "Approve and send" : deletion ? "Permanently delete" : "Approve");
       const decline = el("button", {type: "button", onclick: () => decide("decline")}, "Decline");
       const facts = [
         ["Company", listing.company_name], [listing.board && !listing.external_id ? "Company board" : "Position", listing.position_title], ["Listing URL", listing.listing_url],
@@ -102,7 +107,12 @@ window.AgentSettings = {
         share ? el("p", {text: proposal.action === "share_board"
           ? "The community relay checks the public company board before sending it for review."
           : "The community review queue receives this public link and job details. Posting text stays private."}) : null,
-        el("dl", {}, facts.flatMap(([label, value]) => [el("dt", {text: label}), el("dd", {text: value})])),
+        deletion ? el("p", {text: deletion.application
+          ? "This removes the Tracker record. The saved job stays in Fistbump."
+          : "This permanently deletes these jobs and any linked applications listed below."}) : null,
+        deletion ? el("ul", {}, deletionRows.map(row => el("li", {text: [
+          row.position_title, row.company_name, row.application_id ? `Application #${row.application_id}` : "",
+        ].filter(Boolean).join(" · ")}))) : el("dl", {}, facts.flatMap(([label, value]) => [el("dt", {text: label}), el("dd", {text: value})])),
         listing.raw_text ? el("details", {}, el("summary", {text: "Listing text"}), el("p", {text: listing.raw_text})) : null,
         message, el("div", {class: "ask-actions"}, close, retry ? null : decline, approve),
       );
@@ -123,7 +133,7 @@ window.AgentSettings = {
         approvalSummary.textContent = proposals.length ? "Review what the agent proposes to change." : "No pending proposals.";
         approvalList.replaceChildren(...proposals.map(proposal => el("div", {class: "setting"},
           el("div", {class: "setting-text"},
-            el("span", {class: "setting-label", text: proposal.listing.position_title}),
+            el("span", {class: "setting-label", text: proposal.deletion ? approvalActions[proposal.action] : proposal.listing.position_title}),
             el("p", {text: [proposal.listing.company_name, proposal.connection_name, approvalActions[proposal.action]].join(" · ")})),
           el("button", {type: "button", onclick: () => showApproval(proposal)}, proposal.decision === "approved" ? "Retry submission" : "Review"))));
       } catch (err) {
@@ -180,8 +190,12 @@ window.AgentSettings = {
       status.textContent = "";
       try {
         const setup = await request(() => api.agents.setup());
-        const connection = await request(() => api.agents.create({name: name.value, mode: mode.value}));
+        const workflowAccess = mode.value === "workflow";
+        const connection = await request(() => api.agents.create({
+          name: name.value, mode: workflowAccess ? "automate" : mode.value, workflow_access: workflowAccess,
+        }));
         form.reset();
+        workflowDetails.hidden = true;
         showSetup(setup, connection.token);
         await render();
       } catch (err) {
