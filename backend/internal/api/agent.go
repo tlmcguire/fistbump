@@ -95,6 +95,11 @@ func (s *Server) agentHandler(instance string) http.Handler {
 	mux.Handle("POST /v1/agent/source-jobs/get", s.agentAccess("", s.agentGetSourceJob))
 	mux.Handle("POST /v1/agent/source-jobs/save", s.agentAccess("automate", s.agentSaveSourceJob))
 	mux.Handle("POST /v1/agent/approvals/source-save", s.agentAccess("review", s.agentProposeSourceSave))
+	mux.Handle("GET /v1/agent/catalog/collections", s.agentAccess("", s.catalogCollectionList))
+	mux.Handle("POST /v1/agent/catalog/collections", s.agentAccess("automate", s.catalogCollectionPut))
+	mux.Handle("PUT /v1/agent/catalog/collections/{id}", s.agentAccess("automate", s.catalogCollectionPut))
+	mux.Handle("DELETE /v1/agent/catalog/collections/{id}", s.agentAccess("automate", s.catalogCollectionDelete))
+	mux.Handle("POST /v1/agent/catalog/collections/{id}/members", s.agentAccess("automate", s.catalogCollectionMembers))
 	mux.Handle("GET /v1/agent/catalog/{id}", s.agentAccess("", s.catalogGet))
 	mux.Handle("POST /v1/agent/catalog/import-batch", s.agentAccess("automate", s.agentCatalogImportBatch))
 	mux.Handle("POST /v1/agent/catalog/save-batch", s.agentAccess("automate", s.agentCatalogSaveBatch))
@@ -201,6 +206,7 @@ func canonicalCatalogURL(raw string) (string, error) {
 }
 
 type catalogImportInput struct {
+	CollectionID  int64   `json:"collection_id"`
 	ListingURL    string  `json:"listing_url"`
 	ApplyURL      string  `json:"apply_url"`
 	CompanyName   string  `json:"company_name"`
@@ -222,6 +228,9 @@ func decodeCatalogImport(w http.ResponseWriter, r *http.Request) (store.CatalogL
 }
 
 func normalizeCatalogImport(body catalogImportInput) (store.CatalogListing, error) {
+	if body.CollectionID < 0 {
+		return store.CatalogListing{}, validationError("collection_id", "Choose an existing collection.")
+	}
 	listingURL, err := canonicalCatalogURL(body.ListingURL)
 	if err != nil {
 		return store.CatalogListing{}, err
@@ -250,7 +259,7 @@ func normalizeCatalogImport(body catalogImportInput) (store.CatalogListing, erro
 		return store.CatalogListing{}, err
 	}
 	return store.CatalogListing{
-		ListingURL: listingURL, ApplyURL: applyURL, DiscoverySource: source, CompanyName: j.CompanyName, PositionTitle: j.PositionTitle,
+		CollectionID: body.CollectionID, ListingURL: listingURL, ApplyURL: applyURL, DiscoverySource: source, CompanyName: j.CompanyName, PositionTitle: j.PositionTitle,
 		Location: stringValue(j.Location), WorkMode: stringValue(j.WorkMode), RawText: raw, CloseDate: j.CloseDate,
 	}, nil
 }
@@ -263,7 +272,7 @@ func (s *Server) catalogImport(w http.ResponseWriter, r *http.Request) error {
 	if save {
 		return validationError("save_job", "Use save_catalog_job after importing, or request both actions with propose_external_job.")
 	}
-	out, err := s.store.ImportCatalogListing(r.Context(), listing)
+	out, err := s.store.ImportIntoCollection(r.Context(), listing)
 	if err != nil {
 		return storeError(err, "Catalog listing")
 	}
@@ -339,7 +348,12 @@ func (s *Server) catalogSearch(w http.ResponseWriter, r *http.Request, q connect
 	if len(q.Boards) > 0 || len(q.Categories) > 0 {
 		return validationFailed("Imported listings do not have board or industry filters")
 	}
-	rows, err := s.store.FindCatalogListings(r.Context(), q.Keywords, q.DiscoverySource)
+	if q.CollectionID > 0 {
+		if _, err := s.store.CatalogCollection(r.Context(), q.CollectionID); err != nil {
+			return storeError(err, "Collection")
+		}
+	}
+	rows, err := s.store.FindCatalogListings(r.Context(), q.Keywords, q.DiscoverySource, q.CollectionID)
 	if err != nil {
 		return storeError(err, "Catalog listing")
 	}

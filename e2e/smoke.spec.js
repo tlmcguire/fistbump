@@ -819,3 +819,25 @@ test('pasting CEIPAL and LinkedIn job links preserves and previews the posting t
   await window.locator('#paste-preview').click();
   await expect(window.getByRole('heading', { name: 'Review posting' })).toBeVisible();
 });
+
+test('selecting an imported collection keeps the filter in a pinned search', async ({ window }) => {
+  await window.evaluate(() => {
+    window.api.catalog.collections = async () => [{id: 42, name: 'Charleston security alerts'}];
+    window.api.connectors.search = async query => {
+      window.__collectionQuery = query;
+      return {postings: [], matched: 0, errors: [], companies: [], boards_total: 0, boards_searched: 0, postings_scanned: 0};
+    };
+  });
+  await window.evaluate(() => window.App.openTab('tab-find'));
+  await window.locator('#filters-toggle').click();
+  const source = window.locator('#search-source');
+  await source.selectOption({label: 'Charleston security alerts'});
+  await window.locator('#search-keywords').fill('Security internships');
+  await window.locator('#search-form button[type=submit]').click();
+  await expect(window.locator('#pin-search')).toBeVisible();
+  expect(await window.evaluate(() => window.__collectionQuery)).toMatchObject({source: 'catalog', collection_id: 42});
+  await window.locator('#pin-search').click();
+  await expect(window.locator('#saved-searches-section').getByRole('button', {name: 'Security internships', exact: true})).toBeVisible();
+  const saved = await window.evaluate(() => window.api.savedSearches.list());
+  expect(JSON.parse(saved[0].query_json)['search-source']).toBe('catalog:42');
+});

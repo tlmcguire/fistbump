@@ -984,7 +984,8 @@ window.JobParser = {
         if (q.radius_miles) add(`Within ${q.radius_miles} miles of ${q.location || "your resume location"}`, ["search-radius"]);
         else if (q.location) add(`In ${q.location}`, ["search-location"]);
         if (q.company) add(`At ${q.company}`, ["search-company"]);
-        if (q.source) add(`Source: ${SOURCE_NAMES[q.source] || q.source}`, ["search-source"]);
+        if (q.collection_id) add(optionName("search-source", `catalog:${q.collection_id}`) || "Imported collection", ["search-source"]);
+        else if (q.source) add(`Source: ${SOURCE_NAMES[q.source] || q.source}`, ["search-source"]);
         if (q.include_community && !q.source) add("Including community listings", ["search-include-community"]);
         if (q.categories?.length) add(optionName("search-industry", q.categories[0]) || q.categories[0], ["search-industry"]);
         if (q.work_mode && q.work_mode !== "Any") add(`${q.work_mode} only`, ["search-work-mode"]);
@@ -1465,7 +1466,10 @@ window.JobParser = {
       };
 
       //rest of script is state handling and button events
-      tabs.find.addEventListener("click", () => selectTab("find"));
+      tabs.find.addEventListener("click", () => {
+        selectTab("find");
+        refreshCollections();
+      });
       tabs.paste.addEventListener("click", () => selectTab("paste"));
       tabs.saved.addEventListener("click", () => selectTab("saved"));
       tabs.settings.addEventListener("click", () => selectTab("settings"));
@@ -1485,10 +1489,13 @@ window.JobParser = {
         const number = id => Math.max(0, parseInt($(id).value, 10) || 0);
         const pay = id => parsePay($(id).value);
         const radiusMiles = number("search-radius");
+        const source = $("search-source").value;
+        const collection = /^catalog:([1-9]\d*)$/.exec(source);
         //"data analyst, " is "data analyst": stray commas and spaces are tidied in the box as well
         $("search-keywords").value = words("search-keywords").join(", ");
         const query = {
-          source: $("search-source")?.value || "",
+          source: collection ? "catalog" : source,
+          ...(collection ? {collection_id: Number(collection[1])} : {}),
           include_community: Boolean($("search-include-community")?.checked),
           keywords: words("search-keywords"),
           location: $("search-location").value.trim(),
@@ -2387,6 +2394,33 @@ window.JobParser = {
         "search-min-fit", "search-max-missing", "search-use-ratings", "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const FORM_KEY = "fistbump.search-form";
 
+      const collectionOptions = $("search-catalog-collections");
+      const sourceField = $("search-source");
+      const selectSearchSource = value => {
+        if (/^catalog:[1-9]\d*$/.test(value) && ![...sourceField.options].some(option => option.value === value)) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = "Unavailable collection";
+          collectionOptions.append(option);
+          collectionOptions.hidden = false;
+        }
+        sourceField.value = value;
+      };
+      const refreshCollections = async () => {
+        if (!window.api?.catalog?.collections) return;
+        try {
+          const rows = await window.FistBumpAPI.request(() => window.api.catalog.collections());
+          const selected = sourceField.value;
+          const {el} = window.ResumeBuilder;
+          collectionOptions.replaceChildren(...rows.map(row =>
+            el("option", {value: `catalog:${row.id}`, text: row.name})));
+          collectionOptions.hidden = rows.length === 0;
+          selectSearchSource(selected);
+        } catch {
+          // Other sources remain available.
+        }
+      };
+
       //the form as an object, and back
       const readFields = () => {
         const fields = {};
@@ -2402,7 +2436,8 @@ window.JobParser = {
         for (const id of FORM_IDS) {
           const field = $(id);
           const value = fields[id] ?? fieldDefault(field);
-          if (field.type === "checkbox") field.checked = value === true;
+          if (id === "search-source") selectSearchSource(String(value));
+          else if (field.type === "checkbox") field.checked = value === true;
           else field.value = String(value);
         }
         applyResumeSwitch();
@@ -2739,6 +2774,7 @@ window.JobParser = {
       };
 
       restoreForm();
+      refreshCollections();
       renderHistory();
       loadSavedSearches();
       searchForm.addEventListener("change", () => { saveForm(); syncSaveSearchButton(); });
@@ -2870,7 +2906,10 @@ window.JobParser = {
       //jobs saved, trashed or removed elsewhere change which listings read as saved
       window.addEventListener("fistbump:jobs", () => loadSavedIndex());
       window.addEventListener("focus", () => {
-        loadSavedSearches();
+        if (!main.hidden) {
+          loadSavedSearches();
+          refreshCollections();
+        }
       });
     }
   };

@@ -171,6 +171,7 @@ const (
 
 // Query is a job search request. The API layer fills the defaults before calling Validate.
 type Query struct {
+	CollectionID    int64    `json:"collection_id,omitempty"`
 	DiscoverySource string   `json:"discovery_source,omitempty"` // original provider for imported listings
 	Source          string   `json:"source,omitempty"`           // "greenhouse", "lever", "ashby", or empty for any
 	Keywords        []string `json:"keywords"`
@@ -265,6 +266,9 @@ func (q Query) HasPay() bool { return q.PayMin > 0 || q.PayMax > 0 }
 // Validate checks the fields that do not depend on a connector. The messages are shown to the user.
 // Board tokens and categories belong to the connector, so its API layer checks them.
 func (q Query) Validate() error {
+	if q.CollectionID < 0 || (q.CollectionID > 0 && q.Source != "catalog") {
+		return errors.New("Select an imported job collection")
+	}
 	if q.DiscoverySource != "" && q.Source != "catalog" {
 		return errors.New("Discovery source applies only to imported listings")
 	}

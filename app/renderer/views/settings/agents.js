@@ -98,7 +98,7 @@ window.AgentSettings = {
       const decline = el("button", {type: "button", onclick: () => decide("decline")}, "Decline");
       const facts = [
         ["Company", listing.company_name], [listing.board && !listing.external_id ? "Company board" : "Position", listing.position_title], ["Listing URL", listing.listing_url],
-        ["Employer application", listing.apply_url], ["Company URL", listing.company_url],
+        ["Collection", listing.collection_name], ["Employer application", listing.apply_url], ["Company URL", listing.company_url],
         ["Source", listing.discovery_source || listing.source], ["Board", listing.board],
         ["Location", listing.location], ["Work mode", listing.work_mode], ["Closing date", listing.close_date],
       ].filter(([, value]) => value);

@@ -412,6 +412,7 @@ pub fn route_for_channel(
             )),
             _ => Err(bad("Invalid agent approval.")),
         },
+        "catalog:collections" => Ok((Method::GET, "/v1/catalog/collections".into(), None)),
         "catalog:save" => match as_id(a0) {
             Some(id) => Ok((Method::POST, format!("/v1/catalog/{id}/save"), None)),
             None => Err(bad("Invalid catalog listing.")),

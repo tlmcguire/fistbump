@@ -129,15 +129,16 @@ func queryPath(path string, params ...string) string {
 }
 
 type savedSearchInput struct {
-	Name      string   `json:"name"`
-	Keywords  string   `json:"keywords,omitempty" jsonschema:"Search words or phrases as entered in the app"`
-	Company   string   `json:"company,omitempty"`
-	Location  string   `json:"location,omitempty"`
-	Radius    int      `json:"radius_miles,omitempty"`
-	Source    string   `json:"source,omitempty" jsonschema:"Connector name, catalog, or community"`
-	WorkMode  string   `json:"work_mode,omitempty" jsonschema:"Remote, Hybrid, or On-site"`
-	SeenKeys  []string `json:"seen_keys,omitempty"`
-	Community bool     `json:"include_community,omitempty"`
+	CollectionID int64    `json:"collection_id,omitempty" jsonschema:"Private imported collection ID for catalog searches"`
+	Name         string   `json:"name"`
+	Keywords     string   `json:"keywords,omitempty" jsonschema:"Search words or phrases as entered in the app"`
+	Company      string   `json:"company,omitempty"`
+	Location     string   `json:"location,omitempty"`
+	Radius       int      `json:"radius_miles,omitempty"`
+	Source       string   `json:"source,omitempty" jsonschema:"Connector name, catalog, or community"`
+	WorkMode     string   `json:"work_mode,omitempty" jsonschema:"Remote, Hybrid, or On-site"`
+	SeenKeys     []string `json:"seen_keys,omitempty"`
+	Community    bool     `json:"include_community,omitempty"`
 }
 
 type savedJobsInput struct {
@@ -193,6 +194,9 @@ func addWorkflowTools(s *mcp.Server, c *client) {
 		}
 		if in.Radius != 0 {
 			radius = strconv.Itoa(in.Radius)
+		}
+		if in.CollectionID > 0 {
+			in.Source = "catalog:" + strconv.FormatInt(in.CollectionID, 10)
 		}
 		fields := map[string]any{
 			"search-keywords": in.Keywords, "search-company": in.Company, "search-location": in.Location,

@@ -119,6 +119,7 @@ func Run(ctx context.Context, version string, args []string) error {
 }
 
 type searchInput struct {
+	CollectionID    int64    `json:"collection_id,omitempty" jsonschema:"When source is catalog, limit results to this private collection ID"`
 	DiscoverySource string   `json:"discovery_source,omitempty" jsonschema:"When source is catalog, filter imported jobs by linkedin, indeed, or handshake"`
 	Source          string   `json:"source,omitempty" jsonschema:"Connector name such as greenhouse or lever, catalog for private imported listings, or omit to search the native boards"`
 	Keywords        []string `json:"keywords,omitempty"`
@@ -187,6 +188,7 @@ type sourceJobInput struct {
 }
 
 type importInput struct {
+	CollectionID  int64  `json:"collection_id,omitempty" jsonschema:"Also add the job to this private collection"`
 	ApplyURL      string `json:"apply_url,omitempty" jsonschema:"Optional employer application link. Keep listing_url as the original source posting"`
 	ListingURL    string `json:"listing_url"`
 	CompanyName   string `json:"company_name"`
@@ -413,6 +415,7 @@ func newServer(version string, c *client) *mcp.Server {
 		err := c.call(ctx, http.MethodGet, "approvals/"+strconv.FormatInt(input.ID, 10), nil, &out)
 		return nil, out, err
 	})
+	addCollectionTools(server, c)
 	addWorkflowTools(server, c)
 	return server
 }

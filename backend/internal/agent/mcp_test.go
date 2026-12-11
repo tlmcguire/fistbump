@@ -523,6 +523,66 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 	}, false)
 	call(automate, "propose_community_share", shareInput{ID: int64(campus["catalog_id"].(float64)), PublicURL: employerURL}, true)
 
+	{
+		in := collectionInput{Name: "Regional Security Alerts", Provider: "handshake", SearchQuery: "Security internships near Charleston"}
+		call(search, "create_external_collection", in, true)
+		collection := call(automate, "create_external_collection", in, false)
+		collectionID := int64(collection["id"].(float64))
+		if retry := call(automate, "create_external_collection", in, false); retry["id"] != collection["id"] {
+			t.Fatalf("duplicate collection after retry: %#v", retry)
+		}
+		if desktop := request(http.MethodGet, "/v1/catalog/collections", desktopToken, ""); desktop.Code != http.StatusOK ||
+			!strings.Contains(desktop.Body.String(), in.SearchQuery) {
+			t.Fatalf("desktop cannot see collection: %d %s", desktop.Code, desktop.Body.String())
+		}
+		active := importInput{
+			CollectionID: collectionID, ListingURL: "https://app.joinhandshake.com/jobs/123456",
+			CompanyName: "Example", PositionTitle: "Campus Security Intern",
+		}
+		reviewerToken, _ := connection("review")
+		reviewer := connect(reviewerToken)
+		proposed := call(reviewer, "propose_external_job", proposeImportInput{importInput: active}, false)
+		approvalPath := fmt.Sprintf("/v1/agent-approvals/%v", proposed["approval_id"])
+		filter := searchInput{Source: "catalog", CollectionID: collectionID}
+		if page := call(search, "search_jobs", filter, false); page["matched"] != float64(0) {
+			t.Fatalf("pending approval changed collection: %#v", page)
+		}
+		if rec := request(http.MethodPost, approvalPath, desktopToken, `{"decision":"approve"}`); rec.Code != http.StatusOK {
+			t.Fatalf("approve import into collection: %d %s", rec.Code, rec.Body.String())
+		}
+		expired := importInput{
+			CollectionID: collectionID, ListingURL: "https://app.joinhandshake.com/jobs/14", CloseDate: "2000-01-01",
+			CompanyName: "Example", PositionTitle: "Expired Internship",
+		}
+		call(automate, "import_external_job", expired, false)
+		if page := call(search, "search_jobs", filter, false); page["matched"] != float64(1) {
+			t.Fatalf("expired or unrelated listing leaked into collection: %#v", page)
+		}
+		rows := call(search, "list_external_collections", struct{}{}, false)["data"].([]any)
+		if entry := rows[0].(map[string]any); len(rows) != 1 || entry["listing_count"] != float64(2) ||
+			entry["active_listings"] != float64(1) || entry["search_query"] != in.SearchQuery {
+			t.Fatalf("collection counts or criteria lost: %#v", rows)
+		}
+		workflowToken, _ := connection("automate", true)
+		workflow := connect(workflowToken)
+		pin := call(workflow, "create_saved_search", savedSearchInput{Name: "Imported Security Internships", CollectionID: collectionID}, false)
+		page := call(workflow, "run_saved_search", map[string]any{"id": pin["data"].(map[string]any)["id"]}, false)
+		if page["matched"] != float64(1) {
+			t.Fatalf("saved search lost its collection: %#v", page)
+		}
+		call(automate, "change_external_collection_members", map[string]any{
+			"collection_id": collectionID, "action": "add", "catalog_ids": []int64{indeedID, 999999},
+		}, true)
+		if page := call(search, "search_jobs", filter, false); page["matched"] != float64(1) {
+			t.Fatalf("a partial membership update leaked through: %#v", page)
+		}
+		call(automate, "delete_external_collection", map[string]any{"collection_id": collectionID}, false)
+		call(search, "search_jobs", filter, true)
+		if page := call(search, "search_jobs", searchInput{Source: "catalog", DiscoverySource: "handshake"}, false); page["matched"] != float64(1) {
+			t.Fatalf("deleting the collection deleted the imported job: %#v", page)
+		}
+	}
+
 	if rec := request(http.MethodGet, "/v1/resume", autoToken, ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("agent token reached a desktop route: %d", rec.Code)
 	}

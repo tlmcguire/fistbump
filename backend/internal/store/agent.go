@@ -52,6 +52,8 @@ func (s *Store) RevokeAgentConnection(ctx context.Context, id int64) error {
 }
 
 type CatalogListing struct {
+	CollectionID    int64   `json:"collection_id,omitempty"`
+	CollectionName  string  `json:"collection_name,omitempty"`
 	ID              int64   `json:"catalog_id"`
 	NativeSource    string  `json:"source,omitempty"`
 	NativeBoard     string  `json:"board,omitempty"`
@@ -100,10 +102,13 @@ func (s *Store) CatalogListing(ctx context.Context, id int64) (CatalogListing, e
 }
 
 // FindCatalogListings checks active rows and narrows by keyword in SQLite before loading the listing texts.
-func (s *Store) FindCatalogListings(ctx context.Context, keywords []string, discoverySource string) ([]CatalogListing, error) {
-	where := []string{`(close_date >= date('now') OR
-		(close_date IS NULL AND imported_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-45 days')))`}
+func (s *Store) FindCatalogListings(ctx context.Context, keywords []string, discoverySource string, collectionID int64) ([]CatalogListing, error) {
+	where := []string{catalogActive}
 	args := []any{}
+	if collectionID > 0 {
+		where = append(where, `id IN (SELECT listing_id FROM catalog_collection_listings WHERE collection_id = ?)`)
+		args = append(args, collectionID)
+	}
 	if discoverySource != "" {
 		where = append(where, "discovery_source = ?")
 		args = append(args, discoverySource)

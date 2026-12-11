@@ -162,6 +162,7 @@
     },
 
     catalog: {
+      collections: () => call('catalog:collections'),
       save: (id) => call('catalog:save', id),
     },
 

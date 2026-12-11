@@ -13,6 +13,13 @@ func (s *Server) agentProposeImport(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
+	if listing.CollectionID > 0 {
+		collection, err := s.store.CatalogCollection(r.Context(), listing.CollectionID)
+		if err != nil {
+			return storeError(err, "Collection")
+		}
+		listing.CollectionName = collection.Name
+	}
 	action := "import"
 	if save {
 		action = "import_and_save"
@@ -114,7 +121,10 @@ func (s *Server) agentApproveOrDecline(w http.ResponseWriter, r *http.Request) e
 					return 0, 0, conflict("This listing changed after the proposal was created. Decline this proposal and ask the agent to propose it again.")
 				}
 			} else {
-				imported, err := tx.ImportCatalogListing(ctx, listing)
+				imported, err := tx.ImportIntoCollection(ctx, listing)
+				if listing.CollectionID > 0 && (errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrConflict)) {
+					return 0, 0, conflict("The collection was renamed or removed. Decline this proposal and ask the agent to send a new one.")
+				}
 				if err != nil {
 					return 0, 0, storeError(err, "Catalog listing")
 				}

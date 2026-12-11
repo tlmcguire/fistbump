@@ -120,3 +120,11 @@ Try “Use Indeed to find five entry-level security jobs near Charleston. Add th
 **LinkedIn and Handshake.** Give your connected agent the text or HTML of a job alert you chose to share. Ask it to call `preview_job_alert`, match the returned links to the job titles and companies in the alert, and use the usual import or proposal tools. The preview extracts direct LinkedIn, Indeed, and Handshake posting links locally. Opaque email redirects need the direct posting link from the site. Handshake imports stay private. [LinkedIn job alerts](https://www.linkedin.com/help/linkedin/answer/a511279) · [Handshake job alerts](https://support.joinhandshake.com/hc/en-us/articles/218693388-Saving-Job-Searches-and-Receiving-Job-Alerts)
 
 Search with `source: "catalog"` and, optionally, `discovery_source: "linkedin"`, `"indeed"`, or `"handshake"`. Imported search results keep the original posting link and show the employer application link when supplied. A newly saved job uses that employer link when available.
+
+### Save an external search as a collection
+
+An automation connection can call `create_external_collection` with a name, a provider (`web`, `indeed`, `linkedin`, or `handshake`), and reusable search criteria. Pass the returned `collection_id` when importing or proposing a listing. An existing catalog job can belong to several collections. Use `change_external_collection_members` to add or remove it without editing its details.
+
+Use `list_external_collections` to retrieve a collection’s criteria and counts. An agent can reuse those criteria with its configured provider or with alerts you supply, then import new results into the same collection. A provider label records where to look. Fistbump itself searches the collected results. The active count reflects known closing dates and the catalog’s age cutoff.
+
+Choose a collection from **Jobs → Find → Filters → Source**, or pass `source: "catalog"` and `collection_id` to `search_jobs`. You can pin that filtered search in the app or via `create_saved_search`. A Review first connection proposes imports into an existing collection. The approval shows the destination. Removing a collection removes its grouping and saved criteria while keeping the imported listings and saved jobs.

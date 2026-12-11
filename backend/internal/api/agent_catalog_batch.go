@@ -34,7 +34,7 @@ func (s *Server) agentCatalogImportBatch(w http.ResponseWriter, r *http.Request)
 	out := make([]store.CatalogListing, 0, len(listings))
 	if err := s.store.WithTx(ctx, func(tx *store.Store) error {
 		for _, listing := range listings {
-			imported, err := tx.ImportCatalogListing(ctx, listing)
+			imported, err := tx.ImportIntoCollection(ctx, listing)
 			if err != nil {
 				return err
 			}

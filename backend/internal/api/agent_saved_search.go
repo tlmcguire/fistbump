@@ -106,6 +106,13 @@ func (s *Server) agentRunSavedSearch(w http.ResponseWriter, r *http.Request) err
 		MinPayRating: fields.MinPayRating, MinBenefits: fields.MinBenefits, MinLiving: fields.MinLiving,
 		Limit: page.Limit, Offset: page.Offset,
 	}
+	if identifier, ok := strings.CutPrefix(fields.Source, "catalog:"); ok {
+		q.CollectionID, err = strconv.ParseInt(identifier, 10, 64)
+		if err != nil || q.CollectionID < 1 {
+			return validationFailed("The saved search has an invalid imported collection.")
+		}
+		q.Source = "catalog"
+	}
 	if fields.Industry != "" {
 		q.Categories = []string{fields.Industry}
 	}
