@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/ats"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -224,9 +226,11 @@ func (s *Server) jobList(w http.ResponseWriter, r *http.Request) error {
 		return validationError("q", "q is too long")
 	}
 	switch f.Source {
-	case "", "pasted", "manual", "greenhouse":
+	case "", "pasted", "manual", "greenhouse", "lever", "ashby":
 	default:
-		return validationError("source", "source must be pasted, manual or greenhouse")
+		if !ats.Is(f.Source) && !feeds.Is(f.Source) {
+			return validationError("source", "Choose a known job source.")
+		}
 	}
 	if f.Archived != "" && f.Archived != "include" && f.Archived != "only" {
 		return validationError("archived", "archived must be include or only")

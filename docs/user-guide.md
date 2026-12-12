@@ -72,9 +72,9 @@ Everything starts in the search box at the bottom of the window:
 In the search results, The **Filters** button opens company, ATS source, industry, work mode, date posted, pay, fit with your resume, and skills you are missing. Untick **Match with my resume** to search without your resume.
 
 Searches you have run before show their last results immediately. When Fistbump has been open a while, it also quietly refreshes your most recent search in the background, so it is up to date when you open it.
-Saved jobs are listed under **Jobs**. The list shows up to 25 jobs per page and puts jobs that need your attention first. The tabs filter by stage (Saved, Tailored, Applied, Interview, Offer, and Closed for archived, trashed and rejected jobs). Select several jobs to move them to a stage, archive them or move them to the Trash.
+Saved jobs are listed under **Jobs**. The list shows up to 25 jobs per page and puts jobs that need your attention first. The tabs filter by stage (Saved, Tailored, Applied, Interview, Offer, and Closed for archived, trashed and rejected jobs). Select jobs in the list or board view to act on them together. In the list, a selection can span pages. Archive keeps the job and its Tracker application. **Remove from active** moves untracked jobs to Trash and archives jobs with applications.
 
-Moving jobs to the Trash, archiving them and moving them between stages happen at once, with an **Undo** notice for a few seconds, including when you select several jobs. Deleting a job for good always asks first.
+Moving jobs to the Trash, archiving them and moving them between stages happen at once, with an **Undo** notice for a few seconds, including when you select several jobs. To delete jobs permanently, review the confirmation, which lists any linked Tracker applications that will also be deleted.
 
 In Find jobs, **J** and **K** move to the next and previous result, **S** saves the open listing and **T** tailors a resume to it. Rows you have opened say **Viewed**, and **Group by company** gathers a company's openings under its name.
 

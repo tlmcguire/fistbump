@@ -62,10 +62,10 @@ func setAppliedDate(a *models.Application) {
 	}
 }
 
-// checkLinks checks that the job and the tailored resume exist, and that the tailored resume
+// checkApplicationLinks checks that the job and the tailored resume exist, and that the tailored resume
 // was written for the same job. Unknown ids are 422, as api.md says.
-func (s *Server) checkLinks(ctx context.Context, a models.Application) error {
-	if _, err := s.store.GetJob(ctx, a.JobID); err != nil {
+func checkApplicationLinks(ctx context.Context, data *store.Store, a models.Application) error {
+	if _, err := data.GetJob(ctx, a.JobID); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return validationError("job_id", "unknown job_id")
 		}
@@ -74,7 +74,7 @@ func (s *Server) checkLinks(ctx context.Context, a models.Application) error {
 	if a.TailoredResumeID == nil {
 		return nil
 	}
-	t, err := s.store.GetTailored(ctx, *a.TailoredResumeID)
+	t, err := data.GetTailored(ctx, *a.TailoredResumeID)
 	if errors.Is(err, store.ErrNotFound) {
 		return validationError("tailored_resume_id", "unknown tailored_resume_id")
 	}
@@ -146,7 +146,7 @@ func (s *Server) appCreate(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	setAppliedDate(&a)
-	if err := s.checkLinks(r.Context(), a); err != nil {
+	if err := checkApplicationLinks(r.Context(), s.store, a); err != nil {
 		return err
 	}
 
@@ -187,6 +187,9 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 	if err := decodeJSON(w, r, &patch); err != nil {
 		return err
 	}
+	if _, exists := patch["exported_pdf_path"]; exists && r.Context().Value(agentIdentityKey{}) != nil {
+		return validationError("exported_pdf_path", "The desktop app records paths for files it exports")
+	}
 	var out models.Application
 	err = s.store.WithTx(r.Context(), func(tx *store.Store) error {
 		a, err := tx.GetApplication(r.Context(), id)
@@ -214,7 +217,7 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		setAppliedDate(&a)
-		if err := s.checkLinks(r.Context(), a); err != nil {
+		if err := checkApplicationLinks(r.Context(), tx, a); err != nil {
 			return err
 		}
 		out, err = tx.UpdateApplication(r.Context(), id, a)

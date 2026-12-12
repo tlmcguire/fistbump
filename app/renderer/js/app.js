@@ -223,7 +223,8 @@ document.addEventListener("keydown", event => {
   }
   if (event.key === "/" && !event.metaKey && !event.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) {
     const view = document.getElementById(VIEWS[routeName()]?.container);
-    const box = view?.querySelector('input[type="search"]');
+    const settingsSearch = document.getElementById("settings-search");
+    const box = settingsSearch?.offsetParent ? settingsSearch : view?.querySelector('input[type="search"]');
     if (box) {
       event.preventDefault();
       box.focus();

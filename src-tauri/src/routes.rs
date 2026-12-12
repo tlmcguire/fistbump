@@ -394,6 +394,30 @@ pub fn route_for_channel(
             None => Err(bad("Invalid model id")),
         },
 
+        "agents:list" => Ok((Method::GET, "/v1/agent-connections".into(), None)),
+        "agents:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/agent-connections".into(), Some(body.clone()))),
+            None => Err(bad("Enter an agent connection name and permission level.")),
+        },
+        "agents:revoke" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/agent-connections/{id}"), None)),
+            None => Err(bad("Invalid agent connection.")),
+        },
+        "agents:approvals" => Ok((Method::GET, "/v1/agent-approvals".into(), None)),
+        "agents:decide" => match (as_id(a0), a1.and_then(Value::as_str)) {
+            (Some(id), Some(decision)) => Ok((
+                Method::POST,
+                format!("/v1/agent-approvals/{id}"),
+                Some(json!({ "decision": decision })),
+            )),
+            _ => Err(bad("Invalid agent approval.")),
+        },
+        "catalog:collections" => Ok((Method::GET, "/v1/catalog/collections".into(), None)),
+        "catalog:save" => match as_id(a0) {
+            Some(id) => Ok((Method::POST, format!("/v1/catalog/{id}/save"), None)),
+            None => Err(bad("Invalid catalog listing.")),
+        },
+
         "settings:get" => Ok((Method::GET, "/v1/settings".into(), None)),
         "settings:put" => match as_object(a0) {
             Some(v) => Ok((Method::PUT, "/v1/settings".into(), Some(v.clone()))),
@@ -432,6 +456,14 @@ pub fn route_for_channel(
         "jobs:update" => match (as_id(a0), as_object(a1)) {
             (Some(id), Some(b)) => Ok((Method::PUT, format!("/v1/jobs/{id}"), Some(b.clone()))),
             _ => Err(bad("Invalid job")),
+        },
+        "jobs:delete-preview" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/jobs/delete-preview".into(), Some(body.clone()))),
+            None => Err(bad("Select jobs to delete.")),
+        },
+        "jobs:batch" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/jobs/batch".into(), Some(body.clone()))),
+            None => Err(bad("Select a batch job action.")),
         },
         "jobs:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/jobs/{id}"), None)),
@@ -562,6 +594,14 @@ pub fn route_for_channel(
             }
         }
 
+        "connectors:watchBoard" => match as_object(a0) {
+            Some(body) => Ok((
+                Method::POST,
+                "/v1/connectors/watchlist".into(),
+                Some(body.clone()),
+            )),
+            None => Err(bad("Invalid employer board.")),
+        },
         "connectors:location-radius" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/connectors/location-radius".into(), Some(body.clone()))),
             None => Err(bad("Invalid location radius request")),
@@ -584,6 +624,23 @@ pub fn route_for_channel(
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
 
+        "savedSearches:schedules" => Ok((Method::GET, "/v1/saved-search-schedules".into(), None)),
+        "savedSearches:schedule" => match as_id(a0) {
+            Some(id) => Ok((
+                Method::GET,
+                format!("/v1/saved-searches/{id}/schedule"),
+                None,
+            )),
+            None => Err(bad("Invalid saved search.")),
+        },
+        "savedSearches:setSchedule" => match (as_id(a0), a1.and_then(Value::as_i64)) {
+            (Some(id), Some(hours)) => Ok((
+                Method::PUT,
+                format!("/v1/saved-searches/{id}/schedule"),
+                Some(json!({ "interval_hours": hours })),
+            )),
+            _ => Err(bad("Invalid saved search schedule.")),
+        },
         "savedSearches:list" => Ok((Method::GET, "/v1/saved-searches".into(), None)),
         "savedSearches:create" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/saved-searches".into(), Some(b.clone()))),

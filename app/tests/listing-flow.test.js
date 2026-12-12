@@ -25,6 +25,31 @@ const load = (file, extra = {}) => {
   return sandbox;
 };
 
+// ---------- pasted listings ----------
+
+test('a long LinkedIn search result URL remains a link and uses the selected posting ID', () => {
+  const {PostingInput} = load('js/posting-input.js', {URL}).window;
+  const raw = `https://www.linkedin.com/jobs/search-results/?currentJobId=4494373334&eBP=${'x'.repeat(500)}&trackingId=private`;
+  assert.equal(PostingInput.link(raw), 'https://www.linkedin.com/jobs/view/4494373334/');
+  assert.equal(PostingInput.looksLikePosting(raw), false);
+});
+
+test('a copied CEIPAL link and description are separated while body links stay in the text', () => {
+  const {PostingInput} = load('js/posting-input.js', {URL}).window;
+  const source = 'https://candidateportal.ceipal.com/job-details/3H5CCkIkgzZFFifha9d3B97GdAGpqijLTmHahML8L2w';
+  const text = 'Software Engineer at Acme\nBuild APIs using Go.\n\nBenefits at https://example.org/benefits';
+  for (const paste of [
+    `${source}#.job_boards.LinkedIn\n\n${text}`,
+    `${text}\n\nListing URL: ${source}`,
+    `${source} ${text}`,
+  ]) {
+    const result = PostingInput.split(paste);
+    assert.equal(result.url, source);
+    assert.equal(result.text, text);
+    assert.equal(PostingInput.looksLikePosting(paste), true);
+  }
+});
+
 // ---------- search state ----------
 
 test('a search has one key whatever order its fields were written in', () => {

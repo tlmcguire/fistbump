@@ -155,7 +155,10 @@
                                                 <option value="usajobs">USAJOBS (needs a free key)</option>
                                                 <option value="adzuna">Adzuna (needs a free key)</option>
                                             </optgroup>
+                                            <option value="discovery">Native and imported jobs</option>
                                             <option value="community">Community listings</option>
+                                            <option value="catalog">Imported listings</option>
+                                            <optgroup id="search-catalog-collections" label="Imported collections" hidden></optgroup>
                                         </select>
                                     </label>
                                     <label>Industry
@@ -183,6 +186,33 @@
                                             <option value="Remote">Remote</option>
                                             <option value="Hybrid">Hybrid</option>
                                             <option value="On-site">On-site</option>
+                                        </select>
+                                    </label>
+                                    <label>Employment type
+                                        <select id="search-employment-type">
+                                            <option value="">Any</option>
+                                            <option value="full_time">Full-time</option>
+                                            <option value="part_time">Part-time</option>
+                                            <option value="internship">Internship or co-op</option>
+                                            <option value="contract">Contract or temporary</option>
+                                            <option value="unknown">Not stated</option>
+                                        </select>
+                                    </label>
+                                    <label class="check"><input id="search-expand-titles" type="checkbox"> Include related titles</label>
+                                    <label>Clearance requirement
+                                        <select id="search-clearance">
+                                            <option value="">Any</option>
+                                            <option value="none">Explicitly none</option>
+                                            <option value="no_stated">None stated or explicitly none</option>
+                                            <option value="unknown">Not stated</option>
+                                            <option value="required">Any stated requirement</option>
+                                            <option value="unspecified">Required, level unstated</option>
+                                            <option value="public_trust">Public Trust</option>
+                                            <option value="confidential">Confidential</option>
+                                            <option value="secret">Secret</option>
+                                            <option value="top_secret">Top Secret</option>
+                                            <option value="ts_sci">TS/SCI</option>
+                                            <option value="polygraph">Polygraph</option>
                                         </select>
                                     </label>
                                     <label>Posted within
@@ -312,8 +342,16 @@
                 <section id="settings-pane" class="pane settings-pane v3" aria-label="Settings" hidden>
                     <header class="st3-head">
                         <h1 class="display-xl"><span class="underlined">Settings<svg class="ink ink-underline" aria-hidden="true"><use href="#ink-underline"/></svg></span></h1>
+                        <div class="st3-search" role="search" aria-label="Settings">
+                            <div class="st3-search-field">
+                                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                                <input id="settings-search" type="search" aria-label="Search settings" placeholder="Search settings" autocomplete="off">
+                                <button id="settings-search-clear" type="button" class="quiet" hidden>Clear</button>
+                            </div>
+                            <p id="settings-search-status" class="hint" role="status" aria-live="polite"></p>
+                        </div>
                         <nav class="st3-jump" aria-label="Settings sections">
-                            <a href="#set-appearance">Look and accessibility</a><a href="#set-ai">AI and privacy</a><a href="#set-search">Job search</a><a href="#set-calendar">Calendar</a><a href="#set-storage">Your data</a><a href="#set-updates">Updates</a><a href="#set-keys">Shortcuts</a>
+                            <a href="#set-appearance">Look and accessibility</a><a href="#set-ai">AI and privacy</a><a href="#set-search">Job search</a><a href="#set-calendar">Calendar</a><a href="#set-agents">Connected agents</a><a href="#set-storage">Your data</a><a href="#set-updates">Updates</a><a href="#set-keys">Shortcuts</a>
                         </nav>
                     </header>
                     <div class="settings">
@@ -527,7 +565,7 @@
                             </div>
                         </section>
 
-                        <section class="settings-group paper-adapt" aria-labelledby="set-ai">
+                        <section class="settings-group paper-adapt" aria-labelledby="set-ai" data-settings-search-group>
                             <h2 id="set-ai">AI suggestions</h2>
                             <p class="group-note">Resume suggestions are written on this computer unless you turn on a remote provider below. Skill matching never uses AI.</p>
                             <div class="settings-card">
@@ -596,6 +634,47 @@
                             </div>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-agents">
+                            <h2 id="set-agents">Connected agents</h2>
+                            <div class="settings-card">
+                                <form id="agent-connect" class="setting">
+                                    <div class="setting-text">
+                                        <label for="agent-name">Connection name</label>
+                                        <p>Connect an MCP client on this computer. Keep Fistbump open while it works.</p>
+                                        <input id="agent-name" required maxlength="120" autocomplete="off" placeholder="e.g. OpenCode">
+                                    </div>
+                                    <div class="setting-text">
+                                        <label for="agent-mode">Permissions</label>
+                                        <select id="agent-mode">
+                                            <option value="search">Search only</option>
+                                            <option value="review">Review first</option>
+                                            <option value="automate">Search, import, and save</option>
+                                            <option value="workflow">Manage my job search</option>
+                                        </select>
+                                        <p id="agent-workflow-details" hidden>Allows this client to read and edit your resume, saved jobs, applications, and calendar, and receive copies of exported documents.</p>
+                                        <button type="submit">Create connection</button>
+                                    </div>
+                                </form>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label class="setting-label" for="job-alert-inbox">Job alert inbox</label>
+                                        <p>While Fistbump is open, collect job links from .eml files in the job-alerts folder inside the app data folder.</p>
+                                    </div>
+                                    <input id="job-alert-inbox" type="checkbox" disabled>
+                                </div>
+                                <div id="agent-connections"></div>
+                                <div class="setting" id="agent-approval-header">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Pending approvals</span>
+                                        <p id="agent-approval-summary" aria-live="polite"></p>
+                                    </div>
+                                    <button type="button" id="agent-approval-refresh">Refresh</button>
+                                </div>
+                                <div id="agent-approvals"></div>
+                                <p id="agent-status" class="setting-status" role="status"></p>
+                            </div>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-storage">
                             <h2 id="set-storage">Storage</h2>
                             <div class="settings-card">
@@ -659,7 +738,7 @@
                             <p class="group-note">What leaves your computer: a job search asks public job boards for postings, a model is downloaded from the model library, and a remote provider only sees what you send it.</p>
                         </section>
 
-                        <section class="settings-group paper-adapt" aria-labelledby="set-cleanup">
+                        <section class="settings-group paper-adapt" aria-labelledby="set-cleanup" data-settings-search-group>
                             <h2 id="set-cleanup">Clean up</h2>
                             <div class="settings-card">
                                 <div class="setting">
@@ -816,6 +895,8 @@
                                     </select>
                                 </label>
                             </div>
+                            <label id="result-new-only-control" class="check" hidden><input id="result-new-only" type="checkbox"> New or updated since last check</label>
+                            <p id="result-coverage" class="hint" hidden></p>
                             <div id="result-filters" class="filter-chips" aria-label="Filters used for this search"></div>
                             <p id="result-fresh" class="result-fresh" role="status" aria-live="polite" hidden></p>
                             <p id="result-checked" class="result-checked hint" hidden><span id="result-checked-text"></span> <button id="result-refresh" type="button" class="quiet" aria-label="Check the job boards again">Refresh</button></p>
@@ -847,7 +928,9 @@
                             <label class="saved-select-all"><input id="saved-select-all" type="checkbox"> Select all</label>
                             <span id="saved-selected-count" class="hint" aria-live="polite"></span>
                             <div id="saved-bulk-actions" class="saved-bulk-actions" hidden>
-                                <button id="saved-bulk-trash" type="button">Move to Trash</button>
+                                <button id="saved-bulk-archive" type="button">Archive</button>
+                                <button id="saved-bulk-trash" type="button">Remove from active</button>
+                                <button id="saved-bulk-restore" type="button" hidden>Restore</button>
                                 <button id="saved-bulk-delete" type="button" class="danger-solid">Delete selected</button>
                                 <button id="saved-bulk-clear" type="button" class="quiet">Clear</button>
                             </div>
@@ -891,7 +974,9 @@
                                 <button id="tailor-job" type="button" class="primary" hidden>Tailor resume</button>
                                 <button id="restore-job" type="button" class="primary" hidden title="Take this job out of the Trash. It goes back to Saved jobs.">Restore</button>
                                 <button id="track-job" type="button" hidden>Track</button>
+                                <a id="job-employer-apply" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Open employer application</a>
                                 <a id="job-link" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Open original posting</a>
+                                <button id="job-watch-employer" type="button" class="quiet" hidden>Watch employer</button>
                                 <a id="company-link" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Company website</a>
                                 <span class="job-actions-gap" aria-hidden="true"></span>
                                 <button id="reload-listing" type="button" class="quiet">Reload</button>
@@ -952,6 +1037,7 @@
         <script src="js/segments.js" defer></script>
         <script src="js/api.js" defer></script>
         <script src="js/suggestions.js" defer></script>
+        <script src="js/posting-input.js" defer></script>
         <script src="views/job-parser/job-parser.js" defer></script>
         <script src="js/sortable.js" defer></script>
         <script src="views/resume-builder/resume-builder.js" defer></script>
@@ -972,6 +1058,7 @@
         <script src="js/report.js" defer></script>
         <script src="js/community.js" defer></script>
         <script src="js/app-reset.js" defer></script>
+        <script src="views/settings/agents.js" defer></script>
         <script src="views/settings/settings.js" defer></script>
         <script src="js/app.js" defer></script>
         <script src="js/desktop.js" defer></script>

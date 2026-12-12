@@ -25,21 +25,18 @@ window.JobParser = {
         if (host === "jobs.ashbyhq.com") return !action || action === "application";
         return ["jobs.lever.co", "jobs.eu.lever.co"].includes(host) && (!action || action === "apply");
       };
-      const looksLikeJobLink = value => {
-        const t = String(value || "").trim();
-        if (!t || /\s/.test(t)) return false;
-        return /^https?:\/\//i.test(t) || isDirectATSLink(t)
-          || /^(?:www\.)?(?:linkedin\.com|indeed\.com|glassdoor\.com|wellfound\.com|ziprecruiter\.com)\//i.test(t);
-      };
+      const looksLikeJobLink = value => Boolean(window.PostingInput.link(value));
       const normalizeJobLink = value => {
         const t = String(value || "").trim();
-        return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+        return window.PostingInput.link(t) || (/^https?:\/\//i.test(t) ? t : `https://${t}`);
       };
       const siteNameFromURL = value => {
         const t = String(value || "").trim();
         if (!t) return "";
         try {
           const host = new URL(normalizeJobLink(t)).hostname.replace(/^www\./i, "").toLowerCase();
+          if (host === "candidateportal.ceipal.com") return "CEIPAL";
+          if (host === "joinhandshake.com" || host.endsWith(".joinhandshake.com")) return "Handshake";
           if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return "LinkedIn";
           if (host === "indeed.com" || host.endsWith(".indeed.com")) return "Indeed";
           if (host === "glassdoor.com" || host.endsWith(".glassdoor.com")) return "Glassdoor";
@@ -225,7 +222,34 @@ window.JobParser = {
         showDetail("detail-error");
       };
 
-      const keyOf = result => result._community ? `community/${result.community_id}` : result.id ? `job/${result.id}` : `${result.board}/${result.external_id}`;
+      const listingKey = job => `${job.board === "catalog" ? "catalog" : job.source || "greenhouse"}/${job.board}/${job.external_id}`;
+      const keyOf = result => result._community ? `community/${result.community_id}` : result.id ? `job/${result.id}` : listingKey(result);
+      const discoveryKey = result => result.identity ? `discovery/${result.identity}` : keyOf(result);
+      const versionKey = result => {
+        const facts = [result.position_title, result.company_name, result.location, result.work_mode,
+          result.pay_min, result.pay_max, result.close_date, result.clearance];
+        return `${discoveryKey(result)}::facts::${JSON.stringify(facts)}`;
+      };
+      const seenEntries = result => [discoveryKey(result), versionKey(result)];
+      const boundedSeen = keys => {
+        const encoder = new TextEncoder();
+        const kept = [];
+        let bytes = 0;
+        for (const key of [...keys].reverse()) {
+          bytes += encoder.encode(JSON.stringify(key)).length + 1;
+          if (bytes > 48 * 1024) break;
+          kept.push(key);
+        }
+        return kept.reverse();
+      };
+      const pinnedChange = result => {
+        if (!activePinnedSeen) return "";
+        const key = discoveryKey(result);
+        if (!activePinnedSeen.has(key) && !activePinnedSeen.has(keyOf(result)) &&
+            !activePinnedSeen.has(`${result.board}/${result.external_id}`)) return "New";
+        if (activePinnedVersions.has(key) && !activePinnedSeen.has(versionKey(result))) return "Updated";
+        return "";
+      };
 
       //Saved jobs by their Greenhouse listing, so a listing shown again still reads as saved. Kept for every
       //saved job, archived ones included, and read when the view starts so search results know from the first
@@ -237,14 +261,14 @@ window.JobParser = {
           const jobs = await window.FistBumpAPI.jobs.list("", {archived: "include"});
           savedByListing.clear();
           savedJobs.clear();
-          for (const job of jobs) if (job.board && job.external_id) { savedByListing.set(`${job.board}/${job.external_id}`, job.id); savedJobs.set(`${job.board}/${job.external_id}`, job); }
+          for (const job of jobs) if (job.board && job.external_id) { savedByListing.set(listingKey(job), job.id); savedJobs.set(listingKey(job), job); }
         } catch {
           return; //the lists still work; a listing just reads as unsaved until the next try
         }
         markSavedRows();
         //the listing on screen may have been saved before the index arrived
         const open = posting;
-        const id = open && !open.id && open.board && savedByListing.get(`${open.board}/${open.external_id}`);
+        const id = open && !open.id && open.board && savedByListing.get(listingKey(open));
         if (id) displayPosting({...open, id}, fromResults);
       };
 
@@ -324,7 +348,7 @@ window.JobParser = {
         }
       };
   
-      const SOURCE_NAMES = {greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", pasted: "Pasted", manual: "Manual",
+      const SOURCE_NAMES = {discovery: "Native and imported jobs",greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", catalog: "Imported listing", pasted: "Pasted", manual: "Manual",
         smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR",
         remotive: "Remotive", arbeitnow: "Arbeitnow", himalayas: "Himalayas", usajobs: "USAJOBS", adzuna: "Adzuna"};
       //feeds are lists of jobs, not company boards: their results are read again from the feed, never from a board address
@@ -332,6 +356,10 @@ window.JobParser = {
       const sourceLabel = data => {
         const key = String(data?.source || "").toLowerCase();
         const url = String(data?.listing_url || "").toLowerCase();
+        if (data?.catalog_id || data?.board === "catalog") {
+          const site = siteNameFromURL(data.listing_url);
+          return site ? `Imported listing · ${site}` : "Imported listing";
+        }
         if (data?._community) {
           const site = siteNameFromURL(data?.listing_url) || (data?.source && key !== "community" ? data.source : "");
           return site ? `Community \u00b7 ${site}` : "Community";
@@ -361,7 +389,7 @@ window.JobParser = {
       const displayPosting = (data, opened = false, {quiet = false} = {}) => {
         if (!quiet) window.UI.play(detailPane, "enter", 360);
         //A listing opened from results or reloaded has no id, but it may already be saved.
-        const savedId = !data.id && data.board && savedByListing.get(`${data.board}/${data.external_id}`);
+        const savedId = !data.id && data.board && savedByListing.get(listingKey(data));
         if (savedId) data = {...data, id: savedId};
         detailSeq++;
         posting = data;
@@ -383,9 +411,27 @@ window.JobParser = {
           window.Listing.posting($("job-description"), {full: data.raw_text || ""});
         }
 
-        fillLogo($("job-logo"), data.company_name, data.company_url, data.board);
+        fillLogo($("job-logo"), data.company_name, data.company_url, data.board === "catalog" ? "" : data.board);
+        setLink("job-employer-apply", data.apply_url && data.apply_url !== data.listing_url ? data.apply_url : "");
         setLink("job-link", data.listing_url); //a pasted job has no listing, so the button is not shown
         setLink("company-link", data.company_url);
+        const watch = $("job-watch-employer");
+        const boardSource = data.source || (data.board ? "greenhouse" : "");
+        watch.hidden = !data.board || !["greenhouse", "lever", "ashby", "recruitee", "workable", "smartrecruiters", "personio", "bamboohr"].includes(boardSource) ||
+          !window.api?.connectors?.watchBoard;
+        watch.disabled = false;
+        watch.textContent = "Watch employer";
+        watch.onclick = async () => {
+          watch.disabled = true;
+          try {
+            await window.FistBumpAPI.request(() => window.api.connectors.watchBoard({source: boardSource, board: data.board}));
+            if (posting === data) watch.textContent = "Watching employer";
+            window.dispatchEvent(new Event("fistbump:watchlist"));
+          } catch (error) {
+            if (posting === data) watch.disabled = false;
+            window.UI.alert(error.message);
+          }
+        };
 
         main.classList.add("has-detail");
         showDetail("state-success");
@@ -405,7 +451,7 @@ window.JobParser = {
         if (viewSaved) $("tailor-job").hidden = true; //the Save button, now Tailor, is the one to press
         $("tailor-job").classList.toggle("primary", !viewSaved);
 
-        $("reload-listing").hidden = saved || !data.board;
+        $("reload-listing").hidden = saved || !data.board || data.board === "catalog";
         $("back-to-results").hidden = !(opened && (results || activeTab === "saved"));
         if (!quiet) {
           renderAnalysis(saved ? data.id : null, saved ? "" : (data.raw_text || ""), data);
@@ -420,9 +466,9 @@ window.JobParser = {
       function rememberListing(data) {
         if (!data.board || !data.external_id || data.archived_at || data.trashed_at) return;
         try {
-          const {id, source, board, external_id, position_title, company_name, location, work_mode, updated_at, raw_text, company_url, listing_url} = data;
-          localStorage.setItem(LISTING_KEY, JSON.stringify({id, source, board, external_id, position_title, company_name, location, work_mode,
-            updated_at, raw_text, company_url, listing_url, at: new Date().toISOString()}));
+          const {id, catalog_id, source, board, external_id, position_title, company_name, location, work_mode, updated_at, raw_text, company_url, listing_url, apply_url, discovery_source} = data;
+          localStorage.setItem(LISTING_KEY, JSON.stringify({id, catalog_id, source, board, external_id, position_title, company_name, location, work_mode,
+            updated_at, raw_text, company_url, listing_url, apply_url, discovery_source, at: new Date().toISOString()}));
         } catch {
           //Home just won't offer it
         }
@@ -812,6 +858,14 @@ window.JobParser = {
             badge.className = "result-state result-source";
             body.append(badge);
           }
+          if (result.clearance && result.clearance !== "unknown") {
+            const value = $("search-clearance").querySelector(`option[value="${CSS.escape(result.clearance)}"]`)?.textContent;
+            if (value) {
+              const badge = el("small", `Clearance · ${value}`);
+              badge.className = "result-state";
+              body.append(badge);
+            }
+          }
           const oldNote = window.Hints?.stale(result);
           if (oldNote) {
             const old = el("small", "Old listing");
@@ -824,8 +878,9 @@ window.JobParser = {
             pend.className = "result-state result-pending";
             body.append(pend);
           }
-          if ((activePinnedSeen && !activePinnedSeen.has(keyOf(result))) || newKeys.has(keyOf(result))) {
-            const fresh = el("small", "New");
+          const change = pinnedChange(result);
+          if (change || newKeys.has(keyOf(result))) {
+            const fresh = el("small", change || "New");
             fresh.className = "result-state result-new";
             body.append(fresh);
           }
@@ -981,9 +1036,13 @@ window.JobParser = {
         if (q.radius_miles) add(`Within ${q.radius_miles} miles of ${q.location || "your resume location"}`, ["search-radius"]);
         else if (q.location) add(`In ${q.location}`, ["search-location"]);
         if (q.company) add(`At ${q.company}`, ["search-company"]);
-        if (q.source) add(`Source: ${SOURCE_NAMES[q.source] || q.source}`, ["search-source"]);
-        if (q.include_community && !q.source) add("Including community listings", ["search-include-community"]);
+        if (q.collection_id) add(optionName("search-source", `catalog:${q.collection_id}`) || "Imported collection", ["search-source"]);
+        else if (q.source) add(`Source: ${SOURCE_NAMES[q.source] || q.source}`, ["search-source"]);
+        if (q.include_community && (!q.source || q.source === "discovery")) add("Including community listings", ["search-include-community"]);
         if (q.categories?.length) add(optionName("search-industry", q.categories[0]) || q.categories[0], ["search-industry"]);
+        if (q.employment_type) add(optionName("search-employment-type", q.employment_type), ["search-employment-type"]);
+        if (q.expand_titles) add("Related titles", ["search-expand-titles"]);
+        if (q.clearance) add(`Clearance: ${optionName("search-clearance", q.clearance)}`, ["search-clearance"]);
         if (q.work_mode && q.work_mode !== "Any") add(`${q.work_mode} only`, ["search-work-mode"]);
         if (q.posted_within) add(optionName("search-posted", q.posted_within).replace(/^Last/, "Posted in the last") || `Posted within ${q.posted_within} days`, ["search-posted"]);
         if (q.pay_min && q.pay_max) add(`Pay ${payLabel(q.pay_min)} to ${payLabel(q.pay_max)}`, ["search-pay-min", "search-pay-max"]);
@@ -1076,6 +1135,15 @@ window.JobParser = {
         if (results) keepPlace(() => renderResults(results, {animate: false}));
       });
 
+      $("result-new-only").addEventListener("change", () => {
+        if (results) renderResults(results, {animate: false});
+      });
+      const coverageLabels = {native: "Native boards", catalog: "Private catalog", community: "Community"};
+      const normalizeDiscoveryResults = result => ({
+        ...result, postings: (result.postings || []).map(p => p.source === "community"
+          ? {...p, _community: true, community_id: p.external_id} : p),
+      });
+
       //fill all results
       const renderResults = (data, {rows = true, animate = true} = {}) => {
         const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -1084,15 +1152,24 @@ window.JobParser = {
           ` \u00b7 ${count(data.boards_searched, "board", "boards")}`;
         $("result-counts").title = `${count(data.postings_scanned, "posting", "postings")} read on ${count(data.boards_searched, "board", "boards")}`;
         const {note, empty} = describeSearch(data, searchedQuery);
-        $("result-note").hidden = !note;
-        $("result-note").textContent = note;
-        $("result-empty-message").textContent = empty;
-        $("result-empty").hidden = data.postings.length > 0;
+        const titleNote = data.expanded_titles?.length ? `Related titles searched: ${data.expanded_titles.join(", ")}.` : "";
+        $("result-note").hidden = !note && !titleNote;
+        $("result-note").textContent = [note, titleNote].filter(Boolean).join(" ");
+        const filtered = activePinnedSeen && $("result-new-only").checked;
+        const visible = filtered ? data.postings.filter(pinnedChange) : data.postings;
+        $("result-new-only-control").hidden = !activePinnedSeen;
+        $("result-empty-message").textContent = filtered ? "No new or updated listings on this page." : empty;
+        $("result-empty").hidden = visible.length > 0;
+        const coverage = data.coverage || [];
+        $("result-coverage").hidden = coverage.length === 0;
+        $("result-coverage").textContent = coverage.map(source =>
+          `${coverageLabels[source.source] || source.source} · ${source.status === "complete" ? `${source.matched} matches` : source.status}`
+        ).join("  |  ");
         //not map(resultItem): map's index argument would land in onOpen
         renderActiveFilters(searchedQuery);
         fitAvailable = searchedQuery.use_resume !== false && data.postings.some(result => result.fit);
         if (rows) {
-          $("result-list").replaceChildren(...resultNodes(data.postings));
+          $("result-list").replaceChildren(...resultNodes(visible));
           if (animate) window.UI.stagger($("result-list"), 22, 10);
           markSelected();
           markSavedRows();
@@ -1250,7 +1327,7 @@ window.JobParser = {
         currentPage = 1;
         $("result-sort").value = query.sort || "relevance";
         renderResults(cached.data);
-        syncPinnedSeen(cached.data);
+
         showState("state-results");
         listPane.scrollTop = 0;
         setChecked(cached.at);
@@ -1307,17 +1384,24 @@ window.JobParser = {
           setSearchBusy(true);
         }
         const {include_community, ...backendQuery} = query;
+        if (!query.source && include_community && (query.clearance || query.employment_type || query.expand_titles)) {
+          backendQuery.source = "discovery";
+          backendQuery.include_community = true;
+        }
         const wide = !query.company && !query.categories.length && boardTotal;
         if (!background) showLoading(query.source === "community"
           ? "Searching community listings…"
+          : query.source === "catalog" ? "Searching imported listings…"
           : wide
             ? `Searching ${boardTotal.toLocaleString()} boards… Boards read in the last 6 hours load from this computer; the rest are fetched from Greenhouse, Lever, and Ashby, which takes longer.`
             : "Searching Greenhouse, Lever, and Ashby boards… Boards read in the last 6 hours load from this computer.", true);
-        if (!background && query.source !== "community") watchProgress(mine);
+        if (!background && !["community", "catalog"].includes(query.source)) watchProgress(mine);
 
         try {
           let data;
-          if (query.source === "community") {
+          if (query.source === "discovery" || (query.source === "community" && (query.clearance || query.employment_type || query.expand_titles))) {
+            data = normalizeDiscoveryResults(await window.FistBumpAPI.search({...backendQuery, include_community, offset: 0}));
+          } else if (query.source === "community") {
             const c = await searchCommunityListings(query);
             data = {
               postings: c.postings,
@@ -1330,9 +1414,9 @@ window.JobParser = {
           } else {
             const [atsData, commData] = await Promise.all([
               window.FistBumpAPI.search({...backendQuery, offset: 0}),
-              !query.source && include_community ? searchCommunityListings(query) : Promise.resolve(null),
+              !query.source && include_community && !query.clearance && !query.employment_type && !query.expand_titles ? searchCommunityListings(query) : Promise.resolve(null),
             ]);
-            data = atsData;
+            data = backendQuery.source === "discovery" ? normalizeDiscoveryResults(atsData) : atsData;
             if (commData?.postings?.length) {
               data = {
                 ...atsData,
@@ -1435,8 +1519,13 @@ window.JobParser = {
           setSearchBusy(true);
           $("pager").querySelectorAll("button").forEach(node => { node.disabled = true; });
           try {
-            const {include_community: _ic, ...backendQuery} = searchedQuery;
+            const {include_community, ...backendQuery} = searchedQuery;
+            if (!searchedQuery.source && include_community && (searchedQuery.clearance || searchedQuery.employment_type || searchedQuery.expand_titles)) {
+              backendQuery.source = "discovery";
+            }
+            if (backendQuery.source === "discovery") backendQuery.include_community = include_community;
             data = await window.FistBumpAPI.search({...backendQuery, offset: (page - 1) * pageSize()});
+            if (["discovery", "community"].includes(backendQuery.source)) data = normalizeDiscoveryResults(data);
           } catch (error) {
             if (mine !== pageSeq) return;
             if (error.message === "Search canceled") renderPager(); //re-enable the page buttons
@@ -1451,17 +1540,21 @@ window.JobParser = {
         //a posting is on one page only, since the backend's order is fixed; drop a repeat if the data moved between requests
         const shown = new Set();
         for (const [number, other] of pages) {
-          if (number < page) other.postings.forEach(p => shown.add(`${p.board}/${p.external_id}`));
+          if (number < page) other.postings.forEach(p => shown.add(discoveryKey(p)));
         }
         currentPage = page;
-        results = {...data, postings: data.postings.filter(p => !shown.has(`${p.board}/${p.external_id}`))};
+        results = {...data, postings: data.postings.filter(p => !shown.has(discoveryKey(p)))};
         renderResults(results, {animate: false});
+        syncPinnedSeen(results);
         showState("state-results");
         $("results-pane").scrollTop = 0;
       };
 
       //rest of script is state handling and button events
-      tabs.find.addEventListener("click", () => selectTab("find"));
+      tabs.find.addEventListener("click", () => {
+        selectTab("find");
+        refreshCollections();
+      });
       tabs.paste.addEventListener("click", () => selectTab("paste"));
       tabs.saved.addEventListener("click", () => selectTab("saved"));
       tabs.settings.addEventListener("click", () => selectTab("settings"));
@@ -1481,15 +1574,21 @@ window.JobParser = {
         const number = id => Math.max(0, parseInt($(id).value, 10) || 0);
         const pay = id => parsePay($(id).value);
         const radiusMiles = number("search-radius");
+        const source = $("search-source").value;
+        const collection = /^catalog:([1-9]\d*)$/.exec(source);
         //"data analyst, " is "data analyst": stray commas and spaces are tidied in the box as well
         $("search-keywords").value = words("search-keywords").join(", ");
         const query = {
-          source: $("search-source")?.value || "",
+          source: collection ? "catalog" : source,
+          ...(collection ? {collection_id: Number(collection[1])} : {}),
           include_community: Boolean($("search-include-community")?.checked),
           keywords: words("search-keywords"),
           location: $("search-location").value.trim(),
           ...(radiusMiles ? {radius_miles: radiusMiles} : {}),
           work_mode: $("search-work-mode").value,
+          ...($("search-clearance").value ? {clearance: $("search-clearance").value} : {}),
+          ...($("search-employment-type").value ? {employment_type: $("search-employment-type").value} : {}),
+          ...($("search-expand-titles").checked ? {expand_titles: true} : {}),
           company: $("search-company").value.trim(),
           categories: $("search-industry").value ? [$("search-industry").value] : [],
           posted_within: number("search-posted"),
@@ -1525,13 +1624,15 @@ window.JobParser = {
         const pinned = findSavedSearch(searchFields);
         activePinnedId = pinned?.id ?? null;
         activePinnedSeen = pinned ? new Set(pinned.seen_keys || []) : null;
+        activePinnedVersions = new Set((pinned?.seen_keys || []).filter(key => key.includes("::facts::")).map(key => key.split("::facts::")[0]));
+        $("result-new-only").checked = false;
         lastCompletedSearch = null;
         syncSaveSearchButton();
         //A search asked before shows its kept answer now, and the boards are asked again behind it.
         //only a search that worked goes into the history and the suggestions
         startSearch(query).then(done => {
           if (!done) return;
-          lastCompletedSearch = {fields: searchFields, seenKeys: (done.postings || []).map(keyOf)};
+          lastCompletedSearch = {fields: searchFields, seenKeys: boundedSeen((done.postings || []).flatMap(seenEntries))};
           window.SearchState.remember(query);
           syncSaveSearchButton();
           recordSearch(searchFields);
@@ -1589,12 +1690,18 @@ window.JobParser = {
           celebrateFirstImport();
         };
         try {
+          if (current.catalog_id) {
+            const job = await window.FistBumpAPI.request(() => window.api.catalog.save(current.catalog_id));
+            savedByListing.set(listingKey(current), job.id);
+            saved(job);
+            return;
+          }
           if (current._community) {
             const payload = {
               company_name: current.company_name,
               position_title: current.position_title,
-              source: "pasted",
-              raw_text: current.raw_text,
+              source: current.raw_text ? "pasted" : "manual",
+              raw_text: current.raw_text || undefined,
             };
             if (current.location) payload.location = current.location;
             if (current.work_mode) payload.work_mode = current.work_mode;
@@ -1613,7 +1720,7 @@ window.JobParser = {
           const {imported, refreshed} = await window.FistBumpAPI.importJobs([{source: current.source || "greenhouse", board: current.board, external_id: current.external_id}]);
           const job = imported[0] || refreshed[0];
           if (job) {
-            savedByListing.set(`${job.board}/${job.external_id}`, job.id);
+            savedByListing.set(listingKey(job), job.id);
             markSavedRows();
             saved(job);
           } else {
@@ -1677,7 +1784,10 @@ window.JobParser = {
         selectAll.indeterminate = picked > 0 && picked < savedRows.length;
         countEl.textContent = picked ? `${picked} selected` : "";
         actions.hidden = picked === 0;
-        if (trashBtn) trashBtn.hidden = $("saved-scope").value === "trash";
+        const active = $("saved-scope").value === "";
+        if (trashBtn) trashBtn.hidden = !active;
+        $("saved-bulk-archive").hidden = !active;
+        $("saved-bulk-restore").hidden = active;
       };
 
       const savedRowItem = job => {
@@ -1742,49 +1852,43 @@ window.JobParser = {
         syncSavedBulk();
       });
 
-      const runSavedBulk = async mode => {
-        const ids = savedRows.filter(j => selectedSaved.has(j.id)).map(j => j.id);
+      const savedBatchChanged = () => {
+        notifyJobsChanged();
+        window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
+        return loadSaved();
+      };
+      const runSavedBulk = async action => {
+        const selection = savedRows.filter(j => selectedSaved.has(j.id));
+        const ids = selection.map(j => j.id);
         if (!ids.length) return;
-        const noun = ids.length === 1 ? "saved job" : "saved jobs";
-        const question = mode === "trash"
-          ? `Move ${ids.length} ${noun} to the Trash?\n\nJobs with an active application in the Tracker will be skipped.`
-          : `Delete ${ids.length} ${noun} permanently?\n\nThis cannot be undone. Jobs with an application in the Tracker will be skipped until their application is deleted in Tracker.`;
-        if (mode !== "trash") {
-          const ok = await window.UI.ask(question, {confirm: "Delete permanently", danger: true, title: "Delete saved jobs"});
-          if (!ok) return;
-        }
-        const settled = await Promise.allSettled(ids.map(id => mode === "trash" ? jobsApi.trash(id) : jobsApi.delete(id)));
-        const succeeded = [];
-        let skipped = 0;
-        settled.forEach((r, idx) => {
-          if (r.status === "fulfilled") succeeded.push(ids[idx]);
-          else skipped++;
-        });
-        if (succeeded.length) {
-          const removedObjs = savedRows.filter(j => succeeded.includes(j.id));
-          forgetListingIfMatching(removedObjs);
-          notifyJobsChanged();
-        }
-        if (posting?.id && succeeded.includes(posting.id)) showDetailEmpty();
-        selectedSaved.clear();
-        await loadSaved();
-        if (mode === "trash" && succeeded.length) {
-          window.UI.undoable(`Moved ${succeeded.length} ${succeeded.length === 1 ? "job" : "jobs"} to the Trash`, {undo: async () => {
-            await Promise.all(succeeded.map(id => jobsApi.restore(id)));
-            notifyJobsChanged();
-            loadSaved();
+        try {
+          const result = action === "delete"
+            ? await window.FistBumpAPI.confirmJobDeletion(ids)
+            : await jobsApi.batch({action, job_ids: ids});
+          if (!result) return;
+          const removed = [...result.archived, ...result.trashed, ...result.deleted];
+          forgetListingIfMatching(selection.filter(job => removed.includes(job.id)));
+          if (removed.includes(posting?.id)) showDetailEmpty();
+          selectedSaved.clear();
+          await savedBatchChanged();
+          const reversible = [...result.archived, ...result.trashed];
+          if (!reversible.length) return;
+          const summary = [
+            result.archived.length ? `Archived ${result.archived.length}` : "",
+            result.trashed.length ? `Moved ${result.trashed.length} to Trash` : "",
+          ].filter(Boolean).join(" · ");
+          window.UI.undoable(summary, {undo: async () => {
+            await jobsApi.batch({action: "restore", job_ids: reversible});
+            await savedBatchChanged();
           }});
-        }
-        if (skipped > 0) {
-          const actionWord = mode === "trash" ? "Moved" : "Deleted";
-          window.UI.alert(
-            `${actionWord} ${succeeded.length} ${succeeded.length === 1 ? "job" : "jobs"}. Skipped ${skipped} ${skipped === 1 ? "job" : "jobs"} because ${skipped === 1 ? "it has" : "they have"} an application in the Tracker. Delete ${skipped === 1 ? "that application" : "those applications"} in Tracker first.`,
-            "Some jobs were skipped"
-          );
+        } catch (error) {
+          window.UI.alert(error.message);
         }
       };
 
-      $("saved-bulk-trash")?.addEventListener("click", () => runSavedBulk("trash"));
+      $("saved-bulk-archive")?.addEventListener("click", () => runSavedBulk("archive"));
+      $("saved-bulk-trash")?.addEventListener("click", () => runSavedBulk("remove"));
+      $("saved-bulk-restore")?.addEventListener("click", () => runSavedBulk("restore"));
       $("saved-bulk-delete")?.addEventListener("click", () => runSavedBulk("delete"));
 
       $("saved-q").addEventListener("input", loadSaved);
@@ -1978,13 +2082,12 @@ window.JobParser = {
       // ---- Delete ----
       $("delete-job").addEventListener("click", async () => {
         if (!posting?.id) return;
-        const question = `Delete "${posting.position_title}" at ${posting.company_name} now?\n\nThis cannot be undone. To keep the job for a while and delete it later, move it to the Trash instead.`;
-        if (!await window.UI.ask(question, {confirm: "Delete now", danger: true, title: "Delete job"})) return;
+        const target = posting;
         try {
-          const target = posting;
-          await jobsApi.delete(target.id);
+          if (!await window.FistBumpAPI.confirmJobDeletion([target.id])) return;
           forgetListingIfMatching(target);
           notifyJobsChanged();
+          window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
           showDetailEmpty();
           loadSaved();
         } catch (error) {
@@ -2108,10 +2211,12 @@ window.JobParser = {
       };
       const manualPaste = window.ResumeBuilder.makeForm(PASTE_SPEC, {}, {idPrefix: "paste"});
       $("paste-manual").append(manualPaste.el);
-      const pasteLink = () => $("paste-url").value.trim() ||
-        (looksLikeJobLink($("paste-text").value.trim()) ? $("paste-text").value.trim() : "");
+      const pasteFields = () => {
+        const posting = window.PostingInput.split($("paste-text").value);
+        return {url: $("paste-url").value.trim() || posting.url, text: posting.text};
+      };
       const syncPasteMode = () => {
-        const link = pasteLink();
+        const {url: link, text} = pasteFields();
         const supported = isDirectATSLink(link);
         const site = siteNameFromURL(link);
         const hint = $("paste-hint");
@@ -2119,7 +2224,8 @@ window.JobParser = {
         hint.classList.toggle("site-note", Boolean(site));
         hint.textContent = supported
           ? "Fistbump can fetch this listing. Paste the posting text too if you want to use your own copy."
-          : site ? `Paste the posting text from ${site} and check the listing details before saving.` : DEFAULT_PASTE_HINT;
+          : text ? "Preview the pasted posting and check its details before saving."
+            : site ? `Paste the posting text from ${site} and check the listing details before saving.` : DEFAULT_PASTE_HINT;
       };
       let pastePreviewSeq = 0;
       const invalidatePastePreview = () => {
@@ -2134,15 +2240,40 @@ window.JobParser = {
           syncPasteMode();
         });
       }
+      const putPostingPaste = (parsed, keepExistingLink = false) => {
+        if (parsed.url) $("paste-url").value = parsed.url;
+        else if (!keepExistingLink) $("paste-url").value = "";
+        if (parsed.text) $("paste-text").value = parsed.text;
+        invalidatePastePreview();
+        syncPasteMode();
+        $("paste-text").focus();
+      };
+      window.JobParser.pastePosting = value => {
+        selectTab("paste");
+        putPostingPaste(window.PostingInput.split(value), !$("paste-text").value.trim());
+      };
+      $("search-keywords").addEventListener("paste", event => {
+        const text = event.clipboardData?.getData("text/plain") || "";
+        if (!window.PostingInput.looksLikePosting(text)) return;
+        event.preventDefault();
+        window.JobParser.pastePosting(text);
+      });
+      for (const id of ["paste-url", "paste-text"]) {
+        $(id).addEventListener("paste", event => {
+          const value = event.clipboardData?.getData("text/plain") || "";
+          const parsed = window.PostingInput.split(value);
+          if (!parsed.url && (id === "paste-text" || !parsed.text)) return;
+          event.preventDefault();
+          putPostingPaste(parsed, true);
+        });
+      }
       syncPasteMode();
 
       pastePreviewButton.addEventListener("click", async () => {
         if (pastePreviewButton.getAttribute("aria-busy") === "true") return;
         const {el, fill, chips} = window.ResumeBuilder;
         const mine = ++pastePreviewSeq;
-        const postingText = $("paste-text").value;
-        const linkInText = looksLikeJobLink(postingText.trim());
-        const rawLink = pasteLink();
+        const {url: rawLink, text: pasted} = pasteFields();
         const listingUrl = rawLink ? normalizeJobLink(rawLink) : "";
         setPastePreviewBusy(true);
         try {
@@ -2154,7 +2285,6 @@ window.JobParser = {
             }
           }
           const supported = isDirectATSLink(listingUrl);
-          const pasted = linkInText ? "" : postingText.trim();
           let fetched;
           if (supported) {
             try {
@@ -2286,7 +2416,7 @@ window.JobParser = {
       });
 
       //The filters row opens from the toolbar. Its button counts the filters in use, so they are not forgotten.
-      const FILTER_IDS = ["search-radius", "search-company", "search-source", "search-include-community", "search-industry", "search-work-mode", "search-posted",
+      const FILTER_IDS = ["search-radius", "search-company", "search-source", "search-include-community", "search-industry", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-posted",
         "search-pay-min", "search-pay-max", "search-exclude", "search-require-pay", "search-min-fit", "search-max-missing",
         "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const filterInUse = id => {
@@ -2349,10 +2479,37 @@ window.JobParser = {
       }).catch(() => {});
 
       //the search form is kept between launches; pay and word boxes are text, the rest are selects and a checkbox
-      const FORM_IDS = ["search-keywords", "search-location", "search-radius", "search-company", "search-source", "search-include-community", "search-work-mode", "search-industry",
+      const FORM_IDS = ["search-keywords", "search-location", "search-radius", "search-company", "search-source", "search-include-community", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-industry",
         "search-posted", "search-pay-min", "search-pay-max", "search-exclude", "search-require-pay", "search-use-resume",
         "search-min-fit", "search-max-missing", "search-use-ratings", "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const FORM_KEY = "fistbump.search-form";
+
+      const collectionOptions = $("search-catalog-collections");
+      const sourceField = $("search-source");
+      const selectSearchSource = value => {
+        if (/^catalog:[1-9]\d*$/.test(value) && ![...sourceField.options].some(option => option.value === value)) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = "Unavailable collection";
+          collectionOptions.append(option);
+          collectionOptions.hidden = false;
+        }
+        sourceField.value = value;
+      };
+      const refreshCollections = async () => {
+        if (!window.api?.catalog?.collections) return;
+        try {
+          const rows = await window.FistBumpAPI.request(() => window.api.catalog.collections());
+          const selected = sourceField.value;
+          const {el} = window.ResumeBuilder;
+          collectionOptions.replaceChildren(...rows.map(row =>
+            el("option", {value: `catalog:${row.id}`, text: row.name})));
+          collectionOptions.hidden = rows.length === 0;
+          selectSearchSource(selected);
+        } catch {
+          // Other sources remain available.
+        }
+      };
 
       //the form as an object, and back
       const readFields = () => {
@@ -2369,7 +2526,8 @@ window.JobParser = {
         for (const id of FORM_IDS) {
           const field = $(id);
           const value = fields[id] ?? fieldDefault(field);
-          if (field.type === "checkbox") field.checked = value === true;
+          if (id === "search-source") selectSearchSource(String(value));
+          else if (field.type === "checkbox") field.checked = value === true;
           else field.value = String(value);
         }
         applyResumeSwitch();
@@ -2580,8 +2738,10 @@ window.JobParser = {
       const SAVED_SEARCH_INLINE_LIMIT = 5;
       let showAllSavedSearches = false;
       let savedSearches = [];
+      let schedules = new Map();
       let activePinnedId = null;
       let activePinnedSeen = null;
+      let activePinnedVersions = new Set();
       let lastCompletedSearch = null;
       let savingSearch = false;
       const saveSearchButton = $("pin-search");
@@ -2600,6 +2760,52 @@ window.JobParser = {
         saveSearchButton.dataset.saved = String(Boolean(saved));
         saveSearchButton.title = saved ? "Search saved" : "Save search";
         saveSearchButton.setAttribute("aria-label", saveSearchButton.title);
+      };
+
+      const showSearchSchedule = async entry => {
+        const {el: node} = window.ResumeBuilder;
+        const dialog = node("dialog", {class: "ask", "aria-label": "Saved search schedule"});
+        const schedule = schedules.get(entry.id);
+        const frequency = node("select", {"aria-label": "Search frequency"},
+          ...[[0, "Off"], [6, "Every 6 hours"], [12, "Every 12 hours"], [24, "Daily"], [168, "Weekly"]]
+            .map(([value, text]) => node("option", {value, text})));
+        frequency.value = String(schedule?.interval_hours || 0);
+        const summary = node("p", {role: "status"});
+        const jobs = node("ul");
+        const save = node("button", {type: "button", class: "primary"}, "Save schedule");
+        const close = node("button", {type: "button", onclick: () => dialog.close()}, "Close");
+        dialog.append(node("h2", {text: entry.name}), node("p", {text: "Checks run while Fistbump is open."}),
+          frequency, summary, jobs, node("div", {class: "ask-actions"}, close, save));
+        dialog.addEventListener("close", () => dialog.remove(), {once: true});
+        document.body.append(dialog);
+        dialog.showModal();
+        save.addEventListener("click", async () => {
+          save.disabled = true;
+          try {
+            await window.FistBumpAPI.request(() => window.api.savedSearches.setSchedule(entry.id, Number(frequency.value)));
+            dialog.close();
+            await loadSavedSearches();
+          } catch (error) {
+            summary.textContent = error.message;
+            save.disabled = false;
+          }
+        });
+        if (schedule?.last_run_at) {
+          try {
+            const run = await window.FistBumpAPI.request(() => window.api.savedSearches.schedule(entry.id));
+            const result = run.latest_result;
+            summary.textContent = run.last_error || (result
+              ? `${result.new_since_last_check || 0} new and ${result.changed_since_last_check || 0} updated among ${result.postings.length} results.`
+              : "No results from the latest check.");
+            if (result) jobs.replaceChildren(...result.postings.slice(0, 8).map(posting => {
+              const label = `${posting.position_title} · ${posting.company_name}`;
+              const href = safeURL(posting.apply_url || posting.listing_url);
+              return node("li", {}, href ? node("a", {href, target: "_blank", rel: "noopener noreferrer", text: label}) : label);
+            }));
+          } catch (error) {
+            summary.textContent = error.message;
+          }
+        }
       };
 
       const savedSearchesMore = $("saved-searches-more");
@@ -2645,7 +2851,16 @@ window.JobParser = {
               window.UI.alert(err.message);
             }
           });
-          item.append(run, remove);
+          item.append(run);
+          if (window.api?.savedSearches?.setSchedule) {
+            const timer = el("button", schedules.has(entry.id) ? "Scheduled" : "Schedule");
+            timer.type = "button";
+            timer.className = "quiet";
+            timer.setAttribute("aria-label", `Schedule "${entry.name}"`);
+            timer.addEventListener("click", () => showSearchSchedule(entry));
+            item.append(timer);
+          }
+          item.append(remove);
           return item;
         }));
         if (focused) list.querySelector(`[data-saved-search-id="${CSS.escape(focused)}"]`)?.focus();
@@ -2660,7 +2875,14 @@ window.JobParser = {
       const loadSavedSearches = async () => {
         if (!window.api?.savedSearches?.list) return;
         try {
-          savedSearches = await window.FistBumpAPI.savedSearches.list();
+          const [searches, scheduled] = await Promise.all([
+            window.FistBumpAPI.savedSearches.list(),
+            window.api.savedSearches.schedules
+              ? window.FistBumpAPI.request(() => window.api.savedSearches.schedules()).catch(() => [])
+              : Promise.resolve([]),
+          ]);
+          savedSearches = searches;
+          schedules = new Map(scheduled.map(entry => [entry.search_id, entry]));
           renderSavedSearches();
         } catch {
           // The rest of job search is available when saved searches cannot be read.
@@ -2698,14 +2920,20 @@ window.JobParser = {
       const syncPinnedSeen = data => {
         const entry = savedSearches.find(search => search.id === activePinnedId);
         if (!entry || !window.api?.savedSearches?.markSeen) return;
-        const merged = new Set([...(entry.seen_keys || []), ...data.postings.map(keyOf)]);
-        window.FistBumpAPI.savedSearches.markSeen(entry.id, [...merged]).then(updated => {
+        const current = new Set(data.postings.map(discoveryKey));
+        const retained = (entry.seen_keys || []).filter(key => {
+          const marker = key.indexOf("::facts::");
+          return marker < 0 || !current.has(key.slice(0, marker));
+        });
+        const merged = new Set([...retained, ...data.postings.flatMap(seenEntries)]);
+        window.FistBumpAPI.savedSearches.markSeen(entry.id, boundedSeen(merged)).then(updated => {
           const index = savedSearches.findIndex(search => search.id === entry.id);
           if (index >= 0) savedSearches[index] = updated;
         }).catch(() => {});
       };
 
       restoreForm();
+      refreshCollections();
       renderHistory();
       loadSavedSearches();
       searchForm.addEventListener("change", () => { saveForm(); syncSaveSearchButton(); });
@@ -2783,7 +3011,7 @@ window.JobParser = {
           }
           if (event.key === "f") {
             event.preventDefault();
-            const box = $("search-keywords");
+            const box = activeTab === "settings" ? $("settings-search") : $("search-keywords");
             box.focus();
             box.select();
           } else if (event.key === ",") {
@@ -2837,5 +3065,11 @@ window.JobParser = {
       loadSavedIndex();
       //jobs saved, trashed or removed elsewhere change which listings read as saved
       window.addEventListener("fistbump:jobs", () => loadSavedIndex());
+      window.addEventListener("focus", () => {
+        if (!main.hidden) {
+          loadSavedSearches();
+          refreshCollections();
+        }
+      });
     }
   };

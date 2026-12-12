@@ -53,6 +53,8 @@ type Config struct {
 	Token      string         // per-launch bearer token from FISTBUMP_TOKEN
 	Version    string
 
+	AgentInstance string // per-launch agent discovery value
+
 	// Engines write resume suggestions. Rules is filled in when left nil, so a zero Config works.
 	// Remote and Local are filled from the fields below when left nil.
 	Engines ai.Engines
@@ -74,12 +76,13 @@ type Config struct {
 
 // Server holds the dependencies handlers need. Handlers are methods on it so they can reach them.
 type Server struct {
-	db     *sql.DB
-	store  *store.Store
-	gh     jobFetcher
-	lever  jobFetcher
-	ashby  jobFetcher
-	search jobSearcher
+	communityListings func(context.Context) ([]communityListing, error)
+	db                *sql.DB
+	store             *store.Store
+	gh                jobFetcher
+	lever             jobFetcher
+	ashby             jobFetcher
+	search            jobSearcher
 	// progress is the search the app is watching, if any. Reading it reads memory only.
 	progress atomic.Pointer[connectors.Progress]
 	// The newer ATS readers, the aggregator feeds and the person's own keys for them (sources.go). Keys stay in memory.
@@ -115,6 +118,16 @@ type route struct {
 func (s *Server) routes() []route {
 	return []route{
 		{"GET /v1/health", s.health},
+		{"GET /v1/agent-connections", s.agentConnectionList},
+		{"POST /v1/agent-connections", s.agentConnectionCreate},
+		{"DELETE /v1/agent-connections/{id}", s.agentConnectionDelete},
+		{"GET /v1/agent-approvals", s.agentApprovalList},
+		{"POST /v1/agent-approvals/{id}", s.agentApproveOrDecline},
+		{"GET /v1/agent-shares/{id}", s.agentSharePayload},
+		{"POST /v1/agent-shares/{id}/receipt", s.agentShareReceipt},
+		{"GET /v1/catalog/collections", s.catalogCollectionList},
+		{"POST /v1/catalog/{id}/save", s.catalogSave},
+		{"POST /v1/connectors/watchlist", s.agentWatchBoard},
 		{"GET /v1/connectors", s.connectorList},
 		{"POST /v1/connectors/greenhouse/fetch", s.greenhouseFetch},
 		{"GET /v1/connectors/search/progress", s.searchProgress},
@@ -128,6 +141,9 @@ func (s *Server) routes() []route {
 		{"POST /v1/storage/cleanup", s.storageCleanup},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
 		{"GET /v1/connectors/link", s.greenhouseLink},
+		{"GET /v1/saved-search-schedules", s.savedScheduleList},
+		{"GET /v1/saved-searches/{id}/schedule", s.savedScheduleGet},
+		{"PUT /v1/saved-searches/{id}/schedule", s.savedSchedulePut},
 		{"GET /v1/saved-searches", s.savedSearchList},
 		{"POST /v1/saved-searches", s.savedSearchCreate},
 		{"POST /v1/saved-searches/{id}/mark-seen", s.savedSearchMarkSeen},
@@ -159,6 +175,8 @@ func (s *Server) routes() []route {
 		{"POST /v1/jobs/parse", s.jobParse},
 		{"POST /v1/jobs", s.jobCreate},
 		{"GET /v1/jobs", s.jobList},
+		{"POST /v1/jobs/delete-preview", s.jobDeletePreview},
+		{"POST /v1/jobs/batch", s.jobBatch},
 		{"GET /v1/jobs/{id}", s.jobGet},
 		{"PUT /v1/jobs/{id}", s.jobUpdate},
 		{"DELETE /v1/jobs/{id}", s.jobDelete},
@@ -390,7 +408,15 @@ func New(cfg Config) *Server {
 
 	// Logging is outermost so it sees every final status, including 401s and recovered panics.
 	// The token check wraps the whole mux, so unknown paths ask for a token too.
-	s.handler = logRequests(recoverPanics(s.requireToken(mux)))
+	desktop := s.requireToken(mux)
+	agents := s.agentHandler(cfg.AgentInstance)
+	s.handler = logRequests(recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/v1/agent/") {
+			agents.ServeHTTP(w, r)
+			return
+		}
+		desktop.ServeHTTP(w, r)
+	})))
 	return s
 }
 

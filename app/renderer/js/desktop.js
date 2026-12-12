@@ -78,7 +78,15 @@
       if (key === "globalShortcut") applyShortcut();
       if (key === "menuBarItem" || key === "notifyDue") sync();
     });
-    desk.onFocusSearch(() => window.Omnibox?.focus());
+    desk.onFocusSearch(() => {
+      const settingsSearch = document.getElementById("settings-search");
+      if (settingsSearch?.offsetParent) {
+        settingsSearch.focus();
+        settingsSearch.select();
+      } else {
+        window.Omnibox?.focus();
+      }
+    });
     desk.onDeepLink(link => openLink(link));
   }
 

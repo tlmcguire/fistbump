@@ -68,6 +68,7 @@
     connectors: {
       link: (url) => call('connectors:link', url),
       posting: (board, jobId) => call('connectors:posting', board, jobId),
+      watchBoard: (board) => call('connectors:watchBoard', board),
       search: (query) => call('connectors:search', query),
       suggest: (query) => call('connectors:suggest', query),
       progress: () => call('connectors:progress'),
@@ -151,6 +152,21 @@
       showItem: (filePath) => call('shell:showItem', filePath),
     },
 
+    agents: {
+      list: () => call('agents:list'),
+      create: (body) => call('agents:create', body),
+      revoke: (id) => call('agents:revoke', id),
+      setup: () => call('agents:setup'),
+      approvals: () => call('agents:approvals'),
+      decide: (id, decision) => call('agents:decide', id, decision),
+      submitShare: (id) => call('agents:submit-share', id),
+    },
+
+    catalog: {
+      collections: () => call('catalog:collections'),
+      save: (id) => call('catalog:save', id),
+    },
+
     settings: {
       get: () => call('settings:get'),
       put: (values) => call('settings:put', values),
@@ -224,6 +240,8 @@
       get: (id) => call('jobs:get', id),
       update: (id, b) => call('jobs:update', id, b),
       delete: (id) => call('jobs:delete', id),
+      deletePreview: (body) => call('jobs:delete-preview', body),
+      batch: (body) => call('jobs:batch', body),
       analyze: (id) => call('jobs:analyze', id),
       analyzeText: (t) => call('jobs:analyzeText', t),
       archive: (id, opts) => call('jobs:archive', id, opts),
@@ -260,6 +278,9 @@
     },
 
     savedSearches: {
+      schedules: () => call('savedSearches:schedules'),
+      schedule: (id) => call('savedSearches:schedule', id),
+      setSchedule: (id, hours) => call('savedSearches:setSchedule', id, hours),
       list: () => call('savedSearches:list'),
       create: (body) => call('savedSearches:create', body),
       markSeen: (id, seenKeys) => call('savedSearches:markSeen', id, seenKeys),

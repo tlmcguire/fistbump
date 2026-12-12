@@ -86,13 +86,17 @@ window.Community = (() => {
       throw new Error("A shared listing needs a company, title, and posting content.");
     }
     const res = await api().community.shareListing(listing);
+    rememberSubmission(res);
+    return res;
+  }
+
+  function rememberSubmission(res) {
     if (res?.status === "queued" && res.listing) {
       const pending = readPending().filter(x => x.id !== res.listing.id);
       pending.unshift({...res.listing, _pending: true});
       writePending(pending);
       window.dispatchEvent(new CustomEvent("fistbump:community"));
     }
-    return res;
   }
 
   // Fetch published community listings and boards for the Community resources view.
@@ -133,5 +137,5 @@ window.Community = (() => {
   });
   setTimeout(() => refresh(), 5000); //after the first view has settled
 
-  return {refresh, share, shareListing, loadResources};
+  return {refresh, share, shareListing, rememberSubmission, loadResources};
 })();

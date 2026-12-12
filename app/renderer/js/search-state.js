@@ -91,8 +91,11 @@ window.SearchState = (() => {
   const RELAX = {
     "search-radius": q => { delete q.radius_miles; },
     "search-location": q => { q.location = ""; },
-    "search-source": q => { q.source = ""; },
+    "search-source": q => { q.source = ""; delete q.collection_id; delete q.discovery_source; },
     "search-industry": q => { q.categories = []; },
+    "search-clearance": q => { delete q.clearance; },
+    "search-employment-type": q => { delete q.employment_type; },
+    "search-expand-titles": q => { delete q.expand_titles; },
     "search-work-mode": q => { q.work_mode = "Any"; },
     "search-posted": q => { q.posted_within = 0; },
     "search-pay-min": q => { q.pay_min = 0; },

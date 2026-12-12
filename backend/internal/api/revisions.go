@@ -125,6 +125,14 @@ func (s *Server) revisionCreate(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	mode := req.Engine
+	if r.Context().Value(agentIdentityKey{}) != nil {
+		if mode == "" {
+			mode = ai.EngineRules
+		}
+		if mode != ai.EngineRules && mode != ai.EngineLocal {
+			return validationError("engine", "Agent tailoring supports rules or local")
+		}
+	}
 	if mode == "" {
 		// No engine named: use the mode chosen in Settings, auto by default.
 		m, err := s.aiMode(r.Context())

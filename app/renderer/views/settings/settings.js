@@ -5,6 +5,7 @@ window.Settings = {
   mount() {
     const $ = id => document.getElementById(id);
     const api = window.api;
+    const refreshAgents = window.AgentSettings.mount(api);
 
     //"1.4 MB"; sizes are decimal, as the system's file manager shows them
     const formatBytes = bytes => {
@@ -63,6 +64,13 @@ window.Settings = {
     {
       const holder = document.querySelector("#settings-pane .settings");
       const groups = [...holder.querySelectorAll(":scope > .settings-group")];
+      const pane = $("settings-pane");
+      const search = $("settings-search");
+      const clear = $("settings-search-clear");
+      const status = $("settings-search-status");
+      const jumpLinks = [...pane.querySelectorAll(".st3-jump a")];
+      const filterClass = "st3-search-hidden";
+      const fold = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
       const left = document.createElement("div");
       const right = document.createElement("div");
       left.className = right.className = "st3-col";
@@ -85,6 +93,52 @@ window.Settings = {
         groups.forEach((g, i) => sides[i].append(g));
       };
       groups.forEach(g => left.append(g));
+      const filter = () => {
+        const terms = fold(search.value).trim().split(/\s+/).filter(Boolean);
+        const searching = terms.length > 0;
+        const matches = text => {
+          const folded = fold(text);
+          return terms.every(term => folded.includes(term));
+        };
+        const visibleSections = new Set();
+        for (const group of groups) {
+          if (group.hidden) continue;
+          const heading = group.querySelector("h2");
+          const anchor = jumpLinks.find(link => link.hash === `#${heading.id}`);
+          const section = `${heading.textContent} ${anchor?.textContent || ""}`;
+          const rows = [...group.querySelectorAll(".settings-card > .setting")];
+          const showSection = !searching || matches(section);
+          const keepTogether = group.hasAttribute("data-settings-search-group");
+          let visible = showSection || ((keepTogether || !rows.length) && matches(`${section} ${group.textContent}`));
+          for (const row of rows) {
+            const shown = showSection || (keepTogether ? visible : matches(`${section} ${row.textContent}`));
+            row.classList.toggle(filterClass, !shown);
+            if (shown && !row.hidden) visible = true;
+          }
+          group.classList.toggle(filterClass, !visible);
+          if (visible) visibleSections.add(heading.id);
+        }
+        for (const link of jumpLinks) {
+          link.classList.toggle(filterClass, searching && !visibleSections.has(link.hash.slice(1)));
+        }
+        holder.classList.toggle("st3-filtering", searching);
+        clear.hidden = !search.value;
+        status.textContent = searching && !visibleSections.size ? "No matching settings." : "";
+        balance();
+      };
+      search.addEventListener("input", filter);
+      const clearSearch = () => {
+        search.value = "";
+        filter();
+        search.focus();
+      };
+      clear.addEventListener("click", clearSearch);
+      search.addEventListener("keydown", event => {
+        if (event.key === "Escape" && search.value) {
+          event.preventDefault();
+          clearSearch();
+        }
+      });
       window.SettingsLayout = {balance};
       let pending = 0;
       const soon = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(balance); };
@@ -405,6 +459,7 @@ window.Settings = {
         // settings unavailable
       }
     };
+    window.addEventListener("fistbump:watchlist", showWatchlist);
     $("watchlist-add")?.addEventListener("click", async () => {
       const input = $("watchlist-input");
       const parsed = parseBoardEntry(input?.value);
@@ -1153,6 +1208,7 @@ window.Settings = {
 
     //Shown every time the view opens, so sizes and counts are current.
     window.Settings.refresh = () => {
+      refreshAgents();
       showWatchlist();
       showSources();
       showHistory();

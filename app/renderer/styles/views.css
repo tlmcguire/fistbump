@@ -1043,3 +1043,24 @@ tr:hover .tracker-row-actions,
 .prep-status {
   margin-right: auto;
 }
+
+.agent-approval-dialog {
+  max-height: min(80dvh, 42rem);
+  overflow: auto;
+}
+
+.agent-approval-dialog dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.4rem 1rem;
+}
+
+.agent-approval-dialog dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.agent-approval-dialog details p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

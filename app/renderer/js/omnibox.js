@@ -18,12 +18,7 @@
     if (!t || /\s/.test(t)) return false;
     return /^(?:https?:\/\/)?(?:(?:job-)?boards\.greenhouse\.io\/|grnh\.se\/|jobs\.(?:eu\.)?lever\.co\/|jobs\.ashbyhq\.com\/)/i.test(t);
   };
-  const looksLikeLink = text => {
-    const t = text.trim();
-    if (!t || /\s/.test(t)) return false;
-    return /^https?:\/\//i.test(t) || isDirectATSLink(t)
-      || /^(?:www\.)?(?:linkedin\.com|indeed\.com|glassdoor\.com|wellfound\.com|ziprecruiter\.com)\//i.test(t);
-  };
+  const looksLikeLink = text => Boolean(window.PostingInput.link(text));
   const siteNameFromURL = text => {
     const t = text.trim();
     try {
@@ -40,7 +35,7 @@
     }
   };
   //A posting is long or spans lines; a search is a few words.
-  const looksLikePosting = text => /\n/.test(text.trim()) || text.trim().length > 200;
+  const looksLikePosting = window.PostingInput.looksLikePosting;
 
   //Sets a field's value the way typing would, so the view's own listeners see it.
   const fill = (field, value) => {
@@ -56,11 +51,8 @@
 
   function openPosting(text) {
     $("tab-paste").click();
-    const urlInput = $("paste-url");
-    if (urlInput) fill(urlInput, "");
+    window.JobParser.pastePosting(text);
     const area = $("paste-text");
-    fill(area, text);
-    area.focus();
     area.setSelectionRange(0, 0);
     area.scrollTop = 0;
   }
@@ -68,8 +60,9 @@
   function route(text) {
     const value = String(text || "");
     if (!value.trim()) return;
-    if (looksLikePosting(value)) openPosting(value);
-    else runSearch(value.trim()); //a link runs through the search bar too, which opens it
+    const link = window.PostingInput.link(value);
+    if (!link && looksLikePosting(value)) openPosting(value);
+    else runSearch(link || value.trim()); //a link runs through the search bar too, which opens it
     input.value = "";
     close();
     input.blur();
@@ -208,7 +201,7 @@
   //A search field drops line breaks, so a pasted posting is caught before it is flattened.
   input.addEventListener("paste", event => {
     const text = event.clipboardData?.getData("text/plain") || "";
-    if (looksLikePosting(text)) {
+    if (looksLikePosting(text) || (text.trim().length > 200 && looksLikeLink(text))) {
       event.preventDefault();
       route(text);
     }

@@ -129,7 +129,26 @@ window.FistBumpAPI = {
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
-    "archive", "unarchive", "trash", "restore"]);
+    "archive", "unarchive", "trash", "restore", "deletePreview", "batch"]);
+
+  window.FistBumpAPI.confirmJobDeletion = async ids => {
+    const jobs = window.FistBumpAPI.jobs;
+    const preview = await jobs.deletePreview({job_ids: ids});
+    const linked = preview.filter(job => job.application_id);
+    const count = preview.length;
+    const selection = count === 1
+      ? `Delete “${preview[0].position_title}” at ${preview[0].company_name} permanently?`
+      : `Delete ${count} selected jobs permanently?`;
+    const applications = linked.length
+      ? `\n\nThis also deletes ${linked.length} linked Tracker ${linked.length === 1 ? "application" : "applications"}:\n` +
+        linked.slice(0, 8).map(job => `• ${job.position_title} at ${job.company_name}`).join("\n") +
+        (linked.length > 8 ? `\n• ${linked.length - 8} more` : "")
+      : "";
+    const confirm = linked.length ? "Delete jobs and applications" : "Delete permanently";
+    if (!await window.UI.ask(selection + applications + "\n\nThis cannot be undone.",
+      {confirm, danger: true, title: count === 1 ? "Delete job" : "Delete jobs"})) return null;
+    return jobs.batch({action: "delete", job_ids: ids, confirmed_application_ids: linked.map(job => job.application_id)});
+  };
 
   window.FistBumpAPI.cost = wrap("cost", ["analyze", "compare"]);
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);

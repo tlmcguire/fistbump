@@ -799,3 +799,89 @@ test('the Jobs list shows no more than 25 jobs per page', async ({ window }) => 
   await next.click();
   await expect(window.locator('.jl3-row')).toHaveCount(1);
 });
+
+test('pasting CEIPAL and LinkedIn job links preserves and previews the posting text', async ({ window }) => {
+  const source = 'https://candidateportal.ceipal.com/job-details/3H5CCkIkgzZFFifha9d3B97GdAGpqijLTmHahML8L2w';
+  const posting = 'Software Engineer at Acme. Build and maintain REST APIs with Go and PostgreSQL.';
+  const linkedIn = `https://www.linkedin.com/jobs/search-results/?currentJobId=4494373334&eBP=${'x'.repeat(500)}`;
+  const paste = (selector, text) => window.locator(selector).evaluate((node, value) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', value);
+    node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  }, text);
+  await window.evaluate(() => window.App.openTab('tab-paste'));
+  await paste('#paste-url', `${source}#.job_boards.LinkedIn\n\n${posting}`);
+  await expect(window.locator('#paste-url')).toHaveValue(source);
+  await expect(window.locator('#paste-text')).toHaveValue(posting);
+  await paste('#omnibox-input', linkedIn);
+  await expect(window.locator('#paste-url')).toHaveValue('https://www.linkedin.com/jobs/view/4494373334/');
+  await expect(window.locator('#paste-text')).toHaveValue(posting);
+  await window.locator('#paste-preview').click();
+  await expect(window.getByRole('heading', { name: 'Review posting' })).toBeVisible();
+});
+
+test('selecting an imported collection keeps the filter in a pinned search', async ({ window }) => {
+  await window.evaluate(() => {
+    window.api.catalog.collections = async () => [{id: 42, name: 'Charleston security alerts'}];
+    window.api.connectors.search = async query => {
+      window.__collectionQuery = query;
+      return {postings: [], matched: 0, errors: [], companies: [], boards_total: 0, boards_searched: 0, postings_scanned: 0};
+    };
+  });
+  await window.evaluate(() => window.App.openTab('tab-find'));
+  await window.locator('#filters-toggle').click();
+  const source = window.locator('#search-source');
+  await source.selectOption({label: 'Charleston security alerts'});
+  await window.locator('#search-keywords').fill('Security internships');
+  await window.locator('#search-form button[type=submit]').click();
+  await expect(window.locator('#pin-search')).toBeVisible();
+  expect(await window.evaluate(() => window.__collectionQuery)).toMatchObject({source: 'catalog', collection_id: 42});
+  await window.locator('#pin-search').click();
+  await expect(window.locator('#saved-searches-section').getByRole('button', {name: 'Security internships', exact: true})).toBeVisible();
+  const saved = await window.evaluate(() => window.api.savedSearches.list());
+  expect(JSON.parse(saved[0].query_json)['search-source']).toBe('catalog:42');
+});
+
+test('clearance and employment filters survive pinning and a saved search can be scheduled', async ({ window }) => {
+  await window.evaluate(() => {
+    window.api.connectors.search = async query => {
+      window.__discoveryQuery = query;
+      return {postings: [], matched: 0, errors: [], companies: [], boards_total: 0, boards_searched: 0, postings_scanned: 0};
+    };
+  });
+  await window.evaluate(() => window.App.openTab('tab-find'));
+  await window.locator('#filters-toggle').click();
+  await window.locator('#search-clearance').selectOption('none');
+  await window.locator('#search-employment-type').selectOption('part_time');
+  await window.locator('#search-keywords').fill('Security engineer');
+  await window.locator('#search-form button[type=submit]').click();
+  await expect(window.locator('#pin-search')).toBeVisible();
+  expect(await window.evaluate(() => window.__discoveryQuery)).toMatchObject({
+    clearance: 'none', employment_type: 'part_time',
+  });
+  await window.locator('#pin-search').click();
+  const button = window.getByRole('button', {name: 'Schedule "Security engineer"'});
+  await button.click();
+  await window.getByLabel('Search frequency').selectOption('24');
+  await window.getByRole('button', {name: 'Save schedule'}).click();
+  await expect(button).toHaveText('Scheduled');
+});
+
+test('settings search finds individual controls and keeps cleanup actions available', async ({ window }) => {
+  await window.evaluate(() => window.App.openTab('tab-settings'));
+  const search = window.getByRole('searchbox', { name: 'Search settings' });
+  await search.fill('RESULTS PER PAGE');
+  await expect(window.getByLabel('Results per page')).toBeVisible();
+  await expect(window.getByLabel('Sort results by')).toBeHidden();
+  await expect(window.locator('#set-appearance')).toBeHidden();
+
+  await search.fill('jobs in the trash');
+  await expect(window.locator('#cleanup-trash')).toBeVisible();
+  await expect(window.locator('#cleanup-preview')).toBeVisible();
+  await search.fill('nothing with this name');
+  await expect(window.getByText('No matching settings.')).toBeVisible();
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(window.locator('#set-appearance')).toBeVisible();
+  await expect(window.locator('#settings-pane').getByRole('link', { name: 'Job search', exact: true })).toBeVisible();
+});

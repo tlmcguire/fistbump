@@ -169,11 +169,12 @@
           onclick: () => { prefs.stage = s.key; page = 0; picked.clear(); writePrefs(prefs); draw(); },
         }, s.label, el("span", {class: "num", text: String(counts[s.key])}))));
         const quick = (key, label) => el("button", {type: "button", class: "jl3-quick", "aria-pressed": String(prefs[key]),
-          onclick: () => { prefs[key] = !prefs[key]; page = 0; writePrefs(prefs); draw(); }}, label);
+          onclick: () => { prefs[key] = !prefs[key]; page = 0; picked.clear(); writePrefs(prefs); draw(); }}, label);
         const filter = el("input", {type: "search", class: "jl3-filter", placeholder: "Filter by company or title", "aria-label": "Filter by company or title", value: query});
         filter.addEventListener("input", () => {
           query = filter.value;
           page = 0;
+          picked.clear();
           const at = filter.selectionStart;
           draw();
           const again = scroll.querySelector(".jl3-filter");
@@ -201,7 +202,6 @@
         const pageButton = (label, step, disabled) => el("button", {type: "button", class: "btn btn-text", "data-step": step, text: label, disabled,
           onclick: () => {
             page += step;
-            picked.clear();
             draw();
             const buttons = scroll.querySelectorAll(".jl3-pages button:not(:disabled)");
             (Array.from(buttons).find(button => Number(button.dataset.step) === step) || buttons[0])?.focus();
@@ -211,6 +211,7 @@
           el("span", {class: "ink-2", text: `Page ${page + 1} of ${pages}`}),
           pageButton("Next", 1, page === pages - 1)) : null;
 
+        const chosen = list.filter(e => picked.has(e.job.id));
         fill(scroll, el("div", {class: "jl3-grid"},
           el("header", {class: "jl3-head"},
             el("h1", {class: "display-xl"}, "Your ", el("span", {class: "underlined"}, "jobs", ink("underline"))),
@@ -222,6 +223,7 @@
             el("button", {type: "button", class: "btn btn-mark jl3-add", text: "Paste a job",
               onclick: () => window.App.openTab("tab-paste")}),
             viewSwitch),
+          chosen.length ? el("div", {class: "jl3-group-head"}, bulkBar(chosen)) : null,
           board ? boardView(withNext) : el("section", {class: "paper jl3-list", "aria-label": "Jobs"}, groups,
             pagination,
             el("div", {class: "jl3-foot ruled-top"},
@@ -249,6 +251,9 @@
         const {job, next} = e;
         const move = MOVES[e.stage] || {};
         const go = status => run([e], x => x.app ? api().applications.update(x.app.id, {status}) : api().applications.create({job_id: x.job.id, status}));
+        const check = el("input", {type: "checkbox", class: "jl3-check", checked: picked.has(job.id),
+          "aria-label": `Select ${job.position_title} at ${job.company_name}`});
+        check.addEventListener("change", () => { check.checked ? picked.add(job.id) : picked.delete(job.id); draw(); });
         return el("article", {class: "jl3-card", "data-job": job.id},
           el("button", {type: "button", class: "jl3-card-open", onclick: () => window.JobPage.open(job.id), "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
@@ -256,6 +261,7 @@
               el("span", {class: "ink-2", translate: "no", text: job.company_name || ""})),
             el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`})),
           el("div", {class: "jl3-card-foot"},
+            check,
             el("span", {class: `jl3-next ${next.tone}`.trim(), text: next.text}),
             el("span", {class: "jl3-moves"},
               move.prev ? el("button", {type: "button", class: "btn btn-text", "aria-label": `Move back to ${STAGE_OF_STATUS[move.prev]}`, title: `Move back to ${STAGE_OF_STATUS[move.prev]}`, onclick: () => go(move.prev)}, icon("chevron")) : null,
@@ -271,10 +277,9 @@
           for (const id of ids) all.checked ? picked.add(id) : picked.delete(id);
           draw();
         });
-        const chosen = list.filter(e => picked.has(e.job.id));
         return el("div", {class: "jl3-group"},
           el("div", {class: "jl3-group-head"}, all, el("h2", {text: title}),
-            chosen.length ? bulkBar(chosen) : aside ? el("span", {class: "aside ink-2", text: aside}) : null),
+            aside ? el("span", {class: "aside ink-2", text: aside}) : null),
           list.map(row));
       }
 
@@ -302,21 +307,19 @@
         const closed = chosen.every(e => e.closed);
         const move = el("select", {class: "jl3-move", "aria-label": `Move ${n} selected to a stage`},
           el("option", {value: "", text: "Move to stage"}), MOVE_TO.map(([v, label]) => el("option", {value: v, text: label})));
-        move.addEventListener("change", () => move.value && run(chosen, e => e.app
-          ? api().applications.update(e.app.id, {status: move.value})
-          : api().applications.create({job_id: e.job.id, status: move.value}),
-          //a job that already had an application goes back to its old stage; a new application is not undone
-          chosen.every(e => e.app) ? {message: n => `Moved ${jobs(n)} to ${MOVE_TO.find(([v]) => v === move.value)?.[1] || "a new stage"}`,
-            undo: e => api().applications.update(e.app.id, {status: e.app.status})} : {}));
+        move.addEventListener("change", () => {
+          if (move.value) runBatch(chosen, "stage", move.value);
+        });
         return el("div", {class: "jl3-bulk"}, el("b", {text: `${n} selected`}),
           closed ? [
-            el("button", {type: "button", class: "btn", text: "Restore", onclick: () => run(chosen, e => e.gone === "trash" ? api().jobs.restore(e.job.id) : e.gone === "archived" ? api().jobs.unarchive(e.job.id) : e.app?.archived_at ? api().applications.unarchive(e.app.id) : null)}),
-            el("button", {type: "button", class: "btn job3-danger", text: "Delete now", onclick: () => removeForGood(chosen)}),
+            chosen.some(e => e.gone || e.app?.archived_at)
+              ? el("button", {type: "button", class: "btn", text: "Restore", onclick: () => runBatch(chosen.filter(e => e.gone || e.app?.archived_at), "restore")})
+              : null,
+            el("button", {type: "button", class: "btn job3-danger", text: "Delete now", onclick: () => runBatch(chosen, "delete")}),
           ] : [
             move,
-            el("button", {type: "button", class: "btn", text: "Archive", onclick: () => run(chosen, e => api().jobs.archive(e.job.id, {archive_application: Boolean(e.app)}),
-              {message: n => `Archived ${jobs(n)}`, undo: e => api().jobs.unarchive(e.job.id), leaves: true})}),
-            el("button", {type: "button", class: "btn job3-danger", text: "Trash", onclick: () => trash(chosen)}),
+            el("button", {type: "button", class: "btn", text: "Archive", onclick: () => runBatch(chosen, "archive")}),
+            el("button", {type: "button", class: "btn job3-danger", text: "Remove from active", onclick: () => runBatch(chosen, "remove")}),
           ],
           el("button", {type: "button", class: "btn btn-text", text: "Clear", onclick: () => { picked.clear(); draw(); }}));
       }
@@ -349,18 +352,42 @@
       }
 
       const jobs = n => n === 1 ? "1 job" : `${n} jobs`;
-      //Archiving and trashing no longer ask first: the notice that follows takes them back.
-      async function trash(chosen) {
-        await run(chosen, e => e.app ? api().jobs.archive(e.job.id, {archive_application: true}) : api().jobs.trash(e.job.id),
-          {message: n => `Moved ${jobs(n)} to the Trash or archived ${n === 1 ? "it" : "them"}`,
-           undo: e => e.app ? api().jobs.unarchive(e.job.id) : api().jobs.restore(e.job.id), leaves: true});
-      }
-
-      async function removeForGood(chosen) {
-        const n = chosen.length;
-        if (!await window.UI.ask(`Delete ${n === 1 ? "this job" : `these ${n} jobs`} now?\n\nThis cannot be undone. A job that is in the Tracker cannot be deleted until its application is.`,
-          {confirm: "Delete now", danger: true, title: "Delete jobs"})) return;
-        await run(chosen, e => api().jobs.delete(e.job.id), {leaves: true});
+      async function runBatch(chosen, action, status) {
+        const ids = chosen.map(e => e.job.id);
+        const refreshViews = async () => {
+          window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
+          window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
+          await refresh();
+        };
+        try {
+          const result = action === "delete"
+            ? await api().confirmJobDeletion(ids)
+            : await api().jobs.batch({action, job_ids: ids, status});
+          if (!result) return;
+          const reversible = [...result.archived, ...result.trashed];
+          const leaving = [...reversible, ...result.deleted];
+          if (leaving.length) await window.UI.leave(leaving.flatMap(id => [...container.querySelectorAll(`[data-job="${id}"]`)]));
+          picked.clear();
+          await refreshViews();
+          if (result.moved.length && chosen.every(e => e.app)) {
+            const stage = MOVE_TO.find(([value]) => value === status)?.[1] || status;
+            window.UI.undoable(`Moved ${jobs(result.moved.length)} to ${stage}`, {undo: async () => {
+              await Promise.all(chosen.map(e => api().applications.update(e.app.id, {status: e.app.status})));
+              await refreshViews();
+            }});
+          }
+          if (!reversible.length) return;
+          const message = [
+            result.archived.length ? `Archived ${jobs(result.archived.length)}` : "",
+            result.trashed.length ? `Moved ${jobs(result.trashed.length)} to the Trash` : "",
+          ].filter(Boolean).join(" · ");
+          window.UI.undoable(message, {undo: async () => {
+            await api().jobs.batch({action: "restore", job_ids: reversible});
+            await refreshViews();
+          }});
+        } catch (error) {
+          window.UI.alert(error.message);
+        }
       }
 
       const ink = id => {
