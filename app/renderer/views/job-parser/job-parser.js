@@ -2714,16 +2714,7 @@ window.JobParser = {
             storeHistory(loadHistory().filter((_, i) => i !== index));
             renderHistory();
           });
-          item.append(run);
-          if (window.api?.savedSearches?.setSchedule) {
-            const timer = el("button", schedules.has(entry.id) ? "Scheduled" : "Schedule");
-            timer.type = "button";
-            timer.className = "quiet";
-            timer.setAttribute("aria-label", `Schedule "${entry.name}"`);
-            timer.addEventListener("click", () => showSearchSchedule(entry));
-            item.append(timer);
-          }
-          item.append(remove);
+          item.append(run, remove);
           return item;
         }));
         window.dispatchEvent(new Event("fistbump:history"));
@@ -2860,7 +2851,16 @@ window.JobParser = {
               window.UI.alert(err.message);
             }
           });
-          item.append(run, remove);
+          item.append(run);
+          if (window.api?.savedSearches?.setSchedule) {
+            const timer = el("button", schedules.has(entry.id) ? "Scheduled" : "Schedule");
+            timer.type = "button";
+            timer.className = "quiet";
+            timer.setAttribute("aria-label", `Schedule "${entry.name}"`);
+            timer.addEventListener("click", () => showSearchSchedule(entry));
+            item.append(timer);
+          }
+          item.append(remove);
           return item;
         }));
         if (focused) list.querySelector(`[data-saved-search-id="${CSS.escape(focused)}"]`)?.focus();
