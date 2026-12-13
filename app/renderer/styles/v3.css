@@ -2520,3 +2520,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tailor-aside .fit-fixes { gap: 6px; margin-top: 2px; }
 :root .v3 .tailor-aside .fit-nice, :root .v3 .tailor-aside .fit-soft, :root .v3 .tailor-aside .fit-corrections { margin-top: 14px; }
 :root .v3.tl3 .tailor-aside.paper { padding-bottom: 32px; }
+
+.shortlist-rule { display: grid; gap: 10px; margin-block: 12px; }
+.shortlist-rule > summary { cursor: pointer; font-weight: 600; }
+.shortlist-rule .hint { margin: 0; }
+.shortlist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; }
+.shortlist-field { display: grid; gap: 4px; font-size: 13px; }
+.shortlist-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.shortlist-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.shortlist-list li.dismissed span { text-decoration: line-through; color: var(--muted); }

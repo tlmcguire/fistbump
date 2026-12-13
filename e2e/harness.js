@@ -317,8 +317,8 @@ async function startHarness(dataDir) {
   return {
     url,
     dataDir,
-    agentRequest(token, path, body) {
-      return fetch(`${apiBase}/v1/agent/${path}`, {
+    agentRequest(token, route, body) {
+      return fetch(`${apiBase}/v1/agent/${route}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
           'X-Fistbump-Instance': JSON.parse(fs.readFileSync(path.join(dataDir, '.agent-endpoint.json'), 'utf8')).instance },

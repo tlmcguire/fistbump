@@ -1274,6 +1274,12 @@ window.JobParser = {
           : [groupHeader(company, items.length), ...items.map(row)]);
       };
 
+      $("group-by-company").addEventListener("change", event => {
+        groupOn = event.target.checked;
+        try { localStorage.setItem("fistbump.group-by-company", groupOn ? "1" : "0"); } catch { /* it just will not be kept */ }
+        if (results) keepPlace(() => renderResults(results, {animate: false}));
+      });
+
       $("result-new-only").addEventListener("change", () => {
         if (results) renderResults(results, {animate: false});
       });

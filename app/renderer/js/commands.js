@@ -18,7 +18,8 @@ window.Commands = (() => {
   const starts = (text, q) => text.toLowerCase().split(/[^a-z0-9]+/).some(w => w.startsWith(q));
   //Commands whose label or keywords start with every word typed. Nothing typed, nothing offered.
   const match = (query, limit = 4, extra = []) => {
-    const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+    //split the typed words the same way the labels are split, so "full-time" finds "full-time"
+    const words = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     if (!words.length) return [];
     return [...ALL, ...extra].filter(c => words.every(w => starts(`${c.label} ${c.words}`, w))).slice(0, limit);
   };

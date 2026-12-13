@@ -1,136 +1,101 @@
-// Both Find and Home open the same saved-search schedule and latest result.
-window.SearchChecks = {
-  summary(schedule) {
-    if (schedule.running_at) return "Checking for matches…";
-    if (schedule.last_error) return schedule.last_error;
-    if (!schedule.last_run_at) return "Waiting for the first check.";
-    if (schedule.latest_new == null) return "No results from the latest check.";
-    return [`${schedule.latest_new} new`, `${schedule.latest_changed || 0} updated`,
-      schedule.shortlisted_count ? `${schedule.shortlisted_count} shortlisted` : "",
-      schedule.latest_partial ? "Partial coverage" : ""].filter(Boolean).join(" · ");
-  },
-
-  postingLink(posting) {
-    const {el} = window.ResumeBuilder;
-    const label = [posting.position_title, posting.company_name].filter(Boolean).join(" · ");
-    for (const address of [posting.apply_url, posting.listing_url]) {
-      try {
-        const url = new URL(address);
-        if (url.protocol === "https:") return el("a", {href: url.href, target: "_blank", rel: "noopener noreferrer", text: label});
-      } catch {}
-    }
-    return label;
-  },
-
-  open(entry, schedule, onChange) {
+// The auto-shortlist rule for one scheduled search: set it, preview it against the latest check, and review what it added.
+window.SearchShortlist = {
+  build(searchId, hasSchedule) {
     const {el} = window.ResumeBuilder;
     const request = window.FistBumpAPI.request;
     const api = window.api.savedSearches;
-    const dialog = el("dialog", {class: "ask search-digest-dialog", "aria-label": "Saved search schedule"});
-    const frequency = el("select", {"aria-label": "Search frequency"},
-      [[0, "Off"], [6, "Every 6 hours"], [12, "Every 12 hours"], [24, "Daily"], [168, "Weekly"]]
-        .map(([value, text]) => el("option", {value, text})));
-    frequency.value = String(schedule?.interval_hours || 0);
-    const summary = el("p", {role: "status", text: schedule ? this.summary(schedule) : ""});
-    const resultList = el("div");
-    const save = el("button", {type: "button", class: "primary"}, "Save schedule");
-    const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
-    const history = el("details", {hidden: true}, el("summary", {text: "Check history"}));
-    const historyList = el("ul");
-    history.append(historyList);
-    const runNow = el("button", {type: "button", hidden: !schedule || !api.runSchedule}, "Run now");
-    const shortlist = api.shortlist ? window.SearchShortlist.build(entry.id, Boolean(schedule)) : null;
-    let poll;
-    let savePending = false;
-    dialog.append(el("h2", {text: entry.name}), el("p", {text: "Checks run while Fistbump is open."}),
-      frequency, summary, resultList, history, shortlist?.element, el("div", {class: "ask-actions"}, close, runNow, save));
-    dialog.addEventListener("close", () => {
-      clearTimeout(poll);
-      dialog.remove();
-    }, {once: true});
-    document.body.append(dialog);
-    dialog.showModal();
+    const section = el("details", {class: "shortlist-rule"}, el("summary", {text: "Auto-shortlist"}));
+    if (!hasSchedule) {
+      section.append(el("p", {class: "hint", text: "Save a schedule first, then choose which new jobs to shortlist."}));
+      return {element: section, refreshEntries() {}};
+    }
 
-    save.addEventListener("click", async () => {
-      savePending = save.disabled = true;
-      try {
-        await request(() => api.setSchedule(entry.id, Number(frequency.value)));
-        if (dialog.open) dialog.close();
-        window.dispatchEvent(new Event("fistbump:search-schedule"));
-        onChange?.();
-      } catch (error) {
-        summary.textContent = error.message;
-        savePending = save.disabled = false;
-      }
+    const enabled = el("input", {type: "checkbox", id: `shortlist-on-${searchId}`});
+    const pay = el("input", {type: "number", min: "0", step: "1000", inputmode: "numeric", "aria-label": "Minimum yearly pay"});
+    const fit = el("input", {type: "number", min: "0", max: "100", step: "1", inputmode: "numeric", "aria-label": "Minimum resume fit percent"});
+    const select = (label, options) => el("select", {"aria-label": label}, options.map(([value, text]) => el("option", {value, text})));
+    const mode = select("Work arrangement", [["", "Any arrangement"], ["Remote", "Remote"], ["Hybrid", "Hybrid"], ["On-site", "On-site"]]);
+    const clearance = select("Clearance", [["", "Any clearance"], ["none", "No clearance required"], ["public_trust", "Public Trust"],
+      ["secret", "Secret"], ["top_secret", "Top Secret"], ["ts_sci", "TS/SCI"]]);
+    const status = el("p", {role: "status", class: "hint"});
+    const previewList = el("ul", {class: "shortlist-list"});
+    const entryList = el("ul", {class: "shortlist-list"});
+    const field = (label, control) => el("label", {class: "shortlist-field"}, el("span", {text: label}), control);
+
+    const read = () => ({
+      minimum_pay: Math.max(0, Math.round(Number(pay.value) || 0)),
+      minimum_fit: Math.min(100, Math.max(0, Math.round(Number(fit.value) || 0))),
+      work_mode: mode.value, clearance: clearance.value,
     });
+    const sync = () => { for (const control of [pay, fit, mode, clearance]) control.disabled = !enabled.checked; };
+    enabled.addEventListener("change", sync);
 
-    if (!schedule) return;
-    const loadHistory = async () => {
-      if (!api.history) return;
+    const save = el("button", {type: "button", class: "primary", onclick: async () => {
+      save.disabled = true;
       try {
-        const runs = await request(() => api.history(entry.id));
-        if (!dialog.open || savePending) return;
-        history.hidden = !runs.length;
-        historyList.replaceChildren(...runs.map(run => el("li", {text: [
-          new Date(run.finished_at).toLocaleString(),
-          run.error || `${run.new_count} new · ${run.changed_count} updated`,
-          run.shortlisted_count ? `${run.shortlisted_count} shortlisted` : "",
-          run.partial ? "Partial coverage" : "",
-        ].filter(Boolean).join(" · ")})));
+        await request(() => api.shortlistRule(searchId, enabled.checked ? read() : null));
+        status.textContent = enabled.checked ? "Rule saved. It applies to the next check." : "Auto-shortlist is off.";
       } catch (error) {
-        if (!dialog.open || savePending) return;
-        history.hidden = false;
-        historyList.replaceChildren(el("li", {text: error.message}));
+        status.textContent = error.message;
+      } finally {
+        save.disabled = false;
+      }
+    }}, "Save rule");
+    const preview = el("button", {type: "button", onclick: async () => {
+      preview.disabled = true;
+      try {
+        const result = await request(() => api.shortlistPreview(searchId, read()));
+        previewList.replaceChildren(...(result.additions || []).map(posting =>
+          el("li", {text: [posting.position_title, posting.company_name].filter(Boolean).join(" · ")})));
+        status.textContent = result.has_results
+          ? `${result.additions.length} of ${result.seen} jobs in the latest check would be shortlisted.${result.partial ? " Coverage was partial." : ""}`
+          : "Run a check first to preview this rule.";
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        preview.disabled = false;
+      }
+    }}, "Preview on latest check");
+
+    const refreshEntries = async () => {
+      try {
+        const {rule, entries} = await request(() => api.shortlist(searchId));
+        if (rule && document.activeElement?.closest?.(".shortlist-rule") !== section) {
+          enabled.checked = true;
+          pay.value = rule.minimum_pay || "";
+          fit.value = rule.minimum_fit || "";
+          mode.value = rule.work_mode || "";
+          clearance.value = rule.clearance || "";
+        }
+        sync();
+        section.querySelector("summary").textContent = entries?.length ? `Auto-shortlist (${entries.length})` : "Auto-shortlist";
+        entryList.replaceChildren(...(entries || []).map(entry => {
+          const label = [entry.posting.position_title, entry.posting.company_name].filter(Boolean).join(" · ");
+          const toggle = el("button", {type: "button", "aria-label": `${entry.dismissed ? "Restore" : "Remove"} ${label}`,
+            onclick: async () => {
+              toggle.disabled = true;
+              try {
+                await request(() => api.shortlistDismiss(searchId, entry.posting.identity, !entry.dismissed));
+                await refreshEntries();
+              } catch (error) {
+                status.textContent = error.message;
+                toggle.disabled = false;
+              }
+            }}, entry.dismissed ? "Restore" : "Remove");
+          return el("li", {class: entry.dismissed ? "dismissed" : ""}, el("span", {text: label}), toggle);
+        }));
+      } catch (error) {
+        status.textContent = error.message;
       }
     };
 
-    const load = async () => {
-      try {
-        const run = await request(() => api.schedule(entry.id));
-        if (!dialog.open || savePending) return;
-        if (run.running_at || Date.parse(run.next_run_at) <= Date.now()) {
-          runNow.disabled = true;
-          if (run.running_at) summary.textContent = this.summary(run);
-          poll = setTimeout(load, 3000);
-          return;
-        }
-        runNow.disabled = false;
-        const result = run.latest_result;
-        summary.textContent = this.summary({
-          ...run, latest_new: result ? result.new_since_last_check || 0 : null,
-          latest_changed: result?.changed_since_last_check, latest_partial: result?.partial,
-        });
-        resultList.replaceChildren();
-        loadHistory();
-        shortlist?.refreshEntries();
-        window.dispatchEvent(new Event("fistbump:search-schedule"));
-        if (!result) return;
-        if (run.last_error) resultList.append(el("p", {text: "Results from the previous completed check"}));
-        const coverage = (result.coverage || []).filter(source => source.status !== "complete");
-        if (coverage.length) {
-          resultList.append(el("p", {text: coverage.map(source => `${source.source}: ${source.status}`).join(" · ")}));
-        }
-        resultList.append(el("ul", {}, (result.postings || []).map(posting => el("li", {}, this.postingLink(posting)))));
-      } catch (error) {
-        if (!dialog.open || savePending) return;
-        summary.textContent = error.message;
-        runNow.disabled = false;
-      }
-    };
-    runNow.addEventListener("click", async () => {
-      runNow.disabled = true;
-      try {
-        await request(() => api.runSchedule(entry.id));
-        if (!dialog.open || savePending) return;
-        summary.textContent = "Check requested.";
-        load();
-      } catch (error) {
-        if (!dialog.open || savePending) return;
-        summary.textContent = error.message;
-        runNow.disabled = false;
-      }
-    });
-    runNow.disabled = true;
-    load();
+    section.append(
+      el("p", {class: "hint", text: "Shortlist new jobs that meet every requirement you set."}),
+      el("label", {class: "check", for: enabled.id}, enabled, " Shortlist matching new jobs"),
+      el("div", {class: "shortlist-grid"}, field("Minimum yearly pay", pay), field("Minimum fit %", fit), field("Work arrangement", mode), field("Clearance", clearance)),
+      el("div", {class: "ask-actions"}, preview, save), status, previewList, entryList);
+    sync();
+    refreshEntries();
+    return {element: section, refreshEntries};
   },
 };
