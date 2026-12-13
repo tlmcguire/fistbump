@@ -119,8 +119,13 @@ func TestMCPPrivateCatalogRoundTrip(t *testing.T) {
 		if wantError {
 			return nil
 		}
-		out, ok := result.StructuredContent.(map[string]any)
-		if !ok {
+		// Newer SDK releases decode numbers as json.Number; normalize so tests compare plain numbers.
+		raw, err := json.Marshal(result.StructuredContent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out map[string]any
+		if err := json.Unmarshal(raw, &out); err != nil || out == nil {
 			t.Fatalf("%s unexpected output: %#v", tool, result.StructuredContent)
 		}
 		return out
