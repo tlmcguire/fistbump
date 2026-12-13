@@ -213,6 +213,14 @@ func run() error {
 		minutes, _ := values["ai.idle_minutes"].(int)
 		return id, time.Duration(minutes) * time.Minute
 	})
+	local.EmbedModelID = func() string {
+		values, err := settings.GetSettings(context.Background())
+		if err != nil {
+			return ""
+		}
+		id, _ := values["search.embedding_model"].(string)
+		return id
+	}
 	if local.Binary == "" {
 		slog.Info("llama-server is not next to fistbump-core; the local engine is off")
 	}

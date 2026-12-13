@@ -249,6 +249,73 @@ func redact(msg, key string) error {
 	return errors.New(msg)
 }
 
+type embedRequest struct {
+	Model string   `json:"model"`
+	Input []string `json:"input"`
+}
+
+// Embed sends the texts to the provider's /embeddings endpoint and returns one vector per text,
+// in input order. It serves the local llama-server (OpenAI-compatible /v1/embeddings) and any
+// hosted provider that offers the same endpoint.
+func (r *Remote) Embed(ctx context.Context, texts []string) ([][]float32, error) {
+	r.mu.Lock()
+	baseURL, model, key := r.baseURL, r.model, r.key
+	r.mu.Unlock()
+	if baseURL == "" || model == "" {
+		return nil, ErrUnavailable
+	}
+	if len(texts) == 0 {
+		return nil, nil
+	}
+	b, err := json.Marshal(embedRequest{Model: model, Input: texts})
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/embeddings", bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if key != "" {
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
+	resp, err := r.client.Do(req)
+	if err != nil {
+		return nil, redact(err.Error(), key)
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxReply))
+	if err != nil {
+		return nil, redact(err.Error(), key)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, redact(fmt.Sprintf("provider answered %s: %s", resp.Status, upstreamMessage(data)), key)
+	}
+	var out struct {
+		Data []struct {
+			Index     int       `json:"index"`
+			Embedding []float32 `json:"embedding"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(data, &out); err != nil || len(out.Data) != len(texts) {
+		return nil, errors.New("provider sent embeddings that do not match the input")
+	}
+	// Order by the index the provider reports, so a reordering server cannot swap vectors.
+	vecs := make([][]float32, len(texts))
+	for _, d := range out.Data {
+		if d.Index < 0 || d.Index >= len(texts) || len(d.Embedding) == 0 {
+			return nil, errors.New("provider sent an embedding that is out of range or empty")
+		}
+		vecs[d.Index] = d.Embedding
+	}
+	for _, v := range vecs {
+		if v == nil {
+			return nil, errors.New("provider sent fewer embeddings than inputs")
+		}
+	}
+	return vecs, nil
+}
+
 // Suggest asks the provider for one rewrite per target.
 func (r *Remote) Suggest(ctx context.Context, req Request) ([]Draft, error) {
 	if !r.Ready() {

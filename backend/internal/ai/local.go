@@ -32,6 +32,9 @@ type Local struct {
 	DataDir  string
 	Binary   string // path to llama-server; FindLlamaServer by default
 	Settings LocalSettings
+	// EmbedModelID names the embedding model the user chose for semantic search (the
+	// search.embedding_model setting). "" means the automatic choice; nil behaves the same.
+	EmbedModelID func() string
 	// Env is added to the child's environment. Tests use it to run the test binary as a fake server.
 	Env          []string
 	StartTimeout time.Duration
@@ -46,6 +49,17 @@ type Local struct {
 	idle     *time.Timer
 	// loaded mirrors modelID while a server runs, so status reads never wait on a start.
 	loaded atomic.Pointer[string]
+
+	// The embed slot is a second llama-server running the embedding model, so semantic search
+	// does not evict the chat model. It shares mu with the chat slot; both rarely start at once.
+	embedCmd      *exec.Cmd
+	embedExited   chan struct{}
+	embedModelID  string
+	embedClient   *Remote
+	embedInFlight int
+	embedIdle     *time.Timer
+	// embedLoaded mirrors embedModelID while the embed server runs.
+	embedLoaded atomic.Pointer[string]
 }
 
 // NewLocal returns a Local that finds llama-server next to this executable.
@@ -125,6 +139,116 @@ func (l *Local) Chat(ctx context.Context, msgs []Message, maxTokens int, jsonMod
 	return client.Chat(ctx, msgs, maxTokens, jsonMode)
 }
 
+// Embed turns texts into vectors, starting the embedding model's server if needed. The model is
+// the one EmbedModelID names when it is installed, otherwise the first catalog embedding model
+// installed on this computer (EmbeddingModel). It returns ErrUnavailable when llama-server is
+// missing or no embedding model is installed. Vectors are not cached here; callers cache them
+// by content hash.
+func (l *Local) Embed(ctx context.Context, texts []string) ([][]float32, error) {
+	if l.Binary == "" {
+		return nil, ErrUnavailable
+	}
+	preferred := ""
+	if l.EmbedModelID != nil {
+		preferred = l.EmbedModelID()
+	}
+	m, ok := EmbeddingModel(l.DataDir, preferred)
+	if !ok {
+		return nil, ErrUnavailable
+	}
+	if len(texts) == 0 {
+		return nil, nil
+	}
+	client, err := l.acquireEmbed(ctx, m)
+	if err != nil {
+		return nil, err
+	}
+	defer l.releaseEmbed()
+	return client.Embed(ctx, texts)
+}
+
+// EmbedLoadedModel is the model the embed server has running, or "" when it is not running.
+func (l *Local) EmbedLoadedModel() string {
+	if p := l.embedLoaded.Load(); p != nil {
+		return *p
+	}
+	return ""
+}
+
+// acquireEmbed makes sure the embed slot runs m and counts a request in flight, so the idle timer
+// cannot stop it mid-request.
+func (l *Local) acquireEmbed(ctx context.Context, m Model) (*Remote, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.embedCmd != nil && l.embedModelID != m.ID {
+		l.stopEmbedLocked()
+	}
+	if l.embedCmd == nil {
+		client, cmd, exited, err := launchServer(ctx, l.Binary, l.Env, m, l.DataDir, l.StartTimeout, l.StopTimeout)
+		if err != nil {
+			return nil, err
+		}
+		l.embedCmd, l.embedExited, l.embedModelID, l.embedClient = cmd, exited, m.ID, client
+		id := m.ID
+		l.embedLoaded.Store(&id)
+		slog.Info("llama-server embedding started", "model", m.ID)
+		go func() {
+			<-exited
+			l.mu.Lock()
+			if l.embedCmd == cmd {
+				l.embedCmd, l.embedClient, l.embedModelID = nil, nil, ""
+				l.embedLoaded.Store(nil)
+				slog.Warn("llama-server exited")
+			}
+			l.mu.Unlock()
+		}()
+	}
+	l.embedInFlight++
+	if l.embedIdle != nil {
+		l.embedIdle.Stop()
+	}
+	return l.embedClient, nil
+}
+
+// releaseEmbed stops counting a request and arms the idle timer for the embed slot.
+func (l *Local) releaseEmbed() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.embedInFlight--
+	if l.embedInFlight > 0 || l.embedCmd == nil {
+		return
+	}
+	idle := 5 * time.Minute
+	if l.Settings != nil {
+		if _, d := l.Settings(); d > 0 {
+			idle = d
+		}
+	}
+	cmd := l.embedCmd
+	l.embedIdle = time.AfterFunc(idle, func() {
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		if l.embedCmd == cmd && l.embedInFlight == 0 {
+			slog.Info("stopping llama-server after idle time")
+			l.stopEmbedLocked()
+		}
+	})
+}
+
+func (l *Local) stopEmbedLocked() {
+	if l.embedIdle != nil {
+		l.embedIdle.Stop()
+		l.embedIdle = nil
+	}
+	if l.embedCmd == nil {
+		return
+	}
+	cmd, exited := l.embedCmd, l.embedExited
+	l.embedCmd, l.embedClient, l.embedModelID = nil, nil, ""
+	l.embedLoaded.Store(nil)
+	stopProcess(cmd, exited, l.StopTimeout)
+}
+
 // acquire makes sure the server runs the selected model and counts a request in flight, so the
 // idle timer cannot stop it mid-request.
 func (l *Local) acquire(ctx context.Context) (*Remote, error) {
@@ -174,50 +298,16 @@ func (l *Local) release() {
 	})
 }
 
-// startLocked runs llama-server on a free loopback port and waits for /health to answer 200.
+// startLocked runs llama-server on the chat slot and waits until it is healthy.
 func (l *Local) startLocked(ctx context.Context, m Model) error {
-	port, err := freePort()
+	client, cmd, exited, err := launchServer(ctx, l.Binary, l.Env, m, l.DataDir, l.StartTimeout, l.StopTimeout)
 	if err != nil {
-		return err
-	}
-	var keyBytes [32]byte
-	if _, err := rand.Read(keyBytes[:]); err != nil {
-		return fmt.Errorf("generating llama-server key: %w", err)
-	}
-	key := hex.EncodeToString(keyBytes[:])
-	cmd := exec.Command(l.Binary,
-		"--model", m.Path(l.DataDir),
-		"--host", "127.0.0.1",
-		"--port", strconv.Itoa(port),
-		"--no-webui",
-		"--ctx-size", "4096")
-	cmd.Env = append(append(os.Environ(), l.Env...), "LLAMA_API_KEY="+key)
-	hideConsole(cmd)
-	// exec copies the output into the pipe; Wait returns once that copy is done.
-	pr, pw := io.Pipe()
-	cmd.Stdout, cmd.Stderr = pw, pw
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("starting llama-server: %w", err)
-	}
-	go prefixLines(pr)
-	exited := make(chan struct{})
-	go func() { cmd.Wait(); pw.Close(); close(exited) }()
-
-	base := "http://127.0.0.1:" + strconv.Itoa(port)
-	if err := waitHealthy(ctx, base+"/health", exited, l.StartTimeout); err != nil {
-		stopProcess(cmd, exited, l.StopTimeout)
-		return err
-	}
-	client := NewRemote()
-	client.Label = EngineLocal
-	if err := client.Configure(base+"/v1", m.ID, key); err != nil {
-		stopProcess(cmd, exited, l.StopTimeout)
 		return err
 	}
 	l.cmd, l.exited, l.modelID, l.client = cmd, exited, m.ID, client
 	id := m.ID
 	l.loaded.Store(&id)
-	slog.Info("llama-server started", "model", m.ID, "port", port)
+	slog.Info("llama-server started", "model", m.ID)
 
 	// If it dies on its own, forget it so the next request starts a new one.
 	go func() {
@@ -233,19 +323,77 @@ func (l *Local) startLocked(ctx context.Context, m Model) error {
 	return nil
 }
 
-// Stop terminates the server if it runs. Call it at shutdown and when the selected model changes.
+// launchServer runs llama-server for m on a free loopback port and waits until /health answers
+// 200. On any failure the process is stopped before the error is returned. Both the chat slot and
+// the embed slot use it; the caller owns the returned process and client.
+func launchServer(ctx context.Context, binary string, env []string, m Model, dataDir string, startTimeout, stopTimeout time.Duration) (*Remote, *exec.Cmd, chan struct{}, error) {
+	port, err := freePort()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	var keyBytes [32]byte
+	if _, err := rand.Read(keyBytes[:]); err != nil {
+		return nil, nil, nil, fmt.Errorf("generating llama-server key: %w", err)
+	}
+	key := hex.EncodeToString(keyBytes[:])
+	args := []string{
+		"--model", m.Path(dataDir),
+		"--host", "127.0.0.1",
+		"--port", strconv.Itoa(port),
+		"--no-webui",
+		"--ctx-size", "4096",
+	}
+	if m.IsEmbedding() {
+		// This llama.cpp build gates /v1/embeddings behind --embeddings: without it the server
+		// answers 501 "does not support embeddings" and semantic search cannot run against the
+		// real model. Chat models never get the flag.
+		args = append(args, "--embeddings")
+	}
+	cmd := exec.Command(binary, args...)
+	cmd.Env = append(append(os.Environ(), env...), "LLAMA_API_KEY="+key)
+	hideConsole(cmd)
+	// exec copies the output into the pipe; Wait returns once that copy is done.
+	pr, pw := io.Pipe()
+	cmd.Stdout, cmd.Stderr = pw, pw
+	if err := cmd.Start(); err != nil {
+		return nil, nil, nil, fmt.Errorf("starting llama-server: %w", err)
+	}
+	go prefixLines(pr)
+	exited := make(chan struct{})
+	go func() { cmd.Wait(); pw.Close(); close(exited) }()
+
+	base := "http://127.0.0.1:" + strconv.Itoa(port)
+	if err := waitHealthy(ctx, base+"/health", exited, startTimeout); err != nil {
+		stopProcess(cmd, exited, stopTimeout)
+		return nil, nil, nil, err
+	}
+	client := NewRemote()
+	client.Label = EngineLocal
+	if err := client.Configure(base+"/v1", m.ID, key); err != nil {
+		stopProcess(cmd, exited, stopTimeout)
+		return nil, nil, nil, err
+	}
+	return client, cmd, exited, nil
+}
+
+// Stop terminates the chat and embed servers if they run. Call it at shutdown and when the
+// selected model changes.
 func (l *Local) Stop() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.stopLocked()
+	l.stopEmbedLocked()
 }
 
-// StopIfLoaded stops the server when it has this model loaded, before the model is deleted.
+// StopIfLoaded stops a server when it has this model loaded, before the model is deleted.
 func (l *Local) StopIfLoaded(modelID string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.cmd != nil && l.modelID == modelID {
 		l.stopLocked()
+	}
+	if l.embedCmd != nil && l.embedModelID == modelID {
+		l.stopEmbedLocked()
 	}
 }
 

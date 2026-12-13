@@ -105,6 +105,8 @@
           render();
           loadAnalysis(mine);
           loadCost(mine);
+          loadSimilar(mine);
+          loadSemanticRelated(mine);
         } catch (error) {
           if (mine !== seq) return;
           fill(scroll, el("div", {class: "job3-grid"}, el("section", {class: "job3-hero"},
@@ -137,9 +139,11 @@
           side: el("div", {class: "job3-side"}),
           pay: el("section", {class: "paper job3-pay", "aria-labelledby": "job3-pay-h", hidden: true}),
           notes: el("section", {class: "paper job3-notes", "aria-labelledby": "job3-notes-h"}),
+          similar: el("section", {class: "paper job3-similar", "aria-labelledby": "job3-similar-h", hidden: true}),
+          semantic: el("section", {class: "paper job3-semantic", "aria-labelledby": "job3-semantic-h", hidden: true}),
           posting: el("section", {class: "paper job3-posting", "aria-labelledby": "job3-posting-h"}),
         };
-        parts.side.append(parts.pay, parts.notes);
+        parts.side.append(parts.pay, parts.notes, parts.similar, parts.semantic);
         fill(scroll, el("div", {class: "job3-grid"}, parts.hero, parts.decide, parts.path, parts.req, parts.side, parts.posting));
         fillHero();
         fillDecide();
@@ -322,6 +326,68 @@
           parts.pay.hidden = false;
         } catch {
           //the rest of the page stands without it
+        }
+      }
+
+      // ---------- More like this ----------
+      // Saved jobs with a similar title and company, matched locally from cached vectors. The
+      // section stays hidden when no embedding model is installed or nothing is similar.
+      async function loadSimilar(mine) {
+        const {job} = current;
+        try {
+          const res = await api().jobs.similar(job.id);
+          if (mine !== seq || !res?.similar?.length) return;
+          fill(parts.similar,
+            el("div", {class: "paper-head"}, el("h2", {id: "job3-similar-h", text: "More like this"})),
+            el("p", {class: "ink-2 job3-similar-note", text: "Saved jobs with a similar title and company, matched on this computer."}),
+            el("div", {class: "job3-similar-list"}, res.similar.map(s =>
+              el("button", {type: "button", class: "btn btn-text job3-similar-open", onclick: () => window.JobPage.open(s.id)},
+                el("b", {text: s.position_title || "Untitled job"}),
+                el("span", {class: "ink-2", text: ` · ${s.company_name || "Unknown company"}`}),
+                el("span", {class: "tag", text: `${Math.round(s.similarity * 100)}% similar`})))));
+          parts.similar.hidden = false;
+        } catch {
+          //No embedding model, or nothing similar: the rest of the page stands without it.
+        }
+      }
+
+      // ---------- Related experience ----------
+      // Resume sections the local semantic comparison found related to this posting, next to
+      // the deterministic skill analysis, which stays the default view. Hidden when there is no
+      // model, nothing clears the threshold, or the user hid it.
+      const SEMANTIC_DISMISS_KEY = "fistbump:semantic-related-dismissed";
+      const semanticDismissed = id => {
+        try {
+          return JSON.parse(localStorage.getItem(SEMANTIC_DISMISS_KEY) || "[]").includes(id);
+        } catch {
+          return false;
+        }
+      };
+      async function loadSemanticRelated(mine) {
+        const {job} = current;
+        if (semanticDismissed(job.id)) return;
+        try {
+          const res = await api().jobs.semanticRelated(job.id);
+          if (mine !== seq || !res?.related?.length) return;
+          fill(parts.semantic,
+            el("div", {class: "paper-head"}, el("h2", {id: "job3-semantic-h", text: "Related experience"}),
+              el("button", {type: "button", class: "btn btn-text", text: "Hide", onclick: () => {
+                try {
+                  const list = JSON.parse(localStorage.getItem(SEMANTIC_DISMISS_KEY) || "[]");
+                  localStorage.setItem(SEMANTIC_DISMISS_KEY, JSON.stringify([...new Set([...list, job.id])]));
+                } catch { /* storage trouble must not break the page */ }
+                parts.semantic.hidden = true;
+              }})),
+            el("p", {class: "ink-2 job3-similar-note", text: "Resume sections related to this posting, matched on this computer. The skill analysis stays deterministic."}),
+            el("div", {class: "job3-semantic-list"}, res.related.map(r =>
+              el("div", {class: "job3-semantic-item"},
+                el("div", {},
+                  el("b", {text: r.section}),
+                  el("span", {class: "tag", text: `${Math.round(r.score * 100)}% related`}),
+                  r.excerpt ? el("p", {class: "ink-2 job3-semantic-excerpt", text: r.excerpt}) : null)))));
+          parts.semantic.hidden = false;
+        } catch {
+          //No embedding model, or nothing related: the rest of the page stands without it.
         }
       }
 

@@ -502,6 +502,14 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}"), None)),
             None => Err(bad("Invalid job id")),
         },
+        "jobs:similar" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/similar"), None)),
+            None => Err(bad("Invalid job id")),
+        },
+        "jobs:semanticRelated" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/semantic-related"), None)),
+            None => Err(bad("Invalid job id")),
+        },
         "jobs:update" => match (as_id(a0), as_object(a1)) {
             (Some(id), Some(b)) => Ok((Method::PUT, format!("/v1/jobs/{id}"), Some(b.clone()))),
             _ => Err(bad("Invalid job")),
@@ -881,6 +889,22 @@ mod tests {
         ));
         assert!(matches!(
             route_for_channel("jobs:get", &[json!("42/../other")]),
+            Some(Err(_))
+        ));
+        assert!(matches!(
+            route_for_channel("jobs:similar", &[json!(42)]),
+            Some(Ok((Method::GET, path, None))) if path == "/v1/jobs/42/similar"
+        ));
+        assert!(matches!(
+            route_for_channel("jobs:similar", &[json!("42/../other")]),
+            Some(Err(_))
+        ));
+        assert!(matches!(
+            route_for_channel("jobs:semanticRelated", &[json!(42)]),
+            Some(Ok((Method::GET, path, None))) if path == "/v1/jobs/42/semantic-related"
+        ));
+        assert!(matches!(
+            route_for_channel("jobs:semanticRelated", &[json!("42/../other")]),
             Some(Err(_))
         ));
         assert!(matches!(

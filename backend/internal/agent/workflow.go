@@ -238,6 +238,25 @@ func addWorkflowTools(s *mcp.Server, c *client) {
 		return nil, summarizeSearch(result, ""), nil
 	})
 
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "semantic_search",
+		Description: "Search job listings with Fistbump's deterministic funnel, scored locally for semantic similarity to the query. Each listing carries a semantic_score (0 to 1) and the query words behind it when an embedding model is installed; the order is deterministic. Requires the corresponding permission in Fistbump Settings.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+		Keywords []string `json:"keywords"`
+		Location string   `json:"location,omitempty"`
+		Company  string   `json:"company,omitempty"`
+		WorkMode string   `json:"work_mode,omitempty"`
+		Limit    int      `json:"limit,omitempty"`
+	}) (*mcp.CallToolResult, searchPage, error) {
+		var result connectors.SearchResult
+		err := c.call(ctx, http.MethodPost, "semantic-search", in, &result)
+		if err != nil {
+			return nil, searchPage{}, err
+		}
+		return nil, summarizeSearch(result, ""), nil
+	})
+
 	workflowJSON(s, c, "mark_saved_search_seen", "Record listing keys seen when running a saved search.", http.MethodPost, func(in struct {
 		workflowInput
 		SeenKeys []string `json:"seen_keys"`

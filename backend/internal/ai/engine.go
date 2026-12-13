@@ -47,6 +47,26 @@ type Chatter interface {
 	Chat(ctx context.Context, msgs []Message, maxTokens int, jsonMode bool) (string, error)
 }
 
+// Embedder is implemented by providers that turn text into vectors for semantic search.
+type Embedder interface {
+	Embed(ctx context.Context, texts []string) ([][]float32, error)
+}
+
+// Embed turns texts into vectors with the local engine, returning one vector per text in order.
+// Only the local engine embeds: embeddings stay on this machine, and a remote embedding API is
+// not offered in v1. ErrUnavailable means no embedding model is installed or llama-server is
+// missing; callers fall back to deterministic search.
+func (e Engines) Embed(ctx context.Context, texts []string) ([][]float32, error) {
+	if len(texts) == 0 {
+		return nil, nil
+	}
+	embedder, ok := e.Local.(Embedder)
+	if !ok {
+		return nil, ErrUnavailable
+	}
+	return embedder.Embed(ctx, texts)
+}
+
 // Chat sends a chat completion to the first ready AI model (Local or Remote) allowed by mode.
 // Unlike Run, it never falls back to the rules provider; callers handle deterministic fallback explicitly.
 func (e Engines) Chat(ctx context.Context, mode string, msgs []Message, maxTokens int, jsonMode bool) (string, string, error) {

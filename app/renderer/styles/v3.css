@@ -828,6 +828,39 @@
 :root .v3 .job3-notes-area:focus { outline: none; border-color: var(--mark); }
 :root .v3 .job3-notes-hint { margin-top: 8px; font-size: 12.5px; }
 
+/* More like this: saved jobs matched locally by similarity */
+:root .v3 .job3-similar-note { margin: 4px 0 10px; font-size: 13px; }
+:root .v3 .job3-similar-list { display: flex; flex-direction: column; gap: 6px; }
+:root .v3 .job3-similar-open {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+:root .v3 .job3-similar-open:hover { border-color: var(--mark); }
+:root .v3 .job3-similar-open .tag { margin-left: auto; flex-shrink: 0; }
+
+/* Related experience: resume sections matched to the posting by local similarity */
+:root .v3 .job3-semantic-list { display: flex; flex-direction: column; gap: 8px; }
+:root .v3 .job3-semantic-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  font-size: 13.5px;
+}
+:root .v3 .job3-semantic-item .tag { margin-left: 8px; }
+:root .v3 .job3-semantic-excerpt { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; }
+
 /* The posting */
 :root .v3 .job3-posting { grid-column: 1 / -1; }
 :root .v3 .job3-reqs {

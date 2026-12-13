@@ -308,10 +308,41 @@ Key-value store for non-secret preferences. `store/settings.go` returns defaults
 | `ai.remote.model` | empty | Remote model name. Not seeded. Same default behavior |
 | `connectors.greenhouse.boards` | `[]` | JSON array of custom Greenhouse board tokens |
 | `connectors.greenhouse.categories` | `[]` | JSON array of curated category ids for the industries the user is open to (`[]` means all). Pre-selected as the industry filter in job search; the backend does not apply it on its own. Not seeded by `001_init.sql`. The store returns this default when the row is absent |
+| `search.semantic_boost` | `off` | `on` or `off`. When on, searches with an installed embedding model carry a local semantic signal: each result is scored against the query, a relevance page is re-ordered by the published blend, and discovery recalls catalog listings through the FTS5 index. Off is the default and the ranking is byte-identical to the deterministic one |
+| `search.embedding_model` | empty | Catalog id of the embedding model semantic search uses when more than one is downloaded. Must name an embedding model that is installed on this computer, else `422`. Empty means automatic: the first catalog embedding model installed here. Deleting the chosen model clears it |
 
 All values are stored as text, so booleans are `'true'` and `'false'` and arrays are JSON strings.
 
 UI preferences and window state are not in this table. UI preferences live in browser `localStorage`, and window geometry is persisted by `tauri-plugin-window-state` before the backend starts.
+
+### `embedding_cache`
+
+Embedding vectors for semantic search, from `030_embedding_cache.sql`. Keyed by the hash of the exact text embedded and the model that produced it, so a model change never mixes vectors and re-fetches reuse them. Created with the other cache migrations and repaired on every open.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `content_hash` | TEXT | Hash of the exact text that was embedded (title, description, or resume section). Part of the primary key |
+| `model_id` | TEXT | Catalog id of the embedding model that produced the vector. Part of the primary key |
+| `dim` | INTEGER | Vector length, must be positive |
+| `vector` | BLOB | `dim` float32 values, little-endian |
+| `created_at` | TEXT | When the vector was stored or replaced |
+
+Primary key: `(content_hash, model_id)`. Storage cleanup of `cache` deletes every row and counts the bytes toward the freed total.
+
+### `listing_index`
+
+FTS5 index over recently imported catalog listings, from `031_listing_index.sql`. Derived data for the opt-in semantic search boost (`search.semantic_boost`): a discovery search with the boost on rebuilds it from `catalog_listings` when the catalog changed since the last sync, then recalls up to 40 listings by BM25 over title, company and location. Only listings imported within the last 7 days are kept, so the table stays small on its own; no cleanup row is needed.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `title`, `company`, `location`, `listing_url` | TEXT | Indexed, porter-stemmed; the words a search matches |
+| `work_mode`, `listing_id`, `imported_at` | TEXT | UNINDEXED attributes carried for the hard gates and joining back to `catalog_listings` |
+
+`listing_index_sync` holds one row (`id = 1`) with the catalog's row count and highest id at the last rebuild, so a search only pays for a rebuild when the catalog actually changed. Created with the other cache migrations and repaired on every open.
+
+### `search_shortlist`
+
+Postings a saved search schedule's shortlist rule added, from `006_saved_searches.sql`. The `matched_by` column (`032_shortlist_matched_by.sql`, added by `columnMigrations`, which runs it only when the column is missing) names the score the posting passed with: the posting's value for the rule threshold it cleared with the smallest margin, like `fit:80` or `semantic:76`. Empty when the rule had no numeric threshold, and for entries saved before the column existed. The rule itself gained `minimum_semantic_fit` (0 to 100, like `minimum_fit`) and a server-owned `version` bumped on every save, so a rule edit is visible rather than silent.
 
 ## Garbage collection
 

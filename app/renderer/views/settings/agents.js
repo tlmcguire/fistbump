@@ -68,6 +68,7 @@ window.AgentSettings = {
       saved_searches: ["Manage saved searches and alerts", "Read, run, or change saved searches and read or dismiss alert links."],
       schedules: ["Manage search schedules", "Change schedules and read their results. Resume fit requires a separate permission."],
       fit: ["Check resume fit", "Compare jobs with your resume and see matched skills and supporting experience references."],
+      semantic_search: ["Semantic search", "Search listings with a local semantic similarity signal. Read-only; needs an embedding model."],
       resume_read: ["Read resume", "Read your master resume, saved versions, contact details, and previews."],
       resume_edit: ["Edit resume", "Import and change your master resume and its saved versions."],
       tailor: ["Tailor resumes", "Read and change revisions and tailored resumes, including resume text."],

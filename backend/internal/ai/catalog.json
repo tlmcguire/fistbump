@@ -20,5 +20,29 @@
     "size_bytes": 2019377696,
     "min_ram_gb": 8,
     "license": "Llama 3.2 Community License"
+  },
+  {
+    "id": "nomic-embed-text-v1.5-q8",
+    "name": "Nomic Embed Text v1.5 (Q8_0)",
+    "role": "embedding",
+    "repo": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+    "file": "nomic-embed-text-v1.5.Q8_0.gguf",
+    "revision": "0188c9bf409793f810680a5a431e7b899c46104c",
+    "sha256": "3e24342164b3d94991ba9692fdc0dd08e3fd7362e0aacc396a9a5c54a544c3b7",
+    "size_bytes": 146146432,
+    "min_ram_gb": 2,
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "nomic-embed-text-v1.5-q4",
+    "name": "Nomic Embed Text v1.5 (Q4_K_M)",
+    "role": "embedding",
+    "repo": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+    "file": "nomic-embed-text-v1.5.Q4_K_M.gguf",
+    "revision": "0188c9bf409793f810680a5a431e7b899c46104c",
+    "sha256": "d4e388894e09cf3816e8b0896d81d265b55e7a9fff9ab03fe8bf4ef5e11295ac",
+    "size_bytes": 84106624,
+    "min_ram_gb": 2,
+    "license": "Apache-2.0"
   }
 ]

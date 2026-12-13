@@ -265,6 +265,45 @@ func agentSearchHasCriteria(q connectors.Query) bool {
 		strings.TrimSpace(strings.Join(q.Keywords, "")) != ""
 }
 
+// agentSemanticSearch handles POST /v1/agent/semantic-search, behind the semantic_search scope:
+// the same search the agent search runs, scored with the local semantic signal whenever an
+// embedding model is installed, whatever the desktop ranking-boost setting says. The agent sees
+// the deterministic order plus each listing's semantic score and the query words behind it; the
+// order is never re-ranked for it. With no model installed the tool answers ai_unavailable.
+func (s *Server) agentSemanticSearch(w http.ResponseWriter, r *http.Request) error {
+	var q connectors.Query
+	if err := decodeJSONLimit(w, r, &q, maxFetchBody); err != nil {
+		return err
+	}
+	if !agentSearchHasCriteria(q) {
+		return validationFailed("Enter keywords, a company, a location, or a source")
+	}
+	if connection, ok := r.Context().Value(agentConnectionKey{}).(store.AgentConnection); ok &&
+		q.RadiusMiles > 0 && strings.TrimSpace(q.Location) == "" && !connection.Allows(store.AgentScopeFit) {
+		return validationError("location", "Enter a radius center for this search.")
+	}
+	disabled := false
+	q.UseResume = &disabled
+	q.UseRatings = &disabled
+	if q.Limit == 0 {
+		q.Limit = 10
+	}
+	if q.Limit > 20 {
+		return validationFailed("Semantic search returns up to 20 listings per page")
+	}
+	modelID, ok := s.embeddingModelID()
+	if !ok {
+		return unavailable("Semantic search needs an embedding model. Download one in Settings.")
+	}
+	result, err := s.runSearch(r.Context(), q)
+	if err != nil {
+		return err
+	}
+	s.scoreSemanticPage(r.Context(), q, &result, modelID)
+	writeJSON(w, http.StatusOK, result)
+	return nil
+}
+
 func canonicalCatalogURL(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || len(raw) > maxLinkLen {

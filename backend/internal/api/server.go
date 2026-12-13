@@ -109,6 +109,7 @@ type Server struct {
 	rounds    *roundRunner // background suggestion rounds, see revisions.go
 	remote    *ai.Remote
 	local     *ai.Local
+	engines   ai.Engines
 	downloads *ai.Downloads
 	// renderPDF makes the PDF for the export routes; tests swap it for a fake.
 	renderPDF       func(markdown, fileName string) ([]byte, error)
@@ -206,6 +207,8 @@ func (s *Server) routes() []route {
 		{"POST /v1/jobs/delete-preview", s.jobDeletePreview},
 		{"POST /v1/jobs/batch", s.jobBatch},
 		{"GET /v1/jobs/{id}", s.jobGet},
+		{"GET /v1/jobs/{id}/similar", s.jobSimilar},
+		{"GET /v1/jobs/{id}/semantic-related", s.jobSemanticRelated},
 		{"PUT /v1/jobs/{id}", s.jobUpdate},
 		{"DELETE /v1/jobs/{id}", s.jobDelete},
 		{"POST /v1/jobs/analyze", s.jobAnalyzeText},
@@ -410,6 +413,7 @@ func New(cfg Config) *Server {
 	if engines.Local == nil && s.local != nil {
 		engines.Local = s.local
 	}
+	s.engines = engines
 	base := cfg.BaseContext
 	if base == nil {
 		base = context.Background()

@@ -19,8 +19,8 @@ func (s *Server) settingsGet(w http.ResponseWriter, r *http.Request) error {
 }
 
 // settingsPut validates every value, writes them in one transaction and returns the full map.
-// A selected model must be in the catalog and downloaded, and a remote base URL must pass the
-// same check as PUT /v1/ai/remote.
+// The selected writing model and the chosen embedding model must be in the catalog and
+// downloaded, and a remote base URL must pass the same check as PUT /v1/ai/remote.
 func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 	var body map[string]json.RawMessage
 	if err := decodeJSON(w, r, &body); err != nil {
@@ -34,14 +34,31 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 		var id string
 		json.Unmarshal(raw, &id) // validated above
 		if id != "" {
-			if _, known := ai.FindModel(id); !known {
+			m, known := ai.FindModel(id)
+			if !known {
 				return validationError("ai.selected_model", "ai.selected_model is not a model in the catalog")
+			}
+			if m.IsEmbedding() {
+				return validationError("ai.selected_model", "Embedding models write nothing; pick a writing model")
 			}
 			if !ai.Installed(s.dataDir, id) {
 				return validationError("ai.selected_model", "Download this model before selecting it")
 			}
 		}
 		selected = &id
+	}
+	if raw, ok := body["search.embedding_model"]; ok {
+		var id string
+		json.Unmarshal(raw, &id) // validated above
+		if id != "" {
+			m, known := ai.FindModel(id)
+			if !known || !m.IsEmbedding() {
+				return validationError("search.embedding_model", "search.embedding_model is not an embedding model in the catalog")
+			}
+			if !ai.Installed(s.dataDir, id) {
+				return validationError("search.embedding_model", "Download this model before selecting it")
+			}
+		}
 	}
 	if raw, ok := body["ai.remote.base_url"]; ok {
 		var u string

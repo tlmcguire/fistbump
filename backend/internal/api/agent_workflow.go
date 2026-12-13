@@ -24,6 +24,7 @@ func (s *Server) registerAgentWorkflow(mux *http.ServeMux) {
 		{"GET /v1/agent/saved-searches", store.AgentScopeSavedSearch, s.savedSearchList},
 		{"POST /v1/agent/saved-searches", store.AgentScopeSavedSearch, s.savedSearchCreate},
 		{"POST /v1/agent/saved-searches/{id}/run", store.AgentScopeSavedSearch, s.agentRunSavedSearch},
+		{"POST /v1/agent/semantic-search", store.AgentScopeSemanticSearch, s.agentSemanticSearch},
 		{"POST /v1/agent/saved-searches/{id}/mark-seen", store.AgentScopeSavedSearch, s.savedSearchMarkSeen},
 		{"DELETE /v1/agent/saved-searches/{id}", store.AgentScopeSavedSearch, s.savedSearchDelete},
 		{"GET /v1/agent/jobs", store.AgentScopeJobs, s.jobList},
