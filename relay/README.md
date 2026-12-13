@@ -46,4 +46,7 @@ The relay scrubs common email addresses, phone numbers, and home folder names fr
 | `POST /v1/listings` | Submits a listing for review |
 | `GET /v1/listings` | Returns published listings that are still current |
 
+| `POST /v1/plugin-installs` | `{plugin_id, version}` → `{status: counted\|ignored}`. Opt-in and anonymous: only a tally per catalog plugin is kept |
+| `GET /v1/plugin-installs` | `{schema_version, plugins: {id: {installs}}}`, read by the catalog's daily stats workflow |
+
 `npm test` runs the relay tests with mocked GitHub and ATS APIs.

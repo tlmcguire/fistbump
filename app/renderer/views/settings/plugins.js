@@ -30,10 +30,35 @@ window.PluginSettings = {
     const {el} = window.ResumeBuilder;
     const request = window.FistBumpAPI.request;
     const root = document.getElementById("plugin-manager");
-    const installedList = el("ul", {class: "plugin-list"});
-    const catalogList = el("ul", {class: "plugin-list"});
-    const catalogQuery = el("input", {type: "search", placeholder: "Search plugins", "aria-label": "Search plugin catalog"});
+    const installedList = el("ul", {class: "plugin-grid"});
+    const catalogList = el("ul", {class: "plugin-grid"});
+    const catalogScroll = el("div", {class: "plugin-scroll", tabindex: "0", role: "region", "aria-label": "Plugin catalog"}, catalogList);
+    const catalogQuery = el("input", {type: "search", class: "plugin-search", placeholder: "Search plugins", "aria-label": "Search plugin catalog"});
     catalogQuery.addEventListener("input", () => render());
+    const select = (label, options) => {
+      const control = el("select", {"aria-label": label}, options.map(([value, text]) => el("option", {value, text})));
+      control.addEventListener("change", () => render());
+      return control;
+    };
+    const sortBy = select("Sort plugins", [["newest", "Sort: Newest"], ["oldest", "Sort: Oldest"], ["installs", "Sort: Most installed"],
+      ["stars", "Sort: Most starred"], ["name", "Sort: Name A to Z"]]);
+    const filterOrigin = select("Filter by publisher", [["all", "All publishers"], ["official", "Official"], ["community", "Community"]]);
+    const filterStatus = select("Filter by status", [["all", "Any status"], ["available", "Not installed"], ["installed", "Installed"], ["update", "Update available"]]);
+    const filterKind = select("Filter by what it adds", [["all", "Any type"], ["view", "Navigation shortcuts"], ["preset", "Search presets"]]);
+    const compatibleOnly = el("input", {type: "checkbox", "aria-label": "Only plugins that work with this version"});
+    compatibleOnly.addEventListener("change", () => render());
+    const shareInstalls = el("input", {type: "checkbox", class: "switch", role: "switch", id: "plugin-share-installs", checked: !!window.Prefs.get("sharePluginInstalls")});
+    shareInstalls.addEventListener("change", () => window.Prefs.set("sharePluginInstalls", shareInstalls.checked));
+    const installStats = el("div", {class: "plugin-share"},
+      el("label", {for: "plugin-share-installs"}, "Count my plugin installs"),
+      shareInstalls,
+      el("p", {class: "hint", text: "Off by default. When on, installing a catalog plugin sends only its ID and version, anonymously, so install counts can be shown."}));
+    const resultCount = el("p", {class: "plugin-count", role: "status"});
+    const toolbar = el("div", {class: "plugin-toolbar"}, catalogQuery, sortBy, filterOrigin, filterStatus, filterKind,
+      el("label", {class: "check"}, compatibleOnly, " Works with my version"));
+    const notice = el("aside", {class: "plugin-notice", role: "note"},
+      el("strong", {text: "Community plugins"}),
+      el("p", {text: "Community plugins are made by third parties and aren't officially supported by Fistbump. We review plugins before listing them, but we can't test every combination, so something may break. For help or to report a problem, contact the plugin's author through its GitHub page."}));
     let attempted = false;
     const status = el("p", {role: "status", class: "setting-status"});
     const lookup = el("button", {type: "button", onclick: () => syncCatalog()}, "Check catalog for updates");
@@ -48,18 +73,76 @@ window.PluginSettings = {
       const changed = newer.findIndex((part, i) => part !== older[i]);
       return changed >= 0 && newer[changed] > older[changed];
     };
-    const row = (manifest, actions, origin = "catalog") => {
-      const official = origin === "catalog" && catalog.official.includes(manifest.id) && manifest.publisher === "Fistbump";
-      return el("li", {class: "setting"},
-        el("div", {class: "setting-text"},
-          el("strong", {text: manifest.name}),
-          el("p", {text: [manifest.publisher, manifest.version, official ? "Official" : ""].filter(Boolean).join(" · ")}),
-          el("p", {text: manifest.description}),
-          el("details", {}, el("summary", {text: "Commands"}),
-            el("ul", {}, manifest.commands.map(command => el("li", {text: command.label}))))),
-        el("div", {class: "plugin-actions"}, actions));
+    const appRelease = () => (String(catalog.app_version || "").replace(/^v/, "").match(/^\d+\.\d+\.\d+/) || [""])[0];
+    const supports = manifest => {
+      const app = appRelease();
+      if (!app) return true;
+      if (manifest.min_app_version && isNewer(manifest.min_app_version, app)) return false;
+      if (manifest.max_app_version && isNewer(app, manifest.max_app_version)) return false;
+      return true;
     };
-    const install = manifest => action(() => api.install({id: manifest.id, version: manifest.version}), `${manifest.name} installed.`);
+    const supportText = manifest => {
+      if (manifest.min_app_version && manifest.max_app_version) return `Fistbump ${manifest.min_app_version} to ${manifest.max_app_version}`;
+      if (manifest.max_app_version) return `Fistbump up to ${manifest.max_app_version}`;
+      return manifest.min_app_version ? `Fistbump ${manifest.min_app_version} and newer` : "Any Fistbump version";
+    };
+    // Preview elements are reused across renders so a refresh or filter change never reloads or flashes an image.
+    const previews = new Map();
+    const preview = (manifest, context) => {
+      const src = catalog.previews?.[manifest.id];
+      const key = `${context}:${manifest.id}:${src ? 1 : 0}`;
+      if (previews.has(key)) return previews.get(key);
+      const node = src
+        ? el("img", {class: "plugin-preview", src, alt: `Preview of ${manifest.name}`, loading: "lazy", decoding: "async", width: 640, height: 360})
+        : el("div", {class: "plugin-preview plugin-preview-empty loaded", "aria-hidden": "true", text: manifest.name.slice(0, 1).toUpperCase()});
+      if (src) {
+        const show = () => node.classList.add("loaded");
+        if (node.complete && node.naturalWidth) show(); else node.addEventListener("load", show, {once: true});
+      }
+      previews.set(key, node);
+      return node;
+    };
+    const row = (manifest, actions, origin = "catalog", context = "catalog") => {
+      const official = origin === "catalog" && catalog.official.includes(manifest.id) && manifest.publisher === "Fistbump";
+      const compatible = supports(manifest);
+      const stat = catalog.stats?.[manifest.id] || {};
+      const count = value => new Intl.NumberFormat(undefined, {notation: "compact"}).format(value);
+      const facts = [
+        ["Author", manifest.publisher],
+        ["Version", manifest.version],
+        manifest.released ? ["Released", manifest.released] : null,
+        ["Works with", supportText(manifest)],
+        Number.isFinite(stat.installs) ? ["Installs", count(stat.installs)] : null,
+        Number.isFinite(stat.stars) ? ["Stars", "★ " + count(stat.stars)] : null,
+      ].filter(Boolean);
+      const label = origin === "local" ? "Local import" : official ? "Official" : "Community";
+      return el("li", {class: "plugin-card"},
+        preview(manifest, context),
+        el("div", {class: "plugin-body"},
+          el("div", {class: "plugin-title"}, el("h4", {text: manifest.name}),
+            el("span", {class: `plugin-tag ${origin === "local" ? "local" : official ? "official" : "community"}`, text: label})),
+          el("p", {class: "plugin-description", text: manifest.description}),
+          el("dl", {class: "plugin-facts"}, facts.flatMap(([term, value]) => [el("dt", {text: term}), el("dd", {text: value})])),
+          compatible ? null : el("p", {class: "plugin-warning", role: "note", text: "This release does not support your version of Fistbump."}),
+          official ? null : el("p", {class: "plugin-support", text: origin === "local" ? "Imported by you and not reviewed by Fistbump." : "Community plugin. Contact the author for support."}),
+          el("details", {}, el("summary", {text: `${manifest.commands.length} command${manifest.commands.length === 1 ? "" : "s"}`}),
+            el("ul", {class: "plugin-commands"}, manifest.commands.map(command => el("li", {text: command.label}))))),
+        el("div", {class: "plugin-footer"},
+          manifest.homepage ? el("a", {href: manifest.homepage, target: "_blank", rel: "noopener noreferrer", "aria-label": `${manifest.name} on GitHub`, text: "GitHub"}) : el("span"),
+          el("div", {class: "plugin-actions"}, actions)));
+    };
+    const install = async manifest => {
+      if (!catalog.official.includes(manifest.id)) {
+        const ok = await window.UI.ask(`${manifest.name} is a community plugin by ${manifest.publisher}. It isn't officially supported by Fistbump, and we can't test every combination of plugins, so it may break. Contact the author for help.`,
+          {title: "Install community plugin", confirm: "Install"});
+        if (!ok) return;
+      }
+      const done = await action(() => api.install({id: manifest.id, version: manifest.version}), `${manifest.name} installed.`);
+      // Opt-in and anonymous: only the plugin ID and version are sent, and a failure is ignored.
+      if (done && window.Prefs.get("sharePluginInstalls")) {
+        Promise.resolve(window.api.relay?.pluginInstall?.({plugin_id: manifest.id, version: manifest.version})).catch(() => {});
+      }
+    };
     const render = () => {
       const byID = new Map(installed.map(plugin => [plugin.manifest.id, plugin]));
       const releases = new Map(catalog.plugins.map(manifest => [manifest.id, manifest]));
@@ -73,23 +156,39 @@ window.PluginSettings = {
             {title: "Remove plugin", confirm: "Remove", danger: true});
           if (confirmed) action(() => api.remove(manifest.id), "Plugin removed.");
         }}, "Remove");
-        const update = origin === "catalog" && latest && isNewer(latest.version, manifest.version)
+        const update = origin === "catalog" && latest && isNewer(latest.version, manifest.version) && supports(latest)
           ? el("button", {type: "button", class: "primary", "aria-label": `Update ${manifest.name} to ${latest.version}`,
             onclick: () => action(() => api.install({id: latest.id, version: latest.version}), `Updated to ${latest.version}.`)}, `Update to ${latest.version}`)
           : null;
-        return row(manifest, [el("span", {class: "hint", text: [enabled ? "Enabled" : "Disabled", origin === "local" ? "Local import" : "Catalog"].join(" · ")}), update, toggle, remove], origin);
+        return row(manifest, [el("span", {class: "hint", text: [enabled ? "Enabled" : "Disabled", origin === "local" ? "Local import" : "Catalog"].join(" · ")}), update, toggle, remove], origin, "installed");
       }));
-      if (!installed.length) installedList.append(el("li", {class: "setting", text: "No plugins installed."}));
+      if (!installed.length) installedList.append(el("li", {class: "plugin-empty", text: "No plugins installed. Pick one from the catalog below."}));
 
       const terms = catalogQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const isOfficial = manifest => catalog.official.includes(manifest.id) && manifest.publisher === "Fistbump";
+      const number = (manifest, key) => Number.isFinite(catalog.stats?.[manifest.id]?.[key]) ? catalog.stats[manifest.id][key] : -1;
+      const compare = {
+        newest: (x, y) => (y.released || "").localeCompare(x.released || "") || x.name.localeCompare(y.name),
+        oldest: (x, y) => (x.released || "9").localeCompare(y.released || "9") || x.name.localeCompare(y.name),
+        installs: (x, y) => number(y, "installs") - number(x, "installs") || x.name.localeCompare(y.name),
+        stars: (x, y) => number(y, "stars") - number(x, "stars") || x.name.localeCompare(y.name),
+        name: (x, y) => x.name.localeCompare(y.name),
+      }[sortBy.value];
       const releasesShown = catalog.plugins.filter(manifest => {
-        const text = [manifest.name, manifest.description, manifest.publisher, ...manifest.commands.map(command => command.label)].join(" ").toLowerCase();
-        return terms.every(term => text.includes(term));
-      });
+        const text = [manifest.name, manifest.description, manifest.publisher, manifest.homepage || "", ...manifest.commands.map(command => command.label)].join(" ").toLowerCase();
+        const mine = byID.get(manifest.id);
+        const update = mine && mine.origin === "catalog" && isNewer(manifest.version, mine.manifest.version);
+        return terms.every(term => text.includes(term))
+          && (filterOrigin.value === "all" || (filterOrigin.value === "official") === isOfficial(manifest))
+          && (filterStatus.value === "all" || (filterStatus.value === "installed" ? !!mine : filterStatus.value === "available" ? !mine : update))
+          && (filterKind.value === "all" || manifest.commands.some(command => (filterKind.value === "view" ? command.view : command.preset)))
+          && (!compatibleOnly.checked || supports(manifest));
+      }).sort(compare);
+      resultCount.textContent = `${releasesShown.length} of ${catalog.plugins.length} plugins`;
       catalogList.replaceChildren(...releasesShown.map(manifest => row(manifest, byID.has(manifest.id)
         ? el("span", {class: "hint", text: "Installed"})
-        : el("button", {type: "button", "aria-label": `Install ${manifest.name}`, onclick: () => install(manifest)}, "Install"))));
-      if (!releasesShown.length) catalogList.append(el("li", {class: "setting", text: "No matching plugins."}));
+        : el("button", {type: "button", "aria-label": `Install ${manifest.name}`, disabled: !supports(manifest), onclick: () => install(manifest)}, "Install"))));
+      if (!releasesShown.length) catalogList.append(el("li", {class: "plugin-empty", text: "No matching plugins."}));
     };
     let saving = false;
     async function action(callback, message) {
@@ -100,8 +199,10 @@ window.PluginSettings = {
         installed = await request(() => api.list());
         render();
         status.textContent = message;
+        return true;
       } catch (error) {
         status.textContent = error.message;
+        return false;
       } finally {
         saving = false;
       }
@@ -142,7 +243,7 @@ window.PluginSettings = {
       el("div", {class: "setting-actions"}, lookup, importButton, file,
         el("a", {href: "https://github.com/tlmcguire/fistbump-plugins", target: "_blank", rel: "noopener noreferrer", text: "Submit a plugin"})),
       status, el("h3", {text: "Installed"}), installedList,
-      el("h3", {text: "Catalog"}), catalogQuery, catalogList);
+      el("h3", {text: "Catalog"}), installStats, notice, toolbar, resultCount, catalogScroll);
     Promise.all([request(() => api.list()), request(() => api.catalog())]).then(([list, bundled]) => {
       installed = list;
       if (!catalog.synced) catalog = bundled;

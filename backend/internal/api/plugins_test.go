@@ -15,10 +15,13 @@ func TestPluginCatalogLifecycle(t *testing.T) {
 	s := newTestServer(t, &fakeFetcher{})
 	official := plugins.Official().Plugins[0]
 	update := official
-	update.Version = "1.1.0"
+	update.Version = "1.2.0"
 	update.Commands = []plugins.Command{{ID: "home", Label: "Open Home from plugin", View: "home"}}
 	remote := plugins.Catalog{SchemaVersion: 1, Plugins: []plugins.Manifest{update}}
 	s.pluginCatalogHTTP = &http.Client{Transport: discoveryFeedTransport(func(req *http.Request) (*http.Response, error) {
+		if req.URL.String() == plugins.StatsURL {
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"schema_version":1,"plugins":{"quick-navigation":{"stars":7}}}`)), Header: http.Header{}}, nil
+		}
 		if req.URL.String() != plugins.CatalogURL {
 			t.Fatalf("unexpected plugin catalog URL: %s", req.URL)
 		}
@@ -35,7 +38,7 @@ func TestPluginCatalogLifecycle(t *testing.T) {
 		t.Fatalf("could not disable plugin: %d %s", rec.Code, rec.Body)
 	}
 	rec := apiJSON(t, s, http.MethodGet, "/v1/plugins/catalog?refresh=1", nil)
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"version":"1.1.0"`) {
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"version":"1.2.0"`) || !strings.Contains(rec.Body.String(), `"stars":7`) {
 		t.Fatalf("expected reviewed update: %d %s", rec.Code, rec.Body)
 	}
 	rec = apiJSON(t, s, http.MethodPost, "/v1/plugins", map[string]string{"id": official.ID, "version": update.Version})
@@ -61,5 +64,27 @@ func TestPluginManifestRejectsExecutableActions(t *testing.T) {
 	response := apiJSON(t, s, http.MethodPost, "/v1/plugins", bad)
 	if response.Code != 422 || !strings.Contains(response.Body.String(), "script") {
 		t.Fatalf("unsupported executable field accepted: %d %s", response.Code, response.Body)
+	}
+}
+
+func TestPluginCompatibilityAndPreviews(t *testing.T) {
+	s := newTestServer(t, &fakeFetcher{})
+	s.version = "0.8.0"
+	rec := apiJSON(t, s, http.MethodGet, "/v1/plugins/catalog", nil)
+	var catalog struct {
+		AppVersion string            `json:"app_version"`
+		Previews   map[string]string `json:"previews"`
+	}
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &catalog) != nil || catalog.AppVersion != "0.8.0" ||
+		!strings.HasPrefix(catalog.Previews["quick-navigation"], "data:image/jpeg;base64,") {
+		t.Fatalf("catalog metadata missing: %d %s", rec.Code, rec.Body)
+	}
+	body := `{"manifest":{"id":"future","name":"Future","description":"Needs a newer app","publisher":"Local","version":"1.0.0","min_app_version":"9.0.0","commands":[{"id":"go","label":"Go","view":"home"}]}}`
+	if rec := apiJSON(t, s, http.MethodPost, "/v1/plugins", json.RawMessage(body)); rec.Code != 409 {
+		t.Fatalf("incompatible plugin installed: %d %s", rec.Code, rec.Body)
+	}
+	bad := `{"manifest":{"id":"link","name":"Link","description":"d","publisher":"Local","version":"1.0.0","homepage":"https://example.com/x","commands":[{"id":"go","label":"Go","view":"home"}]}}`
+	if rec := apiJSON(t, s, http.MethodPost, "/v1/plugins", json.RawMessage(bad)); rec.Code != 422 {
+		t.Fatalf("non-GitHub plugin page accepted: %d %s", rec.Code, rec.Body)
 	}
 }

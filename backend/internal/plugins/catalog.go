@@ -18,6 +18,7 @@ import (
 )
 
 const CatalogURL = "https://raw.githubusercontent.com/tlmcguire/fistbump-plugins/main/catalog.json"
+const StatsURL = "https://raw.githubusercontent.com/tlmcguire/fistbump-plugins/stats/stats.json"
 const CatalogRepo = "https://github.com/tlmcguire/fistbump-plugins"
 const MaxCatalogSize = 512 << 10
 const MaxManifestSize = 16 << 10
@@ -36,6 +37,11 @@ type Manifest struct {
 	Description string    `json:"description"`
 	Publisher   string    `json:"publisher"`
 	Version     string    `json:"version"`
+	Released    string    `json:"released,omitempty"`
+	Homepage    string    `json:"homepage,omitempty"`
+	Image       string    `json:"image,omitempty"`
+	MinApp      string    `json:"min_app_version,omitempty"`
+	MaxApp      string    `json:"max_app_version,omitempty"`
 	Commands    []Command `json:"commands"`
 }
 
@@ -59,8 +65,46 @@ type Preset struct {
 	RadiusMiles    int      `json:"radius_miles,omitempty"`
 }
 
+var homepage = regexp.MustCompile(`^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./#?=&%-]*)?$`)
+var imagePath = regexp.MustCompile(`^previews/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:png|jpg|webp|svg)$`)
+var released = regexp.MustCompile(`^20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$`)
 var slug = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 var version = regexp.MustCompile(`^(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$`)
+
+// cmp compares two numeric versions; ok is false when either does not parse.
+func cmp(a, b string) (int, bool) {
+	if !version.MatchString(a) || !version.MatchString(b) {
+		return 0, false
+	}
+	x, y := strings.Split(a, "."), strings.Split(b, ".")
+	for i := range x {
+		p, _ := strconv.Atoi(x[i])
+		q, _ := strconv.Atoi(y[i])
+		if p != q {
+			if p < q {
+				return -1, true
+			}
+			return 1, true
+		}
+	}
+	return 0, true
+}
+
+// Compatible reports whether the app version is inside the plugin's declared range.
+// An app version that is not a plain release number, such as a development build, is allowed.
+func Compatible(m Manifest, app string) bool {
+	app = strings.TrimPrefix(strings.TrimSpace(app), "v")
+	if i := strings.IndexAny(app, "-+ "); i >= 0 {
+		app = app[:i]
+	}
+	if c, ok := cmp(app, m.MinApp); m.MinApp != "" && ok && c < 0 {
+		return false
+	}
+	if c, ok := cmp(app, m.MaxApp); m.MaxApp != "" && ok && c > 0 {
+		return false
+	}
+	return true
+}
 
 func Newer(candidate, current string) bool {
 	if !version.MatchString(candidate) || !version.MatchString(current) {
@@ -94,6 +138,23 @@ func Validate(m Manifest) error {
 	}
 	if !bounded(m.Name, 80) || !bounded(m.Publisher, 80) || !bounded(m.Description, 350) {
 		return fmt.Errorf("provide a plugin name, publisher, and short description")
+	}
+	if m.Released != "" && !released.MatchString(m.Released) {
+		return fmt.Errorf("use a release date such as 2026-12-13")
+	}
+	if m.Homepage != "" && (len(m.Homepage) > 200 || !homepage.MatchString(m.Homepage)) {
+		return fmt.Errorf("the plugin page must be a GitHub repository link")
+	}
+	if m.Image != "" && !imagePath.MatchString(m.Image) {
+		return fmt.Errorf("the preview image must be a file in the catalog previews folder")
+	}
+	for _, v := range []string{m.MinApp, m.MaxApp} {
+		if v != "" && !version.MatchString(v) {
+			return fmt.Errorf("use numeric Fistbump versions such as 0.8.0")
+		}
+	}
+	if c, ok := cmp(m.MinApp, m.MaxApp); ok && c > 0 {
+		return fmt.Errorf("the minimum Fistbump version is above the maximum")
 	}
 	if len(m.Commands) < 1 || len(m.Commands) > 12 {
 		return fmt.Errorf("provide between one and twelve commands")
@@ -220,4 +281,53 @@ func ReadCatalog(ctx context.Context, client *http.Client) (Catalog, error) {
 		return Catalog{}, err
 	}
 	return DecodeCatalog(raw)
+}
+
+// Stat is the public popularity of one plugin. A nil count means it is not tracked.
+type Stat struct {
+	Installs *int `json:"installs,omitempty"`
+	Stars    *int `json:"stars,omitempty"`
+}
+
+// ReadStats fetches the catalog's separately generated popularity numbers. They are display-only.
+func ReadStats(ctx context.Context, client *http.Client) (map[string]Stat, error) {
+	if client == nil {
+		client = &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, StatsURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("plugin stats returned HTTP %d", res.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(res.Body, MaxCatalogSize+1))
+	if err != nil || len(raw) > MaxCatalogSize {
+		return nil, fmt.Errorf("plugin stats are unreadable")
+	}
+	var doc struct {
+		SchemaVersion int             `json:"schema_version"`
+		Plugins       map[string]Stat `json:"plugins"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil || doc.SchemaVersion != 1 {
+		return nil, fmt.Errorf("plugin stats are unreadable")
+	}
+	out := map[string]Stat{}
+	for id, st := range doc.Plugins {
+		if !slug.MatchString(id) || len(out) >= 150 {
+			continue
+		}
+		for _, n := range []**int{&st.Installs, &st.Stars} {
+			if *n != nil && (**n < 0 || **n > 1_000_000_000) {
+				*n = nil
+			}
+		}
+		out[id] = st
+	}
+	return out, nil
 }

@@ -58,7 +58,7 @@ window.Commands = (() => {
         },
       }))];
       list.replaceChildren(...choices.map(choice => el("li", {}, el("button", {type: "button", onclick: () => run(choice)},
-        choice.label, choice.detail ? el("small", {text: choice.detail}) : null))));
+        el("span", {text: choice.label}), choice.detail ? el("small", {text: choice.detail}) : null))));
       empty.hidden = choices.length > 0;
       empty.textContent = choices.length ? "" : "No matching commands or saved searches.";
       mark(0, false);

@@ -25,6 +25,7 @@ window.Prefs = (() => {
     calendarAuto: false,     // add each new plan there as soon as it is saved
     weekStart: "monday",     // monday | sunday
     communityUse: false,     // search the job boards other people shared (fetched from the relay about once a day)
+    sharePluginInstalls: false, // tell the catalog a plugin was installed (its ID and version only), so installs can be counted
     communityShare: false,   // send the boards added to the watchlist to the shared list (only "ats:token")
     language: "system",      // system | en | es | fr | de
     textSize: "default",     // small | default | large | larger

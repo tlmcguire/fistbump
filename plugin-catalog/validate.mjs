@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const catalog = JSON.parse(readFileSync(new URL("./catalog.json", import.meta.url), "utf8"));
@@ -20,6 +20,15 @@ const compareVersion = (a, b) => {
 for (const plugin of catalog.plugins) {
   if (seen.has(plugin.id)) throw new Error(`Duplicate plugin ID: ${plugin.id}`);
   seen.add(plugin.id);
+  if (!plugin.homepage || !plugin.min_app_version) throw new Error(`${plugin.id} needs homepage and min_app_version`);
+  if (plugin.image) {
+    const file = new URL(`./${plugin.image}`, import.meta.url);
+    if (!existsSync(file)) throw new Error(`Missing preview image: ${plugin.image}`);
+    if (statSync(file).size > 128 * 1024) throw new Error(`Preview image is over 128 KiB: ${plugin.image}`);
+  }
+  if (plugin.max_app_version && compareVersion(plugin.min_app_version, plugin.max_app_version) > 0) {
+    throw new Error(`${plugin.id}: min_app_version is above max_app_version`);
+  }
   const commands = new Set();
   for (const command of plugin.commands) {
     if (commands.has(command.id)) throw new Error(`Duplicate command ID: ${plugin.id}/${command.id}`);

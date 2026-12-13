@@ -22,6 +22,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
+	"github.com/tlmcguire/fistbump/backend/internal/plugins"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -88,6 +89,9 @@ type Server struct {
 	scheduleWake      chan struct{}
 	discoveryPages    discoveryPages
 	pluginCatalogHTTP *http.Client
+	pluginPreviews    sync.Map
+	pluginStatsMu     sync.Mutex
+	pluginStats       map[string]plugins.Stat
 	webHTTP           *http.Client
 	// The newer ATS readers, the aggregator feeds and the person's own keys for them (sources.go). Keys stay in memory.
 	sourcesMu  sync.RWMutex

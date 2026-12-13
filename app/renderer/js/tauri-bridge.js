@@ -227,6 +227,7 @@
       boards: () => call('relay:boards'),
       shareListing: (body) => call('relay:share-listing', body),
       listings: () => call('relay:listings'),
+      pluginInstall: (body) => call('relay:plugin-install', body),
     },
 
     desktop: {

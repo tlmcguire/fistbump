@@ -1,0 +1,24 @@
+name: Update plugin stats
+on:
+  schedule: [{ cron: "17 5 * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: main }
+      - name: Load the previous stats, if any
+        run: git -C main fetch origin stats:stats 2>/dev/null && git -C main show stats:stats.json > previous.json || true
+      - name: Build stats.json
+        working-directory: main
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: node update-stats.mjs ../previous.json > ../stats.json
+      - name: Publish to the stats branch
+        run: |
+          mkdir out && cp stats.json out/ && cd out
+          git init -q -b stats && git config user.name "plugin-stats" && git config user.email "actions@users.noreply.github.com"
+          git add stats.json && git commit -qm "Update plugin stats"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stats

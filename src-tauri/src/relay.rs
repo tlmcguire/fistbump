@@ -3,7 +3,8 @@
 //! when the person asks for it (sending a report, sharing boards, or using shared boards in Settings).
 //!
 //! The page cannot reach the network itself (its content security policy allows only the app), so it asks through
-//! the `relay:*` channels, and only these paths can be reached.
+//! the `relay:*` channels, and only these paths can be reached. `relay:plugin-install` is sent only when the person
+//! turned on Count my plugin installs, and carries just a plugin ID and version.
 
 use std::time::Duration;
 
@@ -69,6 +70,15 @@ pub async fn call(channel: &str, a0: Option<&Value>) -> Value {
             _ => return fail("validation_failed", "Nothing to share."),
         },
         "relay:listings" => client.get(format!("{root}/v1/listings")),
+        "relay:plugin-install" => match a0 {
+            Some(body) if body.is_object() => {
+                // Only the two fields the relay counts leave this computer.
+                let id = body.get("plugin_id").and_then(Value::as_str).unwrap_or("");
+                let version = body.get("version").and_then(Value::as_str).unwrap_or("");
+                client.post(format!("{root}/v1/plugin-installs")).json(&json!({ "plugin_id": id, "version": version }))
+            }
+            _ => return fail("validation_failed", "Nothing to send."),
+        },
         _ => return fail("validation_failed", format!("Unknown channel: {channel}")),
     };
     let mut response = match request.send().await {

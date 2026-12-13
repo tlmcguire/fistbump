@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"sort"
+	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/plugins"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -25,15 +26,22 @@ type pluginCatalogResult struct {
 	Official []string           `json:"official"`
 	Synced   bool               `json:"synced"`
 	Repo     string             `json:"repository"`
+	// AppVersion lets the window explain which releases need a newer or older Fistbump.
+	AppVersion string `json:"app_version"`
+	// Previews maps plugin IDs to small reviewed images as data URIs; the window cannot load remote images.
+	Previews map[string]string `json:"previews"`
+	// Stats are display-only popularity numbers from the catalog; empty until a refresh succeeds.
+	Stats map[string]plugins.Stat `json:"stats"`
 }
 
 func (s *Server) loadPluginCatalog(ctx context.Context, sync bool) pluginCatalogResult {
 	local := plugins.Official()
-	out := pluginCatalogResult{Plugins: local.Plugins, Official: []string{}, Repo: plugins.CatalogRepo}
+	out := pluginCatalogResult{Plugins: local.Plugins, Official: []string{}, Repo: plugins.CatalogRepo, AppVersion: s.version, Previews: map[string]string{}, Stats: s.pluginStatsSnapshot()}
 	for _, m := range local.Plugins {
 		out.Official = append(out.Official, m.ID)
 	}
 	if !sync {
+		s.attachPreviews(ctx, &out, false)
 		return out
 	}
 	remote, err := plugins.ReadCatalog(ctx, s.pluginCatalogHTTP)
@@ -56,7 +64,51 @@ func (s *Server) loadPluginCatalog(ctx context.Context, sync bool) pluginCatalog
 	}
 	sort.Slice(out.Plugins, func(i, j int) bool { return out.Plugins[i].ID < out.Plugins[j].ID })
 	out.Synced = true
+	if stats, err := plugins.ReadStats(ctx, s.pluginCatalogHTTP); err == nil {
+		s.pluginStatsMu.Lock()
+		s.pluginStats = stats
+		s.pluginStatsMu.Unlock()
+		out.Stats = stats
+	}
+	s.attachPreviews(ctx, &out, true)
 	return out
+}
+
+// attachPreviews fills in preview images. Bundled ones are always available; others are fetched
+// from the catalog repository on a refresh and remembered for the session.
+func (s *Server) attachPreviews(ctx context.Context, out *pluginCatalogResult, fetch bool) {
+	fetched := 0
+	for _, m := range out.Plugins {
+		if m.Image == "" {
+			continue
+		}
+		key := m.Image + "@" + m.Version
+		if cached, ok := s.pluginPreviews.Load(key); ok {
+			if uri := cached.(string); uri != "" {
+				out.Previews[m.ID] = uri
+			}
+			continue
+		}
+		uri := ""
+		if m.Publisher == "Fistbump" {
+			uri = plugins.BundledPreview(m.Image)
+		}
+		if uri == "" && fetch && fetched < 40 {
+			fetched++
+			pctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+			got, err := plugins.FetchPreview(pctx, s.pluginCatalogHTTP, m.Image)
+			cancel()
+			if err != nil {
+				continue // retry on the next refresh
+			}
+			uri = got
+		}
+		if uri == "" {
+			continue
+		}
+		s.pluginPreviews.Store(key, uri)
+		out.Previews[m.ID] = uri
+	}
 }
 
 func (s *Server) pluginCatalog(w http.ResponseWriter, r *http.Request) error {
@@ -109,6 +161,9 @@ func (s *Server) pluginInstall(w http.ResponseWriter, r *http.Request) error {
 			return conflict("That plugin release has changed. Refresh the catalog before installing.")
 		}
 	}
+	if !plugins.Compatible(manifest, s.version) {
+		return conflict("This plugin does not support this version of Fistbump.")
+	}
 	installed, err := s.store.InstallPlugin(ctx, manifest, origin)
 	if errors.Is(err, store.ErrConflict) {
 		return conflict("Install a newer release from the same source, or remove the installed plugin before switching sources.")
@@ -144,4 +199,14 @@ func (s *Server) pluginRemove(w http.ResponseWriter, r *http.Request) error {
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+func (s *Server) pluginStatsSnapshot() map[string]plugins.Stat {
+	s.pluginStatsMu.Lock()
+	defer s.pluginStatsMu.Unlock()
+	out := make(map[string]plugins.Stat, len(s.pluginStats))
+	for id, st := range s.pluginStats {
+		out[id] = st
+	}
+	return out
 }
