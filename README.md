@@ -6,6 +6,11 @@ A local-first job application assistant. It stores a master resume (`.pdf`, `.do
 
 Fistbump uses Tauri v2, a Go backend, and SQLite.
 
+## What’s new in v0.9.1
+
+- **Semantic search.** An opt-in local embedding model matches results by meaning, folds duplicate listings together, and shows a "% similar" signal with the matched words. The toggle lives in Settings → Job search and stays greyed out until you download a model; when several models are downloaded, you pick the writing and embedding model in use.
+- **Refreshed board discovery.** The public ATS board discovery data is refreshed.
+
 ## What’s new in v0.9.0
 
 - **Plugins.** Install, update, toggle, and remove plugins from a reviewed [catalog](plugin-catalog/README.md). Plugins add command palette shortcuts and search presets.
