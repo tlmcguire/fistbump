@@ -2,6 +2,8 @@
 
 This document plans the next wave of Fistbump improvements, aligned with [PRODUCT.md](../PRODUCT.md): **local-first by default**, **human-approved AI edits**, **fast deterministic analysis**, and **zero cloud lock-in**.
 
+Vector and semantic search is planned separately in [vector-search-plan.md](vector-search-plan.md): an embedding layer on top of the deterministic funnel, never a replacement.
+
 ## Phase A: Job Discovery & Multi-ATS Connectors
 
 ### 1. Lever & Ashby Connectors

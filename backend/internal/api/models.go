@@ -12,6 +12,8 @@ import (
 type modelEntry struct {
 	ID              string `json:"id"`
 	Name            string `json:"name"`
+	// Role is "" (or "chat") for generation models and "embedding" for semantic-search models.
+	Role            string `json:"role,omitempty"`
 	Repo            string `json:"repo"`
 	File            string `json:"file"`
 	SizeBytes       int64  `json:"size_bytes"`
@@ -32,13 +34,43 @@ func (s *Server) selectedModel(r *http.Request) (string, error) {
 	return id, nil
 }
 
-func (s *Server) entry(m ai.Model, selected string) modelEntry {
+// embeddingModelSetting is the id the user chose for semantic search, or "" for automatic.
+func (s *Server) embeddingModelSetting(r *http.Request) (string, error) {
+	values, err := s.store.GetSettings(r.Context())
+	if err != nil {
+		return "", err
+	}
+	id, _ := values["search.embedding_model"].(string)
+	return id, nil
+}
+
+// activeEmbeddingModel is the id of the embedding model semantic search uses on this computer,
+// or "" when none is installed.
+func (s *Server) activeEmbeddingModel(r *http.Request) string {
+	preferred, err := s.embeddingModelSetting(r)
+	if err != nil {
+		return ""
+	}
+	m, ok := ai.EmbeddingModel(s.dataDir, preferred)
+	if !ok {
+		return ""
+	}
+	return m.ID
+}
+
+// entry describes one catalog model. A writing model is selected when the settings name it;
+// an embedding model is selected when it is the active embedding model.
+func (s *Server) entry(m ai.Model, selected, activeEmbed string) modelEntry {
+	used := m.ID == selected && !m.IsEmbedding()
+	if m.IsEmbedding() {
+		used = m.ID == activeEmbed
+	}
 	return modelEntry{
-		ID: m.ID, Name: m.Name, Repo: m.Repo, File: m.File, SizeBytes: m.SizeBytes,
+		ID: m.ID, Name: m.Name, Role: m.Role, Repo: m.Repo, File: m.File, SizeBytes: m.SizeBytes,
 		MinRAMGB: m.MinRAMGB, License: m.License,
 		Installed:       ai.Installed(s.dataDir, m.ID),
 		FitsThisMachine: ai.FitsThisMachine(m),
-		Selected:        m.ID == selected,
+		Selected:        used,
 		Downloading:     s.downloads.Downloading(m.ID),
 	}
 }
@@ -48,9 +80,10 @@ func (s *Server) modelList(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	activeEmbed := s.activeEmbeddingModel(r)
 	out := []modelEntry{}
 	for _, m := range ai.Catalog() {
-		out = append(out, s.entry(m, selected))
+		out = append(out, s.entry(m, selected, activeEmbed))
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
@@ -73,7 +106,7 @@ func (s *Server) modelGet(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, s.entry(m, selected))
+	writeJSON(w, http.StatusOK, s.entry(m, selected, s.activeEmbeddingModel(r)))
 	return nil
 }
 
@@ -127,6 +160,9 @@ func (s *Server) modelDelete(w http.ResponseWriter, r *http.Request) error {
 	if !ai.Installed(s.dataDir, m.ID) {
 		return notFound("This model is not downloaded")
 	}
+	// Resolve the active embedding model before the file goes away: only then can a choice be
+	// told apart from the automatic fallback.
+	activeEmbed := s.activeEmbeddingModel(r)
 	if s.local != nil {
 		s.local.StopIfLoaded(m.ID)
 	}
@@ -139,6 +175,11 @@ func (s *Server) modelDelete(w http.ResponseWriter, r *http.Request) error {
 	}
 	if selected == m.ID {
 		if err := s.putSetting(r.Context(), "ai.selected_model", ""); err != nil {
+			return err
+		}
+	}
+	if activeEmbed == m.ID {
+		if err := s.putSetting(r.Context(), "search.embedding_model", ""); err != nil {
 			return err
 		}
 	}

@@ -183,6 +183,62 @@ func TestModelsListSelectAndDelete(t *testing.T) {
 	expect(t, call(t, s, "DELETE", "/v1/models/"+id, ""), 404)
 }
 
+// activeEmbedding is the id marked selected among the embedding models in GET /v1/models, or
+// "" when none is.
+func activeEmbedding(t *testing.T, s *Server) string {
+	t.Helper()
+	rec := call(t, s, "GET", "/v1/models", "")
+	expect(t, rec, 200)
+	var list []modelEntry
+	json.Unmarshal(rec.Body.Bytes(), &list)
+	for _, e := range list {
+		if e.Role == ai.RoleEmbedding && e.Selected {
+			return e.ID
+		}
+	}
+	return ""
+}
+
+// TestEmbeddingModelSelection covers choosing which embedding model semantic search uses when
+// more than one is downloaded: the choice is a setting, a chat model or an undownloaded model
+// is refused, and deleting the chosen model clears the choice.
+func TestEmbeddingModelSelection(t *testing.T) {
+	s, _, dir := newAIServer(t)
+	var embs []ai.Model
+	for _, m := range ai.Catalog() {
+		if m.IsEmbedding() {
+			embs = append(embs, m)
+		}
+	}
+	if len(embs) < 2 {
+		t.Skip("catalog has fewer than two embedding models")
+	}
+	installFakeModel(t, dir, embs[0])
+	installFakeModel(t, dir, embs[1])
+	// With no choice, the first embedding model in catalog order is the active one.
+	if got := activeEmbedding(t, s); got != embs[0].ID {
+		t.Errorf("default active embedding = %q, want %q", got, embs[0].ID)
+	}
+	expect(t, call(t, s, "PUT", "/v1/settings", `{"search.embedding_model":"`+embs[1].ID+`"}`), 200)
+	if got := activeEmbedding(t, s); got != embs[1].ID {
+		t.Errorf("after choosing the second: %q", got)
+	}
+	// A chat model is not an embedding choice, and an embedding model is not a writing choice.
+	expectField(t, call(t, s, "PUT", "/v1/settings", `{"search.embedding_model":"`+ai.Catalog()[0].ID+`"}`), "search.embedding_model")
+	expectField(t, call(t, s, "PUT", "/v1/settings", `{"ai.selected_model":"`+embs[0].ID+`"}`), "ai.selected_model")
+	// Deleting the chosen model clears the choice and the first installed model takes over.
+	expect(t, call(t, s, "DELETE", "/v1/models/"+embs[1].ID, ""), 204)
+	values := expect(t, call(t, s, "GET", "/v1/settings", ""), 200)
+	if values["search.embedding_model"] != "" {
+		t.Errorf("choice should be cleared: %v", values["search.embedding_model"])
+	}
+	if got := activeEmbedding(t, s); got != embs[0].ID {
+		t.Errorf("after delete: %q", got)
+	}
+	// Choosing a model that is not downloaded is refused.
+	expectField(t, call(t, s, "PUT", "/v1/settings", `{"search.embedding_model":"`+embs[1].ID+`"}`), "search.embedding_model")
+}
+
 func TestModelRoutesNotFound(t *testing.T) {
 	s, _, _ := newAIServer(t)
 	expect(t, call(t, s, "GET", "/v1/models/nope", ""), 404)

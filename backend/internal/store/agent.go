@@ -10,24 +10,25 @@ import (
 )
 
 const (
-	AgentScopeJobs         = "jobs"
-	AgentScopeSavedSearch  = "saved_searches"
-	AgentScopeSchedules    = "schedules"
-	AgentScopeFit          = "fit"
-	AgentScopeResumeRead   = "resume_read"
-	AgentScopeResumeEdit   = "resume_edit"
-	AgentScopeTailor       = "tailor"
-	AgentScopeDrafts       = "drafts"
-	AgentScopeTracker      = "tracker"
-	AgentScopeCalendar     = "calendar"
-	AgentScopeExport       = "export"
-	AgentScopeDeleteReview = "delete_review"
+	AgentScopeJobs            = "jobs"
+	AgentScopeSavedSearch     = "saved_searches"
+	AgentScopeSchedules       = "schedules"
+	AgentScopeFit             = "fit"
+	AgentScopeSemanticSearch  = "semantic_search"
+	AgentScopeResumeRead      = "resume_read"
+	AgentScopeResumeEdit      = "resume_edit"
+	AgentScopeTailor          = "tailor"
+	AgentScopeDrafts          = "drafts"
+	AgentScopeTracker         = "tracker"
+	AgentScopeCalendar        = "calendar"
+	AgentScopeExport          = "export"
+	AgentScopeDeleteReview    = "delete_review"
 )
 
 var agentWorkflowScopes = []string{
-	AgentScopeJobs, AgentScopeSavedSearch, AgentScopeSchedules, AgentScopeFit, AgentScopeResumeRead,
-	AgentScopeResumeEdit, AgentScopeTailor, AgentScopeDrafts, AgentScopeTracker, AgentScopeCalendar,
-	AgentScopeExport, AgentScopeDeleteReview,
+	AgentScopeJobs, AgentScopeSavedSearch, AgentScopeSchedules, AgentScopeFit, AgentScopeSemanticSearch,
+	AgentScopeResumeRead, AgentScopeResumeEdit, AgentScopeTailor, AgentScopeDrafts, AgentScopeTracker,
+	AgentScopeCalendar, AgentScopeExport, AgentScopeDeleteReview,
 }
 
 func ValidAgentScope(scope string) bool {

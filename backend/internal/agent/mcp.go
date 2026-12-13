@@ -166,6 +166,8 @@ type searchPage struct {
 	BoardsSearched int                         `json:"boards_searched"`
 	BoardsTotal    int                         `json:"boards_total"`
 	RateLimited    bool                        `json:"rate_limited"`
+	// SemanticNote explains why a search ran without its semantic component, when it did.
+	SemanticNote string `json:"semantic_note,omitempty"`
 }
 
 type searchListing struct {
@@ -187,6 +189,10 @@ type searchListing struct {
 	Location           string                          `json:"location,omitempty"`
 	ListingURL         string                          `json:"listing_url,omitempty"`
 	WorkMode           string                          `json:"work_mode,omitempty"`
+	// SemanticScore and SemanticWhy are set when the search was scored semantically (the
+	// semantic_search tool); omitempty keeps them out of every other tool's response.
+	SemanticScore float64  `json:"semantic_score,omitempty"`
+	SemanticWhy   []string `json:"semantic_why,omitempty"`
 }
 
 type sourceBoardInput struct {
@@ -266,6 +272,7 @@ func summarizeSearch(result connectors.SearchResult, defaultSource string) searc
 		Matched:  result.Matched, HasMore: result.HasMore, NextOffset: result.NextOffset,
 		Partial: result.Partial, BoardsSearched: result.BoardsSearched, BoardsTotal: result.BoardsTotal,
 		RateLimited: result.RateLimited, Coverage: result.Coverage, ExpandedTitles: result.ExpandedTitles,
+		SemanticNote: result.SemanticNote,
 	}
 	for _, p := range result.Postings {
 		if p.Source == "" {
@@ -278,6 +285,7 @@ func summarizeSearch(result connectors.SearchResult, defaultSource string) searc
 			Eligibility: p.Eligibility, CatalogID: p.CatalogID, Source: p.Source, CloseDate: p.CloseDate, VerificationStatus: p.VerificationStatus, Identity: p.Identity, AlsoListedOn: p.AlsoListedOn, ExternalID: p.ExternalID, Board: p.Board,
 			CompanyName: p.CompanyName, PositionTitle: p.PositionTitle, Location: p.Location,
 			ListingURL: p.ListingURL, WorkMode: p.WorkMode, Clearance: p.Clearance, EmploymentType: p.EmploymentType, DiscoverySource: p.DiscoverySource, ApplyURL: p.ApplyURL,
+			SemanticScore: p.SemanticScore, SemanticWhy: p.SemanticWhy,
 		})
 	}
 	return out

@@ -323,6 +323,9 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 			p.Identity = postingIdentity(*p)
 		}
 	}
+	// The opt-in semantic boost scores and blends the finished page. With the boost off this
+	// returns immediately and the result is byte-identical to the deterministic ranking.
+	s.semanticBoost(ctx, q, &result)
 	return result, nil
 }
 
@@ -1274,6 +1277,9 @@ func (s *Server) greenhouseImport(w http.ResponseWriter, r *http.Request) error 
 	})
 	if err != nil {
 		return storeError(err, "Job")
+	}
+	for _, j := range out.Imported {
+		s.embedJobAsync(j)
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

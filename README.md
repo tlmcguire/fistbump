@@ -2,7 +2,7 @@
 
 ![Fistbump, with Pico giving a fistbump](docs/images/github-banner.png)
 
-A local-first job application assistant. It stores a master resume (`.pdf`, `.docx`, `.odt`, `.md`, `.txt` import), searches Greenhouse, Lever, and Ashby boards plus optional feeds and the public web, shows skill gaps and pay and cost-of-living analysis, generates reviewable resume revisions, exports PDF, DOCX and application packets, tracks applications, and plans interviews on a calendar. It includes 23 style and seasonal themes, each in Day, Night and Darker. Resumes and application records are stored locally. Remote AI, community submissions, external calendar connections, and agent access are optional.
+A local-first job application assistant. It stores a master resume (`.pdf`, `.docx`, `.odt`, `.md`, `.txt` import), searches Greenhouse, Lever, and Ashby boards plus optional feeds and the public web — optionally matching results by meaning with a local embedding model and folding duplicate listings together — shows skill gaps and pay and cost-of-living analysis, generates reviewable resume revisions, exports PDF, DOCX and application packets, tracks applications, and plans interviews on a calendar. It includes 23 style and seasonal themes, each in Day, Night and Darker. Resumes and application records are stored locally. Remote AI, community submissions, external calendar connections, and agent access are optional. Semantic search is opt-in and needs a one-time model download.
 
 Fistbump uses Tauri v2, a Go backend, and SQLite.
 

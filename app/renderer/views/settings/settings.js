@@ -408,6 +408,44 @@ window.Settings = {
         }
       });
     }
+    //Semantic ranking boost: an opt-in local semantic signal on top of the deterministic ranking.
+    const boost = $("pref-semantic-boost");
+    const boostStatus = $("semantic-boost-status");
+    const boostNeeds = $("semantic-boost-needs");
+    let embedReady = false;
+    //The toggle is only usable with an embedding model on this computer: without one it stays
+    //greyed out and the note links to the download. The catalog may offer more than one model.
+    const applySemanticAvailability = list => {
+      embedReady = (list || []).some(m => m.role === "embedding" && m.installed);
+      boost.disabled = !embedReady;
+      boostNeeds.hidden = embedReady;
+    };
+    const boostError = error => {
+      boostStatus.textContent = error?.message || "";
+      boostStatus.hidden = !error;
+    };
+    if (api?.settings) {
+      Promise.all([
+        requestPause(() => api.settings.get()),
+        api.models?.list ? api.models.list().catch(() => []) : Promise.resolve([]),
+      ]).then(([value, models]) => {
+        boost.checked = value["search.semantic_boost"] === "on";
+        applySemanticAvailability(models);
+      }).catch(boostError);
+      boost.addEventListener("change", async () => {
+        boost.disabled = true;
+        boostError();
+        const enabled = boost.checked;
+        try {
+          await requestPause(() => api.settings.put({"search.semantic_boost": enabled ? "on" : "off"}));
+        } catch (error) {
+          boost.checked = !enabled;
+          boostError(error);
+        } finally {
+          boost.disabled = !embedReady;
+        }
+      });
+    }
     //the shortcut's keys as this computer names them, and what the shell said if the keys are taken
     if (api?.platform !== "darwin") document.querySelectorAll(".alt-key").forEach(k => { k.textContent = "Alt"; });
     const showDesktopProblem = () => {
@@ -998,7 +1036,14 @@ window.Settings = {
       ].filter(Boolean).join(" \u00b7 ");
       const state = document.createElement("p");
       state.className = "model-state";
-      if (model.selected) state.textContent = "This is the model in use.";
+      if (model.role === "embedding") {
+        //Embedding models produce vectors for semantic search; they never write text.
+        if (model.downloading) state.textContent = `Downloading… ${currentDownload?.modelId === model.id ? currentDownload.percent : 0}%`;
+        else if (model.selected) state.textContent = "Downloaded. In use for semantic search.";
+        else if (model.installed) state.textContent = "Downloaded. Semantic search uses another model — choose this one to switch.";
+        else state.textContent = "Not downloaded yet. Used for semantic search.";
+      }
+      else if (model.selected) state.textContent = "This is the model in use.";
       else if (model.downloading) state.textContent = `Downloading… ${currentDownload?.modelId === model.id ? currentDownload.percent : 0}%`;
       else if (model.installed) state.textContent = "Downloaded on this computer.";
       else state.textContent = "Not downloaded yet.";
@@ -1019,7 +1064,10 @@ window.Settings = {
       if (!model.installed && !model.downloading) add("Download", "primary", () => startDownload(model));
       if (model.downloading) add("Cancel", "", () => cancelDownload());
       if (model.installed) {
-        if (!model.selected) add("Use this model", "", () => useModel(model));
+        if (!model.selected) {
+          if (model.role === "embedding") add("Use this model", "", () => useEmbedModel(model));
+          else add("Use this model", "", () => useModel(model));
+        }
         const remove = add("Delete", "", () => {});
         confirmFirst(remove, "Delete?", async () => {
           try {
@@ -1055,6 +1103,7 @@ window.Settings = {
         return;
       }
       modelList.replaceChildren(...list.map(modelRow));
+      applySemanticAvailability(list);
     };
 
     //The download runs in the backend, so the page only asks how far it has come.
@@ -1118,6 +1167,19 @@ window.Settings = {
       }
       await showModels();
       showAi();
+    };
+
+    //The embedding model in use is a setting too; semantic search reads it on every request,
+    //so switching takes effect without a restart.
+    const useEmbedModel = async model => {
+      try {
+        const result = await api.settings.put({"search.embedding_model": model.id});
+        if (result?.error) throw new Error(result.error.message);
+        aiStatus(`${model.name} is now used for semantic search.`);
+      } catch (error) {
+        aiStatus(error.message, true);
+      }
+      await showModels();
     };
 
     // ---------- Updates ----------

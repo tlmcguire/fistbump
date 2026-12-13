@@ -97,6 +97,7 @@ Open **Settings → Connected agents**, choose a job-source preset, and expand *
 | Workflow | Tools to start with |
 | --- | --- |
 | Search and organize | `search_jobs`, `create_saved_search`, `list_saved_searches`, `run_saved_search`, `list_saved_jobs`, `update_saved_job`, `batch_update_saved_jobs` |
+| Search with a semantic signal | `semantic_search` — the deterministic search, scored locally for semantic similarity to the query. Each listing carries `semantic_score` (0 to 1) and the query words behind it when an embedding model is installed; the order stays deterministic. Needs the **Semantic search** permission; `503 ai_unavailable` without a model |
 | Evaluate a posting | `preview_pasted_job`, `get_saved_job`, `analyze_saved_job_fit`, `get_master_resume` |
 | Tailor a resume | `start_resume_revision`, `get_resume_revision`, `accept_resume_suggestion`, `create_tailored_resume`, `update_tailored_resume`, `export_tailored_resume` |
 | Prepare the application | `create_application_draft` saves a cover letter, answers, or interview prep. It can use supplied content or Fistbump’s local rules. |

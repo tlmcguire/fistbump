@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -30,6 +31,10 @@ func fakeLlamaServer() {
 	port := fs.Int("port", 0, "")
 	fs.Int("ctx-size", 0, "")
 	fs.Bool("no-webui", false, "")
+	// The real launcher adds --embeddings for embedding models; accept it so the fake server
+	// starts the same way the real one does. The value is irrelevant here: the fake always serves.
+	fs.Bool("embeddings", false, "")
+	fs.Bool("embedding", false, "")
 	fs.Parse(os.Args[1:])
 	ready := time.Now().Add(300 * time.Millisecond)
 
@@ -50,6 +55,30 @@ func fakeLlamaServer() {
 		json.NewEncoder(w).Encode(map[string]any{
 			"choices": []any{map[string]any{"message": map[string]string{"role": "assistant", "content": "pong from " + *model}}},
 		})
+	})
+	mux.HandleFunc("/v1/embeddings", func(w http.ResponseWriter, r *http.Request) {
+		key := os.Getenv("LLAMA_API_KEY")
+		if key == "" || r.Header.Get("Authorization") != "Bearer "+key {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		var req struct {
+			Input []string `json:"input"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		// Deterministic pseudo-vectors: dimension 1 encodes the text length, so tests can assert
+		// that vectors come back in input order.
+		data := make([]map[string]any, 0, len(req.Input))
+		for i, text := range req.Input {
+			data = append(data, map[string]any{
+				"index":     i,
+				"embedding": []float32{float32(len(text)), 1, 0},
+			})
+		}
+		json.NewEncoder(w).Encode(map[string]any{"data": data})
 	})
 	srv := &http.Server{Addr: fmt.Sprintf("%s:%d", *host, *port), Handler: mux}
 	stop := make(chan os.Signal, 1)
@@ -178,5 +207,131 @@ func TestLocalNotReady(t *testing.T) {
 	l.Binary = ""
 	if l.Ready() {
 		t.Error("no binary: not ready")
+	}
+}
+
+// embedModel returns the catalog's embedding model, or fails the test when there is none.
+func embedModel(t *testing.T) Model {
+	t.Helper()
+	for _, m := range Catalog() {
+		if m.IsEmbedding() {
+			return m
+		}
+	}
+	t.Fatal("catalog has no embedding model")
+	return Model{}
+}
+
+func TestLocalEmbedReturnsVectorsInOrder(t *testing.T) {
+	l, _ := newFakeLocal(t, time.Minute)
+	// The fake server encodes the text length in dimension 0, so "longer" must come second.
+	vecs, err := l.Embed(context.Background(), []string{"ab", "longer"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vecs) != 2 || len(vecs[0]) == 0 || len(vecs[1]) == 0 {
+		t.Fatalf("vecs = %v", vecs)
+	}
+	if vecs[0][0] >= vecs[1][0] {
+		t.Errorf("vectors are not in input order: %v %v", vecs[0], vecs[1])
+	}
+	if l.EmbedLoadedModel() != embedModel(t).ID {
+		t.Errorf("embed server loaded %q", l.EmbedLoadedModel())
+	}
+	if l.Running() {
+		t.Error("embedding must not start the chat server")
+	}
+}
+
+// TestLocalEmbedUsesChosenEmbeddingModel covers the user picking which embedding model to use:
+// when more than one is installed, the chosen one is the server that loads.
+func TestLocalEmbedUsesChosenEmbeddingModel(t *testing.T) {
+	var embs []Model
+	for _, m := range Catalog() {
+		if m.IsEmbedding() {
+			embs = append(embs, m)
+		}
+	}
+	if len(embs) < 2 {
+		t.Skip("catalog has fewer than two embedding models")
+	}
+	l, _ := newFakeLocal(t, time.Minute) // installs every catalog model, both embedding ones
+	l.EmbedModelID = func() string { return embs[1].ID }
+	if _, err := l.Embed(context.Background(), []string{"x"}); err != nil {
+		t.Fatal(err)
+	}
+	if l.EmbedLoadedModel() != embs[1].ID {
+		t.Errorf("embed server loaded %q, want %s", l.EmbedLoadedModel(), embs[1].ID)
+	}
+	// A stale choice falls back to the first installed in catalog order.
+	l.EmbedModelID = func() string { return "no-such-model" }
+	l.StopIfLoaded(embs[1].ID)
+	if _, err := l.Embed(context.Background(), []string{"x"}); err != nil {
+		t.Fatal(err)
+	}
+	if l.EmbedLoadedModel() != embs[0].ID {
+		t.Errorf("stale choice: embed server loaded %q, want %s", l.EmbedLoadedModel(), embs[0].ID)
+	}
+}
+
+func TestLocalEmbedNeedsEmbeddingModel(t *testing.T) {
+	dir := t.TempDir()
+	for _, m := range Catalog() {
+		if !m.IsEmbedding() {
+			installFake(t, dir, m)
+		}
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := NewLocal(dir, func() (string, time.Duration) { return Catalog()[0].ID, time.Minute })
+	l.Binary = exe
+	l.Env = []string{"FISTBUMP_FAKE_LLAMA=1"}
+	l.StartTimeout = 10 * time.Second
+	t.Cleanup(l.Stop)
+	if _, err := l.Embed(context.Background(), []string{"x"}); !errors.Is(err, ErrUnavailable) {
+		t.Errorf("err = %v, want ErrUnavailable", err)
+	}
+	l.Binary = ""
+	if _, err := l.Embed(context.Background(), []string{"x"}); !errors.Is(err, ErrUnavailable) {
+		t.Errorf("no binary: err = %v, want ErrUnavailable", err)
+	}
+}
+
+func TestLocalEmbedStopsAlone(t *testing.T) {
+	l, _ := newFakeLocal(t, time.Minute)
+	if _, err := l.Chat(context.Background(), nil, 8, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.Embed(context.Background(), []string{"x"}); err != nil {
+		t.Fatal(err)
+	}
+	// Deleting the embedding model must stop its server without touching the chat server.
+	l.StopIfLoaded(embedModel(t).ID)
+	if l.EmbedLoadedModel() != "" {
+		t.Error("StopIfLoaded left the embed server running")
+	}
+	if !l.Running() {
+		t.Error("StopIfLoaded stopped the chat server too")
+	}
+}
+
+func TestEnginesEmbed(t *testing.T) {
+	l, _ := newFakeLocal(t, time.Minute)
+	engines := Engines{Local: l}
+	vecs, err := engines.Embed(context.Background(), []string{"hello"})
+	if err != nil || len(vecs) != 1 {
+		t.Fatalf("Embed with a local engine: vecs = %v, err = %v", vecs, err)
+	}
+	if got, err := engines.Embed(context.Background(), nil); err != nil || got != nil {
+		t.Errorf("empty input: got = %v, err = %v", got, err)
+	}
+	// No local provider, or a provider that cannot embed: unavailable, never a panic.
+	if _, err := (Engines{}).Embed(context.Background(), []string{"x"}); !errors.Is(err, ErrUnavailable) {
+		t.Errorf("no engines: err = %v, want ErrUnavailable", err)
+	}
+	if _, err := (Engines{Local: fake{name: EngineLocal, ready: true}}).Embed(context.Background(), []string{"x"}); !errors.Is(err, ErrUnavailable) {
+		t.Errorf("non-embedding provider: err = %v, want ErrUnavailable", err)
 	}
 }

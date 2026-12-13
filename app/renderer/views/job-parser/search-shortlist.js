@@ -13,6 +13,7 @@ window.SearchShortlist = {
     const enabled = el("input", {type: "checkbox", id: `shortlist-on-${searchId}`});
     const pay = el("input", {type: "number", min: "0", step: "1000", inputmode: "numeric", "aria-label": "Minimum yearly pay"});
     const fit = el("input", {type: "number", min: "0", max: "100", step: "1", inputmode: "numeric", "aria-label": "Minimum resume fit percent"});
+    const semanticFit = el("input", {type: "number", min: "0", max: "100", step: "1", inputmode: "numeric", "aria-label": "Minimum semantic match percent"});
     const select = (label, options) => el("select", {"aria-label": label}, options.map(([value, text]) => el("option", {value, text})));
     const mode = select("Work arrangement", [["", "Any arrangement"], ["Remote", "Remote"], ["Hybrid", "Hybrid"], ["On-site", "On-site"]]);
     const clearance = select("Clearance", [["", "Any clearance"], ["none", "No clearance required"], ["public_trust", "Public Trust"],
@@ -25,9 +26,13 @@ window.SearchShortlist = {
     const read = () => ({
       minimum_pay: Math.max(0, Math.round(Number(pay.value) || 0)),
       minimum_fit: Math.min(100, Math.max(0, Math.round(Number(fit.value) || 0))),
+      minimum_semantic_fit: Math.min(100, Math.max(0, Math.round(Number(semanticFit.value) || 0))),
       work_mode: mode.value, clearance: clearance.value,
     });
-    const sync = () => { for (const control of [pay, fit, mode, clearance]) control.disabled = !enabled.checked; };
+    // The semantic threshold needs an embedding model: without one the server rejects the rule,
+    // so the field is disabled until a model is installed.
+    let embedReady = false;
+    const sync = () => { for (const control of [pay, fit, mode, clearance]) control.disabled = !enabled.checked; semanticFit.disabled = !enabled.checked || !embedReady; };
     enabled.addEventListener("change", sync);
 
     const save = el("button", {type: "button", class: "primary", onclick: async () => {
@@ -64,6 +69,7 @@ window.SearchShortlist = {
           enabled.checked = true;
           pay.value = rule.minimum_pay || "";
           fit.value = rule.minimum_fit || "";
+          semanticFit.value = rule.minimum_semantic_fit || "";
           mode.value = rule.work_mode || "";
           clearance.value = rule.clearance || "";
         }
@@ -82,7 +88,10 @@ window.SearchShortlist = {
                 toggle.disabled = false;
               }
             }}, entry.dismissed ? "Restore" : "Remove");
-          return el("li", {class: entry.dismissed ? "dismissed" : ""}, el("span", {text: label}), toggle);
+          return el("li", {class: entry.dismissed ? "dismissed" : ""},
+            el("span", {text: label}),
+            entry.matched_by ? el("span", {class: "hint", text: `matched ${entry.matched_by}`}) : null,
+            toggle);
         }));
       } catch (error) {
         status.textContent = error.message;
@@ -92,8 +101,15 @@ window.SearchShortlist = {
     section.append(
       el("p", {class: "hint", text: "Shortlist new jobs that meet every requirement you set."}),
       el("label", {class: "check", for: enabled.id}, enabled, " Shortlist matching new jobs"),
-      el("div", {class: "shortlist-grid"}, field("Minimum yearly pay", pay), field("Minimum fit %", fit), field("Work arrangement", mode), field("Clearance", clearance)),
+      el("div", {class: "shortlist-grid"}, field("Minimum yearly pay", pay), field("Minimum fit %", fit),
+        field("Minimum semantic %", semanticFit), field("Work arrangement", mode), field("Clearance", clearance)),
+      el("p", {class: "hint", text: "The semantic minimum compares each job to your search on this computer and needs an embedding model (Settings → AI)."}),
       el("div", {class: "ask-actions"}, preview, save), status, previewList, entryList);
+    // Enable the semantic field once an embedding model is installed.
+    window.api.models?.list?.().then(models => {
+      embedReady = (models || []).some(m => m.role === "embedding" && m.installed);
+      sync();
+    }).catch(() => { embedReady = false; sync(); });
     sync();
     refreshEntries();
     return {element: section, refreshEntries};

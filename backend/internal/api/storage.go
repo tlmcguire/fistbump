@@ -62,7 +62,8 @@ func (s *Server) measure(r *http.Request) (storageReport, error) {
 	err := s.db.QueryRowContext(r.Context(), `SELECT
 		(SELECT COALESCE(SUM(LENGTH(jobs) + LENGTH(board) + LENGTH(etag)), 0) FROM greenhouse_listing_cache) +
 		(SELECT COALESCE(SUM(LENGTH(posting) + LENGTH(board) + LENGTH(job_id)), 0) FROM greenhouse_description_cache) +
-		(SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + LENGTH(host)), 0) FROM logo_cache)`).Scan(&report.CacheBytes)
+		(SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + LENGTH(host)), 0) FROM logo_cache) +
+		(SELECT COALESCE(SUM(LENGTH(vector)), 0) FROM embedding_cache)`).Scan(&report.CacheBytes)
 	if err != nil {
 		return report, err
 	}
@@ -135,6 +136,9 @@ func (s *Server) storageCleanup(w http.ResponseWriter, r *http.Request) error {
 				if err := c.Clear(); err != nil {
 					return err
 				}
+			}
+			if _, err := s.db.ExecContext(r.Context(), `DELETE FROM embedding_cache`); err != nil {
+				return err
 			}
 		case "partial_downloads":
 			files := partialFiles(filepath.Join(s.dataDir, "models"))

@@ -11,8 +11,9 @@ import (
 )
 
 func validateShortlistRule(rule store.SearchShortlistRule) error {
-	if rule.MinimumPay < 0 || rule.MinimumPay > maxPay || rule.MinimumFit < 0 || rule.MinimumFit > 100 {
-		return validationError("rule", "Use a valid yearly minimum pay and a fit score from 0 to 100.")
+	if rule.MinimumPay < 0 || rule.MinimumPay > maxPay || rule.MinimumFit < 0 || rule.MinimumFit > 100 ||
+		rule.MinimumSemanticFit < 0 || rule.MinimumSemanticFit > 100 {
+		return validationError("rule", "Use a valid yearly minimum pay and scores from 0 to 100.")
 	}
 	q := connectors.Query{WorkMode: rule.WorkMode, Clearance: rule.Clearance, Limit: 20}
 	if q.WorkMode == "" {
@@ -68,6 +69,24 @@ func (s *Server) savedShortlistRulePut(w http.ResponseWriter, r *http.Request) e
 		if rule.WorkMode == connectors.WorkModeAny {
 			rule.WorkMode = ""
 		}
+		if rule.MinimumSemanticFit > 0 {
+			// A semantic threshold needs the scores it filters on. Without an embedding
+			// model no search records them, and the rule would silently exclude everything.
+			if _, ok := s.embeddingModelID(); !ok {
+				return validationError("minimum_semantic_fit", "Install an embedding model in Settings before setting a semantic minimum.")
+			}
+		}
+		// The server owns the version: every save bumps it, so a changed rule is visible
+		// instead of silently altering what enabled schedules do. The first save is version 1.
+		previous, err := s.store.SearchShortlistRule(r.Context(), id)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return storeError(err, "Shortlist rule")
+		}
+		version := 1
+		if previous != nil && previous.Version >= 1 {
+			version = previous.Version + 1
+		}
+		rule.Version = version
 	}
 	if err := s.store.SetSearchShortlistRule(r.Context(), id, rule); err != nil {
 		return storeError(err, "Shortlist rule")

@@ -40,6 +40,13 @@ type Posting struct {
 	Score      float64 `json:"score,omitempty"`
 	TitleScore float64 `json:"title_score,omitempty"`
 	SkillScore float64 `json:"skill_score,omitempty"`
+	// SemanticScore is the cosine similarity between the search query and the posting title,
+	// computed locally when the semantic ranking boost is on. Search results only, and 0 when
+	// the boost is off or no embedding model is installed; omitempty keeps it out of the response.
+	SemanticScore float64 `json:"semantic_score,omitempty"`
+	// SemanticWhy names the query words found in the posting title behind the semantic score.
+	// Search results only; empty when no keyword appears in the title.
+	SemanticWhy []string `json:"semantic_why,omitempty"`
 	Dropped    Dropped `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
 	// Fit is how the posting's required skills compare with the user's resume. Search results only, and
 	// nil when there is no resume or the posting lists no required skills.
@@ -406,4 +413,7 @@ type SearchResult struct {
 	RateLimited           bool             `json:"rate_limited"` // Greenhouse answered "too many requests", so some boards or descriptions were skipped
 	KeywordsUsed          []string         `json:"keywords_used"`
 	WorkModeUsed          string           `json:"work_mode_used"`
+	// SemanticNote explains, in one plain sentence, why a search ran without its semantic
+	// component (boost off needs no note; a missing or failing model gets one). Empty otherwise.
+	SemanticNote string `json:"semantic_note,omitempty"`
 }

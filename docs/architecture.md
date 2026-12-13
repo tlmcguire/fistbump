@@ -543,7 +543,7 @@ No em dashes. Plain wording.
 
 ### Open
 
-- **Persistent Greenhouse index.** Listings are cached as JSON in SQLite tables. If search across more boards gets slow, an FTS5 table is the extension point.
+- **Persistent Greenhouse index.** Listings are cached as JSON in SQLite tables. An FTS5 table (`listing_index`, migration 031) indexes recently imported catalog listings for the opt-in semantic search boost: a boosted discovery search rebuilds it when the catalog changed and recalls up to 40 listings by BM25 over title, company and location. If search across more boards gets slow, the same table is the extension point.
 
 ## Related docs
 

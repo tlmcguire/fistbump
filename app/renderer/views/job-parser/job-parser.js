@@ -769,6 +769,16 @@ window.JobParser = {
         const shown = window.Fit.adjustFit(fit, window.Fit.get(window.Fit.keyFor(result)));
         return pill("fit", fitLevel(shown.percent), "", `${shown.percent}% fit`, fitTip(shown));
       };
+      //Semantic similarity between the posting and the search query, as one pill when the
+      //semantic ranking boost is on. The tip names the query words found in the title: the
+      //visible evidence behind the score. Deterministic signals stand on their own next to it.
+      const semanticPill = result => {
+        if (!(result.semantic_score > 0)) return null;
+        const pct = Math.round(result.semantic_score * 100);
+        const why = (result.semantic_why || []).length ? ` Matched words: ${result.semantic_why.join(", ")}.` : "";
+        return pill("semantic", pct >= 70 ? "high" : pct >= 40 ? "mid" : "low", "", `${pct}% similar`,
+          `How closely this posting matches your search, computed on this computer.${why}`);
+      };
       //A correction made in the listing changes the pill on its row too, so the two never disagree.
       const refreshFitPill = (data, adj) => {
         if (!data || !adj?.total) return;
@@ -787,6 +797,8 @@ window.JobParser = {
         else if (!result.fit && show.fit && fitAvailable && result.raw_text) {
           line.append(pill("fit", "none", "", "No skill list", "This posting lists no required skills, so there is nothing to compare with your resume."));
         }
+        const sem = semanticPill(result);
+        if (sem) line.append(sem);
         if (result.ratings) line.append(...ratingPills(result.ratings));
         else if (result.id && result.raw_text) {
           ratingsFor(result).then(ratings => {
@@ -1037,6 +1049,9 @@ window.JobParser = {
 
         if (data.partial) {
           notes.push("Filtering or sorting by pay, fit or ratings needs each description, so only the top matches by relevance were read. Narrow the search to see more.");
+        }
+        if (data.semantic_note) {
+          notes.push(data.semantic_note);
         }
         if (data.rate_limited && data.postings.length > 0) {
           notes.push("Job boards are limiting how many requests they answer right now, so some boards or descriptions were skipped. Try again in a minute or two for the full list.");

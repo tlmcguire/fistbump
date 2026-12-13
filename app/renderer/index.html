@@ -575,6 +575,15 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-semantic-boost">Semantic search (match by meaning)</label>
+                                        <p>Finds jobs that fit your search even when the wording differs — a search for security engineer also matches application security roles — and folds the same posting listed on two sources into one result. The trade-off: results carry an extra semantic score, and it needs a one-time download of an embedding model (84–146 MB). Everything runs on this computer.</p>
+                                        <p id="semantic-boost-needs" class="setting-status" hidden>Semantic search needs an embedding model. <a href="#/jobs/settings/ai">Download one in AI and models</a>.</p>
+                                        <p id="semantic-boost-status" class="setting-status" role="status" hidden></p>
+                                    </div>
+                                    <input id="pref-semantic-boost" type="checkbox" class="switch" role="switch" disabled>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-show-logos">Show company logos</label>
                                         <p>Logos are read from each company's own website. Turn this off to contact only job boards.</p>
                                     </div>

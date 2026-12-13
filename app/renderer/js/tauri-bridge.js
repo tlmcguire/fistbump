@@ -245,6 +245,8 @@
       create: (b) => call('jobs:create', b),
       list: (q, opts) => call('jobs:list', q, opts),
       get: (id) => call('jobs:get', id),
+      similar: (id) => call('jobs:similar', id),
+      semanticRelated: (id) => call('jobs:semanticRelated', id),
       update: (id, b) => call('jobs:update', id, b),
       delete: (id) => call('jobs:delete', id),
       deletePreview: (body) => call('jobs:delete-preview', body),

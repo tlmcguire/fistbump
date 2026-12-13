@@ -280,7 +280,15 @@ func (s *Server) discoverySearch(ctx context.Context, q connectors.Query) (conne
 			rows = append(rows, p)
 		}
 	}
+	if s.boostEnabled(ctx) {
+		// Widen discovery with recently imported catalog listings the deterministic funnel
+		// missed. Additive and bounded; the hard gates still apply inside.
+		rows = append(rows, s.semanticRecall(ctx, q, rows)...)
+	}
 	unique := uniqueDiscovery(rows)
+	// Same job on more than one source, found by similarity. Silent when no embedding model is
+	// installed; deterministic ordering is untouched when nothing merges.
+	unique = s.semanticDedupe(ctx, unique)
 	if q.DiscoveryDepth == 0 {
 		finishCustom(ctx, &result, unique, q, nil)
 		return result, nil

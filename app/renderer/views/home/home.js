@@ -726,6 +726,9 @@
         el("span", {},
           el("b", {text: job.position_title || "Unknown position"}),
           job.fit?.missing?.[0] ? el("span", {class: "tag tag-urgent"}, "missing: ", el("span", {translate: "no", text: job.fit.missing[0]})) : null,
+          job.semantic_score > 0 ? el("span", {class: "tag", title: job.semantic_why?.length
+            ? `Matched words: ${job.semantic_why.join(", ")}`
+            : "Semantic similarity to your search, computed on this computer"}, `${Math.round(job.semantic_score * 100)}% similar`) : null,
           el("span", {class: "ink-2", text: [job.company_name, window.Places.summary(job.location).short, payLine(job)].filter(Boolean).join(" · ")})),
         job.fit ? el("span", {class: "home3-pc num", text: `${job.fit.percent}%`}) : null);
       const show = (items, animate = false) => {

@@ -211,6 +211,7 @@ func (s *Server) jobCreate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return storeError(err, "Job")
 	}
+	s.embedJobAsync(out)
 	writeJSON(w, http.StatusCreated, struct {
 		models.Job
 		HiddenText *hiddenText `json:"hidden_text"`

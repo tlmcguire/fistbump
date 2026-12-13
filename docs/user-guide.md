@@ -71,6 +71,8 @@ Everything starts in the search box at the bottom of the window:
 
 In the search results, The **Filters** button opens company, ATS source, industry, work mode, date posted, pay, fit with your resume, and skills you are missing. Untick **Match with my resume** to search without your resume.
 
+Optional semantic ranking: in **Settings → Job search**, turn on **Semantic search (match by meaning)**. The toggle stays greyed out until one of the embedding models above is downloaded, and the setting links you to the download. Fistbump then compares each result with your search on this computer: a "% similar" signal shows next to the fit, the same posting listed on more than one source is folded into one result with both provenances, saved jobs get a **More like this** section, and the job page shows **Related experience** from your resume. Everything is computed locally, results with a semantic score always say which words matched, and with the setting off the ranking is exactly the deterministic one.
+
 Searches you have run before show their last results immediately. When Fistbump has been open a while, it also quietly refreshes your most recent search in the background, so it is up to date when you open it.
 Saved jobs are listed under **Jobs**. The list shows up to 25 jobs per page and puts jobs that need your attention first. The tabs filter by stage (Saved, Tailored, Applied, Interview, Offer, and Closed for archived, trashed and rejected jobs). Select jobs in the list or board view to act on them together. In the list, a selection can span pages. Archive keeps the job and its Tracker application. **Remove from active** moves untracked jobs to Trash and archives jobs with applications.
 
@@ -141,6 +143,10 @@ You can download a small model that runs on your own computer. In **Settings**, 
 |-------|---------------|-----------------|
 | Qwen2.5 1.5B Instruct (Q4_K_M) | about 1.1 GB | 4 GB of RAM |
 | Llama 3.2 3B Instruct (Q4_K_M) | about 2.0 GB | 8 GB of RAM |
+| nomic-embed-text-v1.5 (Q8_0) | about 146 MB | 2 GB of RAM |
+| nomic-embed-text-v1.5 (Q4_K_M) | about 84 MB | 2 GB of RAM |
+
+The first two write suggestions. The embedding models are different: they are used only for semantic search and never write anything. Q8_0 is the higher-quality default; Q4_K_M is the smaller, faster download. When more than one model of a kind is downloaded, each row has a **Use this model** button — the writing model and the embedding model are chosen independently, and Fistbump uses the one you pick (Q8_0 until you choose otherwise).
 
 The larger model usually writes better suggestions, but it needs a computer with more memory. Fistbump marks a model as too big for your computer if you do not have the memory it needs.
 
