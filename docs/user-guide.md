@@ -86,6 +86,17 @@ Every listing opens the same way, whether it came from a search, a pasted link, 
 
 After a successful search, use the small bookmark inside the keyword field to save it. Select any entry in **Saved searches** under the search bar to run it again. The bar shows five saved searches by default. Use **Show all** to see the rest. **History** shows recent searches.
 
+Choose the schedule beside a saved search to check it while Fistbump is open. **Home → Search activity** shows the latest check. Open it for results, **Run now**, and recent check history. Under **Shortlist**, preview a rule against the latest results or choose to collect future matches by minimum listed pay, resume fit, work arrangement, or explicit clearance status. Remove or restore shortlist entries there.
+
+**Profiles** in Find saves named sets of filters that you can load before searching. A saved search keeps its own filter snapshot. To search several feeds together, choose **Native and imported jobs** and select feeds under **Also search feeds**. The results show the coverage of each selected source.
+
+Enable **Keep scheduled searches running after closing the window** under **Settings → Desktop and shortcuts** to send Fistbump to the system tray on close. Use **Pause scheduled search checks** to suspend checks and keep the schedules. **Quit Fistbump** stops the app and its checks.
+
+Use **Import alert** in Find, or drop a saved LinkedIn, Indeed, or Handshake `.eml` file on the app. Select the job links to keep, fill in any missing title and employer, and choose the private catalog or a collection. Duplicate links preserve the existing catalog record.
+
+Open a result and choose **Dismiss** or press **D** to hide it with a reason. Use **Undo** or **Show dismissed jobs on this page** to restore it. A result appears again if details such as pay or location change. Use **Add to comparison** on up to four results to compare pay, location, work arrangement, deadlines, and resume fit.
+
+
 **Paste a job** can fetch a direct Greenhouse, Lever, or Ashby job link. You can also paste your own copy of the posting text alongside the link. For other sites, paste the posting text and review or enter the job title, company, location, work mode, employment type, deadline, pay, and company website. Preview before saving or sharing. Use **Back to Search** or **Esc** to leave and return to your draft later.
 
 ### 3. Read the skill gap
@@ -191,6 +202,9 @@ In **Settings**, under **Appearance & accessibility**, you can choose from 11 st
 
 On a Mac the menu bar follows the usual layout. **File** starts a new search (⌘N), pastes a job posting (⇧⌘N), imports a resume (⌘O) and exports your applications as a spreadsheet (⇧⌘E). **Edit** has Find (⌘F) for the search box on the page you are on. **View** has day or night, the navigation bar, text size and full screen. **Go** moves Back and Forward (⌘[ and ⌘]), to each place (⌘1 to ⌘6) and to the search box (⌘K). **Help** opens this guide, the keyboard shortcuts, and **Report an Issue**. On Windows and Linux the same menus are in the window, with Settings and Quit under File.
 
+Use **Cmd+P** on macOS or **Ctrl+P** on Windows and Linux to open the command palette. It includes saved searches, agent approvals, and direct links to Settings.
+
+
 ## Calendar
 
 **Calendar** in the bar (⌘6) shows your interviews, calls, and follow-ups by week or month. Click an empty hour or choose **Plan an interview** to add one. Set the date and time under **Starts** and **Ends**. New plans start with a one-hour span, and you can set an end up to one week later. The form flags overlaps with other plans or your connected calendar before you save.
@@ -231,9 +245,29 @@ USAJOBS and Adzuna need a free key that you get for yourself. **Settings → Job
 
 LinkedIn, Indeed, Handshake, Glassdoor and ZipRecruiter do not let other apps read their postings, so Fistbump does not open those links. On the posting, choose Apply or View on the company site and paste that address instead, or copy the posting's text and use **Paste**.
 
+## Combined discovery and advanced filters
+
+Choose **Combined discovery** under Source to search supported employer boards and your private catalog together. Add optional feeds, or raise the depth to consider up to 300 or 600 candidates per source. The coverage row shows partial or unavailable sources. Deeper searches can take longer.
+
+For public-web discovery, select **Public web** in Combined discovery. No key is needed. Fistbump sends the query to DuckDuckGo and opens supported employer-board links to check the posting. Coverage reports how many links were verified.
+
+Use **Advanced title query** for expressions like `"security engineer" OR analyst -senior`. Within each alternative, all positive terms must match the title. A minus sign excludes a word or quoted phrase from that alternative. Existing comma-separated keywords keep their usual behavior.
+
+The **Eligibility** filters cover remote hiring region, visa sponsorship, and stated years of experience. Choose how to handle unclear wording. The open listing shows the excerpts used for these filters when available.
+
+To clip a listing from your browser, copy the bookmark address under **Settings → Search → Browser job clipper**. Create a browser bookmark and paste the copied address as its URL. Select the bookmark while viewing a posting to open the link in Fistbump. The desktop app must be installed and registered to open Fistbump links.
+
+## Plugins
+
+Open **Settings → Plugins** or choose **Manage plugins** from **⌘P** or **Ctrl+P**. Fistbump includes Quick navigation, Remote search presets, and Security search presets. Installed plugins add commands to the palette. Search presets fill out Find for your review.
+
+Use **Check catalog for updates** to refresh the catalog. Use the installed plugin's controls to update, disable, or remove it. You can also import a local JSON manifest. A catalog PR approves the exact manifest for one version, and installed plugins keep their current version until you update them.
+
 ## Tailored resumes
 
 **Jobs → Tailored resumes** is every resume you have tailored. Search by job, company or any words in the resume, filter by Applied or Not applied yet, and pick one to see the PDF it would export.
+
+Open a reviewed tailored resume and choose **Export packet** to save a ZIP with the PDF, DOCX, listing snapshot, latest drafts, and a manifest linking the files to their Fistbump records. After you apply, choose **Attach packet** on the Tracker row to store the ZIP you used. **Packet ZIP** downloads the same bytes from your local data.
 
 ## Small helpers
 

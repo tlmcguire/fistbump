@@ -22,14 +22,14 @@ func (e *AppConflictError) Error() string {
 func (e *AppConflictError) Is(target error) bool { return target == ErrConflict }
 
 const appCols = `a.id, a.job_id, a.profile_id, a.base_resume_id, a.tailored_resume_id, a.status, a.date_applied,
-  a.next_step_date, a.exported_pdf_path, a.notes, a.archived_at, a.created_at, a.updated_at, j.company_name, j.position_title`
+  a.next_step_date, a.exported_pdf_path, a.notes, a.archived_at, a.created_at, a.updated_at, j.company_name, j.position_title, (SELECT sha256 FROM submitted_packets WHERE application_id = a.id)`
 
 const appFrom = ` FROM applications a JOIN jobs j ON j.id = a.job_id`
 
 func scanApplication(row scanner) (models.Application, error) {
 	var a models.Application
 	err := row.Scan(&a.ID, &a.JobID, &a.ProfileID, &a.BaseResumeID, &a.TailoredResumeID, &a.Status, &a.DateApplied,
-		&a.NextStepDate, &a.ExportedPDFPath, &a.Notes, &a.ArchivedAt, &a.CreatedAt, &a.UpdatedAt, &a.CompanyName, &a.PositionTitle)
+		&a.NextStepDate, &a.ExportedPDFPath, &a.Notes, &a.ArchivedAt, &a.CreatedAt, &a.UpdatedAt, &a.CompanyName, &a.PositionTitle, &a.SubmittedPacketSHA256)
 	return a, mapErr(err)
 }
 

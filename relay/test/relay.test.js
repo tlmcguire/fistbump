@@ -264,3 +264,16 @@ test("metadata-only sharing omits text, rejects private URLs, and queues one lis
   const duplicate = await relay.fetch(post("/v1/listings", listing), e);
   assert.deepEqual(await duplicate.json(), { status: "known", id: body.id });
 });
+
+test("plugin installs are counted anonymously, only for catalog plugins", async () => {
+  fakeFetch({ "GET raw.githubusercontent.com/tlmcguire/fistbump-plugins/main/catalog.json": () => [200, { plugins: [{ id: "quick-navigation" }] }] });
+  const e = env();
+  const post = body => relay.fetch(new Request("https://r/v1/plugin-installs", { method: "POST", body: JSON.stringify(body) }), e);
+  assert.equal((await (await post({ plugin_id: "quick-navigation", version: "1.1.0" })).json()).status, "counted");
+  assert.equal((await (await post({ plugin_id: "quick-navigation", version: "1.1.0" })).json()).status, "counted");
+  assert.equal((await (await post({ plugin_id: "made-up", version: "1.0.0" })).json()).status, "ignored");
+  assert.equal((await post({ plugin_id: "Bad Id", version: "1" })).status, 422);
+  const counts = await (await relay.fetch(new Request("https://r/v1/plugin-installs"), e)).json();
+  assert.deepEqual(counts.plugins, { "quick-navigation": { installs: 2 } });
+  assert.ok(![...e.RELAY.m.keys()].some(k => k.includes("1.1.0")), "no version or person data is stored per install");
+});

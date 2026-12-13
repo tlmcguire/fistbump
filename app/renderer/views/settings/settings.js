@@ -6,6 +6,25 @@ window.Settings = {
     const $ = id => document.getElementById(id);
     const api = window.api;
     const refreshAgents = window.AgentSettings.mount(api);
+    const refreshPlugins = window.PluginSettings.mount(api?.plugins);
+    $("settings-radius-filter").addEventListener("click", () => {
+      window.App.openTab("tab-find");
+      window.JobParser.openRadiusFilter();
+    });
+
+    const clipperCode = $("job-clipper-code");
+    clipperCode.value = "javascript:(()=>{const u=new URL(location.href);if(!/^https?:$/.test(u.protocol))return;u.hash='';location.href='fistbump://open?url='+encodeURIComponent(u.href);})()";
+    $("job-clipper-copy").addEventListener("click", async () => {
+      const status = $("job-clipper-status");
+      try {
+        await navigator.clipboard.writeText(clipperCode.value);
+        status.textContent = "Bookmark address copied.";
+      } catch {
+        clipperCode.focus();
+        clipperCode.select();
+        status.textContent = "Copy the selected address.";
+      }
+    });
 
     //"1.4 MB"; sizes are decimal, as the system's file manager shows them
     const formatBytes = bytes => {
@@ -59,79 +78,74 @@ window.Settings = {
     //the shortcut list names this computer's modifier key
     if (api?.platform !== "darwin") document.querySelectorAll(".mod-key").forEach(k => { k.textContent = "Ctrl"; });
     bind("pref-theme", "theme");
-    //v3: the panels sit in two plain columns. CSS multi-column paints paper shadows unevenly in WebKit (a lighter
-    //band down a panel's side), so the groups are split into two flex columns instead.
     {
-      const holder = document.querySelector("#settings-pane .settings");
-      const groups = [...holder.querySelectorAll(":scope > .settings-group")];
+      const categories = {
+        appearance: ["appearance"],
+        search: ["search"],
+        ai: ["ai"],
+        agents: ["agents"],
+        plugins: ["plugins"],
+        calendar: ["calendar"],
+        data: ["privacy", "storage", "cleanup"],
+        desktop: ["desktop", "keys"],
+        about: ["updates", "about"],
+      };
+      const aliases = {
+        "set-agents": "mcp opencode codex claude desktop agent token connection permissions",
+        "set-plugins": "extensions catalog add-ons install enable update remove",
+        "set-keys": "keyboard hotkeys shortcuts command",
+        "set-appearance": "theme font contrast motion accessibility navigation",
+        "job-sources": "provider feed api key connector manage sources",
+        "set-ai": "ollama llama local model remote openai provider inference",
+        "set-calendar": "ics outlook google apple calendar",
+        "set-storage": "backup restore data folder export database",
+      };
       const pane = $("settings-pane");
+      const groups = [...pane.querySelectorAll(".settings-group")];
+      const links = [...pane.querySelectorAll(".st3-jump a")];
       const search = $("settings-search");
       const clear = $("settings-search-clear");
       const status = $("settings-search-status");
-      const jumpLinks = [...pane.querySelectorAll(".st3-jump a")];
       const filterClass = "st3-search-hidden";
       const fold = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-      const left = document.createElement("div");
-      const right = document.createElement("div");
-      left.className = right.className = "st3-col";
-      holder.append(left, right);
-      //Each panel goes, in reading order, to whichever column is shorter, so the two end close together.
-      //Run again when Settings is shown and when the window or the language changes panel heights.
-      const balance = () => {
-        if (!holder.offsetParent) return; //hidden: nothing to measure yet
-        const wide = getComputedStyle(holder).gridTemplateColumns.split(" ").length > 1;
-        //both columns are the same width, so a panel is as tall in either one
-        const heights = groups.map(g => g.offsetHeight);
-        let l = 0, r = 0;
-        const sides = groups.map((g, i) => {
-          if (!wide || l <= r) { l += heights[i] + 18; return left; }
-          r += heights[i] + 18;
-          return right;
-        });
-        //only move panels when the split changes, so the observer below cannot loop
-        if (sides.every((col, i) => groups[i].parentElement === col)) return;
-        groups.forEach((g, i) => sides[i].append(g));
-      };
-      groups.forEach(g => left.append(g));
+      let category = "appearance";
+
       const filter = () => {
         const terms = fold(search.value).trim().split(/\s+/).filter(Boolean);
         const searching = terms.length > 0;
-        const matches = text => {
-          const folded = fold(text);
-          return terms.every(term => folded.includes(term));
-        };
-        const visibleSections = new Set();
+        const matches = text => terms.every(term => fold(text).includes(term));
+        let results = 0;
         for (const group of groups) {
-          if (group.hidden) continue;
           const heading = group.querySelector("h2");
-          const anchor = jumpLinks.find(link => link.hash === `#${heading.id}`);
-          const section = `${heading.textContent} ${anchor?.textContent || ""}`;
-          const rows = [...group.querySelectorAll(".settings-card > .setting")];
-          const showSection = !searching || matches(section);
+          const section = heading.id.replace(/^set-/, "");
+          const categoryId = Object.keys(categories).find(key => categories[key].includes(section));
+          const link = links.find(link => link.hash.endsWith(`/${categoryId}`));
+          const label = `${heading.textContent} ${link?.textContent || ""} ${aliases[heading.id] || ""}`;
+          const showGroup = searching ? matches(label) : categoryId === category;
           const keepTogether = group.hasAttribute("data-settings-search-group");
-          let visible = showSection || ((keepTogether || !rows.length) && matches(`${section} ${group.textContent}`));
+          const rows = [...group.querySelectorAll(".settings-card > .setting")];
+          let visible = showGroup || (searching && (keepTogether || !rows.length) && matches(`${label} ${group.textContent}`));
           for (const row of rows) {
-            const shown = showSection || (keepTogether ? visible : matches(`${section} ${row.textContent}`));
+            const shown = showGroup || (searching && (keepTogether ? visible : matches(`${label} ${row.textContent} ${aliases[row.id] || ""}`)));
             row.classList.toggle(filterClass, !shown);
             if (shown && !row.hidden) visible = true;
           }
           group.classList.toggle(filterClass, !visible);
-          if (visible) visibleSections.add(heading.id);
+          if (visible && !group.hidden) results++;
         }
-        for (const link of jumpLinks) {
-          link.classList.toggle(filterClass, searching && !visibleSections.has(link.hash.slice(1)));
+        for (const link of links) {
+          if (!searching && link.hash.endsWith(`/${category}`)) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
         }
-        holder.classList.toggle("st3-filtering", searching);
         clear.hidden = !search.value;
-        status.textContent = searching && !visibleSections.size ? "No matching settings." : "";
-        balance();
+        status.textContent = searching ? (results ? `${results} matching ${results === 1 ? "section" : "sections"}` : "No matching settings.") : "";
       };
-      search.addEventListener("input", filter);
       const clearSearch = () => {
         search.value = "";
         filter();
         search.focus();
       };
+      search.addEventListener("input", filter);
       clear.addEventListener("click", clearSearch);
       search.addEventListener("keydown", event => {
         if (event.key === "Escape" && search.value) {
@@ -139,25 +153,28 @@ window.Settings = {
           clearSearch();
         }
       });
-      window.SettingsLayout = {balance};
-      let pending = 0;
-      const soon = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(balance); };
-      const watch = new ResizeObserver(soon);
-      groups.forEach(g => watch.observe(g));
-      watch.observe(holder);
+      for (const link of links) {
+        link.addEventListener("click", event => {
+          if (!search.value || link.hash !== location.hash) return;
+          event.preventDefault();
+          window.Settings.openCategory(category);
+        });
+      }
+      window.Settings.openCategory = (requested, control) => {
+        category = Object.hasOwn(categories, requested) ? requested : "appearance";
+        if (category === "plugins") refreshPlugins?.();
+        search.value = "";
+        filter();
+        pane.scrollTop = 0;
+        const target = control && $(control);
+        if (target && pane.contains(target) && !target.closest(`.${filterClass}`)) {
+          if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.tabIndex = -1;
+          target.focus({preventScroll: true});
+          target.scrollIntoView({block: "nearest"});
+        }
+      };
+      filter();
     }
-    //The jump links scroll the page to their section. Left alone they would change the address, which the router
-    //reads as an unknown page and drops.
-    document.querySelectorAll(".st3-jump a").forEach(link => link.addEventListener("click", event => {
-      event.preventDefault();
-      const target = document.getElementById(link.getAttribute("href").slice(1))?.closest(".settings-group");
-      if (!target) return;
-      const motion = !document.documentElement.classList.contains("reduce-motion");
-      target.scrollIntoView({behavior: motion ? "smooth" : "auto", block: "start"});
-      target.setAttribute("tabindex", "-1");
-      target.focus({preventScroll: true});
-      window.UI?.play?.(target, "enter", 400);
-    }));
     //v3: the themes as swatches. The select stays as the source of truth (and for the language files), hidden.
     {
       const SWATCH = {
@@ -361,7 +378,36 @@ window.Settings = {
     bind("pref-community-share", "communityShare", ...checked);
     bind("pref-global-shortcut", "globalShortcut", ...checked);
     bind("pref-menu-bar", "menuBarItem", ...checked);
+    bind("pref-keep-searches", "keepSearchesRunning", ...checked);
     bind("pref-notify-due", "notifyDue", ...checked);
+    bind("pref-notify-agent-approvals", "notifyAgentApprovals", ...checked);
+    const pauseSearches = $("pref-pause-searches");
+    const pauseStatus = $("desktop-schedules-status");
+    const requestPause = window.FistBumpAPI.request;
+    const pauseError = error => {
+      pauseStatus.textContent = error?.message || "";
+      pauseStatus.hidden = !error;
+    };
+    if (api?.settings) {
+      requestPause(() => api.settings.get()).then(value => {
+        pauseSearches.checked = value["search.schedules_paused"] === "on";
+        pauseSearches.disabled = false;
+      }).catch(pauseError);
+      pauseSearches.addEventListener("change", async () => {
+        pauseSearches.disabled = true;
+        pauseError();
+        const paused = pauseSearches.checked;
+        try {
+          await requestPause(() => api.settings.put({"search.schedules_paused": paused ? "on" : "off"}));
+          window.dispatchEvent(new Event("fistbump:search-schedule"));
+        } catch (error) {
+          pauseSearches.checked = !paused;
+          pauseError(error);
+        } finally {
+          pauseSearches.disabled = false;
+        }
+      });
+    }
     //the shortcut's keys as this computer names them, and what the shell said if the keys are taken
     if (api?.platform !== "darwin") document.querySelectorAll(".alt-key").forEach(k => { k.textContent = "Alt"; });
     const showDesktopProblem = () => {
@@ -369,6 +415,9 @@ window.Settings = {
       const problem = window.Desktop?.problem || "";
       line.textContent = problem;
       line.hidden = !problem;
+      const tray = $("desktop-tray-problem");
+      tray.textContent = window.Desktop?.trayProblem || "";
+      tray.hidden = !tray.textContent;
     };
     window.addEventListener("fistbump:desktop", showDesktopProblem);
     showDesktopProblem();
@@ -537,7 +586,7 @@ window.Settings = {
             form.append(make("label", {for: input.id}, f.label), input);
           }
           const steps = make("ol", {class: "source-steps"}, (KEY_STEPS[src.id] || []).map(t => make("li", {text: t})));
-          const link = src.signup_url ? make("a", {class: "button", href: src.signup_url, target: "_blank", rel: "noopener noreferrer", text: `Get a free ${src.label} key`}) : null;
+          const link = src.signup_url ? make("a", {class: "button", href: src.signup_url, target: "_blank", rel: "noopener noreferrer", text: `Get a ${src.label} key`}) : null;
           const save = make("button", {type: "submit", text: "Save and test"});
           const clear = src.has_key ? make("button", {type: "button", class: "quiet", text: "Remove key", onclick: async () => {
             const blank = Object.fromEntries(fields.filter(f => !f.keep).map(f => [f.name, ""]));
@@ -720,12 +769,13 @@ window.Settings = {
       storageStatus("Creating local backup\u2026");
       try {
         const fb = window.FistBumpAPI;
-        const [master, resumes, jobs, apps, savedSearches, settings] = await Promise.all([
+        const [master, resumes, jobs, apps, savedSearches, searchProfiles, settings] = await Promise.all([
           fb.resume.get(),
           fb.resumes.list(),
           fb.jobs.list("", {archived: "include"}),
           fb.applications.list({archived: "include"}),
           api?.savedSearches?.list ? fb.savedSearches.list() : [],
+          api?.searchProfiles?.list ? fb.request(() => api.searchProfiles.list()) : [],
           api?.settings?.get ? fb.request(() => api.settings.get()) : {},
         ]);
         const bundle = {
@@ -736,6 +786,7 @@ window.Settings = {
           jobs,
           applications: apps,
           saved_searches: savedSearches,
+          search_profiles: searchProfiles,
           settings,
         };
         const stamp = new Date().toISOString().slice(0, 10);
@@ -790,9 +841,21 @@ window.Settings = {
             }
           }
         }
+        if (Array.isArray(data.search_profiles) && api?.searchProfiles?.create) {
+          const profiles = await fb.request(() => api.searchProfiles.list());
+          const names = new Set(profiles.map(profile => profile.name.toLowerCase()));
+          for (const profile of data.search_profiles) {
+            if (typeof profile.name !== "string" || typeof profile.query_json !== "string") continue;
+            const name = profile.name.trim();
+            if (names.has(name.toLowerCase())) continue;
+            const query = JSON.parse(profile.query_json);
+            await fb.request(() => api.searchProfiles.create({name, query}));
+            names.add(name.toLowerCase());
+          }
+        }
         showWatchlist();
         window.dispatchEvent(new CustomEvent("fistbump:storage-cleaned", {detail: {clearListing: false, invalidateMatches: true}}));
-        storageStatus("Backup restored (resume profile, custom sections, watchlist, and saved searches).");
+        storageStatus("Backup restored (resume profile, custom sections, watchlist, saved searches, and search profiles).");
       } catch (err) {
         storageStatus(err.message || "Could not restore backup.");
       }

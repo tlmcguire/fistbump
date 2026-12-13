@@ -706,6 +706,55 @@
         downloadBlob(`${(a.company_name || "Follow-up").replace(/[^a-z0-9_-]+/gi, "-")}.ics`, ics, "text/calendar;charset=utf-8");
       };
 
+      const packetControls = application => {
+        if (!window.api.applications?.recordPacket) return null;
+        const input = el("input", {type: "file", accept: ".zip,application/zip", hidden: true});
+        const attached = Boolean(application.submitted_packet_sha256);
+        const choose = el("button", {
+          type: "button", class: "tr3-mini",
+          title: attached ? "Replace the ZIP linked to this application" : "Link the exact packet used to apply",
+          onclick: () => input.click()
+        }, attached ? "Replace packet" : "Attach packet");
+        input.addEventListener("change", async () => {
+          const file = input.files[0];
+          input.value = "";
+          if (!file) return;
+          if (file.size > 8 * 1024 * 1024) {
+            say("Choose a packet ZIP up to 8 MB.", true);
+            return;
+          }
+          if (attached && !await window.UI.ask("Replace the stored packet for this application?",
+            {title: "Replace submitted packet", confirm: "Replace"})) return;
+          choose.disabled = true;
+          try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const chunks = [];
+            for (let start = 0; start < bytes.length; start += 16384) {
+              chunks.push(String.fromCharCode(...bytes.subarray(start, start + 16384)));
+            }
+            await api.applications.recordPacket(application.id, btoa(chunks.join("")));
+            say("Submitted packet attached.");
+            load();
+          } catch (error) {
+            say(error.message, true);
+          } finally {
+            choose.disabled = false;
+          }
+        });
+        const download = attached ? el("button", {
+          type: "button", class: "tr3-mini", title: "Download the exact attached ZIP",
+          onclick: async () => {
+            try {
+              const {archive} = await api.applications.submittedPacket(application.id);
+              downloadBlob("Submitted application packet.zip", Uint8Array.from(atob(archive), char => char.charCodeAt(0)), "application/zip");
+            } catch (error) {
+              say(error.message, true);
+            }
+          }
+        }, "Packet ZIP") : null;
+        return el("span", {class: "tr3-packet"}, input, choose, download);
+      };
+
       const row = (a, today) => {
         const pick = el("input", {type: "checkbox", class: "jl3-check", "aria-label": `Select ${a.company_name} ${a.position_title}`, checked: selected.has(a.id),
           onchange: event => {
@@ -771,6 +820,7 @@
           el("td", {class: "tr3-resume"}, el("span", {text: resumeLabel(a)}), pdf),
           el("td", {class: "tr3-notes-cell"}, notes),
           el("td", {class: "tr3-actions"},
+            packetControls(a),
             el("button", {type: "button", class: "tr3-mini", title: "Edit or print the interview prep sheet", onclick: () => openPrepSheet(a)}, "Prep"),
             el("button", {type: "button", class: "tr3-mini", title: "Open this job in Tailor for resume, cover letter, and Q&A", onclick: () => window.Tailor?.open?.(a.job_id)}, "Tailor"),
             iconButton("archive", a.archived_at ? "Unarchive" : "Archive", async () => {

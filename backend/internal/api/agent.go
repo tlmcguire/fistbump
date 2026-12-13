@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -39,9 +40,10 @@ func (s *Server) agentConnectionList(w http.ResponseWriter, r *http.Request) err
 
 func (s *Server) agentConnectionCreate(w http.ResponseWriter, r *http.Request) error {
 	var body struct {
-		Name           string `json:"name"`
-		Mode           string `json:"mode"`
-		WorkflowAccess bool   `json:"workflow_access"`
+		Name           string   `json:"name"`
+		Mode           string   `json:"mode"`
+		WorkflowAccess bool     `json:"workflow_access"`
+		Scopes         []string `json:"scopes"`
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		return err
@@ -53,13 +55,19 @@ func (s *Server) agentConnectionCreate(w http.ResponseWriter, r *http.Request) e
 	if body.Mode != "search" && body.Mode != "review" && body.Mode != "automate" {
 		return validationError("mode", "Choose Search only, Review first, or Search, import, and save")
 	}
+	if err := validateAgentScopes(body.Scopes); err != nil {
+		return err
+	}
+	if body.WorkflowAccess && body.Scopes != nil {
+		return validationError("scopes", "Choose explicit permissions or the legacy workflow preset.")
+	}
 	if body.WorkflowAccess && body.Mode != "automate" {
 		return validationError("workflow_access", "Job search management requires the automation preset")
 	}
 	var secret [32]byte
 	rand.Read(secret[:])
 	token := "fb_" + hex.EncodeToString(secret[:])
-	c, err := s.store.CreateAgentConnection(r.Context(), name, body.Mode, agentTokenHash(token), body.WorkflowAccess)
+	c, err := s.store.CreateAgentConnection(r.Context(), name, body.Mode, agentTokenHash(token), body.WorkflowAccess, body.Scopes)
 	if err != nil {
 		return storeError(err, "Agent connection")
 	}
@@ -68,6 +76,42 @@ func (s *Server) agentConnectionCreate(w http.ResponseWriter, r *http.Request) e
 		store.AgentConnection
 		Token string `json:"token"`
 	}{c, token})
+	return nil
+}
+
+func validateAgentScopes(scopes []string) error {
+	seen := map[string]bool{}
+	for _, scope := range scopes {
+		if !store.ValidAgentScope(scope) || seen[scope] {
+			return validationError("scopes", "Choose each supported permission at most once.")
+		}
+		seen[scope] = true
+	}
+	return nil
+}
+
+func (s *Server) agentConnectionUpdate(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Scopes []string `json:"scopes"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if body.Scopes == nil {
+		return validationError("scopes", "Provide the full list of permissions, or an empty list to remove them.")
+	}
+	if err := validateAgentScopes(body.Scopes); err != nil {
+		return err
+	}
+	out, err := s.store.UpdateAgentScopes(r.Context(), id, body.Scopes)
+	if err != nil {
+		return storeError(err, "Agent connection")
+	}
+	writeJSON(w, http.StatusOK, out)
 	return nil
 }
 
@@ -86,6 +130,7 @@ func (s *Server) agentConnectionDelete(w http.ResponseWriter, r *http.Request) e
 func (s *Server) agentHandler(instance string) http.Handler {
 	mux := http.NewServeMux()
 	s.registerAgentWorkflow(mux)
+	mux.Handle("GET /v1/agent/status", s.agentAccess("", s.agentStatus))
 	mux.Handle("GET /v1/agent/sources", s.agentAccess("", s.agentListSources))
 	mux.Handle("POST /v1/agent/watchlist", s.agentAccess("automate", s.agentWatchBoard))
 	mux.Handle("POST /v1/agent/approvals/watch-board", s.agentAccess("review", s.agentProposeWatchBoard))
@@ -107,6 +152,7 @@ func (s *Server) agentHandler(instance string) http.Handler {
 	mux.Handle("POST /v1/agent/catalog/{id}/verify", s.agentAccess("automate", s.verifyCatalogJob))
 	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess("automate", s.catalogSave))
 	mux.Handle("POST /v1/agent/approvals/import", s.agentAccess("review", s.agentProposeImport))
+	mux.Handle("POST /v1/agent/approvals/import-batch", s.agentAccess("review", s.agentProposeImportBatch))
 	mux.Handle("POST /v1/agent/approvals/save/{id}", s.agentAccess("review", s.agentProposeSave))
 	mux.Handle("POST /v1/agent/approvals/share/{id}", s.agentAccess("review", s.agentProposeShare))
 	mux.Handle("GET /v1/agent/approvals/{id}", s.agentAccess("", s.agentApprovalStatus))
@@ -129,27 +175,62 @@ func (s *Server) agentHandler(instance string) http.Handler {
 }
 
 type agentIdentityKey struct{}
+type agentConnectionKey struct{}
 
-func (s *Server) agentAccess(required string, action handlerFunc) http.Handler {
+func (s *Server) agentStatus(w http.ResponseWriter, r *http.Request) error {
+	connection := r.Context().Value(agentConnectionKey{}).(store.AgentConnection)
+	writeJSON(w, http.StatusOK, connection)
+	return nil
+}
+
+func (s *Server) agentAccess(required string, action handlerFunc, scopes ...string) http.Handler {
 	return handle(func(w http.ResponseWriter, r *http.Request) error {
 		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok || len(token) != 67 || !strings.HasPrefix(token, "fb_") {
 			return unauthorized()
 		}
-		identity, err := s.store.AgentIdentity(r.Context(), agentTokenHash(token))
+		hash := agentTokenHash(token)
+		identity, err := s.store.AgentIdentity(r.Context(), hash)
 		if errors.Is(err, store.ErrNotFound) {
 			return unauthorized()
 		}
 		if err != nil {
 			return storeError(err, "Agent connection")
 		}
-		if required == "workflow" && (identity.Mode != "automate" || !identity.WorkflowAccess) {
-			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "Create a connection with Manage my job search permission in Settings → Connected agents."}
+		ctx := context.WithValue(r.Context(), agentIdentityKey{}, identity.ID)
+		ctx = context.WithValue(ctx, agentConnectionKey{}, identity)
+		actionPattern := r.Pattern
+		if strings.HasSuffix(actionPattern, "/approvals/{id}") && r.Method == http.MethodGet {
+			// Polling a proposal does not change user data and can run dozens of times per review.
+			return action(w, r.WithContext(ctx))
+		}
+		activity := store.AgentActivity{ConnectionID: identity.ID, ConnectionName: identity.Name, Action: actionPattern}
+		if id, err := pathID(r); err == nil {
+			activity.TargetID = &id
+		}
+		defer func() {
+			// The log can still record an interrupted request. No request or response content is retained.
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), time.Second)
+			defer cancel()
+			_ = s.store.RecordAgentActivity(ctx, activity)
+		}()
+		if slices.ContainsFunc(scopes, func(scope string) bool { return !identity.Allows(scope) }) {
+			activity.Outcome = "Denied"
+			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "This connection needs additional permissions. See Settings → Connected agents."}
 		}
 		if (required != "" && identity.Mode == "search") || (required == "automate" && identity.Mode != "automate") {
+			activity.Outcome = "Denied"
 			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "This connection cannot execute this action. Review-first connections can use the proposal tools."}
 		}
-		return action(w, r.WithContext(context.WithValue(r.Context(), agentIdentityKey{}, identity.ID)))
+		activity.Outcome = "Failed"
+		if identity.LastUsedAt == nil || *identity.LastUsedAt < time.Now().UTC().Add(-time.Minute).Format(time.RFC3339) {
+			_ = s.store.TouchAgentConnection(r.Context(), hash)
+		}
+		err = action(w, r.WithContext(ctx))
+		if err == nil {
+			activity.Outcome = "Completed"
+		}
+		return err
 	})
 }
 
@@ -159,9 +240,12 @@ func (s *Server) agentSearch(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	// Explicit queries allow native search without returning private resume-derived defaults.
-	if strings.TrimSpace(q.Source) == "" && strings.TrimSpace(q.Location) == "" && strings.TrimSpace(q.Company) == "" &&
-		len(q.Boards) == 0 && len(q.Categories) == 0 && strings.TrimSpace(strings.Join(q.Keywords, "")) == "" {
+	if !agentSearchHasCriteria(q) {
 		return validationFailed("Enter keywords, a company, a location, or a source")
+	}
+	if connection, ok := r.Context().Value(agentConnectionKey{}).(store.AgentConnection); ok &&
+		q.RadiusMiles > 0 && strings.TrimSpace(q.Location) == "" && !connection.Allows(store.AgentScopeFit) {
+		return validationError("location", "Enter a radius center for this search.")
 	}
 	disabled := false
 	q.UseResume = &disabled
@@ -173,6 +257,12 @@ func (s *Server) agentSearch(w http.ResponseWriter, r *http.Request) error {
 		return validationFailed("Agent search returns up to 20 listings per page")
 	}
 	return s.searchPostings(w, r, q)
+}
+
+func agentSearchHasCriteria(q connectors.Query) bool {
+	return strings.TrimSpace(q.Source) != "" || strings.TrimSpace(q.Location) != "" ||
+		strings.TrimSpace(q.Company) != "" || len(q.Boards) > 0 || len(q.Categories) > 0 ||
+		strings.TrimSpace(strings.Join(q.Keywords, "")) != ""
 }
 
 func canonicalCatalogURL(raw string) (string, error) {
@@ -395,4 +485,14 @@ func (s *Server) catalogSearch(ctx context.Context, q connectors.Query) (connect
 	}
 	finishCustom(ctx, &result, matched, q, nil)
 	return result, nil
+}
+
+func (s *Server) agentActivityList(w http.ResponseWriter, r *http.Request) error {
+	rows, err := s.store.AgentActivity(r.Context())
+	if err != nil {
+		return storeError(err, "Agent activity")
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, rows)
+	return nil
 }

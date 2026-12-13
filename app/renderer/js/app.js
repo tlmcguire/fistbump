@@ -155,11 +155,25 @@ function markCurrent() {
 // Every launch starts on Home; it shows new users how to begin.
 const defaultRoute = () => "home";
 
+const settingsAddress = () => location.hash.match(/^#\/jobs\/settings(?:\/([a-z]+))?(?:\/([a-z0-9-]+))?$/);
+
 //Runs on start and every hashchange
 function route() {
   const name = routeName();
   if (name) {
     show(name);
+    if (name === "jobs") {
+      const address = settingsAddress();
+      const isSettings = document.getElementById("tab-settings").getAttribute("aria-selected") === "true";
+      if (address) {
+        mountSettings();
+        if (!isSettings) window.JobParser.selectTab("settings");
+        window.Settings.openCategory(address[1], address[2]);
+      } else if (isSettings) {
+        window.JobParser.selectTab("find");
+      }
+      markCurrent();
+    }
     return;
   }
   history.replaceState(null, "", `#/${defaultRoute()}`);
@@ -181,13 +195,17 @@ function openJobsTab(tab) {
 //Saved jobs live in the Jobs list now, so anything that opens the Saved tab lands on the list.
 document.getElementById("tab-saved").addEventListener("click", () => { location.hash = "#/list"; });
 document.getElementById("nav-list").addEventListener("click", () => { location.hash = "#/list"; });
-for (const id of ["tab-find", "tab-paste", "tab-settings"]) {
+for (const id of ["tab-find", "tab-paste"]) {
   const tab = document.getElementById(id);
   tab.addEventListener("click", () => {
+    if (settingsAddress()) location.hash = "#/jobs";
     openJobsTab(tab);
-    setTimeout(markCurrent); //after the Jobs view has marked the tab it selected
+    setTimeout(markCurrent);
   });
 }
+document.getElementById("tab-settings").addEventListener("click", () => {
+  if (!settingsAddress()) window.App.openSettings("appearance");
+});
 //Jobs is the Jobs list. Find and Paste open from the omnibox; Tracker and Tailor from the list and the Job page.
 document.getElementById("nav-jobs").addEventListener("click", () => { location.hash = "#/list"; });
 document.getElementById("nav-home").addEventListener("click", () => { location.hash = "#/home"; });
@@ -203,19 +221,28 @@ window.App = {
     show(name);
   },
   openTab: id => document.getElementById(id).click(),
+  openSettings(category, control) {
+    const address = `#/jobs/settings/${category}${control ? `/${control}` : ""}`;
+    if (location.hash !== address) {
+      history.pushState(null, "", address);
+      route();
+    }
+  },
 };
 
 // The menu's Settings item (Cmd/Ctrl+,) works from any view.
-window.api?.app?.onOpenSettings?.(() => {
-  const tab = document.getElementById("tab-settings");
-  if (routeName() === "jobs") tab.click();
-  else openJobsTab(tab);
-});
+window.api?.app?.onOpenSettings?.(() => window.App.openTab("tab-settings"));
 
 // Keyboard: Cmd/Ctrl+1..5 go to Home, Jobs, Resume, Tracker and Tailor; "/" goes to the search box on the view.
 const SHORTCUTS = {1: "nav-home", 2: "nav-jobs", 3: "nav-resume", 4: "nav-tracker", 5: "nav-tailor", 6: "nav-calendar"};
 document.addEventListener("keydown", event => {
   if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+  const modifier = window.api?.platform === "darwin" ? event.metaKey : event.ctrlKey;
+  if (modifier && !event.shiftKey && !event.altKey && event.key === ",") {
+    event.preventDefault();
+    window.App.openTab("tab-settings");
+    return;
+  }
   if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && SHORTCUTS[event.key]) {
     event.preventDefault();
     document.getElementById(SHORTCUTS[event.key]).click();
@@ -258,10 +285,9 @@ const mountSettings = () => {
   settingsMounted = true;
   window.Settings.mount();
 };
-//capture phase: runs before the Jobs view handles the click and asks Settings to refresh
-document.getElementById("tab-settings").addEventListener("click", mountSettings, true);
-window.api?.app?.onOpenSettings?.(mountSettings);
 (window.requestIdleCallback || (fn => setTimeout(fn, 600)))(mountSettings, {timeout: 1500});
+window.AgentApprovals.mount(window.api);
+window.Commands.mount();
 route();
 
 //The last search that worked is read again once the app is idle, so its answer is fresh when the person gets to Find jobs.

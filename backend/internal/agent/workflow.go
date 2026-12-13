@@ -67,7 +67,7 @@ type workflowCall struct {
 func workflowTool[I any, O any](server *mcp.Server, c *client, name, description, method string, request func(I) workflowCall) {
 	local := false
 	mcp.AddTool(server, &mcp.Tool{
-		Name: name, Description: description + " Requires a Manage my job search connection.",
+		Name: name, Description: description + " Requires the corresponding permission in Fistbump Settings.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: method == http.MethodGet, OpenWorldHint: &local},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input I) (*mcp.CallToolResult, O, error) {
 		req := request(input)
@@ -222,7 +222,7 @@ func addWorkflowTools(s *mcp.Server, c *client) {
 	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "run_saved_search",
-		Description: "Run a pinned search against Fistbump's native boards or the private imported catalog. Requires a Manage my job search connection.",
+		Description: "Run a pinned search against Fistbump's native boards or the private imported catalog. Requires the corresponding permission in Fistbump Settings.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
 		workflowInput

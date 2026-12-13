@@ -100,3 +100,8 @@ This document catalogs every scheduled or periodic outbound network call made by
 ### 3.4 Local-Only Periodic Tasks (Zero External Calls)
 - **Hourly cache purge** (`backend/cmd/fistbump-core/main.go`): Runs every 1 hour to delete expired rows (>7d listing snapshots and >24h descriptions) from the local Greenhouse cache and expired rows from the logo cache. Makes no network requests.
 - **Startup job retention & trash cleanup** (`backend/cmd/fistbump-core/main.go`): Runs once at startup on the local SQLite database. Makes no network requests.
+
+
+## Opt-in plugin install count
+
+When **Settings → Plugins → Count my plugin installs** is on (off by default), installing a plugin from the catalog sends `{plugin_id, version}` to the community relay (`POST /v1/plugin-installs`). The relay ignores unknown IDs, keeps only a per-plugin tally, and exposes it at `GET /v1/plugin-installs`. The catalog's daily stats workflow reads that tally. Updates, local imports and removals send nothing.

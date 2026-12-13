@@ -49,8 +49,11 @@
                     <kbd id="omnibox-key" aria-hidden="true"></kbd>
                     <div id="omnibox-panel" class="omnibox-panel" role="listbox" aria-label="Suggestions" hidden></div>
                 </form>
-                <div class="bottombar-end" role="tablist" aria-label="Settings">
+                <div class="bottombar-end">
+                    <button type="button" id="nav-approvals" class="bar-icon" aria-label="Agent approvals" aria-haspopup="dialog" title="Agent approvals" hidden><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg><span id="nav-approval-count" class="approval-count" aria-hidden="true" hidden></span></button>
+                    <div role="tablist" aria-label="Settings">
                     <button type="button" id="tab-settings" class="bar-icon" role="tab" aria-selected="false" aria-label="Settings" title="Settings (Cmd or Ctrl and comma)"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span id="update-dot" class="dot" title="An update is available" hidden></span></button>
+                    </div>
                 </div>
             </nav>
 
@@ -73,6 +76,7 @@
                 <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
                 <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
                 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12a1 1 0 0 0 1 1h7.2a1 1 0 0 0 1-1l.9-12M10.5 11v5.5M13.5 11v5.5"/></symbol>
+                <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 14 7 5h10l3 9v5H4zM4 14h5l1.5 2h3l1.5-2h5"/></symbol>
                 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path class="hand" d="M12 7.5V12l3 2"/></symbol>
                 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6z"/><path class="tick" pathLength="1" d="m9 12 2.2 2.2L15.2 10"/></symbol>
                 <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10a3.8 3.8 0 0 0 .6-7.5A5.5 5.5 0 0 0 7 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol>
@@ -104,6 +108,7 @@
                             <input id="search-location" type="search" aria-label="Location" placeholder="Location">
                         </div>
                         <button type="submit" class="primary">Search</button>
+                        <button type="button" id="open-search-profiles" aria-haspopup="dialog">Profiles</button>
                         <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters<span id="filters-count" class="badge" hidden></span></button>
                         <div class="history-menu">
                             <button type="button" id="history-toggle" aria-haspopup="dialog" aria-expanded="false" disabled title="No recent searches yet">History</button>
@@ -119,6 +124,7 @@
                             </section>
                         </div>
                         <button type="button" id="open-paste" title="Paste a job posting to save it to your jobs">Paste job</button>
+                        <button type="button" id="open-alert-import" title="Review links from a saved job alert email">Import alert</button>
 
                         <p id="save-search-status" class="visually-hidden" role="status"></p>
                         <section id="saved-searches-section" class="saved-search-strip" aria-labelledby="saved-searches-heading" hidden>
@@ -135,6 +141,7 @@
                                     <label>Company
                                         <span class="field"><input id="search-company" type="text" placeholder="e.g. Stripe"></span>
                                     </label>
+                                    <div class="filter-source">
                                     <label>Source
                                         <select id="search-source">
                                             <option value="">Any source</option>
@@ -161,6 +168,8 @@
                                             <optgroup id="search-catalog-collections" label="Imported collections" hidden></optgroup>
                                         </select>
                                     </label>
+                                    <a class="source-settings-link" href="#/jobs/settings/search/job-sources">Manage sources</a>
+                                    </div>
                                     <label>Industry
                                         <select id="search-industry">
                                             <option value="">Any industry</option>
@@ -170,6 +179,22 @@
                                         <input id="search-exclude" type="text" placeholder="e.g. sales, contract">
                                     </label>
                                     <label class="check wide"><input id="search-include-community" type="checkbox"> Include community listings</label>
+                                    <fieldset id="search-discovery-feeds" class="discovery-feeds" hidden>
+                                        <legend>Combined search</legend>
+                                        <label for="search-discovery-depth">Candidates per source
+                                            <select id="search-discovery-depth">
+                                                <option value="100">100</option>
+                                                <option value="300">300</option>
+                                                <option value="600">600</option>
+                                            </select>
+                                        </label>
+                                        <label class="check"><input id="search-feed-remotive" type="checkbox"> Remotive</label>
+                                        <label class="check"><input id="search-feed-arbeitnow" type="checkbox"> Arbeitnow</label>
+                                        <label class="check"><input id="search-feed-himalayas" type="checkbox"> Himalayas</label>
+                                        <label class="check"><input id="search-feed-usajobs" type="checkbox"> USAJOBS</label>
+                                        <label class="check"><input id="search-feed-adzuna" type="checkbox"> Adzuna</label>
+                                        <label class="check"><input id="search-feed-brave_web" type="checkbox"> Public web (DuckDuckGo)</label>
+                                    </fieldset>
                                 </div>
                             </fieldset>
 
@@ -222,6 +247,49 @@
                                             <option value="7">Last 7 days</option>
                                             <option value="30">Last 30 days</option>
                                             <option value="90">Last 90 days</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="filter-group">
+                                <legend>Advanced title query</legend>
+                                <label>Title must match
+                                    <input id="search-title-expression" type="text" maxlength="300" aria-describedby="search-title-expression-hint" placeholder='"security engineer" OR analyst -senior'>
+                                    <small id="search-title-expression-hint">Use quotes for a phrase, OR for alternatives, and a minus sign to exclude a term.</small>
+                                </label>
+                            </fieldset>
+
+                            <fieldset class="filter-group">
+                                <legend>Eligibility</legend>
+                                <div class="filter-grid">
+                                    <label>Remote hiring region
+                                        <select id="search-remote-country">
+                                            <option value="">Any</option>
+                                            <option value="US">United States</option>
+                                            <option value="CA">Canada</option>
+                                            <option value="GB">United Kingdom</option>
+                                            <option value="AU">Australia</option>
+                                            <option value="DE">Germany</option>
+                                            <option value="FR">France</option>
+                                            <option value="EU">European Union</option>
+                                        </select>
+                                    </label>
+                                    <label>Visa sponsorship
+                                        <select id="search-sponsorship">
+                                            <option value="">Any</option>
+                                            <option value="available">Offered</option>
+                                            <option value="not_available">Unavailable</option>
+                                        </select>
+                                    </label>
+                                    <label>Maximum years of required experience
+                                        <input id="search-max-required-years" type="number" min="0" max="30" step="1" placeholder="Any">
+                                    </label>
+                                    <label>When eligibility is unclear
+                                        <select id="search-unknown-eligibility">
+                                            <option value="">Exclude listings</option>
+                                            <option value="include">Include listings</option>
+                                            <option value="last">Put listings last</option>
                                         </select>
                                     </label>
                                 </div>
@@ -350,11 +418,20 @@
                             </div>
                             <p id="settings-search-status" class="hint" role="status" aria-live="polite"></p>
                         </div>
-                        <nav class="st3-jump" aria-label="Settings sections">
-                            <a href="#set-appearance">Look and accessibility</a><a href="#set-ai">AI and privacy</a><a href="#set-search">Job search</a><a href="#set-calendar">Calendar</a><a href="#set-agents">Connected agents</a><a href="#set-storage">Your data</a><a href="#set-updates">Updates</a><a href="#set-keys">Shortcuts</a>
-                        </nav>
                     </header>
-                    <div class="settings">
+                    <div class="st3-layout">
+                        <nav class="st3-jump" aria-label="Settings sections">
+                            <a href="#/jobs/settings/appearance">Appearance</a>
+                            <a href="#/jobs/settings/search">Job search</a>
+                            <a href="#/jobs/settings/ai">AI and models</a>
+                            <a href="#/jobs/settings/agents">Connected agents</a>
+                            <a href="#/jobs/settings/plugins">Plugins</a>
+                            <a href="#/jobs/settings/calendar">Calendar</a>
+                            <a href="#/jobs/settings/data">Data and privacy</a>
+                            <a href="#/jobs/settings/desktop">Desktop and shortcuts</a>
+                            <a href="#/jobs/settings/about">Updates and about</a>
+                        </nav>
+                        <div class="settings">
                         <section class="settings-group paper-adapt" aria-labelledby="set-appearance">
                             <h2 id="set-appearance">Appearance and accessibility</h2>
                             <div class="settings-card">
@@ -460,6 +537,7 @@
                             <div class="settings-card">
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Go to Home, Jobs, Resume, Tracker, Tailor</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>1</kbd>&ndash;<kbd>5</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Search, paste a link or a posting, from anywhere</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>K</kbd></span></div>
+                                <div class="setting"><div class="setting-text"><button type="button" id="open-command-palette">Open command palette</button></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>P</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Search, on any view</span></div><span class="keys"><kbd>/</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">New search, with filters</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>N</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Paste a job posting</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>Shift</kbd> <kbd>N</kbd></span></div>
@@ -513,6 +591,24 @@
                                     </div>
                                     <ul id="watchlist-list" class="chips"></ul>
                                     <p id="watchlist-status" class="setting-status" role="status"></p>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Commute distance</span>
+                                        <p>Set a radius in miles from your search location or the home location on your resume.</p>
+                                    </div>
+                                    <button type="button" id="settings-radius-filter">Open radius filter</button>
+                                </div>
+                                <div class="setting setting-stack">
+                                    <details>
+                                        <summary>Browser job clipper</summary>
+                                        <p>Save the code below as a bookmark's address. Select that bookmark on a job page to open the link in Fistbump.</p>
+                                        <div class="setting-actions">
+                                            <input id="job-clipper-code" type="text" aria-label="Browser bookmark address" readonly>
+                                            <button type="button" id="job-clipper-copy">Copy bookmark address</button>
+                                        </div>
+                                        <p id="job-clipper-status" role="status" class="setting-status"></p>
+                                    </details>
                                 </div>
                                 <div class="setting setting-stack" id="job-sources">
                                     <div class="setting-text">
@@ -644,14 +740,16 @@
                                         <input id="agent-name" required maxlength="120" autocomplete="off" placeholder="e.g. OpenCode">
                                     </div>
                                     <div class="setting-text">
-                                        <label for="agent-mode">Permissions</label>
+                                        <label for="agent-mode">Job source access</label>
                                         <select id="agent-mode">
                                             <option value="search">Search only</option>
                                             <option value="review">Review first</option>
                                             <option value="automate">Search, import, and save</option>
-                                            <option value="workflow">Manage my job search</option>
                                         </select>
-                                        <p id="agent-workflow-details" hidden>Allows this client to read and edit your resume, saved jobs, applications, and calendar, and receive copies of exported documents.</p>
+                                        <details id="agent-permissions">
+                                            <summary>Additional permissions</summary>
+                                            <div id="agent-scope-fields"></div>
+                                        </details>
                                         <button type="submit">Create connection</button>
                                     </div>
                                 </form>
@@ -662,17 +760,31 @@
                                     </div>
                                     <input id="job-alert-inbox" type="checkbox" disabled>
                                 </div>
-                                <div id="agent-connections"></div>
-                                <div class="setting" id="agent-approval-header">
+                                <div class="setting">
                                     <div class="setting-text">
-                                        <span class="setting-label">Pending approvals</span>
-                                        <p id="agent-approval-summary" aria-live="polite"></p>
+                                        <label for="pref-notify-agent-approvals">Notify me about agent approvals</label>
+                                        <p>Desktop alerts show the number of requests waiting for review.</p>
                                     </div>
-                                    <button type="button" id="agent-approval-refresh">Refresh</button>
+                                    <input id="pref-notify-agent-approvals" type="checkbox" class="switch" role="switch">
                                 </div>
-                                <div id="agent-approvals"></div>
+                                <div id="agent-connections"></div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Agent approvals</span>
+                                        <p>Review requests to save jobs, add sources, share listings, or delete records.</p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <button type="button" id="settings-open-approvals">Open approvals</button>
+                                        <button type="button" id="settings-agent-activity">View activity</button>
+                                    </div>
+                                </div>
                                 <p id="agent-status" class="setting-status" role="status"></p>
                             </div>
+                        </section>
+
+                        <section class="settings-group paper-adapt" aria-labelledby="set-plugins">
+                            <h2 id="set-plugins">Plugins</h2>
+                            <div id="plugin-manager" class="settings-card"></div>
                         </section>
 
                         <section class="settings-group paper-adapt" aria-labelledby="set-storage">
@@ -718,7 +830,7 @@
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Local backup &amp; restore</span>
-                                        <p>Export your resume, jobs, applications, saved searches, and settings to JSON. Import can restore your master resume, saved searches, and selected settings.</p>
+                                        <p>Export your resume, jobs, applications, saved searches, profiles, and settings to JSON. Import can restore your master resume, saved searches, profiles, and selected settings.</p>
                                     </div>
                                     <div class="setting-actions">
                                         <button type="button" id="backup-export">Export backup</button>
@@ -792,6 +904,22 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-keep-searches">Keep scheduled searches running after closing the window</label>
+                                        <p>Closing sends Fistbump to the menu bar or system tray. Quit Fistbump there to stop its scheduled checks.</p>
+                                        <p id="desktop-tray-problem" class="desktop-problem" role="status" hidden></p>
+                                    </div>
+                                    <input id="pref-keep-searches" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-pause-searches">Pause scheduled search checks</label>
+                                        <p>Keep your schedules and resume when you’re ready.</p>
+                                        <p id="desktop-schedules-status" class="desktop-problem" role="status" hidden></p>
+                                    </div>
+                                    <input id="pref-pause-searches" type="checkbox" class="switch" role="switch" disabled>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-notify-due">Notify me about follow-ups and interviews</label>
                                         <p>Once for each follow-up due and each interview today or tomorrow. Nothing leaves this computer.</p>
                                     </div>
@@ -838,6 +966,7 @@
                                 </div>
                             </div>
                         </section>
+                        </div>
                     </div>
                 </section>
 
@@ -896,6 +1025,11 @@
                                 </label>
                             </div>
                             <label id="result-new-only-control" class="check" hidden><input id="result-new-only" type="checkbox"> New or updated since last check</label>
+                            <label id="result-dismissed-control" class="check" hidden><input id="result-show-dismissed" type="checkbox"> Show dismissed jobs on this page</label>
+                            <div id="result-compare-actions" class="result-compare-actions" hidden>
+                                <button id="compare-results" type="button" disabled>Compare jobs</button>
+                                <button id="clear-result-comparison" type="button" class="quiet">Clear selection</button>
+                            </div>
                             <p id="result-coverage" class="hint" hidden></p>
                             <div id="result-filters" class="filter-chips" aria-label="Filters used for this search"></div>
                             <p id="result-fresh" class="result-fresh" role="status" aria-live="polite" hidden></p>
@@ -965,6 +1099,7 @@
                             </div>
                             <p class="job-meta"><span id="job-source"></span></p>
                             <div id="job-glance"></div>
+                            <p id="job-search-match" class="hint" hidden></p>
                             <p id="job-state" class="job-state" hidden></p>
                             <div class="job-actions">
                                 <!--One gold action per state: Save job, Tailor resume or Restore. The rest are quiet, and what
@@ -978,6 +1113,8 @@
                                 <a id="job-link" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Open original posting</a>
                                 <button id="job-watch-employer" type="button" class="quiet" hidden>Watch employer</button>
                                 <a id="company-link" class="button" href="#" target="_blank" rel="noopener noreferrer" hidden>Company website</a>
+                                <button id="compare-listing" type="button" class="quiet" aria-pressed="false" hidden>Add to comparison</button>
+                                <button id="dismiss-listing" type="button" class="quiet" hidden>Dismiss</button>
                                 <span class="job-actions-gap" aria-hidden="true"></span>
                                 <button id="reload-listing" type="button" class="quiet">Reload</button>
                                 <button id="unarchive-job" type="button" class="quiet" hidden title="Bring this job back to Saved jobs. It stays in your data.">Unarchive</button>
@@ -1038,6 +1175,7 @@
         <script src="js/api.js" defer></script>
         <script src="js/suggestions.js" defer></script>
         <script src="js/posting-input.js" defer></script>
+        <script src="views/job-parser/search-profiles.js" defer></script>
         <script src="views/job-parser/job-parser.js" defer></script>
         <script src="js/sortable.js" defer></script>
         <script src="views/resume-builder/resume-builder.js" defer></script>
@@ -1045,6 +1183,9 @@
         <script src="views/diff-view/diff-view.js" defer></script>
         <script src="views/tracker/tracker.js" defer></script>
         <script src="views/library/library.js" defer></script>
+        <script src="views/job-parser/search-shortlist.js" defer></script>
+        <script src="views/job-parser/search-checks.js" defer></script>
+        <script src="views/job-parser/alert-import.js" defer></script>
         <script src="views/home/home.js" defer></script>
         <script src="views/job/job.js" defer></script>
         <script src="views/jobs-list/jobs-list.js" defer></script>
@@ -1059,6 +1200,8 @@
         <script src="js/community.js" defer></script>
         <script src="js/app-reset.js" defer></script>
         <script src="views/settings/agents.js" defer></script>
+        <script src="views/settings/approvals.js" defer></script>
+        <script src="views/settings/plugins.js" defer></script>
         <script src="views/settings/settings.js" defer></script>
         <script src="js/app.js" defer></script>
         <script src="js/desktop.js" defer></script>

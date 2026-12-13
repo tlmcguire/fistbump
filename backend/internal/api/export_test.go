@@ -1,11 +1,16 @@
 package api
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -252,4 +257,95 @@ func TestTailoredCreateWithoutSuggestions(t *testing.T) {
 	wantError(t, call(t, s, "POST", "/v1/tailored-resumes", `{}`), 422, "validation_failed")
 	wantError(t, call(t, s, "POST", "/v1/tailored-resumes", `{"job_id":999}`), 404, "not_found")
 	wantError(t, call(t, s, "POST", "/v1/tailored-resumes", fmt.Sprintf(`{"job_id":%v,"base_resume_id":999}`, job)), 422, "validation_failed")
+}
+
+func TestApplicationPacketKeepsExactTailoredVersionAndLatestDrafts(t *testing.T) {
+	s := newExportServer(t, fakePDF)
+	id := seedTailored(t, s, "Ada Lovelace", "Acme", "Data Analyst")
+	tailoredID, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	tailored, err := s.store.GetTailored(ctx, tailoredID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.store.CreateTailored(ctx, models.TailoredResume{JobID: tailored.JobID, Content: "# Different version"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.store.CreateDraft(ctx, tailored.JobID, "cover_letter", "Cover letter", "Old cover letter"); err != nil {
+		t.Fatal(err)
+	}
+	latest, err := s.store.CreateDraft(ctx, tailored.JobID, "cover_letter", "Cover letter", "Latest cover letter")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := call(t, s, "POST", "/v1/tailored-resumes/"+id+"/packet", `{"format":"zip"}`)
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "application/zip" {
+		t.Fatalf("packet status=%d body=%s", rec.Code, rec.Body)
+	}
+	archive, err := zip.NewReader(bytes.NewReader(rec.Body.Bytes()), int64(rec.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	for _, file := range archive.File {
+		reader, err := file.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(reader)
+		reader.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[file.Name] = string(data)
+	}
+	if len(files) != 5 || !strings.Contains(files["resume.pdf"], tailored.Content) ||
+		!strings.HasPrefix(files["resume.docx"], "PK") || !strings.Contains(files["listing.md"], "Data Analyst") ||
+		!strings.Contains(files["drafts.md"], latest.Content) || strings.Contains(files["drafts.md"], "Old cover letter") {
+		t.Fatalf("packet did not contain the selected files and latest draft")
+	}
+	var manifest struct {
+		TailoredResumeID int64   `json:"tailored_resume_id"`
+		DraftIDs         []int64 `json:"draft_ids"`
+	}
+	if err := json.Unmarshal([]byte(files["packet.json"]), &manifest); err != nil ||
+		manifest.TailoredResumeID != tailored.ID || len(manifest.DraftIDs) != 1 || manifest.DraftIDs[0] != latest.ID {
+		t.Fatalf("incorrect packet manifest: %s", files["packet.json"])
+	}
+}
+
+func TestSubmittedPacketRoundTrip(t *testing.T) {
+	s := newExportServer(t, fakePDF)
+	id := seedTailored(t, s, "Ada Lovelace", "Acme", "Data Analyst")
+	tailoredID, _ := strconv.ParseInt(id, 10, 64)
+	tailored, err := s.store.GetTailored(context.Background(), tailoredID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := expect(t, call(t, s, "POST", "/v1/applications", fmt.Sprintf(`{"job_id":%d}`, tailored.JobID)), 201)
+	path := fmt.Sprintf("/v1/applications/%.0f/submitted-packet", app["id"])
+	rec := call(t, s, "POST", "/v1/tailored-resumes/"+id+"/packet", `{"format":"zip"}`)
+	if rec.Code != 200 {
+		t.Fatalf("export: %d %s", rec.Code, rec.Body)
+	}
+	payload, err := json.Marshal(map[string][]byte{"archive": rec.Body.Bytes()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(t, call(t, s, "PUT", path, string(payload)), 200)
+	get := call(t, s, "GET", path, "")
+	var packet map[string][]byte
+	if get.Code != 200 || json.Unmarshal(get.Body.Bytes(), &packet) != nil || !bytes.Equal(packet["archive"], rec.Body.Bytes()) {
+		t.Fatal("download did not return the attached bytes")
+	}
+	application := expect(t, call(t, s, "GET", strings.TrimSuffix(path, "/submitted-packet"), ""), 200)
+	if application["submitted_packet_sha256"] == nil || application["status"] != "Saved" {
+		t.Fatalf("unexpected application: %v", application)
+	}
+	other := expect(t, call(t, s, "POST", "/v1/jobs", `{"source":"manual","company_name":"Other","position_title":"Analyst","raw_text":"Other job"}`), 201)
+	otherApp := expect(t, call(t, s, "POST", "/v1/applications", fmt.Sprintf(`{"job_id":%.0f}`, other["id"])), 201)
+	wantError(t, call(t, s, "PUT", fmt.Sprintf("/v1/applications/%.0f/submitted-packet", otherApp["id"]), string(payload)), 422, "validation_failed")
 }

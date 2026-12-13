@@ -188,6 +188,8 @@ func (s *Server) sourcesStatus(w http.ResponseWriter, r *http.Request) error {
 		n := feedNotes[id]
 		out = append(out, sourceInfo{ID: id, Label: feeds.Label(id), Kind: "feed", NeedsKey: feeds.NeedsKey(id), HasKey: keys.Has(id), SignupURL: n.signup, Note: n.note})
 	}
+	out = append(out, sourceInfo{ID: webDiscoverySource, Label: "DuckDuckGo web search", Kind: "web", HasKey: true,
+		Note: "Optional public-web discovery. No key needed. Fistbump sends your search terms to DuckDuckGo and verifies matching links on supported employer boards."})
 	for _, id := range ats.Sources {
 		out = append(out, sourceInfo{ID: id, Label: ats.Label(id), Kind: "ats", HasKey: true, Note: atsNotes[id], Boards: len(ats.Seeds(id))})
 	}
@@ -246,6 +248,14 @@ func (s *Server) testSource(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err := decodeJSONLimit(w, r, &body, 1<<10); err != nil {
 		return err
+	}
+	if body.Source == webDiscoverySource {
+		links, err := s.webSearchLinks(r.Context(), "software engineering careers jobs")
+		if err != nil {
+			return err
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "postings": len(links)})
+		return nil
 	}
 	if !feeds.Is(body.Source) {
 		return validationFailed("Choose one of the job sources to test")

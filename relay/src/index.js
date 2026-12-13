@@ -643,6 +643,47 @@ export function publishListings(env) {
   });
 }
 
+// ---------- plugin install counts ----------
+// An opt-in, anonymous tally. The app sends a plugin ID and version only. Nothing identifies the person
+// or the computer, nothing is stored per person, and the rate limit uses the same hourly hashed bucket as every route.
+
+const PLUGIN_CATALOG_URL = "https://raw.githubusercontent.com/tlmcguire/fistbump-plugins/main/catalog.json";
+
+async function knownPlugins(env) {
+  const hit = env.RELAY && await env.RELAY.get("plugin-ids", "json");
+  if (hit) return new Set(hit);
+  const res = await fetch(PLUGIN_CATALOG_URL, { redirect: "manual" });
+  if (!res.ok) throw new Error(`plugin catalog ${res.status}`);
+  const ids = ((await res.json()).plugins || []).map(p => p.id).filter(id => typeof id === "string");
+  await env.RELAY?.put("plugin-ids", JSON.stringify(ids), { expirationTtl: 6 * 3600 });
+  return new Set(ids);
+}
+
+async function countPluginInstall(env, request) {
+  if (await limited(env, request, "plugin-installs", 30)) return problem(429, "rate_limited", "Too many requests. Try again later.");
+  const body = await readJsonBody(request);
+  const id = body && typeof body.plugin_id === "string" ? body.plugin_id : "";
+  const version = body && typeof body.version === "string" ? body.version : "";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 64 || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)) {
+    return problem(422, "validation_failed", "Send a plugin ID and version.");
+  }
+  if (!(await knownPlugins(env)).has(id)) return json({ status: "ignored" });
+  const key = `pi:${id}`;
+  await env.RELAY.put(key, String((Number(await env.RELAY.get(key)) || 0) + 1));
+  return json({ status: "counted" });
+}
+
+async function pluginInstallCounts(env) {
+  const hit = await env.RELAY.get("plugin-install-counts", "json");
+  if (hit) return hit;
+  const { keys } = await env.RELAY.list({ prefix: "pi:", limit: 200 });
+  const plugins = {};
+  for (const { name } of keys) plugins[name.slice(3)] = { installs: Number(await env.RELAY.get(name)) || 0 };
+  const out = { schema_version: 1, plugins };
+  await env.RELAY.put("plugin-install-counts", JSON.stringify(out), { expirationTtl: 3600 });
+  return out;
+}
+
 // ---------- routing ----------
 
 export default {
@@ -658,6 +699,8 @@ export default {
       if (request.method === "GET" && url.pathname === "/v1/boards") return json(await cachedShared(env), 200, { "cache-control": "public, max-age=3600" });
       if (request.method === "POST" && url.pathname === "/v1/listings") return await shareListing(env, request);
       if (request.method === "GET" && url.pathname === "/v1/listings") return json(currentListings(await cachedSharedListings(env)), 200, { "cache-control": "public, max-age=3600" });
+      if (request.method === "POST" && url.pathname === "/v1/plugin-installs") return await countPluginInstall(env, request);
+      if (request.method === "GET" && url.pathname === "/v1/plugin-installs") return json(await pluginInstallCounts(env), 200, { "cache-control": "public, max-age=3600" });
       if (url.pathname === "/") return json({ service: "fistbump-relay", ok: true });
       return problem(404, "not_found", "Nothing here.");
     } catch (err) {

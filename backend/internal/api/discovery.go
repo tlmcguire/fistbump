@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/greenhouse"
 )
 
@@ -178,7 +180,18 @@ func uniqueDiscovery(rows []connectors.Posting) []connectors.Posting {
 	return out
 }
 
-func (s *Server) discoverySearch(ctx context.Context, q connectors.Query) connectors.SearchResult {
+// Use a fixed per-source window so merged pagination does not reorder the
+// previous page. It is wider than the public per-request page-size limit.
+const discoverySourceWindow = 2 * connectors.MaxLimit
+
+func (s *Server) discoverySearch(ctx context.Context, q connectors.Query) (connectors.SearchResult, error) {
+	if q.DiscoveryToken != "" {
+		return s.discoveryPages.get(ctx, q)
+	}
+	depth := q.DiscoveryDepth
+	if depth == 0 {
+		depth = discoverySourceWindow
+	}
 	type sourceResult struct {
 		source string
 		result connectors.SearchResult
@@ -188,16 +201,31 @@ func (s *Server) discoverySearch(ctx context.Context, q connectors.Query) connec
 	if q.IncludeCommunity {
 		sources = append(sources, "community")
 	}
+	sources = append(sources, q.DiscoveryFeeds...)
 	channels := make([]chan sourceResult, len(sources))
 	for i, source := range sources {
 		channels[i] = make(chan sourceResult, 1)
 		go func(ch chan sourceResult) {
 			request := q
-			request.Source, request.Offset, request.Limit = source, 0, connectors.MaxLimit
+			request.Source, request.Offset, request.Limit = source, 0, depth
+			request.DiscoveryFeeds, request.DiscoveryDepth = nil, 0
 			if source == "native" {
 				request.Source = ""
 			}
-			result, err := s.findPostings(ctx, request)
+			if feeds.Is(source) && (len(q.Categories) > 0 || len(q.Boards) > 0) {
+				ch <- sourceResult{source: source, err: validationFailed("Job feeds do not support company board or industry filters")}
+				return
+			}
+			sourceContext := ctx
+			if source != "native" {
+				sourceContext = connectors.WithProgress(ctx, nil)
+			}
+			if source == webDiscoverySource {
+				result, err := s.searchVerifiedWeb(sourceContext, request)
+				ch <- sourceResult{source, result, err}
+				return
+			}
+			result, err := s.findPostings(sourceContext, request)
 			ch <- sourceResult{source, result, err}
 		}(channels[i])
 	}
@@ -209,9 +237,34 @@ func (s *Server) discoverySearch(ctx context.Context, q connectors.Query) connec
 		coverage := connectors.SearchCoverage{Source: part.source, Scanned: r.PostingsScanned, Matched: r.Matched, Status: "complete"}
 		if part.err != nil {
 			coverage.Status = "unavailable"
-			result.Errors = append(result.Errors, connectors.SearchError{Board: part.source, Message: "This source could not be searched."})
-		} else if r.HasMore || r.Partial || len(r.Errors) > 0 {
+			coverage.Note = "This source could not be searched."
+			var response *apiError
+			if errors.As(part.err, &response) && feeds.Is(part.source) {
+				switch {
+				case len(q.Categories) > 0 || len(q.Boards) > 0:
+					coverage.Status, coverage.Note = "skipped", "This feed does not support board or industry filters."
+				case !s.keys().Has(part.source):
+					coverage.Status, coverage.Note = "needs setup", "Add a source key in Settings."
+				case response.Message == feeds.ErrBadKey.Error():
+					coverage.Status, coverage.Note = "needs setup", "Check this source's key in Settings."
+				}
+			}
+			result.Errors = append(result.Errors, connectors.SearchError{Board: part.source, Message: coverage.Note})
+		} else if r.HasMore || r.Partial || r.RateLimited || r.Matched > len(r.Postings) || len(r.Errors) > 0 {
 			coverage.Status = "partial"
+		}
+		if part.source == webDiscoverySource {
+			if part.err == nil {
+				coverage.Note = fmt.Sprintf("%d of %d links verified on employer boards", r.WebVerified, r.PostingsScanned)
+			} else {
+				var response *apiError
+				if errors.As(part.err, &response) {
+					coverage.Note = response.Message
+					if response.Status == http.StatusConflict {
+						coverage.Status = "needs setup"
+					}
+				}
+			}
 		}
 		result.Coverage = append(result.Coverage, coverage)
 		result.Partial = result.Partial || coverage.Status != "complete"
@@ -227,6 +280,16 @@ func (s *Server) discoverySearch(ctx context.Context, q connectors.Query) connec
 			rows = append(rows, p)
 		}
 	}
-	finishCustom(ctx, &result, uniqueDiscovery(rows), q, nil)
-	return result
+	unique := uniqueDiscovery(rows)
+	if q.DiscoveryDepth == 0 {
+		finishCustom(ctx, &result, unique, q, nil)
+		return result, nil
+	}
+	full := q
+	full.Offset, full.Limit = 0, len(unique)
+	finishCustom(ctx, &result, unique, full, nil)
+	if result.Matched > q.Limit {
+		result.DiscoveryToken = s.discoveryPages.keep(ctx, q, result)
+	}
+	return discoveryResultPage(result, q), nil
 }

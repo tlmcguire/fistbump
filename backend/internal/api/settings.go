@@ -83,6 +83,14 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 			return validationError("ai.remote.base_url", err.Error())
 		}
 	}
+	var paused string
+	_ = json.Unmarshal(body["search.schedules_paused"], &paused)
+	if paused == "off" && before["search.schedules_paused"] == "on" {
+		select {
+		case s.scheduleWake <- struct{}{}:
+		default:
+		}
+	}
 	return s.settingsGet(w, r)
 }
 
