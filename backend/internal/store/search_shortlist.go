@@ -10,8 +10,8 @@ import (
 )
 
 type SearchShortlistRule struct {
-	MinimumPay int    `json:"minimum_pay"`
-	MinimumFit int    `json:"minimum_fit"`
+	MinimumPay int `json:"minimum_pay"`
+	MinimumFit int `json:"minimum_fit"`
 	// MinimumSemanticFit is a percent (0 to 100) of the posting's local semantic similarity to
 	// the search query. It applies to snapshots recorded with the semantic boost on; a posting
 	// with no semantic score is excluded when the threshold is above 0, like MinimumFit.

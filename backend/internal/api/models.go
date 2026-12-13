@@ -10,8 +10,8 @@ import (
 
 // modelEntry is one model in GET /v1/models.
 type modelEntry struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
 	// Role is "" (or "chat") for generation models and "embedding" for semantic-search models.
 	Role            string `json:"role,omitempty"`
 	Repo            string `json:"repo"`

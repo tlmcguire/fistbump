@@ -64,7 +64,7 @@ func TestTopKScale(t *testing.T) {
 	rnd := uint64(12345)
 	next := func() float32 {
 		rnd = rnd*6364136223846793005 + 1442695040888963407
-		return float32(rnd>>33) / float32(math.MaxUint32>>33) - 0.5
+		return float32(rnd>>33)/float32(math.MaxUint32>>33) - 0.5
 	}
 	items := make([]Item, 0, postings)
 	for i := 0; i < postings; i++ {
@@ -100,7 +100,7 @@ func BenchmarkTopK39k384(b *testing.B) {
 	rnd := uint64(12345)
 	next := func() float32 {
 		rnd = rnd*6364136223846793005 + 1442695040888963407
-		return float32(rnd>>33) / float32(math.MaxUint32>>33) - 0.5
+		return float32(rnd>>33)/float32(math.MaxUint32>>33) - 0.5
 	}
 	items := make([]Item, 0, postings)
 	for i := 0; i < postings; i++ {

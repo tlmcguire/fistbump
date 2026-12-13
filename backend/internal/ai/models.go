@@ -9,8 +9,8 @@ import (
 
 // Model is one entry of the catalog of models the app can download.
 type Model struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
 	// Role is what the engines do with the model: "" (or "chat") is a generation model,
 	// RoleEmbedding produces vectors for semantic search and is never offered as a chat engine.
 	Role      string `json:"role,omitempty"`

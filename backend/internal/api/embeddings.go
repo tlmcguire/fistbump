@@ -150,10 +150,10 @@ func (s *Server) ensureJobVector(ctx context.Context, j models.Job) ([]float32, 
 }
 
 type similarJob struct {
-	ID           int64   `json:"id"`
-	CompanyName  string  `json:"company_name"`
-	PositionTitle string `json:"position_title"`
-	Similarity   float64 `json:"similarity"` // cosine in [0, 1], rounded to three places
+	ID            int64   `json:"id"`
+	CompanyName   string  `json:"company_name"`
+	PositionTitle string  `json:"position_title"`
+	Similarity    float64 `json:"similarity"` // cosine in [0, 1], rounded to three places
 }
 
 // jobSimilar handles GET /v1/jobs/{id}/similar: the saved jobs most similar to this one, computed

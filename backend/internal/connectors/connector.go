@@ -47,7 +47,7 @@ type Posting struct {
 	// SemanticWhy names the query words found in the posting title behind the semantic score.
 	// Search results only; empty when no keyword appears in the title.
 	SemanticWhy []string `json:"semantic_why,omitempty"`
-	Dropped    Dropped `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
+	Dropped     Dropped  `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
 	// Fit is how the posting's required skills compare with the user's resume. Search results only, and
 	// nil when there is no resume or the posting lists no required skills.
 	Fit *Fit `json:"fit,omitempty"`
