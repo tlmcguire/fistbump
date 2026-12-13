@@ -40,15 +40,27 @@
   const saveNotified = v => { try { localStorage.setItem(NOTIFIED_KEY, JSON.stringify(v)); } catch {} };
 
   let syncing = null;
+  let syncAgain = false;
   async function sync() {
     if (!desk) return;
-    if (syncing) return syncing;
+    if (syncing) {
+      syncAgain = true;
+      return syncing;
+    }
     syncing = (async () => {
-      const items = await dueNow();
-      const n = items.length;
-      const status = n === 0 ? "Nothing due today" : n === 1 ? "1 thing needs you today" : `${n} things need you today`;
-      await desk.setTray(window.Prefs.get("menuBarItem"), {status, count: n}).catch(() => {});
-      if (window.Prefs.get("notifyDue")) {
+      const showDue = window.Prefs.get("menuBarItem");
+      const notify = window.Prefs.get("notifyDue");
+      const keepRunning = window.Prefs.get("keepSearchesRunning");
+      const items = showDue || notify ? await dueNow() : [];
+      const n = showDue ? items.length : 0;
+      const status = showDue
+        ? n === 0 ? "Nothing due today" : n === 1 ? "1 thing needs you today" : `${n} things need you today`
+        : "Scheduled checks can run while Fistbump is in the tray";
+      const tray = await desk.setTray(showDue, {status, count: n, keep_searches_running: keepRunning})
+        .catch(error => ({error: {message: error.message}}));
+      window.Desktop.trayProblem = tray?.error?.message || "";
+      window.dispatchEvent(new CustomEvent("fistbump:desktop"));
+      if (notify) {
         const done = readNotified();
         for (const item of items.filter(i => !done.keys.includes(i.key))) {
           await desk.notify(item.title, item.body).catch(() => {});
@@ -56,12 +68,18 @@
         }
         saveNotified(done);
       }
-    })().finally(() => { syncing = null; });
+    })().finally(() => {
+      syncing = null;
+      if (syncAgain) {
+        syncAgain = false;
+        sync();
+      }
+    });
     return syncing;
   }
 
   //The shortcut can be taken by another app; Settings shows what the shell said.
-  window.Desktop = {problem: "", sync};
+  window.Desktop = {problem: "", trayProblem: "", sync};
   async function applyShortcut() {
     if (!desk) return;
     const r = await desk.setShortcut(window.Prefs.get("globalShortcut")).catch(error => ({error: {message: error.message}}));
@@ -71,12 +89,13 @@
 
   if (desk) {
     applyShortcut();
-    setTimeout(sync, 3000); //after the first view has settled
+    if (window.Prefs.get("keepSearchesRunning")) sync();
+    else setTimeout(sync, 3000); //after the first view has settled
     setInterval(sync, 30 * 60 * 1000);
     window.addEventListener("fistbump:applications", () => sync());
     window.Prefs.onChange(key => {
       if (key === "globalShortcut") applyShortcut();
-      if (key === "menuBarItem" || key === "notifyDue") sync();
+      if (["menuBarItem", "notifyDue", "keepSearchesRunning"].includes(key)) sync();
     });
     desk.onFocusSearch(() => {
       const settingsSearch = document.getElementById("settings-search");
@@ -121,7 +140,11 @@
     //the Resume view and the omnibox take their own drops
     if (event.target.closest?.("#view-resume, #omnibox")) return;
     const ext = (/\.([^.]+)$/.exec(file.name) || [])[1]?.toLowerCase();
-    if (RESUME.includes(ext)) {
+    if (ext === "eml") {
+      event.preventDefault();
+      window.App.openTab("tab-find");
+      window.AlertImport.open(file);
+    } else if (RESUME.includes(ext)) {
       window.App.go("resume");
       setTimeout(() => window.ResumeBuilder.importFile?.(file), 0);
     } else if (POSTING.includes(ext) && file.size < 2 * 1024 * 1024) {
@@ -144,18 +167,13 @@
     const at = SIZES.indexOf(window.Prefs.get("textSize"));
     window.Prefs.set("textSize", SIZES[Math.max(0, Math.min(SIZES.length - 1, at + by))]);
   };
-  const openSettings = section => {
-    window.App.go("jobs");
-    window.App.openTab("tab-settings");
-    if (section) setTimeout(() => document.querySelector(`.st3-jump a[href="#${section}"]`)?.click(), 60);
-  };
   const findHere = () => {
     const view = document.querySelector(".app > .main:not([hidden])");
     const box = view?.querySelector('input[type="search"]:not([hidden])');
     if (box && box.offsetParent) { box.focus(); box.select(); } else window.Omnibox?.focus();
   };
   const MENU = {
-    "check-updates": () => { openSettings("set-updates"); setTimeout(() => document.getElementById("check-updates")?.click(), 120); },
+    "check-updates": () => { window.App.openSettings("about", "check-updates"); document.getElementById("check-updates")?.click(); },
     "new-search": () => window.Omnibox?.openFind(),
     "paste-job": () => { window.App.openTab("tab-paste"); document.getElementById("paste-text")?.focus(); },
     "import-resume": () => { window.App.go("resume"); setTimeout(() => window.ResumeBuilder.openImport?.(), 0); },
@@ -178,7 +196,7 @@
     "go-tracker": () => document.getElementById("nav-tracker").click(),
     "go-tailor": () => document.getElementById("nav-tailor").click(),
     "go-calendar": () => document.getElementById("nav-calendar").click(),
-    shortcuts: () => openSettings("set-keys"),
+    shortcuts: () => window.App.openSettings("desktop", "set-keys"),
     report: () => window.Report?.open(),
   };
   window.Desktop.menu = action => MENU[action]?.();

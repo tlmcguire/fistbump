@@ -68,8 +68,8 @@ Store source and canonical employer/apply URLs, provider listing ID when known, 
 ### Review-first workflow
 
 1. Ask the agent to call `propose_external_job` for a private import. It can set `save_job: true` to propose importing and saving together. For a listing already in the catalog, it can use `propose_catalog_save`.
-2. In **Settings → Connected agents → Pending approvals**, refresh the inbox, open the proposal, and approve or decline it. The proposal shows the agent name, listing fields, and any supplied text.
-3. The agent can call `get_approval_status` with its proposal ID. Approval returns the new catalog or saved job ID. Pending proposals expire after 24 hours, and revoking a connection cancels its pending proposals.
+2. Open **Agent approvals** from the navigation bar or Home, then open the proposal and approve or decline it. The proposal shows the agent name, listing fields, and any supplied text.
+3. The agent can call `get_approval_status` with its proposal ID. Approval returns the new catalog or saved job ID. Pending proposals expire after 24 hours, and revoking a connection cancels its pending proposals. For up to 20 local imports, `propose_external_job_batch` groups requests in Agent approvals. Reuse the same request key and payload on retries. Select individual jobs in the group to approve or decline. Community sharing and permanent deletion keep their own review actions.
 
 Direct imports store the supplied facts and optional text locally. Repeated imports use the normalized listing URL, and repeated saves return the existing job. Direct provider integrations and off-device connections remain future milestones.
 
@@ -77,7 +77,7 @@ Direct imports store the supplied facts and optional text locally. Repeated impo
 ### Share a listing with the community
 
 1. Ask a **Review first** or **Search, import, and save** connection to call `propose_community_share` for an existing catalog ID. If the catalog URL needs query parameters, supply a public employer or job link with a path and no query parameters.
-2. In **Settings → Connected agents → Pending approvals**, review the public link and job facts. **Approve and send** sends those fields to the existing community moderation queue. The private posting text stays in the catalog.
+2. In **Agent approvals**, review the public link and job facts. **Approve and send** sends those fields to the existing community moderation queue. The private posting text stays in the catalog.
 3. If the relay is unavailable, the approved proposal stays in the inbox until it expires. **Retry submission** uses the same approved payload. The agent can call `get_approval_status` to see whether the relay queued the listing or had already seen it.
 
 The community relay must be deployed with metadata-only listing support before this flow can send submissions. For a Greenhouse, Lever, or Ashby company board, use `propose_community_board`. Approval submits the board for validation and community review through the existing board relay.
@@ -92,7 +92,7 @@ Automation connections can use `import_external_jobs` and `save_catalog_jobs` fo
 
 ### Manage a job search through MCP
 
-Create a connection with **Settings → Connected agents → Manage my job search**. This permission lets the connected client read and change your resume and private job-search records, and receive copies of documents you export. Existing connections retain their permissions. Keep Fistbump running while the client is working.
+Open **Settings → Connected agents**, choose a job-source preset, and expand **Additional permissions** for the actions you want the client to perform. **Edit permissions** updates an existing token. Connections created under the earlier workflow preset retain those grants until edited. Call `check_connection` from the client to verify its token and see the active grants. The connection row shows when an authenticated request last reached Fistbump.
 
 | Workflow | Tools to start with |
 | --- | --- |
@@ -131,12 +131,12 @@ Choose a collection from **Jobs → Find → Filters → Source**, or pass `sour
 
 ### Combined discovery and repeat checks
 
-Use `search_jobs` with `source: "discovery"` to combine native boards and the private catalog. Set `include_community: true` to include published community listings, or choose `source: "community"` to search them separately. Fistbump groups exact posting or application links and reports which sources completed, returned partial results, or could not be reached. The combined search currently checks the first 50 results from each source. A partial status can mean more results are available at a source. A shared employer and title do not automatically make two requisitions duplicates.
+Use `search_jobs` with `source: "discovery"` to combine native boards and the private catalog. Set `include_community: true` to include published community listings, or choose `source: "community"` to search them separately. Fistbump groups exact posting or application links and reports which sources completed, returned partial results, or could not be reached. The combined search currently checks up to 100 candidates from each source group before merging. Use `discovery_feeds` to add selected feeds to that search, such as `["remotive","usajobs"]`. Feeds needing a key report that in coverage. A partial status can mean more results are available at a source. A shared employer and title do not automatically make two requisitions duplicates.
 
 Find and MCP support employment type, optional related-title expansion, and clearance filters. Choose **Explicitly none** to require a posting to say clearance is unnecessary, or **Not stated** to browse postings without an identified requirement. Levels represent the strongest stated requirement. Public Trust is listed separately. Classifications come from listing text, so check the employer posting before relying on one.
 
-A pinned search can show new and updated results since its previous check. Use **Schedule** beside a saved search to run it every 6 hours, 12 hours, day, or week while Fistbump is open. The latest scheduled check is available there and through `get_scheduled_search_result`. Scheduled checks cover Fistbump sources and imported results. They do not run an external agent or use its credentials.
+A pinned search can show new and updated results since its previous check. Use **Schedule** beside a saved search to run it every 6 hours, 12 hours, day, or week while Fistbump is open. The latest check is available on Home, beside the saved search, and through `get_scheduled_search_result`. In the app, open a check to run it now or see its recent history. Scheduled checks cover Fistbump sources and imported results. They do not run an external agent or use its credentials.
 
-To collect local alert files, enable **Settings → Connected agents → Job alert inbox**, use **Show Data Folder**, and copy exported or forwarded `.eml` alerts into `job-alerts`. Fistbump creates the folder on its first check. The inbox stores recognized job links and import timestamps. Use `list_job_alert_inbox` with a **Manage my job search** connection and import the postings you want to keep. `preview_job_alert` also accepts original email contents on demand. Email account sign-in and background checks after the app closes require separate integrations.
+To collect local alert files, enable **Settings → Connected agents → Job alert inbox**, use **Show Data Folder**, and copy exported or forwarded `.eml` alerts into `job-alerts`. Fistbump creates the folder on its first check. The inbox stores recognized job links and import timestamps. Use `list_job_alert_inbox` with the **Manage saved searches and alerts** permission and import the postings you want to keep. `preview_job_alert` also accepts original email contents on demand. Email account sign-in and background checks after the app closes require separate integrations.
 
 Use `verify_catalog_job` to check a posted closing date or query a supported employer board from a stored application link. Known closed listings drop out of catalog search. Saved jobs remain accessible. A missing date, unsupported board, or temporary provider failure does not establish that a listing is closed.

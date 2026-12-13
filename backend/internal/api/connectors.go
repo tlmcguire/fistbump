@@ -195,7 +195,7 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 	}
 	q.Keywords = keywords
 	// With nothing to search by, fall back to the user's target positions, then their latest job title.
-	if len(q.Keywords) == 0 && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
+	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
 		q.Keywords = s.defaultKeywords(ctx)
 	}
 	exclude := make([]string, 0, len(q.Exclude))
@@ -212,11 +212,30 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 		q.WorkMode = "Any"
 	}
 
+	if q.DiscoveryDepth != 0 && q.DiscoveryDepth != 100 && q.DiscoveryDepth != 300 && q.DiscoveryDepth != 600 {
+		return connectors.SearchResult{}, validationFailed("Choose a discovery depth of 100, 300, or 600 candidates per source")
+	}
+	if q.Source != "discovery" && (q.DiscoveryDepth != 0 || q.DiscoveryToken != "") || len(q.DiscoveryToken) > 80 {
+		return connectors.SearchResult{}, validationFailed("Discovery depth and session apply to combined searches")
+	}
+	if len(q.DiscoveryFeeds) > 0 {
+		if q.Source != "discovery" {
+			return connectors.SearchResult{}, validationFailed("Choose combined discovery to search multiple feeds")
+		}
+		seen := map[string]bool{}
+		for _, source := range q.DiscoveryFeeds {
+			if (!feeds.Is(source) && source != webDiscoverySource) || seen[source] {
+				return connectors.SearchResult{}, validationFailed("Choose each available job feed at most once")
+			}
+			seen[source] = true
+		}
+	}
 	if err := q.Validate(); err != nil {
 		return connectors.SearchResult{}, validationFailed(err.Error())
 	}
+	q.PrepareTitleExpression()
 	// Keywords are optional when the search is narrowed some other way: a place, an industry, ATS source or boards.
-	if len(q.Keywords) == 0 && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
+	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
 		return connectors.SearchResult{}, validationFailed("Enter keywords, a location or an industry to search")
 	}
 	if len(q.Keywords) > maxKeywords {
@@ -314,7 +333,7 @@ func (s *Server) findPostings(ctx context.Context, q connectors.Query) (connecto
 	case "community":
 		return s.communitySearch(ctx, q)
 	case "discovery":
-		return s.discoverySearch(ctx, q), nil
+		return s.discoverySearch(ctx, q)
 	case "lever", "ashby":
 		return s.searchCustomATS(ctx, q, q.Source), nil
 	}
@@ -701,7 +720,7 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 // finishCustom sorts the matches, takes the page asked for and, for a source whose list carries no description,
 // reads the descriptions of that page only and scores them.
 func finishCustom(ctx context.Context, result *connectors.SearchResult, matched []connectors.Posting, q connectors.Query, enrich func(context.Context, []connectors.Posting) []connectors.Posting) {
-	if (q.Clearance != "" || q.EmploymentType != "") && enrich != nil {
+	if (q.Clearance != "" || q.EmploymentType != "" || q.HasEligibility()) && enrich != nil {
 		// A short-listing connector needs posting bodies before a clearance filter can be evaluated.
 		// Bound the extra lookups and report when not every candidate could be examined.
 		const clearanceScanCap = 100
@@ -714,7 +733,7 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 	}
 	filtered := matched[:0]
 	for _, posting := range matched {
-		if q.ClearanceOK(&posting) && q.EmploymentOK(&posting) {
+		if q.ClearanceOK(&posting) && q.EmploymentOK(&posting) && q.EligibilityOK(&posting) {
 			filtered = append(filtered, posting)
 		}
 	}
@@ -739,6 +758,7 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 		}
 		return matched[i].UpdatedAt.After(matched[j].UpdatedAt)
 	})
+	q.SortUnknownEligibilityLast(matched)
 	result.Matched = len(matched)
 	start := min(q.Offset, len(matched))
 	end := min(start+q.Limit, len(matched))
@@ -763,6 +783,9 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 
 func customPostingMatches(p connectors.Posting, q connectors.Query, locNeedle string, oldest time.Time) bool {
 	if q.WithinRadius != nil && !q.WithinRadius(p.Location) {
+		return false
+	}
+	if !q.TitleMatches(p.PositionTitle) {
 		return false
 	}
 	titleLower := strings.ToLower(p.PositionTitle)

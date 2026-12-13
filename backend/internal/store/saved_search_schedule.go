@@ -9,20 +9,35 @@ import (
 type SavedSearchSchedule struct {
 	SearchID      int64           `json:"search_id"`
 	IntervalHours int             `json:"interval_hours"`
+	Paused        bool            `json:"paused,omitempty"`
+	RunningAt     *string         `json:"running_at,omitempty"`
 	NextRunAt     string          `json:"next_run_at"`
 	LastRunAt     *string         `json:"last_run_at"`
 	LastError     string          `json:"last_error,omitempty"`
+	LatestChanges json.RawMessage `json:"latest_changes,omitempty"`
 	LatestResult  json.RawMessage `json:"latest_result,omitempty"`
+	LatestNew     *int            `json:"latest_new,omitempty"`
+	LatestChanged *int            `json:"latest_changed,omitempty"`
+	LatestPartial bool            `json:"latest_partial,omitempty"`
+	Shortlisted   int             `json:"shortlisted_count,omitempty"`
 }
 
-const scheduleColumns = "search_id, interval_hours, next_run_at, last_run_at, last_error"
+const schedulesPaused = `EXISTS (SELECT 1 FROM settings WHERE key = 'search.schedules_paused' AND value = 'on')`
+
+func (s *Store) SavedSearchSchedulesPaused(ctx context.Context) (bool, error) {
+	var paused bool
+	err := s.db.QueryRowContext(ctx, `SELECT `+schedulesPaused).Scan(&paused)
+	return paused, mapErr(err)
+}
+
+const scheduleColumns = "search_id, interval_hours, next_run_at, last_run_at, last_error, running_at"
 
 func scanSchedule(row scanner, result bool) (SavedSearchSchedule, error) {
 	var s SavedSearchSchedule
 	var raw string
-	fields := []any{&s.SearchID, &s.IntervalHours, &s.NextRunAt, &s.LastRunAt, &s.LastError}
+	fields := []any{&s.SearchID, &s.IntervalHours, &s.NextRunAt, &s.LastRunAt, &s.LastError, &s.RunningAt}
 	if result {
-		fields = append(fields, &raw)
+		fields = append(fields, &raw, &s.Paused)
 	}
 	err := row.Scan(fields...)
 	if result && err == nil {
@@ -32,16 +47,33 @@ func scanSchedule(row scanner, result bool) (SavedSearchSchedule, error) {
 }
 
 func (s *Store) SavedSearchSchedules(ctx context.Context) ([]SavedSearchSchedule, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+scheduleColumns+` FROM saved_search_schedules ORDER BY search_id`)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+scheduleColumns+`,
+		CASE WHEN json_type(latest_result) = 'object' THEN COALESCE(json_extract(latest_result, '$.new_since_last_check'), 0) END,
+		CASE WHEN json_type(latest_result) = 'object' THEN COALESCE(json_extract(latest_result, '$.changed_since_last_check'), 0) END,
+		COALESCE(json_extract(latest_result, '$.partial'), 0),
+		(SELECT count(*) FROM search_shortlist WHERE search_id = saved_search_schedules.search_id AND dismissed = 0),
+		`+schedulesPaused+`,
+		CASE WHEN last_error = '' THEN COALESCE((
+			SELECT json_group_array(json(value))
+			FROM json_each(latest_result, '$.postings')
+			WHERE json_extract(value, '$.schedule_change') IN ('new', 'updated')
+		), '[]') ELSE '[]' END
+		FROM saved_search_schedules ORDER BY search_id`)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	defer rows.Close()
 	out := []SavedSearchSchedule{}
 	for rows.Next() {
-		row, err := scanSchedule(rows, false)
+		var row SavedSearchSchedule
+		var changes string
+		err := rows.Scan(&row.SearchID, &row.IntervalHours, &row.NextRunAt, &row.LastRunAt, &row.LastError, &row.RunningAt,
+			&row.LatestNew, &row.LatestChanged, &row.LatestPartial, &row.Shortlisted, &row.Paused, &changes)
 		if err != nil {
-			return nil, err
+			return nil, mapErr(err)
+		}
+		if changes != "[]" {
+			row.LatestChanges = json.RawMessage(changes)
 		}
 		out = append(out, row)
 	}
@@ -49,7 +81,7 @@ func (s *Store) SavedSearchSchedules(ctx context.Context) ([]SavedSearchSchedule
 }
 
 func (s *Store) SavedSearchSchedule(ctx context.Context, id int64) (SavedSearchSchedule, error) {
-	return scanSchedule(s.db.QueryRowContext(ctx, `SELECT `+scheduleColumns+`, latest_result
+	return scanSchedule(s.db.QueryRowContext(ctx, `SELECT `+scheduleColumns+`, latest_result, `+schedulesPaused+`
 		FROM saved_search_schedules WHERE search_id = ?`, id), true)
 }
 
@@ -65,21 +97,93 @@ func (s *Store) DisableSavedSearchSchedule(ctx context.Context, id int64) error 
 	return mapErr(err)
 }
 
-// ClaimSavedSearch advances the due time atomically. A restart cannot replay a run
-// that was already claimed, and a missed interval causes one catch-up check.
+// A manual check becomes due on the same queue as a scheduled check. A duplicate
+// request while the lease is active reuses the current check.
+func (s *Store) QueueSavedSearch(ctx context.Context, id int64, now time.Time) (SavedSearchSchedule, error) {
+	return scanSchedule(s.db.QueryRowContext(ctx, `UPDATE saved_search_schedules
+		SET next_run_at = MIN(next_run_at, CASE WHEN running_at IS NULL THEN ? ELSE next_run_at END)
+		WHERE search_id = ? RETURNING `+scheduleColumns, now.UTC().Format(stampLayout), id), false)
+}
+
+const leaseTimeLayout = "2006-01-02T15:04:05.000000000Z"
+
+// ClaimSavedSearch atomically leases one due check. Expired leases let a later
+// process recover work interrupted by shutdown after the normal 75-second timeout.
 func (s *Store) ClaimSavedSearch(ctx context.Context, now time.Time) (SavedSearchSchedule, error) {
 	return scanSchedule(s.db.QueryRowContext(ctx, `UPDATE saved_search_schedules SET
-		next_run_at = strftime('%Y-%m-%dT%H:%M:%SZ', ?, '+' || interval_hours || ' hours')
-		WHERE search_id = (SELECT search_id FROM saved_search_schedules WHERE next_run_at <= ?
+		running_at = ?, next_run_at = strftime('%Y-%m-%dT%H:%M:%SZ', ?, '+' || interval_hours || ' hours')
+		WHERE search_id = (SELECT search_id FROM saved_search_schedules
+			WHERE NOT `+schedulesPaused+` AND ((running_at IS NULL AND next_run_at <= ?) OR running_at <= ?)
 			ORDER BY next_run_at, search_id LIMIT 1) RETURNING `+scheduleColumns,
-		now.UTC().Format(stampLayout), now.UTC().Format(stampLayout)), false)
+		now.UTC().Format(leaseTimeLayout), now.UTC().Format(stampLayout), now.UTC().Format(stampLayout),
+		now.Add(-2*time.Minute).UTC().Format(leaseTimeLayout)), false)
+}
+
+type SavedSearchRun struct {
+	FinishedAt  string `json:"finished_at"`
+	Error       string `json:"error,omitempty"`
+	NewCount    int    `json:"new_count"`
+	Changed     int    `json:"changed_count"`
+	Partial     bool   `json:"partial,omitempty"`
+	Shortlisted int    `json:"shortlisted_count,omitempty"`
+}
+
+const savedSearchHistoryLimit = 12
+
+func (s *Store) SavedSearchRuns(ctx context.Context, id int64) ([]SavedSearchRun, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT finished_at, error, new_count, changed_count, partial, shortlisted_count
+		FROM saved_search_runs WHERE search_id = ? ORDER BY id DESC LIMIT ?`, id, savedSearchHistoryLimit)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	defer rows.Close()
+	runs := []SavedSearchRun{}
+	for rows.Next() {
+		var run SavedSearchRun
+		if err := rows.Scan(&run.FinishedAt, &run.Error, &run.NewCount, &run.Changed, &run.Partial, &run.Shortlisted); err != nil {
+			return nil, mapErr(err)
+		}
+		runs = append(runs, run)
+	}
+	return runs, mapErr(rows.Err())
 }
 
 func (s *Store) FinishSavedSearchSchedule(ctx context.Context, claim SavedSearchSchedule, now time.Time, snapshot json.RawMessage, failure string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE saved_search_schedules SET last_run_at = ?, last_error = ?,
-		latest_result = COALESCE(?, latest_result) WHERE search_id = ? AND next_run_at = ?`,
-		now.UTC().Format(stampLayout), failure, nullableSnapshot(snapshot), claim.SearchID, claim.NextRunAt)
-	return mapErr(err)
+	return s.WithTx(ctx, func(tx *Store) error {
+		finished := now.UTC().Format(stampLayout)
+		raw := nullableSnapshot(snapshot)
+		result, err := tx.db.ExecContext(ctx, `UPDATE saved_search_schedules SET last_run_at = ?, last_error = ?,
+			latest_result = COALESCE(?, latest_result), running_at = NULL WHERE search_id = ? AND running_at = ?`,
+			finished, failure, raw, claim.SearchID, claim.RunningAt)
+		if err != nil {
+			return mapErr(err)
+		}
+		count, err := result.RowsAffected()
+		if err != nil || count == 0 {
+			return mapErr(err)
+		}
+		shortlisted := 0
+		if snapshot != nil && failure == "" {
+			if err := tx.recordSearchObservations(ctx, claim.SearchID, snapshot, finished); err != nil {
+				return err
+			}
+			shortlisted, err = tx.applySearchShortlist(ctx, claim.SearchID, snapshot, finished)
+			if err != nil {
+				return err
+			}
+		}
+		_, err = tx.db.ExecContext(ctx, `INSERT INTO saved_search_runs (search_id, finished_at, error, new_count, changed_count, partial, shortlisted_count)
+			VALUES (?, ?, ?, COALESCE(json_extract(?, '$.new_since_last_check'), 0),
+				COALESCE(json_extract(?, '$.changed_since_last_check'), 0), COALESCE(json_extract(?, '$.partial'), 0), ?)`,
+			claim.SearchID, finished, failure, raw, raw, raw, shortlisted)
+		if err != nil {
+			return mapErr(err)
+		}
+		_, err = tx.db.ExecContext(ctx, `DELETE FROM saved_search_runs WHERE search_id = ? AND id NOT IN
+			(SELECT id FROM saved_search_runs WHERE search_id = ? ORDER BY id DESC LIMIT ?)`,
+			claim.SearchID, claim.SearchID, savedSearchHistoryLimit)
+		return mapErr(err)
+	})
 }
 
 func nullableSnapshot(snapshot json.RawMessage) any {

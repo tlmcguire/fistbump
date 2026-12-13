@@ -86,6 +86,13 @@ function routeRequest(channel, args) {
     'experiences:delete': () => ['DELETE', `/v1/resume/experiences/${a0}`],
     'connectors:link': () => ['GET', `/v1/connectors/greenhouse/link?url=${encodeURIComponent(a0 || '')}`],
     'resumes:list': () => ['GET', '/v1/resumes'],
+    'agents:list': () => ['GET', '/v1/agent-connections'],
+    'agents:create': () => ['POST', '/v1/agent-connections', a0],
+    'agents:updateScopes': () => ['PUT', `/v1/agent-connections/${a0}`, {scopes: a1}],
+    'agents:approvalCount': () => ['GET', '/v1/agent-approvals/count'],
+    'agents:activity': () => ['GET', '/v1/agent-activity'],
+    'agents:approvals': () => ['GET', '/v1/agent-approvals'],
+    'agents:decide': () => ['POST', `/v1/agent-approvals/${a0}`, {decision: a1}],
     'settings:get': () => ['GET', '/v1/settings'],
     'settings:put': () => ['PUT', '/v1/settings', a0],
     'storage:report': () => ['GET', '/v1/storage'],
@@ -105,8 +112,18 @@ function routeRequest(channel, args) {
     'connectors:suggest': () => ['POST', '/v1/connectors/greenhouse/fetch', { query: a0 }],
     'connectors:search': () => ['POST', '/v1/connectors/greenhouse/fetch', { query: a0 }],
     'catalog:collections': () => ['GET', '/v1/catalog/collections'],
+    'searchProfiles:list': () => ['GET', '/v1/search-profiles'],
+    'searchProfiles:create': () => ['POST', '/v1/search-profiles', a0],
+    'searchProfiles:update': () => ['PUT', `/v1/search-profiles/${a0}`, a1],
+    'searchProfiles:delete': () => ['DELETE', `/v1/search-profiles/${a0}`],
+    'savedSearches:shortlist': () => ['GET', `/v1/saved-searches/${a0}/shortlist`],
+    'savedSearches:shortlistRule': () => ['PUT', `/v1/saved-searches/${a0}/shortlist/rule`, a1],
+    'savedSearches:shortlistPreview': () => ['POST', `/v1/saved-searches/${a0}/shortlist/preview`, a1],
+    'savedSearches:shortlistDismiss': () => ['PUT', `/v1/saved-searches/${a0}/shortlist/dismiss`, a1],
     'savedSearches:schedules': () => ['GET', '/v1/saved-search-schedules'],
     'savedSearches:schedule': () => ['GET', `/v1/saved-searches/${a0}/schedule`],
+    'savedSearches:runSchedule': () => ['POST', `/v1/saved-searches/${a0}/schedule/run`],
+    'savedSearches:history': () => ['GET', `/v1/saved-searches/${a0}/schedule/history`],
     'savedSearches:setSchedule': () => ['PUT', `/v1/saved-searches/${a0}/schedule`, {interval_hours: a1}],
     'savedSearches:list': () => ['GET', '/v1/saved-searches'],
     'savedSearches:create': () => ['POST', '/v1/saved-searches', a0],
@@ -143,6 +160,13 @@ function routeRequest(channel, args) {
     'tailored:library': () => ['GET', `/v1/tailored-library?q=${encodeURIComponent(a0 || '')}`],
     'tailored:list': () => ['GET', a0 ? `/v1/tailored-resumes?job_id=${a0}` : '/v1/tailored-resumes'],
     'applications:list': () => ['GET', `/v1/applications${qs(a0, ['status', 'q', 'archived'])}`],
+    'plugins:list': () => ['GET', '/v1/plugins'],
+    'plugins:catalog': () => ['GET', '/v1/plugins/catalog' + (a0 ? '?refresh=1' : '')],
+    'plugins:install': () => ['POST', '/v1/plugins', a0],
+    'plugins:toggle': () => ['PUT', `/v1/plugins/${encodeURIComponent(a0)}`, {enabled: a1}],
+    'plugins:remove': () => ['DELETE', `/v1/plugins/${encodeURIComponent(a0)}`],
+    'applications:submittedPacket': () => ['GET', `/v1/applications/${a0}/submitted-packet`],
+    'applications:recordPacket': () => ['PUT', `/v1/applications/${a0}/submitted-packet`, a1],
     'applications:create': () => ['POST', '/v1/applications', a0],
     'cost:analyze': () => ['POST', '/v1/cost', a0],
   };
@@ -168,10 +192,13 @@ const CLIENT_SHIM = `
     setZoom: () => {},
     onBackendRestarted: () => {},
     error: group('error', { details: 0, copyDetails: 0, quit: 0 }),
+    agents: group('agents', { list: 0, create: 0, updateScopes: 0, approvals: 0, approvalCount: 0, activity: 0, decide: 0 }),
+    plugins: group('plugins', { list: 0, catalog: 0, install: 0, toggle: 0, remove: 0 }),
     sources: group('sources', { status: 0, test: 0, setKeys: 0 }),
     connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
     catalog: group('catalog', { collections: 0 }),
-    savedSearches: group('savedSearches', { schedules: 0, schedule: 0, setSchedule: 0, list: 0, create: 0, markSeen: 0, delete: 0 }),
+    searchProfiles: group('searchProfiles', { list: 0, create: 0, update: 0, delete: 0 }),
+    savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, markSeen: 0, delete: 0 }),
     resume: group('resume', { get: 0, putProfile: 0, preview: 0, audit: 0, createExperience: 'experiences:create', updateExperience: 'experiences:update', deleteExperience: 'experiences:delete', createEducation: 'education:create', updateEducation: 'education:update', deleteEducation: 'education:delete', importFile: 0, importData: 0, importText: 0, importApply: 0, export: 0, previewPdf: 0 }),
     resumes: group('resumes', { list: 0, get: 0, create: 0, update: 0, delete: 0 }),
     revisions: group('revisions', { create: 0, list: 0, get: 0, cancel: 0, delete: 0 }),
@@ -201,7 +228,7 @@ const CLIENT_SHIM = `
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
     cost: group('cost', { analyze: 0 }),
     models: group('models', { list: 0, get: 0, download: 0, downloadStatus: 0, cancelDownload: 0, delete: 0 }),
-    applications: group('applications', { list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0 }),
+    applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0 }),
   };
 })();
 `;
@@ -290,6 +317,14 @@ async function startHarness(dataDir) {
   return {
     url,
     dataDir,
+    agentRequest(token, path, body) {
+      return fetch(`${apiBase}/v1/agent/${path}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
+          'X-Fistbump-Instance': JSON.parse(fs.readFileSync(path.join(dataDir, '.agent-endpoint.json'), 'utf8')).instance },
+        body: JSON.stringify(body),
+      });
+    },
     async close() {
       await new Promise((resolve) => server.close(resolve));
       await stopBackend(child);

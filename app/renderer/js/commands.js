@@ -1,5 +1,4 @@
-// The command palette: the omnibox (Cmd/Ctrl+K) also runs commands. Typing "settings", "tracker" or "library" offers
-// the place or action by name. Matching is by word start, so "tai" finds "Tailored resumes".
+// Commands are shared by the job-search omnibox and the dedicated command palette.
 window.Commands = (() => {
   const ALL = [
     {id: "home", label: "Go to Home", words: "home today start", icon: "home", go: a => a.go("home")},
@@ -11,13 +10,92 @@ window.Commands = (() => {
     {id: "find", label: "Find jobs", words: "find search browse boards", icon: "search", go: a => a.openTab("tab-find")},
     {id: "paste", label: "Paste a job posting", words: "paste posting add import", icon: "paste", go: a => a.openTab("tab-paste")},
     {id: "settings", label: "Settings", words: "settings preferences keys sources watchlist theme motion", icon: "settings", go: a => a.openTab("tab-settings")},
+    {id: "approvals", label: "Agent approvals", words: "mcp agent review inbox requests", icon: "inbox", go: () => window.AgentApprovals.open?.()},
+    {id: "agents", label: "Manage connected agents", words: "mcp opencode codex tokens permissions settings", icon: "settings", go: a => a.openSettings("agents", "agent-name")},
+    {id: "plugins", label: "Manage plugins", words: "plugins extensions catalog install updates", icon: "settings", go: a => a.openSettings("plugins")},
+    {id: "sources", label: "Manage job sources", words: "search source sources watchlist providers keys settings", icon: "search", go: a => a.openSettings("search", "job-sources")},
   ];
   const starts = (text, q) => text.toLowerCase().split(/[^a-z0-9]+/).some(w => w.startsWith(q));
   //Commands whose label or keywords start with every word typed. Nothing typed, nothing offered.
-  const match = (query, limit = 4) => {
+  const match = (query, limit = 4, extra = []) => {
     const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    return ALL.filter(c => words.every(w => starts(`${c.label} ${c.words}`, w))).slice(0, limit);
+    return [...ALL, ...extra].filter(c => words.every(w => starts(`${c.label} ${c.words}`, w))).slice(0, limit);
   };
-  return {match, ALL};
+  const mount = () => {
+    const {el} = window.ResumeBuilder;
+    const input = el("input", {type: "search", "aria-label": "Find a command or saved search", autofocus: true,
+      placeholder: "Find a command or saved search", autocomplete: "off"});
+    const list = el("ul", {class: "command-options"});
+    const empty = el("p", {role: "status", hidden: true});
+    const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
+    const dialog = el("dialog", {class: "ask command-dialog", "aria-label": "Command palette"},
+      input, list, empty, el("div", {class: "ask-actions"}, close));
+    let searches = [];
+    let plugins = [];
+    let highlight = 0;
+    let choices = [];
+    const run = choice => {
+      if (!choice) return;
+      dialog.close();
+      choice.go(window.App);
+    };
+    const mark = (index, scroll = true) => {
+      const buttons = [...list.querySelectorAll("button")];
+      highlight = buttons.length ? (index + buttons.length) % buttons.length : 0;
+      buttons.forEach((button, i) => button.classList.toggle("highlight", i === highlight));
+      if (scroll) buttons[highlight]?.scrollIntoView({block: "nearest"});
+    };
+    const draw = () => {
+      const query = input.value.trim().toLowerCase();
+      const commands = query ? match(query, 10, plugins) : ALL.filter(c => ["home", "find", "approvals", "sources", "plugins", "settings"].includes(c.id));
+      const saved = searches.filter(search => search.name.toLowerCase().includes(query)).slice(0, 6);
+      choices = [...commands, ...saved.map(search => ({
+        label: search.name, detail: "Saved search",
+        go: app => {
+          app.openTab("tab-find");
+          window.JobParser.runSavedSearch(search);
+        },
+      }))];
+      list.replaceChildren(...choices.map(choice => el("li", {}, el("button", {type: "button", onclick: () => run(choice)},
+        choice.label, choice.detail ? el("small", {text: choice.detail}) : null))));
+      empty.hidden = choices.length > 0;
+      empty.textContent = choices.length ? "" : "No matching commands or saved searches.";
+      mark(0, false);
+    };
+    input.addEventListener("input", draw);
+    input.addEventListener("keydown", event => {
+      if (event.isComposing || !["ArrowDown", "ArrowUp", "Enter"].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === "Enter") run(choices[highlight]);
+      else mark(highlight + (event.key === "ArrowDown" ? 1 : -1));
+    });
+    document.body.append(dialog);
+    const open = async () => {
+      if (document.querySelector("dialog[open]")) return;
+      input.value = "";
+      draw();
+      dialog.showModal();
+      const [saved, enabled] = await Promise.allSettled([
+        window.FistBumpAPI.savedSearches.list(),
+        window.PluginSettings.loadCommands(),
+      ]);
+      searches = saved.status === "fulfilled" ? saved.value : [];
+      plugins = enabled.status === "fulfilled" ? enabled.value : [];
+      if (dialog.open) draw();
+    };
+    document.getElementById("open-command-palette").addEventListener("click", open);
+    document.addEventListener("keydown", event => {
+      const key = event.key.toLowerCase();
+      const shortcut = (event.metaKey || event.ctrlKey) && !event.altKey &&
+        ((!event.shiftKey && key === "p") || (event.shiftKey && key === "k"));
+      if (!shortcut) return;
+      event.preventDefault();
+      if (!event.repeat) {
+        if (dialog.open) dialog.close();
+        else open();
+      }
+    });
+  };
+  return {match, ALL, mount};
 })();

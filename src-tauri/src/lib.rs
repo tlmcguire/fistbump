@@ -164,6 +164,23 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
     }
 
     let window = builder.build()?;
+    #[cfg(desktop)]
+    {
+        let close_window = window.clone();
+        let close_app = app.clone();
+        window.on_window_event(move |event| {
+            let WindowEvent::CloseRequested { api, .. } = event else { return };
+            let quitting = close_app.try_state::<AppState>().is_some_and(|state| {
+                state.explicit_quit.load(Ordering::SeqCst) || state.reset_restarting.load(Ordering::SeqCst)
+            });
+            let keep_running = close_app
+                .try_state::<desktop::DesktopState>()
+                .is_some_and(|state| state.keeps_searches_running());
+            if !quitting && keep_running && close_window.hide().is_ok() {
+                api.prevent_close();
+            }
+        });
+    }
     let _ = window.show();
     Ok(())
 }

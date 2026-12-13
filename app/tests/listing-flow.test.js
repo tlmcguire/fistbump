@@ -404,6 +404,24 @@ test('hints: old listings, duplicates and follow-up nudges', () => {
   assert.deepEqual(Hints.followUps(apps, now).map(x => x.app.id), [6, 1]);
 });
 
+test('dismissed search results survive reload and are visible when tracked facts change', () => {
+  const memory = new Map();
+  const localStorage = {
+    getItem: key => memory.get(key),
+    setItem: (key, value) => memory.set(key, value),
+  };
+  const state = () => load('js/search-state.js', {localStorage}).window.SearchState;
+  const job = {identity: 'job-42', position_title: 'Security analyst', location: 'Charleston', pay_min: 70000};
+  const first = state();
+  first.setDismissal(job, 'Salary');
+  const reloaded = state();
+  assert.equal(reloaded.dismissal(job, reloaded.dismissed()), 'Salary');
+  assert.equal(reloaded.dismissal({...job, updated_at: '2026-12-13'}, reloaded.dismissed()), 'Salary');
+  assert.equal(reloaded.dismissal({...job, pay_min: 85000}, reloaded.dismissed()), '');
+  reloaded.setDismissal(job, '');
+  assert.equal(state().dismissal(job, state().dismissed()), '');
+});
+
 test('commands: the palette matches by word start', () => {
   const {Commands} = load('js/commands.js').window;
   assert.deepEqual(Commands.match('').map(c => c.id), []);

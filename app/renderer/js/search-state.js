@@ -91,9 +91,15 @@ window.SearchState = (() => {
   const RELAX = {
     "search-radius": q => { delete q.radius_miles; },
     "search-location": q => { q.location = ""; },
-    "search-source": q => { q.source = ""; delete q.collection_id; delete q.discovery_source; },
+    "search-source": q => { q.source = ""; delete q.collection_id; delete q.discovery_source; delete q.discovery_feeds; delete q.discovery_depth; delete q.discovery_token; },
+    ...Object.fromEntries(["remotive", "arbeitnow", "himalayas", "usajobs", "adzuna", "brave_web"].map(source =>
+      [`search-feed-${source}`, q => { q.discovery_feeds = (q.discovery_feeds || []).filter(feed => feed !== source); }])),
     "search-industry": q => { q.categories = []; },
+    "search-title-expression": q => { delete q.title_expression; },
     "search-clearance": q => { delete q.clearance; },
+    "search-remote-country": q => { delete q.remote_country; },
+    "search-sponsorship": q => { delete q.sponsorship; },
+    "search-max-required-years": q => { delete q.max_required_years; },
     "search-employment-type": q => { delete q.employment_type; },
     "search-expand-titles": q => { delete q.expand_titles; },
     "search-work-mode": q => { q.work_mode = "Any"; },
@@ -190,5 +196,32 @@ window.SearchState = (() => {
     }
   };
 
-  return {queryKey, get, put, clear, age, diff, relax, canRelax, bestRelaxation, MAX_AGE, remember, prewarm, seen, markSeen, groupByCompany};
+  const DISMISSALS_KEY = "fistbump.search-dismissals";
+  const dismissalKey = posting => posting.identity || JSON.stringify([posting.source, posting.board, posting.external_id]);
+  const dismissalFacts = posting => JSON.stringify([
+    posting.position_title, posting.company_name, posting.location, posting.work_mode, posting.pay_min, posting.pay_max,
+    posting.clearance, posting.employment_type, posting.close_date,
+  ]);
+  const dismissed = () => {
+    try {
+      return new Map(JSON.parse(store()?.getItem(DISMISSALS_KEY) || "[]"));
+    } catch {
+      return new Map();
+    }
+  };
+  const dismissal = (posting, entries) => {
+    const entry = entries.get(dismissalKey(posting));
+    return entry?.facts === dismissalFacts(posting) ? entry.reason : "";
+  };
+  const setDismissal = (posting, reason) => {
+    const entries = dismissed();
+    const key = dismissalKey(posting);
+    entries.delete(key);
+    if (reason) entries.set(key, {reason, facts: dismissalFacts(posting)});
+    const storage = store();
+    if (!storage) throw new Error("Could not save the dismissal.");
+    storage.setItem(DISMISSALS_KEY, JSON.stringify([...entries].slice(-1000)));
+  };
+
+  return {queryKey, get, put, clear, age, diff, relax, canRelax, bestRelaxation, MAX_AGE, remember, prewarm, seen, markSeen, groupByCompany, dismissed, dismissal, setDismissal};
 })();

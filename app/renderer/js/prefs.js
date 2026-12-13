@@ -16,7 +16,9 @@ window.Prefs = (() => {
     accent: "theme",         // theme (the theme's own) | gold | coral | mint | sky | violet | rose
     barPosition: "bottom",   // where the navigation bar sits: bottom | top
     globalShortcut: false,   // Cmd/Ctrl+Alt+Space brings Fistbump forward with the search box, from any app
+    keepSearchesRunning: false, // close to the tray so scheduled checks can continue
     menuBarItem: false,      // a menu-bar (tray) item that shows what is due
+    notifyAgentApprovals: false, // generic notifications for pending agent proposals
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
     calendarView: "week",    // the calendar shows a week | month
     calendarTarget: "ask",   // where "Add to calendar" sends a plan: ask | ics (the calendar app here) | google | outlook

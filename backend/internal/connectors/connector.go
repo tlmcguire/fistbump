@@ -9,26 +9,28 @@ import (
 
 // Posting is a normalized job posting from any connector.
 type Posting struct {
-	EmploymentType     string    `json:"employment_type,omitempty"`
-	CloseDate          string    `json:"close_date,omitempty"`
-	VerificationStatus string    `json:"verification_status,omitempty"`
-	CheckedAt          string    `json:"checked_at,omitempty"`
-	AlsoListedOn       []string  `json:"also_listed_on,omitempty"`
-	Identity           string    `json:"identity,omitempty"`
-	Clearance          string    `json:"clearance,omitempty"`
-	DiscoverySource    string    `json:"discovery_source,omitempty"`
-	ApplyURL           string    `json:"apply_url,omitempty"`
-	CatalogID          int64     `json:"catalog_id,omitempty"`
-	Source             string    `json:"source,omitempty"`
-	ExternalID         string    `json:"external_id"`
-	Board              string    `json:"board"`
-	CompanyName        string    `json:"company_name"`
-	PositionTitle      string    `json:"position_title"`
-	Location           string    `json:"location"`
-	ListingURL         string    `json:"listing_url"`
-	CompanyURL         *string   `json:"company_url"` // null when unknown
-	UpdatedAt          time.Time `json:"updated_at"`  // UTC
-	RawText            string    `json:"raw_text"`
+	ScheduleChange     string               `json:"schedule_change,omitempty"`
+	Eligibility        *EligibilityEvidence `json:"eligibility,omitempty"`
+	EmploymentType     string               `json:"employment_type,omitempty"`
+	CloseDate          string               `json:"close_date,omitempty"`
+	VerificationStatus string               `json:"verification_status,omitempty"`
+	CheckedAt          string               `json:"checked_at,omitempty"`
+	AlsoListedOn       []string             `json:"also_listed_on,omitempty"`
+	Identity           string               `json:"identity,omitempty"`
+	Clearance          string               `json:"clearance,omitempty"`
+	DiscoverySource    string               `json:"discovery_source,omitempty"`
+	ApplyURL           string               `json:"apply_url,omitempty"`
+	CatalogID          int64                `json:"catalog_id,omitempty"`
+	Source             string               `json:"source,omitempty"`
+	ExternalID         string               `json:"external_id"`
+	Board              string               `json:"board"`
+	CompanyName        string               `json:"company_name"`
+	PositionTitle      string               `json:"position_title"`
+	Location           string               `json:"location"`
+	ListingURL         string               `json:"listing_url"`
+	CompanyURL         *string              `json:"company_url"` // null when unknown
+	UpdatedAt          time.Time            `json:"updated_at"`  // UTC
+	RawText            string               `json:"raw_text"`
 	// Search results only. Phase 1's routes leave these zero, and omitempty keeps them out of the response.
 	WorkMode   string  `json:"work_mode,omitempty"`
 	PayMin     int     `json:"pay_min,omitempty"` // yearly USD read from the description; 0 when it lists none
@@ -178,22 +180,31 @@ const (
 
 // Query is a job search request. The API layer fills the defaults before calling Validate.
 type Query struct {
-	EmploymentType   string   `json:"employment_type,omitempty"`
-	ExpandTitles     bool     `json:"expand_titles,omitempty"`
-	IncludeCommunity bool     `json:"include_community,omitempty"`
-	Clearance        string   `json:"clearance,omitempty"`
-	CollectionID     int64    `json:"collection_id,omitempty"`
-	DiscoverySource  string   `json:"discovery_source,omitempty"` // original provider for imported listings
-	Source           string   `json:"source,omitempty"`           // "greenhouse", "lever", "ashby", or empty for any
-	Keywords         []string `json:"keywords"`
-	Location         string   `json:"location"`
-	RadiusMiles      int      `json:"radius_miles,omitempty"`
-	WorkMode         string   `json:"work_mode"`
-	Categories       []string `json:"categories"`
-	Boards           []string `json:"boards"`
-	Company          string   `json:"company"`
-	Limit            int      `json:"limit"`
-	Offset           int      `json:"offset"` // where in the ranked list this page starts; 0 for the first page
+	RemoteCountry      string   `json:"remote_country,omitempty"`
+	Sponsorship        string   `json:"sponsorship,omitempty"`
+	MaxRequiredYears   *int     `json:"max_required_years,omitempty"`
+	UnknownEligibility string   `json:"unknown_eligibility,omitempty"`
+	EmploymentType     string   `json:"employment_type,omitempty"`
+	ExpandTitles       bool     `json:"expand_titles,omitempty"`
+	IncludeCommunity   bool     `json:"include_community,omitempty"`
+	DiscoveryFeeds     []string `json:"discovery_feeds,omitempty"`
+	DiscoveryDepth     int      `json:"discovery_depth,omitempty"`
+	DiscoveryToken     string   `json:"discovery_token,omitempty"`
+	Clearance          string   `json:"clearance,omitempty"`
+	CollectionID       int64    `json:"collection_id,omitempty"`
+	DiscoverySource    string   `json:"discovery_source,omitempty"` // original provider for imported listings
+	Source             string   `json:"source,omitempty"`           // "greenhouse", "lever", "ashby", or empty for any
+	TitleExpression    string   `json:"title_expression,omitempty"`
+	titleGroups        [][]titleTerm
+	Keywords           []string `json:"keywords"`
+	Location           string   `json:"location"`
+	RadiusMiles        int      `json:"radius_miles,omitempty"`
+	WorkMode           string   `json:"work_mode"`
+	Categories         []string `json:"categories"`
+	Boards             []string `json:"boards"`
+	Company            string   `json:"company"`
+	Limit              int      `json:"limit"`
+	Offset             int      `json:"offset"` // where in the ranked list this page starts; 0 for the first page
 
 	// Preferences. The zero value of each means no preference.
 	Sort         string   `json:"sort"`          // "relevance" (default) or "newest"
@@ -277,6 +288,12 @@ func (q Query) HasPay() bool { return q.PayMin > 0 || q.PayMax > 0 }
 // Validate checks the fields that do not depend on a connector. The messages are shown to the user.
 // Board tokens and categories belong to the connector, so its API layer checks them.
 func (q Query) Validate() error {
+	if _, err := parseTitleExpression(q.TitleExpression); err != nil {
+		return err
+	}
+	if err := q.validateEligibility(); err != nil {
+		return err
+	}
 	if !ValidEmploymentFilter(q.EmploymentType) {
 		return errors.New("Choose a valid employment type")
 	}
@@ -360,11 +377,14 @@ type SearchError struct {
 type SearchCoverage struct {
 	Source  string `json:"source"`
 	Status  string `json:"status"`
+	Note    string `json:"note,omitempty"`
 	Scanned int    `json:"scanned"`
 	Matched int    `json:"matched"`
 }
 
 type SearchResult struct {
+	WebVerified           int              `json:"web_verified,omitempty"`
+	DiscoveryToken        string           `json:"discovery_token,omitempty"`
 	ChangedSinceLastCheck int              `json:"changed_since_last_check,omitempty"`
 	ExpandedTitles        []string         `json:"expanded_titles,omitempty"`
 	NewSinceLastCheck     int              `json:"new_since_last_check,omitempty"`

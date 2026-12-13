@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"io/fs"
 	"net/http"
@@ -149,5 +150,69 @@ func (s *Server) dismissJobAlert(w http.ResponseWriter, r *http.Request) error {
 		return storeError(err, "Job alert")
 	}
 	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) previewDesktopAlert(w http.ResponseWriter, r *http.Request) error {
+	links, err := decodeAlertPreview(w, r)
+	if err != nil {
+		return err
+	}
+	type row struct {
+		alertJobLink
+		ExistingTitle   string `json:"existing_title,omitempty"`
+		ExistingCompany string `json:"existing_company,omitempty"`
+	}
+	out := make([]row, 0, len(links))
+	for _, link := range links {
+		item := row{alertJobLink: link}
+		item.ExistingTitle, item.ExistingCompany, err = s.store.AlertDuplicate(r.Context(), link.ListingURL)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return storeError(err, "Catalog listing")
+		}
+		out = append(out, item)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, struct {
+		Listings []row `json:"listings"`
+	}{out})
+	return nil
+}
+
+func (s *Server) importDesktopAlert(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		CollectionID int64 `json:"collection_id"`
+		Listings     []struct {
+			ListingURL    string `json:"listing_url"`
+			PositionTitle string `json:"position_title"`
+			CompanyName   string `json:"company_name"`
+		} `json:"listings"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if body.CollectionID < 0 || len(body.Listings) == 0 || len(body.Listings) > maxAgentCatalogBatch {
+		return validationFailed("Select between 1 and 20 jobs and a valid collection.")
+	}
+	listings := make([]store.CatalogListing, 0, len(body.Listings))
+	for _, item := range body.Listings {
+		listing, err := normalizeCatalogImport(catalogImportInput{
+			ListingURL: item.ListingURL, PositionTitle: item.PositionTitle, CompanyName: item.CompanyName,
+		})
+		if err != nil {
+			return err
+		}
+		if listing.DiscoverySource == "" {
+			return validationFailed("Choose a direct Indeed, Handshake or LinkedIn job link from the alert.")
+		}
+		listings = append(listings, listing)
+	}
+	added, err := s.store.ImportAlertListings(r.Context(), body.CollectionID, listings)
+	if err != nil {
+		return storeError(err, "Job alert")
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Added int `json:"added"`
+	}{added})
 	return nil
 }

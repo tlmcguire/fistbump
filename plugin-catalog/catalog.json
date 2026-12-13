@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "quick-navigation",
+      "name": "Quick navigation",
+      "description": "Open Tracker, your tailored resumes, or the agent inbox from the command palette.",
+      "publisher": "Fistbump",
+      "version": "1.0.0",
+      "commands": [
+        {
+          "id": "tracker",
+          "label": "Switch to application Tracker",
+          "keywords": [
+            "applications",
+            "pipeline"
+          ],
+          "view": "tracker"
+        },
+        {
+          "id": "resumes",
+          "label": "Find a tailored resume",
+          "keywords": [
+            "resumes",
+            "library"
+          ],
+          "view": "library"
+        },
+        {
+          "id": "inbox",
+          "label": "Review the agent inbox",
+          "keywords": [
+            "mcp",
+            "approvals"
+          ],
+          "view": "approvals"
+        }
+      ]
+    },
+    {
+      "id": "remote-search",
+      "name": "Remote search presets",
+      "description": "Load separate remote filters for full-time roles and internships.",
+      "publisher": "Fistbump",
+      "version": "1.0.0",
+      "commands": [
+        {
+          "id": "remote",
+          "label": "Load remote full-time filters",
+          "preset": {
+            "work_mode": "Remote",
+            "employment_type": "full_time",
+            "source": "discovery"
+          }
+        },
+        {
+          "id": "internship",
+          "label": "Load remote internship filters",
+          "preset": {
+            "work_mode": "Remote",
+            "employment_type": "internship",
+            "source": "discovery"
+          }
+        }
+      ]
+    },
+    {
+      "id": "security-search",
+      "name": "Security search presets",
+      "description": "Load or adjust analyst and security engineering searches, including an explicit no-clearance option.",
+      "publisher": "Fistbump",
+      "version": "1.0.0",
+      "commands": [
+        {
+          "id": "analyst",
+          "label": "Load security analyst filters",
+          "preset": {
+            "keywords": [
+              "security analyst",
+              "soc analyst"
+            ],
+            "source": "discovery"
+          }
+        },
+        {
+          "id": "no-clearance",
+          "label": "Load security jobs without a clearance requirement",
+          "preset": {
+            "keywords": [
+              "security analyst",
+              "security engineer"
+            ],
+            "clearance": "none",
+            "source": "discovery"
+          }
+        }
+      ]
+    }
+  ]
+}

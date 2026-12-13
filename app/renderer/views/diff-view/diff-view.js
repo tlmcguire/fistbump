@@ -1698,6 +1698,21 @@
           }
         });
 
+        const exportPacket = el("button", {type: "button", title: "Save the reviewed PDF and DOCX, listing and latest drafts as a ZIP"}, "Export packet");
+        exportPacket.addEventListener("click", async () => {
+          exportPacket.disabled = true;
+          exportNote.replaceChildren();
+          try {
+            const result = await attempt(() => api.tailored.exportPacket(t.value.id, styleSelect.value));
+            if (result?.value?.saved) {
+              exportNote.replaceChildren(el("div", {class: "exported"}, savedNote(result.value.path)));
+              play(exportNote, "enter", 500);
+            }
+          } finally {
+            exportPacket.disabled = false;
+          }
+        });
+
         //track the job with this tailored resume, or set it on the job's application
         const trackButton = el("button", {type: "button", title: "Add this job to the Tracker with this resume"}, "Track with this resume");
         trackButton.addEventListener("click", async () => {
@@ -1782,6 +1797,7 @@
               styleSelect,
               exportButton,
               exportDocxButton,
+              exportPacket,
               trackButton,
               el("button", {type: "button", onclick: () => { tailoredId = null; drawRounds(); drawBody(); }}, t.value.revision_id ? "Back to suggestions" : "Close"),
               confirmFirst(el("button", {type: "button", class: "quiet"}, "Delete"), "Delete resume?", async () => {

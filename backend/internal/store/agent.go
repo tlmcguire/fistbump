@@ -2,38 +2,117 @@ package store
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 )
 
-type AgentConnection struct {
-	ID             int64  `json:"id"`
-	Name           string `json:"name"`
-	Mode           string `json:"mode"`
-	CreatedAt      string `json:"created_at"`
-	WorkflowAccess bool   `json:"workflow_access"`
+const (
+	AgentScopeJobs         = "jobs"
+	AgentScopeSavedSearch  = "saved_searches"
+	AgentScopeSchedules    = "schedules"
+	AgentScopeFit          = "fit"
+	AgentScopeResumeRead   = "resume_read"
+	AgentScopeResumeEdit   = "resume_edit"
+	AgentScopeTailor       = "tailor"
+	AgentScopeDrafts       = "drafts"
+	AgentScopeTracker      = "tracker"
+	AgentScopeCalendar     = "calendar"
+	AgentScopeExport       = "export"
+	AgentScopeDeleteReview = "delete_review"
+)
+
+var agentWorkflowScopes = []string{
+	AgentScopeJobs, AgentScopeSavedSearch, AgentScopeSchedules, AgentScopeFit, AgentScopeResumeRead,
+	AgentScopeResumeEdit, AgentScopeTailor, AgentScopeDrafts, AgentScopeTracker, AgentScopeCalendar,
+	AgentScopeExport, AgentScopeDeleteReview,
 }
 
-func (s *Store) CreateAgentConnection(ctx context.Context, name, mode, hash string, workflowAccess bool) (AgentConnection, error) {
+func ValidAgentScope(scope string) bool {
+	return slices.Contains(agentWorkflowScopes, scope)
+}
+
+type AgentConnection struct {
+	ID             int64    `json:"id"`
+	Name           string   `json:"name"`
+	Mode           string   `json:"mode"`
+	CreatedAt      string   `json:"created_at"`
+	LastUsedAt     *string  `json:"last_used_at,omitempty"`
+	WorkflowAccess bool     `json:"workflow_access"`
+	Scopes         []string `json:"scopes"`
+}
+
+func (c AgentConnection) Allows(scope string) bool {
+	return slices.Contains(c.Scopes, scope)
+}
+
+const agentConnectionColumns = "id, name, mode, created_at, workflow_access, scopes, last_used_at"
+
+func scanAgentConnection(row scanner) (AgentConnection, error) {
+	var c AgentConnection
+	var scopes string
+	if err := row.Scan(&c.ID, &c.Name, &c.Mode, &c.CreatedAt, &c.WorkflowAccess, &scopes, &c.LastUsedAt); err != nil {
+		return c, mapErr(err)
+	}
+	if c.WorkflowAccess && c.Mode == "automate" {
+		c.Scopes = slices.Clone(agentWorkflowScopes)
+	} else if err := json.Unmarshal([]byte(scopes), &c.Scopes); err != nil {
+		return c, err
+	}
+	return c, nil
+}
+
+func (s *Store) CreateAgentConnection(ctx context.Context, name, mode, hash string, workflowAccess bool, scopes []string) (AgentConnection, error) {
+	encoded, err := encodeAgentScopes(scopes)
+	if err != nil {
+		return AgentConnection{}, err
+	}
+	return scanAgentConnection(s.db.QueryRowContext(ctx, `INSERT INTO agent_connections (name, mode, token_hash, created_at, workflow_access, scopes)
+		VALUES (?, ?, ?, ?, ?, ?) RETURNING `+agentConnectionColumns, name, mode, hash, now(), workflowAccess, encoded))
+}
+
+func encodeAgentScopes(scopes []string) (string, error) {
+	if len(scopes) == 0 {
+		return "[]", nil
+	}
+	encoded, err := json.Marshal(scopes)
+	return string(encoded), err
+}
+
+func (s *Store) UpdateAgentScopes(ctx context.Context, id int64, scopes []string) (AgentConnection, error) {
+	encoded, err := encodeAgentScopes(scopes)
+	if err != nil {
+		return AgentConnection{}, err
+	}
 	var out AgentConnection
-	err := s.db.QueryRowContext(ctx, `INSERT INTO agent_connections (name, mode, token_hash, created_at, workflow_access)
-		VALUES (?, ?, ?, ?, ?) RETURNING id, name, mode, created_at, workflow_access`, name, mode, hash, now(), workflowAccess).
-		Scan(&out.ID, &out.Name, &out.Mode, &out.CreatedAt, &out.WorkflowAccess)
-	return out, mapErr(err)
+	err = s.WithTx(ctx, func(tx *Store) error {
+		var err error
+		out, err = scanAgentConnection(tx.db.QueryRowContext(ctx, `UPDATE agent_connections
+			SET scopes = ?, workflow_access = 0 WHERE id = ? RETURNING `+agentConnectionColumns, encoded, id))
+		if err != nil || out.Allows(AgentScopeDeleteReview) {
+			return err
+		}
+		// Cancel pending deletion requests as part of removing the scope.
+		_, err = tx.db.ExecContext(ctx, `UPDATE agent_approvals SET decision = 'declined'
+			WHERE connection_id = ? AND action = 'delete_records' AND decision = 'pending'`, id)
+		return mapErr(err)
+	})
+	return out, err
 }
 
 func (s *Store) AgentConnections(ctx context.Context) ([]AgentConnection, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, mode, created_at, workflow_access FROM agent_connections ORDER BY id`)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+agentConnectionColumns+` FROM agent_connections ORDER BY id`)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	defer rows.Close()
 	out := []AgentConnection{}
 	for rows.Next() {
-		var c AgentConnection
-		if err := rows.Scan(&c.ID, &c.Name, &c.Mode, &c.CreatedAt, &c.WorkflowAccess); err != nil {
-			return nil, mapErr(err)
+		c, err := scanAgentConnection(rows)
+		if err != nil {
+			return nil, err
 		}
 		out = append(out, c)
 	}
@@ -41,10 +120,13 @@ func (s *Store) AgentConnections(ctx context.Context) ([]AgentConnection, error)
 }
 
 func (s *Store) AgentIdentity(ctx context.Context, hash string) (AgentConnection, error) {
-	var c AgentConnection
-	err := s.db.QueryRowContext(ctx, `SELECT id, mode, workflow_access FROM agent_connections WHERE token_hash = ?`, hash).
-		Scan(&c.ID, &c.Mode, &c.WorkflowAccess)
-	return c, mapErr(err)
+	return scanAgentConnection(s.db.QueryRowContext(ctx, `SELECT `+agentConnectionColumns+` FROM agent_connections WHERE token_hash = ?`, hash))
+}
+
+func (s *Store) TouchAgentConnection(ctx context.Context, hash string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE agent_connections SET last_used_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+		WHERE token_hash = ? AND (last_used_at IS NULL OR last_used_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 minute'))`, hash)
+	return mapErr(err)
 }
 
 func (s *Store) RevokeAgentConnection(ctx context.Context, id int64) error {

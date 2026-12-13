@@ -156,7 +156,7 @@ window.FistBumpAPI = {
 
   //phase 7: the application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "create", "get", "update", "delete",
-    "bulkStatus", "archive", "unarchive", "bulkArchive"]);
+    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket"]);
   //moving an application to Applied or Offered is a milestone; a cue plays if sound cues are on
   for (const name of ["create", "update"]) {
     const plain = window.FistBumpAPI.applications[name];
@@ -170,7 +170,7 @@ window.FistBumpAPI = {
   //phase 5
   window.FistBumpAPI.revisions = wrap("revisions", ["create", "list", "get", "cancel", "delete"]);
   window.FistBumpAPI.suggestions = wrap("suggestions", ["accept", "reject", "edit"]);
-  window.FistBumpAPI.tailored = wrap("tailored", ["create", "createBlank", "list", "library", "get", "update", "diff", "delete", "export", "previewPdf"]);
+  window.FistBumpAPI.tailored = wrap("tailored", ["create", "createBlank", "list", "library", "get", "update", "diff", "delete", "export", "exportPacket", "previewPdf"]);
   window.FistBumpAPI.sources = wrap("sources", ["status", "test", "setKeys"]);
   window.FistBumpAPI.ai = wrap("ai", ["status", "setMode", "setRemote", "clearRemote", "test"]);
   //phase 8: the local model catalog

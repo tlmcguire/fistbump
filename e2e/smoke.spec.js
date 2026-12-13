@@ -420,6 +420,7 @@ test('a running engine test says so on its button, then gives the button back', 
     window.api.ai.status = async () => ({ mode: 'auto', active_engine: 'rules', local: { available: true }, remote: { configured: false } });
   });
   await window.locator('#tab-settings').click();
+  await window.getByRole('link', {name: 'AI and models', exact: true}).click();
   const button = window.locator('#ai-test-local');
   await button.evaluate(b => { b.disabled = false; });
   await button.click();
@@ -536,6 +537,7 @@ test('a posting file dropped on the window opens in Paste a job', async ({ windo
 
 test('the desktop switches in Settings are off until turned on, and are remembered', async ({ window }) => {
   await window.locator('#tab-settings').click();
+  await window.getByRole('link', {name: 'Desktop and shortcuts', exact: true}).click();
   for (const [id, key] of [['#pref-global-shortcut', 'globalShortcut'], ['#pref-menu-bar', 'menuBarItem'], ['#pref-notify-due', 'notifyDue']]) {
     await expect(window.locator(id)).not.toBeChecked();
     await window.locator(id).check();
@@ -610,6 +612,7 @@ test('the menu bar runs the same actions as the buttons', async ({ window }) => 
 
 test('boards added to the watchlist are shared only when sharing is on', async ({ window }) => {
   await window.locator('#tab-settings').click();
+  await window.getByRole('link', {name: 'Job search', exact: true}).click();
   await window.locator('#watchlist-input').fill('lever:examplecorp');
   await window.locator('#watchlist-add').click();
   await expect(window.locator('#watchlist-status')).toContainText('Added');
@@ -884,4 +887,107 @@ test('settings search finds individual controls and keeps cleanup actions availa
   await expect(search).toHaveValue('');
   await expect(window.locator('#set-appearance')).toBeVisible();
   await expect(window.locator('#settings-pane').getByRole('link', { name: 'Job search', exact: true })).toBeVisible();
+});
+
+
+test('settings opens source management directly and searches by MCP terminology', async ({ window }) => {
+  await window.locator('#nav-search').click();
+  await window.locator('#filters-toggle').click();
+  await window.getByRole('link', { name: 'Manage sources' }).click();
+  await expect(window).toHaveURL(/#\/jobs\/settings\/search\/job-sources$/);
+  await expect(window.locator('#job-sources')).toBeFocused();
+  await window.getByRole('link', { name: 'Appearance', exact: true }).click();
+  await expect(window.locator('#set-appearance')).toBeVisible();
+  await window.goBack();
+  await expect(window.locator('#job-sources')).toBeVisible();
+  await window.getByRole('searchbox', { name: 'Search settings' }).fill('MCP token');
+  await expect(window.getByLabel('Connection name')).toBeVisible();
+  await expect(window.locator('#set-appearance')).toBeHidden();
+});
+
+test('review a real MCP proposal from Home and clear its navigation count', async ({ window, harness }) => {
+  const connection = await window.evaluate(() => window.api.agents.create({name: 'OpenCode', mode: 'review'}));
+  const proposal = await harness.agentRequest(connection.token, 'approvals/import', {
+    listing_url: 'https://jobs.example.com/analyst',
+    position_title: 'Security Analyst', company_name: 'Test Company',
+  });
+  expect(proposal.ok, await proposal.text()).toBeTruthy();
+  await window.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(window.getByRole('button', {name: 'Agent approvals, 1 proposal to review'})).toBeVisible();
+  await window.getByRole('button', {name: 'Open approvals', exact: true}).click();
+  const inbox = window.getByRole('dialog', {name: 'Agent approvals', exact: true});
+  await expect(inbox).toContainText('Security Analyst');
+  await inbox.getByRole('button', {name: 'Review', exact: true}).click();
+  const review = window.getByRole('dialog', {name: 'Review an agent proposal'});
+  await expect(review).toContainText('https://jobs.example.com/analyst');
+  await review.getByRole('button', {name: 'Decline', exact: true}).click();
+  await expect(inbox).toContainText('Proposal declined.');
+  await expect(inbox).toContainText('No proposals waiting for review.');
+  await inbox.getByRole('button', {name: 'Close', exact: true}).click();
+  await expect(window.getByRole('button', {name: 'Agent approvals', exact: true})).toBeVisible();
+  await expect(window.locator('#nav-home')).toHaveAttribute('aria-current', 'page');
+});
+
+test('Home opens an existing scheduled search while its first check is pending', async ({ window }) => {
+  await window.evaluate(async () => {
+    const entry = await window.api.savedSearches.create({name: 'Charleston analyst', query: {'search-keywords': 'analyst', 'search-source': 'catalog'}});
+    await window.api.savedSearches.setSchedule(entry.id, 24);
+    window.dispatchEvent(new Event('fistbump:search-schedule'));
+  });
+  await expect(window.getByRole('heading', {name: 'Search activity'})).toBeVisible();
+  await expect(window.getByText('Waiting for the first check.')).toBeVisible();
+  await window.getByRole('button', {name: 'View latest check for Charleston analyst'}).click();
+  const schedule = window.getByRole('dialog', {name: 'Saved search schedule'});
+  await expect(schedule.getByRole('heading', {name: 'Charleston analyst'})).toBeVisible();
+  await expect(schedule.getByLabel('Search frequency')).toHaveValue('24');
+});
+
+test('search profiles restore named filters without running a search', async ({ window }) => {
+  await window.locator('#nav-search').click();
+  await window.locator('#search-keywords').fill('security analyst');
+  await window.locator('#search-location').fill('Charleston, SC');
+  await window.getByRole('button', {name: 'Profiles', exact: true}).click();
+  const dialog = window.getByRole('dialog', {name: 'Search profiles'});
+  await dialog.getByRole('textbox', {name: 'Profile name'}).fill('Charleston security');
+  await dialog.getByRole('button', {name: 'Save current filters as new'}).click();
+  await expect(dialog.getByText('Profile saved.')).toBeVisible();
+  await dialog.getByRole('button', {name: 'Close', exact: true}).click();
+  await window.locator('#search-keywords').fill('IT support');
+  await window.getByRole('button', {name: 'Profiles', exact: true}).click();
+  await dialog.getByLabel('Saved search profile').selectOption({label: 'Charleston security'});
+  await dialog.getByRole('button', {name: 'Load filters'}).click();
+  await expect(window.locator('#search-keywords')).toHaveValue('security analyst');
+  await expect(window.locator('#search-location')).toHaveValue('Charleston, SC');
+  await expect(window.locator('#state-initial')).toBeVisible();
+});
+
+test('agent inbox and Settings keep space between their highlighted buttons', async ({ window }) => {
+  await window.locator('#tab-settings').click();
+  const inbox = window.getByRole('button', { name: /^Agent approvals/ });
+  const settings = window.getByRole('tab', { name: 'Settings' });
+  await expect(settings).toHaveAttribute('aria-selected', 'true');
+  for (const width of [760, 1240]) {
+    await window.setViewportSize({ width, height: 800 });
+    await inbox.hover();
+    const left = await inbox.boundingBox();
+    const right = await settings.boundingBox();
+    expect(Math.max(right.x - left.x - left.width, left.x - right.x - right.width)).toBeGreaterThanOrEqual(6);
+  }
+});
+
+test('Control and Command P open the palette with installed plugin commands', async ({ window }) => {
+  await window.keyboard.press('Control+p');
+  const palette = window.getByRole('dialog', { name: 'Command palette' });
+  await expect(palette).toBeVisible();
+  await palette.getByRole('button', { name: 'Manage plugins' }).click();
+  await window.getByRole('button', { name: 'Install Remote search presets' }).click();
+  await expect(window.getByRole('button', { name: 'Disable Remote search presets' })).toBeVisible();
+
+  await window.keyboard.press('Meta+p');
+  await expect(palette).toBeVisible();
+  await palette.locator('input').fill('Load remote full-time');
+  await palette.getByRole('button', { name: /Load remote full-time filters/ }).click();
+  await expect(palette).toBeHidden();
+  await expect(window.locator('#search-work-mode')).toHaveValue('Remote');
+  await expect(window.locator('#search-employment-type')).toHaveValue('full_time');
 });
