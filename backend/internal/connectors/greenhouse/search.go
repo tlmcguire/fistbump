@@ -118,7 +118,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				if !ModeOK(p.WorkMode, q.WorkMode) || !LocationOK(p.Location, p.WorkMode, terms, q.WorkMode) {
 					continue
 				}
-				if !LevelOK(Level(p.PositionTitle), q.Level) || !ExcludeOK(p.PositionTitle, q.Exclude) {
+				if !q.TitleMatches(p.PositionTitle) || !LevelOK(Level(p.PositionTitle), q.Level) || !ExcludeOK(p.PositionTitle, q.Exclude) {
 					continue
 				}
 				if q.PostedWithin > 0 && !p.UpdatedAt.IsZero() && p.UpdatedAt.Before(oldest) {
@@ -213,12 +213,12 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 
 	var page []connectors.Posting
 	sortScores := q.SortsByScore()
-	if q.HasPay() || q.HasFit() || q.HasRatingFilter() || q.Clearance != "" || q.EmploymentType != "" || sortScores {
+	if q.HasPay() || q.HasFit() || q.HasRatingFilter() || q.Clearance != "" || q.EmploymentType != "" || q.HasEligibility() || sortScores {
 		// A pay range or a skill fit needs the description, so descriptions are read in rank order, a chunk at a
 		// time, until the page and one posting more are found or the scan cap is reached.
 		var passing []connectors.Posting
 		scanned := 0
-		for scanned < len(ranked) && scanned < payScanCap && (sortScores || len(passing) < q.Offset+q.Limit+1) && ctx.Err() == nil && !c.limit.active(time.Now()) {
+		for scanned < len(ranked) && scanned < payScanCap && (sortScores || q.UnknownEligibility == "last" || len(passing) < q.Offset+q.Limit+1) && ctx.Err() == nil && !c.limit.active(time.Now()) {
 			chunk := ranked[scanned:min(scanned+payChunk, len(ranked), payScanCap)]
 			for _, p := range fill(chunk) {
 				if p == nil {
@@ -226,7 +226,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				}
 				annotateFit(p, q)
 				annotateRatings(p, q)
-				if PayOK(p.PayMin, p.PayMax, q.PayMin, q.PayMax, q.RequirePay) && q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) && q.ClearanceOK(p) && q.EmploymentOK(p) {
+				if PayOK(p.PayMin, p.PayMax, q.PayMin, q.PayMax, q.RequirePay) && q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) && q.ClearanceOK(p) && q.EmploymentOK(p) && q.EligibilityOK(p) {
 					passing = append(passing, *p)
 				}
 			}
@@ -243,6 +243,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				return a > b
 			})
 		}
+		q.SortUnknownEligibilityLast(passing)
 		result.Matched = len(passing)
 		result.ExactMatched = 0
 		for _, p := range passing {

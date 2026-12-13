@@ -16,13 +16,16 @@ window.Prefs = (() => {
     accent: "theme",         // theme (the theme's own) | gold | coral | mint | sky | violet | rose
     barPosition: "bottom",   // where the navigation bar sits: bottom | top
     globalShortcut: false,   // Cmd/Ctrl+Alt+Space brings Fistbump forward with the search box, from any app
+    keepSearchesRunning: false, // close to the tray so scheduled checks can continue
     menuBarItem: false,      // a menu-bar (tray) item that shows what is due
+    notifyAgentApprovals: false, // generic notifications for pending agent proposals
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
     calendarView: "week",    // the calendar shows a week | month
     calendarTarget: "ask",   // where "Add to calendar" sends a plan: ask | ics (the calendar app here) | google | outlook
     calendarAuto: false,     // add each new plan there as soon as it is saved
     weekStart: "monday",     // monday | sunday
     communityUse: false,     // search the job boards other people shared (fetched from the relay about once a day)
+    sharePluginInstalls: false, // tell the catalog a plugin was installed (its ID and version only), so installs can be counted
     communityShare: false,   // send the boards added to the watchlist to the shared list (only "ats:token")
     language: "system",      // system | en | es | fr | de
     textSize: "default",     // small | default | large | larger

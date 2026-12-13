@@ -109,13 +109,24 @@ func previewAlertLinks(text, markup string) []alertJobLink {
 }
 
 func (s *Server) agentPreviewAlert(w http.ResponseWriter, r *http.Request) error {
+	links, err := decodeAlertPreview(w, r)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Listings []alertJobLink `json:"listings"`
+	}{links})
+	return nil
+}
+
+func decodeAlertPreview(w http.ResponseWriter, r *http.Request) ([]alertJobLink, error) {
 	var body struct {
 		Text  string `json:"text"`
 		HTML  string `json:"html"`
 		Email string `json:"email"`
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
-		return err
+		return nil, err
 	}
 	provided := 0
 	for _, form := range []string{body.Text, body.HTML, body.Email} {
@@ -124,20 +135,17 @@ func (s *Server) agentPreviewAlert(w http.ResponseWriter, r *http.Request) error
 		}
 	}
 	if provided != 1 {
-		return validationFailed("Provide one selected alert as text, HTML, or original email contents.")
+		return nil, validationFailed("Provide one selected alert as text, HTML, or original email contents.")
 	}
 	var links []alertJobLink
 	if strings.TrimSpace(body.Email) != "" {
 		var err error
 		links, err = previewAlertEmail(body.Email)
 		if err != nil {
-			return validationError("email", "The original alert email could not be read. Try pasting its text.")
+			return nil, validationError("email", "The original alert email could not be read. Try pasting its text.")
 		}
 	} else {
 		links = previewAlertLinks(body.Text, body.HTML)
 	}
-	writeJSON(w, http.StatusOK, struct {
-		Listings []alertJobLink `json:"listings"`
-	}{links})
-	return nil
+	return links, nil
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
+	"github.com/tlmcguire/fistbump/backend/internal/plugins"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -84,7 +85,14 @@ type Server struct {
 	ashby             jobFetcher
 	search            jobSearcher
 	// progress is the search the app is watching, if any. Reading it reads memory only.
-	progress atomic.Pointer[connectors.Progress]
+	progress          atomic.Pointer[connectors.Progress]
+	scheduleWake      chan struct{}
+	discoveryPages    discoveryPages
+	pluginCatalogHTTP *http.Client
+	pluginPreviews    sync.Map
+	pluginStatsMu     sync.Mutex
+	pluginStats       map[string]plugins.Stat
+	webHTTP           *http.Client
 	// The newer ATS readers, the aggregator feeds and the person's own keys for them (sources.go). Keys stay in memory.
 	sourcesMu  sync.RWMutex
 	atsClients map[string]*ats.Client
@@ -120,12 +128,17 @@ func (s *Server) routes() []route {
 		{"GET /v1/health", s.health},
 		{"GET /v1/agent-connections", s.agentConnectionList},
 		{"POST /v1/agent-connections", s.agentConnectionCreate},
+		{"PUT /v1/agent-connections/{id}", s.agentConnectionUpdate},
 		{"DELETE /v1/agent-connections/{id}", s.agentConnectionDelete},
 		{"GET /v1/agent-approvals", s.agentApprovalList},
+		{"GET /v1/agent-approvals/count", s.agentApprovalCount},
+		{"GET /v1/agent-activity", s.agentActivityList},
 		{"POST /v1/agent-approvals/{id}", s.agentApproveOrDecline},
 		{"GET /v1/agent-shares/{id}", s.agentSharePayload},
 		{"POST /v1/agent-shares/{id}/receipt", s.agentShareReceipt},
 		{"GET /v1/catalog/collections", s.catalogCollectionList},
+		{"POST /v1/catalog/alerts/preview", s.previewDesktopAlert},
+		{"POST /v1/catalog/alerts/import", s.importDesktopAlert},
 		{"POST /v1/catalog/{id}/save", s.catalogSave},
 		{"POST /v1/connectors/watchlist", s.agentWatchBoard},
 		{"GET /v1/connectors", s.connectorList},
@@ -144,6 +157,16 @@ func (s *Server) routes() []route {
 		{"GET /v1/saved-search-schedules", s.savedScheduleList},
 		{"GET /v1/saved-searches/{id}/schedule", s.savedScheduleGet},
 		{"PUT /v1/saved-searches/{id}/schedule", s.savedSchedulePut},
+		{"POST /v1/saved-searches/{id}/schedule/run", s.savedScheduleRun},
+		{"GET /v1/saved-searches/{id}/schedule/history", s.savedScheduleHistory},
+		{"GET /v1/saved-searches/{id}/shortlist", s.savedShortlistGet},
+		{"PUT /v1/saved-searches/{id}/shortlist/rule", s.savedShortlistRulePut},
+		{"POST /v1/saved-searches/{id}/shortlist/preview", s.savedShortlistPreview},
+		{"PUT /v1/saved-searches/{id}/shortlist/dismiss", s.savedShortlistDismiss},
+		{"GET /v1/search-profiles", s.searchProfilesList},
+		{"POST /v1/search-profiles", s.searchProfileCreate},
+		{"PUT /v1/search-profiles/{id}", s.searchProfileUpdate},
+		{"DELETE /v1/search-profiles/{id}", s.searchProfileDelete},
 		{"GET /v1/saved-searches", s.savedSearchList},
 		{"POST /v1/saved-searches", s.savedSearchCreate},
 		{"POST /v1/saved-searches/{id}/mark-seen", s.savedSearchMarkSeen},
@@ -168,6 +191,11 @@ func (s *Server) routes() []route {
 		{"GET /v1/resumes/{id}", s.resumeGetOne},
 		{"PUT /v1/resumes/{id}", s.resumeUpdate},
 		{"DELETE /v1/resumes/{id}", s.resumeDelete},
+		{"GET /v1/plugins", s.pluginsInstalled},
+		{"GET /v1/plugins/catalog", s.pluginCatalog},
+		{"POST /v1/plugins", s.pluginInstall},
+		{"PUT /v1/plugins/{plugin}", s.pluginToggle},
+		{"DELETE /v1/plugins/{plugin}", s.pluginRemove},
 		{"GET /v1/settings", s.settingsGet},
 		{"PUT /v1/settings", s.settingsPut},
 		{"GET /v1/connectors/greenhouse/boards/{board}/jobs/{job_id}", s.greenhouseJob},
@@ -200,6 +228,8 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications/export", s.appExportCSV},
 		{"GET /v1/applications/stats", s.appStats},
 		{"POST /v1/applications", s.appCreate},
+		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},
+		{"PUT /v1/applications/{id}/submitted-packet", s.recordSubmittedPacket},
 		{"GET /v1/applications/{id}/ics", s.appExportICS},
 		{"GET /v1/applications/{id}", s.appGet},
 		{"PUT /v1/applications/{id}", s.appUpdate},
@@ -223,6 +253,7 @@ func (s *Server) routes() []route {
 		{"PUT /v1/tailored-resumes/{id}", s.tailoredUpdate},
 		{"GET /v1/tailored-resumes/{id}/diff", s.tailoredDiff},
 		{"POST /v1/tailored-resumes/{id}/export", s.tailoredExport},
+		{"POST /v1/tailored-resumes/{id}/packet", s.applicationPacket},
 		{"DELETE /v1/tailored-resumes/{id}", s.tailoredDelete},
 		{"GET /v1/ai/status", s.aiStatusGet},
 		{"PUT /v1/ai/mode", s.aiModePut},
@@ -342,19 +373,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // New builds the router. Unbuilt routes return 501.
 func New(cfg Config) *Server {
 	s := &Server{
-		db:      cfg.DB,
-		store:   store.New(cfg.DB),
-		gh:      cfg.Greenhouse,
-		lever:   cfg.Lever,
-		ashby:   cfg.Ashby,
-		search:  cfg.Searcher,
-		logos:   cfg.Logos,
-		dataDir: cfg.DataDir,
-		caches:  cfg.Caches,
-		token:   cfg.Token,
-		version: cfg.Version,
-		parse:   parser.Parse,
-		analyze: analyze.Run,
+		scheduleWake: make(chan struct{}, 1),
+		db:           cfg.DB,
+		store:        store.New(cfg.DB),
+		gh:           cfg.Greenhouse,
+		lever:        cfg.Lever,
+		ashby:        cfg.Ashby,
+		search:       cfg.Searcher,
+		logos:        cfg.Logos,
+		dataDir:      cfg.DataDir,
+		caches:       cfg.Caches,
+		token:        cfg.Token,
+		version:      cfg.Version,
+		parse:        parser.Parse,
+		analyze:      analyze.Run,
 
 		renderPDF:       cfg.PDF,
 		renderPDFStyled: cfg.PDFStyled,

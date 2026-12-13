@@ -399,10 +399,20 @@ pub fn route_for_channel(
             Some(body) => Ok((Method::POST, "/v1/agent-connections".into(), Some(body.clone()))),
             None => Err(bad("Enter an agent connection name and permission level.")),
         },
+        "agents:updateScopes" => match (as_id(a0), a1.and_then(Value::as_array)) {
+            (Some(id), Some(scopes)) => Ok((
+                Method::PUT,
+                format!("/v1/agent-connections/{id}"),
+                Some(json!({ "scopes": scopes })),
+            )),
+            _ => Err(bad("Choose agent permissions.")),
+        },
         "agents:revoke" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/agent-connections/{id}"), None)),
             None => Err(bad("Invalid agent connection.")),
         },
+        "agents:activity" => Ok((Method::GET, "/v1/agent-activity".into(), None)),
+        "agents:approvalCount" => Ok((Method::GET, "/v1/agent-approvals/count".into(), None)),
         "agents:approvals" => Ok((Method::GET, "/v1/agent-approvals".into(), None)),
         "agents:decide" => match (as_id(a0), a1.and_then(Value::as_str)) {
             (Some(id), Some(decision)) => Ok((
@@ -413,11 +423,50 @@ pub fn route_for_channel(
             _ => Err(bad("Invalid agent approval.")),
         },
         "catalog:collections" => Ok((Method::GET, "/v1/catalog/collections".into(), None)),
+        "catalog:previewAlert" | "catalog:importAlert" => match as_object(a0) {
+            Some(body) => {
+                let action = if channel == "catalog:previewAlert" {
+                    "preview"
+                } else {
+                    "import"
+                };
+                Ok((
+                    Method::POST,
+                    format!("/v1/catalog/alerts/{action}"),
+                    Some(body.clone()),
+                ))
+            }
+            None => Err(bad("Choose a job alert.")),
+        },
         "catalog:save" => match as_id(a0) {
             Some(id) => Ok((Method::POST, format!("/v1/catalog/{id}/save"), None)),
             None => Err(bad("Invalid catalog listing.")),
         },
 
+        "plugins:list" => Ok((Method::GET, "/v1/plugins".into(), None)),
+        "plugins:catalog" => Ok((
+            Method::GET,
+            if a0.and_then(Value::as_bool) == Some(true) {
+                "/v1/plugins/catalog?refresh=1".into()
+            } else {
+                "/v1/plugins/catalog".into()
+            },
+            None,
+        )),
+        "plugins:install" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/plugins".into(), Some(body.clone()))),
+            None => Err(bad("Choose a plugin.")),
+        },
+        "plugins:toggle" | "plugins:remove" => match a0.and_then(Value::as_str).filter(|id| {
+            !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        }) {
+            Some(id) if channel == "plugins:remove" => Ok((Method::DELETE, format!("/v1/plugins/{id}"), None)),
+            Some(id) => match a1.and_then(Value::as_bool) {
+                Some(enabled) => Ok((Method::PUT, format!("/v1/plugins/{id}"), Some(json!({ "enabled": enabled })))),
+                None => Err(bad("Choose whether to enable this plugin.")),
+            },
+            None => Err(bad("Invalid plugin ID.")),
+        },
         "settings:get" => Ok((Method::GET, "/v1/settings".into(), None)),
         "settings:put" => match as_object(a0) {
             Some(v) => Ok((Method::PUT, "/v1/settings".into(), Some(v.clone()))),
@@ -526,6 +575,20 @@ pub fn route_for_channel(
             Some(b) => Ok((Method::POST, "/v1/applications".into(), Some(b.clone()))),
             None => Err(bad("Choose a job first.")),
         },
+        "applications:submittedPacket" | "applications:recordPacket" => match as_id(a0) {
+            Some(id) => {
+                let path = format!("/v1/applications/{id}/submitted-packet");
+                if channel == "applications:submittedPacket" {
+                    Ok((Method::GET, path, None))
+                } else {
+                    match as_object(a1) {
+                        Some(body) => Ok((Method::PUT, path, Some(body.clone()))),
+                        None => Err(bad("Expected the application packet.")),
+                    }
+                }
+            }
+            None => Err(bad("Expected an application ID.")),
+        },
         "applications:get" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/applications/{id}"), None)),
             None => Err(bad("Invalid application id")),
@@ -624,11 +687,65 @@ pub fn route_for_channel(
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
 
+        "searchProfiles:list" => Ok((Method::GET, "/v1/search-profiles".into(), None)),
+        "searchProfiles:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/search-profiles".into(), Some(body.clone()))),
+            None => Err(bad("Choose filters for this search profile.")),
+        },
+        "searchProfiles:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((
+                Method::PUT,
+                format!("/v1/search-profiles/{id}"),
+                Some(body.clone()),
+            )),
+            _ => Err(bad("Invalid search profile.")),
+        },
+        "searchProfiles:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/search-profiles/{id}"), None)),
+            None => Err(bad("Invalid search profile.")),
+        },
+        "savedSearches:shortlist" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/saved-searches/{id}/shortlist"), None)),
+            None => Err(bad("Invalid saved search.")),
+        },
+        "savedSearches:shortlistRule"
+        | "savedSearches:shortlistPreview"
+        | "savedSearches:shortlistDismiss" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => {
+                let (method, action) = match channel {
+                    "savedSearches:shortlistRule" => (Method::PUT, "rule"),
+                    "savedSearches:shortlistPreview" => (Method::POST, "preview"),
+                    _ => (Method::PUT, "dismiss"),
+                };
+                Ok((
+                    method,
+                    format!("/v1/saved-searches/{id}/shortlist/{action}"),
+                    Some(body.clone()),
+                ))
+            }
+            _ => Err(bad("Invalid shortlist request.")),
+        },
         "savedSearches:schedules" => Ok((Method::GET, "/v1/saved-search-schedules".into(), None)),
         "savedSearches:schedule" => match as_id(a0) {
             Some(id) => Ok((
                 Method::GET,
                 format!("/v1/saved-searches/{id}/schedule"),
+                None,
+            )),
+            None => Err(bad("Invalid saved search.")),
+        },
+        "savedSearches:runSchedule" => match as_id(a0) {
+            Some(id) => Ok((
+                Method::POST,
+                format!("/v1/saved-searches/{id}/schedule/run"),
+                None,
+            )),
+            None => Err(bad("Invalid saved search.")),
+        },
+        "savedSearches:history" => match as_id(a0) {
+            Some(id) => Ok((
+                Method::GET,
+                format!("/v1/saved-searches/{id}/schedule/history"),
                 None,
             )),
             None => Err(bad("Invalid saved search.")),

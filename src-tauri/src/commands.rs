@@ -90,6 +90,7 @@ async fn save_export(
         "pdf" => ("PDF", "pdf"),
         "docx" => ("Word Document", "docx"),
         "md" => ("Markdown", "md"),
+        "zip" if url_path.ends_with("/packet") => ("Application packet", "zip"),
         _ => return bad("Format must be pdf, docx or md"),
     };
 
@@ -494,6 +495,20 @@ pub async fn ipc_call(
             None => bad("Format must be pdf, docx or md"),
         },
 
+        "tailored:exportPacket" => match as_id(a0) {
+            Some(id) => {
+                save_export(
+                    &app,
+                    &state,
+                    &format!("/v1/tailored-resumes/{id}/packet"),
+                    "zip",
+                    a1.and_then(Value::as_str),
+                )
+                .await
+            }
+            None => bad("Choose a tailored resume for this application packet."),
+        },
+
         "tailored:export" => match (as_id(a0), a1.and_then(|v| v.as_str())) {
             (Some(id), Some(fmt)) => {
                 let style = args.get(2).and_then(|v| v.as_str());
@@ -812,7 +827,11 @@ pub async fn ipc_call(
             let enabled = a0.and_then(|v| v.as_bool()).unwrap_or(false);
             let status = a1.and_then(|v| v.get("status")).and_then(|v| v.as_str()).unwrap_or("Nothing due today");
             let count = a1.and_then(|v| v.get("count")).and_then(|v| v.as_u64()).unwrap_or(0);
-            crate::desktop::set_tray(&app, enabled, status, count)
+            let keep_searches_running = a1
+                .and_then(|v| v.get("keep_searches_running"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            crate::desktop::set_tray(&app, enabled, status, count, keep_searches_running)
         }
         #[cfg(desktop)]
         "app:notify" => match (as_non_empty_str(a0), a1.and_then(|v| v.as_str())) {
@@ -824,7 +843,7 @@ pub async fn ipc_call(
         "calendar:clear-feeds" => crate::calendar::clear(),
         "calendar:busy" => crate::calendar::busy().await,
         "calendar:open-ics" => crate::calendar::open_ics(&app, a0, args.get(1)),
-        "relay:similar" | "relay:report" | "relay:share-boards" | "relay:boards" | "relay:share-listing" | "relay:listings" => crate::relay::call(channel.as_str(), a0).await,
+        "relay:similar" | "relay:report" | "relay:share-boards" | "relay:boards" | "relay:share-listing" | "relay:listings" | "relay:plugin-install" => crate::relay::call(channel.as_str(), a0).await,
         "app:setMenuState" => match a0 {
             Some(v) if v.is_object() => crate::menus::set_menu_state(&app, v),
             _ => bad("The menu state must be an object"),

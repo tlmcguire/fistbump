@@ -3,6 +3,7 @@
 //! `fistbump://` deep links. Each is driven from the renderer through `ipc_call` channels (`app:setShortcut`,
 //! `app:setTray`, `app:notify`); deep links arrive as the `app:deep-link` event.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use serde_json::{json, Value};
@@ -22,8 +23,15 @@ const TRAY_QUIT: &str = "tray-quit";
 
 #[derive(Default)]
 pub struct DesktopState {
+    keep_searches_running: AtomicBool,
     tray: Mutex<Option<TrayIcon>>,
     status: Mutex<Option<MenuItem<tauri::Wry>>>,
+}
+
+impl DesktopState {
+    pub fn keeps_searches_running(&self) -> bool {
+        self.keep_searches_running.load(Ordering::SeqCst)
+    }
 }
 
 /// Brings the main window forward, and optionally asks the page to focus its search box.
@@ -78,9 +86,18 @@ pub fn set_shortcut(app: &AppHandle, enabled: bool) -> Value {
 
 /// `app:setTray` — shows or removes the menu-bar item, and updates what it says is due.
 /// `status` is the line in its menu ("2 things need you today"), `count` the number shown beside the icon on macOS.
-pub fn set_tray(app: &AppHandle, enabled: bool, status: &str, count: u64) -> Value {
+pub fn set_tray(
+    app: &AppHandle,
+    enabled: bool,
+    status: &str,
+    count: u64,
+    keep_searches_running: bool,
+) -> Value {
     let desktop = app.state::<DesktopState>();
-    if !enabled {
+    if !keep_searches_running {
+        desktop.keep_searches_running.store(false, Ordering::SeqCst);
+    }
+    if !enabled && !keep_searches_running {
         if let Some(tray) = desktop.tray.lock().unwrap().take() {
             let _ = tray.set_visible(false);
         }
@@ -110,6 +127,9 @@ pub fn set_tray(app: &AppHandle, enabled: bool, status: &str, count: u64) -> Val
         #[cfg(not(target_os = "macos"))]
         let _ = count;
     }
+    desktop
+        .keep_searches_running
+        .store(keep_searches_running, Ordering::SeqCst);
     ok()
 }
 

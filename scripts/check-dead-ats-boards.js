@@ -160,6 +160,10 @@ function writeJobSummary(results, { shard, total }) {
   if (process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`, 'utf8');
   }
+  // A report for the workflow to file, so dead boards reach a maintainer without failing the run.
+  if (process.env.DEAD_BOARDS_FILE) {
+    fs.writeFileSync(process.env.DEAD_BOARDS_FILE, dead.length ? `${lines.join('\n')}\n` : '', 'utf8');
+  }
   return { dead, unknown };
 }
 
@@ -184,7 +188,7 @@ async function main() {
   if (unknown.length) {
     console.warn(`${unknown.length} boards could not be classified; no action was taken for them.`);
   }
-  if (dead.length) process.exitCode = 1;
+  // Dead boards are findings, not a broken build: the workflow files them in an issue. Only a script error fails the run.
 }
 
 if (require.main === module) {

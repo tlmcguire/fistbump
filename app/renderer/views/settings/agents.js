@@ -3,21 +3,42 @@ window.AgentSettings = {
     const form = document.getElementById("agent-connect");
     const name = document.getElementById("agent-name");
     const mode = document.getElementById("agent-mode");
-    const workflowDetails = document.getElementById("agent-workflow-details");
-    mode.addEventListener("change", () => { workflowDetails.hidden = mode.value !== "workflow"; });
     const list = document.getElementById("agent-connections");
     const status = document.getElementById("agent-status");
-    const approvalHeader = document.getElementById("agent-approval-header");
-    const approvalList = document.getElementById("agent-approvals");
-    const approvalSummary = document.getElementById("agent-approval-summary");
-    const refreshButton = document.getElementById("agent-approval-refresh");
+    const activity = document.getElementById("settings-agent-activity");
+    activity.disabled = !api?.agents?.activity;
     const submit = form.querySelector('[type="submit"]');
     if (!api?.agents) {
-      form.hidden = approvalHeader.hidden = true;
+      form.hidden = true;
+      document.getElementById("settings-open-approvals").disabled = true;
       return () => {};
     }
     const request = window.FistBumpAPI.request;
+    document.getElementById("settings-open-approvals").addEventListener("click", () => window.AgentApprovals.open());
     const inbox = document.getElementById("job-alert-inbox");
+    activity.addEventListener("click", async () => {
+      const {el} = window.ResumeBuilder;
+      const status = el("p", {role: "status", text: "Loading activity…"});
+      const list = el("ul", {class: "approval-rows"});
+      const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
+      const dialog = el("dialog", {class: "ask approval-inbox", "aria-label": "Agent activity"},
+        el("h2", {text: "Agent activity"}), status, list, el("div", {class: "ask-actions"}, close));
+      dialog.addEventListener("close", () => dialog.remove(), {once: true});
+      document.body.append(dialog);
+      dialog.showModal();
+      try {
+        const rows = await request(() => api.agents.activity());
+        status.textContent = rows.length ? "" : "No agent activity yet.";
+        list.replaceChildren(...rows.map(row => {
+          const action = row.action.replace(" /v1/agent/", " ").replace("{id}", row.target_id ? `#${row.target_id}` : "").replaceAll("/", " · ");
+          return el("li", {class: "approval-row"}, el("div", {}, el("strong", {text: row.connection_name}),
+            el("p", {text: action})), el("div", {}, el("strong", {text: row.outcome}),
+            el("p", {text: new Date(row.occurred_at).toLocaleString()})));
+        }));
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
     const loadInboxSetting = async () => {
       try {
         const settings = await request(() => api.settings.get());
@@ -40,21 +61,91 @@ window.AgentSettings = {
       }
     });
     const labels = {search: "Search only", review: "Review first", automate: "Search, import, and save"};
-    const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community", share_board: "Share company board", watch_board: "Add company board to watchlist", delete_records: "Permanently delete records"};
 
-    const render = async () => {
-      refreshApprovals();
+
+    const capabilities = {
+      jobs: ["Manage saved jobs", "Read, add, update, archive, or move saved jobs to Trash."],
+      saved_searches: ["Manage saved searches and alerts", "Read, run, or change saved searches and read or dismiss alert links."],
+      schedules: ["Manage search schedules", "Change schedules and read their results. Resume fit requires a separate permission."],
+      fit: ["Check resume fit", "Compare jobs with your resume and see matched skills and supporting experience references."],
+      resume_read: ["Read resume", "Read your master resume, saved versions, contact details, and previews."],
+      resume_edit: ["Edit resume", "Import and change your master resume and its saved versions."],
+      tailor: ["Tailor resumes", "Read and change revisions and tailored resumes, including resume text."],
+      drafts: ["Prepare applications", "Read and write application drafts, which may include details from your resume."],
+      tracker: ["Manage Tracker", "Read and update applications, notes, follow-ups, and statuses."],
+      calendar: ["Manage calendar", "Read and change local calendar events."],
+      export: ["Export private files", "Get copies of resumes, applications, or calendar files."],
+      delete_review: ["Request record deletion", "Propose permanent deletion of jobs or applications for your review."],
+    };
+    const scopeFields = selected => {
+      const {el} = window.ResumeBuilder;
+      const fields = el("fieldset", {class: "agent-scopes"},
+        el("legend", {class: "visually-hidden", text: "Additional permissions"}));
+      const inputs = Object.entries(capabilities).map(([value, [label, note]]) => {
+        const input = el("input", {type: "checkbox", value, checked: selected.includes(value), "aria-label": label});
+        fields.append(el("label", {class: "agent-scope-option"}, input,
+          el("span", {}, el("strong", {text: label}), el("small", {text: note}))));
+        return input;
+      });
+      return {fields, selected: () => inputs.filter(input => input.checked).map(input => input.value)};
+    };
+    const createScopes = scopeFields([]);
+    document.getElementById("agent-scope-fields").append(createScopes.fields);
+
+    const editScopes = (connection, trigger) => {
+      const {el} = window.ResumeBuilder;
+      const editor = scopeFields(connection.scopes || []);
+      const message = el("p", {role: "status"});
+      const save = el("button", {type: "submit", class: "primary"}, "Save permissions");
+      const cancel = el("button", {type: "button", onclick: () => dialog.close()}, "Cancel");
+      const form = el("form", {},
+        el("h2", {text: `Permissions for ${connection.name}`}),
+        el("p", {text: `Job source access · ${labels[connection.mode]}`}),
+        editor.fields, message, el("div", {class: "ask-actions"}, cancel, save));
+      const dialog = el("dialog", {class: "ask agent-permissions-dialog", "aria-label": "Edit agent permissions"}, form);
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        trigger.focus();
+      }, {once: true});
+      dialog.addEventListener("cancel", event => {
+        if (save.disabled) event.preventDefault();
+      });
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (save.disabled) return;
+        const scopes = editor.selected();
+        save.disabled = cancel.disabled = editor.fields.disabled = true;
+        try {
+          await request(() => api.agents.updateScopes(connection.id, scopes));
+          dialog.close();
+          status.textContent = "Permissions saved.";
+          await render({focusConnection: connection.id});
+          window.AgentApprovals.refresh?.();
+        } catch (error) {
+          message.textContent = error.message;
+          save.disabled = cancel.disabled = editor.fields.disabled = false;
+        }
+      });
+      document.body.append(dialog);
+      dialog.showModal();
+    };
+
+    const render = async ({focusConnection} = {}) => {
       loadInboxSetting();
       try {
         const connections = await request(() => api.agents.list());
         const {el} = window.ResumeBuilder;
         list.replaceChildren(...connections.map(connection => {
           const revoke = el("button", {type: "button"}, "Revoke");
+          const edit = el("button", {type: "button", "aria-label": `Edit permissions for ${connection.name}`,
+            "data-agent-edit": connection.id, onclick: () => editScopes(connection, edit)}, "Edit permissions");
+          const granted = (connection.scopes || []).map(scope => capabilities[scope]?.[0]).filter(Boolean);
           revoke.addEventListener("click", async () => {
             revoke.disabled = true;
             try {
               await request(() => api.agents.revoke(connection.id));
               await render();
+              window.AgentApprovals.refresh();
               status.textContent = "Connection revoked.";
             } catch (err) {
               status.textContent = err.message;
@@ -64,109 +155,18 @@ window.AgentSettings = {
           return el("div", {class: "setting"},
             el("div", {class: "setting-text"},
               el("span", {class: "setting-label", text: connection.name}),
-              el("p", {text: connection.workflow_access ? "Manage my job search" : labels[connection.mode]})),
-            revoke);
+              el("p", {text: labels[connection.mode]}),
+              granted.length ? el("p", {text: granted.join(" · ")}) : null,
+              el("p", {text: connection.last_used_at
+                ? `Last used ${new Date(connection.last_used_at).toLocaleString()}`
+                : "Waiting for the first authenticated request."})),
+            el("div", {class: "setting-actions"}, edit, revoke));
         }));
+        if (focusConnection) list.querySelector(`[data-agent-edit="${focusConnection}"]`)?.focus();
       } catch (err) {
         status.textContent = err.message;
       }
     };
-
-    const sendShare = async id => {
-      const result = await request(() => api.agents.submitShare(id));
-      window.Community?.rememberSubmission(result.relay);
-      const subject = result.approval.action === "share_board" ? "Board" : "Listing";
-      status.textContent = result.approval.relay_status === "known"
-        ? `${subject} was already submitted.`
-        : `${subject} sent for community review.`;
-    };
-
-    const showApproval = proposal => {
-      const {el} = window.ResumeBuilder;
-      const listing = proposal.listing;
-      const deletion = proposal.deletion;
-      const deletionRows = deletion?.jobs || (deletion?.application ? [deletion.application] : []);
-      const share = proposal.action === "share_listing" || proposal.action === "share_board";
-      const retry = share && proposal.decision === "approved";
-      const dialog = el("dialog", {class: "ask agent-approval-dialog", "aria-label": "Review an agent proposal"});
-      const message = el("p", {role: "status"});
-      const close = el("button", {type: "button", autofocus: true, onclick: () => dialog.close()}, "Close");
-      const decide = async decision => {
-        close.disabled = approve.disabled = decline.disabled = true;
-        try {
-          const result = retry ? proposal : await request(() => api.agents.decide(proposal.approval_id, decision));
-          dialog.close();
-          if (share && result.decision === "approved") {
-            status.textContent = "Sending for community review…";
-            try {
-              await sendShare(proposal.approval_id);
-            } catch (err) {
-              status.textContent = `Could not send the approved submission. ${err.message}`;
-            }
-          } else {
-            status.textContent = result.decision === "declined" ? "Proposal declined."
-              : deletion ? "Selected records deleted." : result.job_id ? "Job saved." : result.action === "watch_board" ? "Board added to your watchlist." : "Listing added to your catalog.";
-          }
-          if (result.action === "watch_board" && result.decision === "approved") window.dispatchEvent(new Event("fistbump:watchlist"));
-          if (result.job_id || (deletion && result.decision === "approved")) window.dispatchEvent(new CustomEvent("fistbump:jobs", {detail: {}}));
-          if (deletion && result.decision === "approved") window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {}}));
-          await refreshApprovals();
-        } catch (err) {
-          message.textContent = err.message;
-        } finally {
-          close.disabled = approve.disabled = decline.disabled = false;
-        }
-      };
-      const approve = el("button", {type: "button", class: "primary", onclick: () => decide("approve")}, retry ? "Retry submission" : share ? "Approve and send" : deletion ? "Permanently delete" : "Approve");
-      const decline = el("button", {type: "button", onclick: () => decide("decline")}, "Decline");
-      const facts = [
-        ["Company", listing.company_name], [listing.board && !listing.external_id ? "Company board" : "Position", listing.position_title], ["Listing URL", listing.listing_url],
-        ["Collection", listing.collection_name], ["Employer application", listing.apply_url], ["Company URL", listing.company_url],
-        ["Source", listing.discovery_source || listing.source], ["Board", listing.board],
-        ["Location", listing.location], ["Work mode", listing.work_mode], ["Closing date", listing.close_date],
-      ].filter(([, value]) => value);
-      dialog.append(
-        el("h2", {text: approvalActions[proposal.action]}),
-        el("p", {text: proposal.connection_name}),
-        share ? el("p", {text: proposal.action === "share_board"
-          ? "The community relay checks the public company board before sending it for review."
-          : "The community review queue receives this public link and job details. Posting text stays private."}) : null,
-        deletion ? el("p", {text: deletion.application
-          ? "This removes the Tracker record. The saved job stays in Fistbump."
-          : "This permanently deletes these jobs and any linked applications listed below."}) : null,
-        deletion ? el("ul", {}, deletionRows.map(row => el("li", {text: [
-          row.position_title, row.company_name, row.application_id ? `Application #${row.application_id}` : "",
-        ].filter(Boolean).join(" · ")}))) : el("dl", {}, facts.flatMap(([label, value]) => [el("dt", {text: label}), el("dd", {text: value})])),
-        listing.raw_text ? el("details", {}, el("summary", {text: "Listing text"}), el("p", {text: listing.raw_text})) : null,
-        message, el("div", {class: "ask-actions"}, close, retry ? null : decline, approve),
-      );
-      dialog.addEventListener("cancel", event => { if (close.disabled) event.preventDefault(); });
-      dialog.addEventListener("close", () => dialog.remove(), {once: true});
-      document.body.append(dialog);
-      dialog.showModal();
-    };
-
-    let approvalLoad = 0;
-    const refreshApprovals = async () => {
-      const latest = ++approvalLoad;
-      refreshButton.disabled = true;
-      try {
-        const proposals = await request(() => api.agents.approvals());
-        if (latest !== approvalLoad) return;
-        const {el} = window.ResumeBuilder;
-        approvalSummary.textContent = proposals.length ? "Review what the agent proposes to change." : "No pending proposals.";
-        approvalList.replaceChildren(...proposals.map(proposal => el("div", {class: "setting"},
-          el("div", {class: "setting-text"},
-            el("span", {class: "setting-label", text: proposal.deletion ? approvalActions[proposal.action] : proposal.listing.position_title}),
-            el("p", {text: [proposal.listing.company_name, proposal.connection_name, approvalActions[proposal.action]].join(" · ")})),
-          el("button", {type: "button", onclick: () => showApproval(proposal)}, proposal.decision === "approved" ? "Retry submission" : "Review"))));
-      } catch (err) {
-        if (latest === approvalLoad) approvalSummary.textContent = err.message;
-      } finally {
-        if (latest === approvalLoad) refreshButton.disabled = false;
-      }
-    };
-    refreshButton.addEventListener("click", refreshApprovals);
 
     const showSetup = (setup, token) => {
       const {el} = window.ResumeBuilder;
@@ -230,12 +230,11 @@ window.AgentSettings = {
       status.textContent = "";
       try {
         const setup = await request(() => api.agents.setup());
-        const workflowAccess = mode.value === "workflow";
         const connection = await request(() => api.agents.create({
-          name: name.value, mode: workflowAccess ? "automate" : mode.value, workflow_access: workflowAccess,
+          name: name.value, mode: mode.value, scopes: createScopes.selected(),
         }));
         form.reset();
-        workflowDetails.hidden = true;
+        document.getElementById("agent-permissions").open = false;
         showSetup(setup, connection.token);
         await render();
       } catch (err) {

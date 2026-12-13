@@ -422,19 +422,90 @@
 
     let parts = {};
 
+    let checksRequest = 0;
+    let activityKey;
+    let scheduled = [];
+    let checksError = "";
+    const renderActivity = () => {
+      if (!parts.activity) return;
+      const approvals = window.AgentApprovals.count?.() || 0;
+      const key = JSON.stringify([approvals, scheduled, checksError]);
+      if (key === activityKey) return;
+      activityKey = key;
+      const section = parts.activity;
+      section.hidden = !approvals && !scheduled.length && !checksError;
+      if (section.hidden) return;
+      const focusId = document.activeElement?.id;
+      const entryRows = scheduled.map(([entry, schedule]) => {
+        const timestamp = schedule.last_run_at && new Date(schedule.last_run_at).toLocaleString(locale(), {dateStyle: "medium", timeStyle: "short"});
+        return el("li", {class: "search-check-row"},
+          el("div", {}, el("strong", {text: entry.name}),
+            el("p", {text: [window.SearchChecks.summary(schedule), timestamp].filter(Boolean).join(" · ")})),
+          el("button", {type: "button", id: `home-check-${entry.id}`, "aria-label": `View latest check for ${entry.name}`,
+            onclick: () => window.SearchChecks.open(entry, schedule)}, schedule.last_run_at ? "View check" : "Schedule"));
+      });
+      const changes = new Map();
+      for (const [search, schedule] of scheduled) {
+        for (const posting of schedule.latest_changes || []) {
+          if (!posting.identity) continue;
+          const change = changes.get(posting.identity);
+          if (change) change.searches.add(search.name);
+          else changes.set(posting.identity, {posting, searches: new Set([search.name])});
+        }
+      }
+      const digest = changes.size ? el("details", {},
+        el("summary", {text: `${changes.size} distinct listings changed in latest checks`}),
+        el("ul", {class: "approval-rows", "aria-label": "Changed listings"},
+          [...changes.values()].map(({posting, searches}) => el("li", {class: "search-check-row"},
+            el("div", {}, window.SearchChecks.postingLink(posting),
+              el("p", {text: [...searches].join(" · ")})))))) : null;
+      fill(section, el("h2", {id: "home-activity-h", text: "Search activity"}),
+        approvals ? el("div", {class: "search-check-row"},
+          el("strong", {text: approvals === 1 ? "1 agent proposal to review" : `${approvals} agent proposals to review`}),
+          el("button", {type: "button", id: "home-open-approvals", onclick: () => window.AgentApprovals.open()}, "Open approvals")) : null,
+        checksError ? el("p", {role: "status", text: checksError}) : null, digest,
+        entryRows.length ? el("ul", {class: "approval-rows", "aria-label": "Scheduled searches"}, entryRows) : null);
+      if (focusId) section.querySelector(`#${CSS.escape(focusId)}`)?.focus();
+    };
+
+    async function loadChecks() {
+      const searches = window.api?.savedSearches;
+      if (!searches?.schedules || container.hidden || document.hidden) return;
+      const current = ++checksRequest;
+      try {
+        const runs = await api().request(() => searches.schedules());
+        const entries = runs.length ? await api().savedSearches.list() : [];
+        if (current !== checksRequest) return;
+        const byId = new Map(entries.map(entry => [entry.id, entry]));
+        scheduled = runs.filter(run => byId.has(run.search_id))
+          .sort((a, b) => Number(Boolean(b.last_error)) - Number(Boolean(a.last_error))
+            || (b.last_run_at || "").localeCompare(a.last_run_at || ""))
+          .map(run => [byId.get(run.search_id), run]);
+        checksError = "";
+      } catch (error) {
+        if (current !== checksRequest) return;
+        checksError = `Could not load scheduled searches. ${error.message}`;
+      }
+      renderActivity();
+    }
+
     function render(state) {
       const p = state.master.profile;
       parts = {
         hero: el("section", {class: "home3-hero", "aria-labelledby": "home-greeting"}),
         scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
+        activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
         week: el("section", {class: "paper home3-week", "aria-labelledby": "home-week-h"}),
         pipe: el("section", {class: "paper home3-pipe", "aria-labelledby": "home-pipe-h"}),
         matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
       };
-      scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene,
+      scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, parts.activity,
         p ? [parts.week, parts.pipe, parts.matches] : howItWorks()));
       fillHero(state);
       fillScene(state);
+      activityKey = undefined;
+      renderActivity();
+      loadChecks();
       if (!p) return;
       fillWeek(state);
       fillPipe(state);
@@ -710,6 +781,10 @@
       }
     });
 
+    window.addEventListener("fistbump:approvals", renderActivity);
+    window.addEventListener("fistbump:search-schedule", loadChecks);
+    window.addEventListener("focus", loadChecks);
+    setInterval(loadChecks, 60_000);
     window.Home.refresh = refresh;
     refresh();
     return refresh;

@@ -131,6 +131,7 @@
       diff: (id) => call('tailored:diff', id),
       delete: (id) => call('tailored:delete', id),
       export: (id, format, style) => call('tailored:export', id, format, style),
+      exportPacket: (id, style) => call('tailored:exportPacket', id, style),
       previewPdf: (id, style) => call('tailored:previewPdf', id, style),
     },
 
@@ -155,15 +156,20 @@
     agents: {
       list: () => call('agents:list'),
       create: (body) => call('agents:create', body),
+      updateScopes: (id, scopes) => call('agents:updateScopes', id, scopes),
       revoke: (id) => call('agents:revoke', id),
       setup: () => call('agents:setup'),
+      activity: () => call('agents:activity'),
       approvals: () => call('agents:approvals'),
+      approvalCount: () => call('agents:approvalCount'),
       decide: (id, decision) => call('agents:decide', id, decision),
       submitShare: (id) => call('agents:submit-share', id),
     },
 
     catalog: {
       collections: () => call('catalog:collections'),
+      previewAlert: (body) => call('catalog:previewAlert', body),
+      importAlert: (body) => call('catalog:importAlert', body),
       save: (id) => call('catalog:save', id),
     },
 
@@ -221,6 +227,7 @@
       boards: () => call('relay:boards'),
       shareListing: (body) => call('relay:share-listing', body),
       listings: () => call('relay:listings'),
+      pluginInstall: (body) => call('relay:plugin-install', body),
     },
 
     desktop: {
@@ -265,6 +272,8 @@
     },
 
     applications: {
+      submittedPacket: id => call('applications:submittedPacket', id),
+      recordPacket: (id, archive) => call('applications:recordPacket', id, {archive}),
       list: (filters) => call('applications:list', filters),
       stats: () => call('applications:stats'),
       create: (body) => call('applications:create', body),
@@ -277,9 +286,30 @@
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
     },
 
+    plugins: {
+      list: () => call('plugins:list'),
+      catalog: (refresh = false) => call('plugins:catalog', refresh),
+      install: (body) => call('plugins:install', body),
+      toggle: (id, enabled) => call('plugins:toggle', id, enabled),
+      remove: (id) => call('plugins:remove', id),
+    },
+
+    searchProfiles: {
+      list: () => call('searchProfiles:list'),
+      create: (body) => call('searchProfiles:create', body),
+      update: (id, body) => call('searchProfiles:update', id, body),
+      delete: (id) => call('searchProfiles:delete', id),
+    },
+
     savedSearches: {
+      shortlist: (id) => call('savedSearches:shortlist', id),
+      shortlistRule: (id, rule) => call('savedSearches:shortlistRule', id, {rule}),
+      shortlistPreview: (id, rule) => call('savedSearches:shortlistPreview', id, rule),
+      shortlistDismiss: (id, identity, dismissed) => call('savedSearches:shortlistDismiss', id, {identity, dismissed}),
       schedules: () => call('savedSearches:schedules'),
       schedule: (id) => call('savedSearches:schedule', id),
+      runSchedule: (id) => call('savedSearches:runSchedule', id),
+      history: (id) => call('savedSearches:history', id),
       setSchedule: (id, hours) => call('savedSearches:setSchedule', id, hours),
       list: () => call('savedSearches:list'),
       create: (body) => call('savedSearches:create', body),

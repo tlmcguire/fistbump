@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"strings"
 
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
@@ -25,6 +26,49 @@ func (s *Server) agentProposeImport(w http.ResponseWriter, r *http.Request) erro
 		action = "import_and_save"
 	}
 	return s.proposeAgentApproval(w, r, action, listing)
+}
+
+// A group contains only private catalog imports and optional saves.
+func (s *Server) agentProposeImportBatch(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		RequestKey string               `json:"request_key"`
+		Listings   []catalogImportInput `json:"listings"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	key := strings.TrimSpace(body.RequestKey)
+	if key == "" || len(key) > 120 {
+		return validationError("request_key", "Provide a request key of up to 120 bytes and reuse it for retries.")
+	}
+	if len(body.Listings) == 0 || len(body.Listings) > maxAgentCatalogBatch {
+		return validationError("listings", "Propose between 1 and 20 listings at a time.")
+	}
+	seen := map[string]bool{}
+	items := make([]store.AgentImportProposal, 0, len(body.Listings))
+	for _, input := range body.Listings {
+		listing, err := normalizeCatalogImport(input)
+		if err != nil {
+			return err
+		}
+		if seen[listing.ListingURL] {
+			return validationError("listings", "Each listing can appear only once in the batch.")
+		}
+		seen[listing.ListingURL] = true
+		items = append(items, store.AgentImportProposal{Listing: listing, Save: input.SaveJob})
+	}
+	ctx := r.Context()
+	out, err := s.store.ProposeAgentImportBatch(ctx, ctx.Value(agentIdentityKey{}).(int64), key, items)
+	switch {
+	case errors.Is(err, store.ErrConflict):
+		return conflict("This request key is already in use for a different set of listings. Use the original listings or a new key.")
+	case errors.Is(err, store.ErrApprovalLimit):
+		return conflict("The approval inbox does not have room for this batch. Review pending proposals and try again.")
+	case err != nil:
+		return storeError(err, "Agent approval batch")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
 }
 
 func (s *Server) agentProposeSave(w http.ResponseWriter, r *http.Request) error {
@@ -69,6 +113,18 @@ func (s *Server) agentApprovalStatus(w http.ResponseWriter, r *http.Request) err
 		return storeError(err, "Agent approval")
 	}
 	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) agentApprovalCount(w http.ResponseWriter, r *http.Request) error {
+	count, err := s.store.PendingAgentApprovalCount(r.Context())
+	if err != nil {
+		return storeError(err, "Agent approvals")
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, struct {
+		Count int `json:"count"`
+	}{count})
 	return nil
 }
 
