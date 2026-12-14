@@ -41,6 +41,7 @@ window.Prefs = (() => {
     pdfStyle: "classic",     // classic | modern | minimal | compact | executive
     resumePages: 1,          // the length the resume should fit, in pages: 1, 2, or a custom number up to 10
     notifyUpdates: true,     // look for a new version when Fistbump opens, and say so
+    onboarded: false,        // the first-run setup has been finished or left (js/wizard.js)
     skippedUpdate: "",       // a version the user chose not to hear about again
   };
   const ZOOM = {small: 0.9, default: 1, large: 1.15, larger: 1.3};

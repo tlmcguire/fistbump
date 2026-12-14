@@ -1,6 +1,6 @@
 # 29. First-run setup wizard
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Planned
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Shipped (renderer-only; completion flag is the `onboarded` preference rather than a backend setting)
 **Depends on:** nothing. Renderer-only; coordinates with existing onboarding poses.
 
 ## Goal
@@ -29,29 +29,29 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Flow shell
-- [ ] Wizard component: steps, dots, Back/Next/Skip, Esc; focus trap; theme-safe.
-- [ ] Completion flag via settings; trigger condition (no profile && !completed).
+- [x] Wizard component: steps, dots, Back/Next/Skip, Esc; focus trap; theme-safe.
+- [x] Completion flag via settings; trigger condition (no profile && !completed).
 
 ### Phase 2 — Steps
-- [ ] Step 1 welcome with Pico intro pose.
-- [ ] Step 2 resume import (reuse import component; paste alternative).
-- [ ] Step 3 goals form bound to profile PUT.
-- [ ] Step 4 first search seeded from goals; lands on results with a "what's next" hint (Tailor/Track).
+- [x] Step 1 welcome with Pico intro pose.
+- [x] Step 2 resume import (reuse import component; paste alternative).
+- [x] Step 3 goals form bound to profile PUT.
+- [x] Step 4 first search seeded from goals; lands on results with a "what's next" hint (Tailor/Track).
 
 ### Phase 3 — Tests & docs
-- [ ] Unit: trigger condition, completion flag, skip paths.
-- [ ] E2E: fresh database → wizard → profile saved → first search shows results.
-- [ ] User guide "First run" section; release checklist note.
+- [x] Unit: trigger condition, completion flag, skip paths.
+- [x] E2E: fresh database → wizard → profile saved → first search shows results.
+- [x] User guide "First run" section; release checklist note.
 
 ## API / schema changes
 - Settings key `onboarding.completed` (bool). No schema change.
 
 ## Acceptance criteria
-- [ ] A fresh install shows the wizard once; completing or skipping it never shows it again.
-- [ ] Skipping any step leaves the app fully usable.
-- [ ] Finishing step 3 saves the profile; step 4 search runs without extra clicks.
-- [ ] "Replay setup" in Settings re-runs the wizard.
-- [ ] E2E passes; all steps keyboard-operable.
+- [x] A fresh install shows the wizard once; completing or skipping it never shows it again.
+- [x] Skipping any step leaves the app fully usable.
+- [x] Finishing step 3 saves the profile; step 4 search runs without extra clicks.
+- [x] "Replay setup" in Settings re-runs the wizard.
+- [x] E2E passes; all steps keyboard-operable.
 
 ## Risks & notes
 - Do not gate the app behind the wizard; it is an invitation, not a wall (PRODUCT.md: guidance without getting in the way).

@@ -911,6 +911,13 @@
                             <div class="settings-card">
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="replay-setup">Setup</label>
+                                        <p>Walk through the first-run steps again: resume, goals and a first search.</p>
+                                    </div>
+                                    <button id="replay-setup" type="button">Replay setup</button>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-global-shortcut">Shortcut from any app</label>
                                         <p>Press <span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd class="alt-key">Option</kbd> <kbd>Space</kbd></span> anywhere to bring Fistbump forward with the search box ready.</p>
                                         <p id="desktop-shortcut-problem" class="desktop-problem" hidden></p>
@@ -1256,6 +1263,7 @@
         <script src="js/desktop.js" defer></script>
         <script src="js/menustrip.js" defer></script>
         <script src="js/context-menu.js" defer></script>
+        <script src="js/wizard.js" defer></script>
         <!--The other views load on first use (js/app.js VIEWS scripts): job-parser, resume-builder,
             diff-view, tracker, library, settings, worddiff and pdf-preview are not needed for the first paint.-->
     </body>
