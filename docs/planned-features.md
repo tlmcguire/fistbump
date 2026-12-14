@@ -1,92 +1,66 @@
 # Planned Features Roadmap
-
 This document plans the next wave of Fistbump improvements, aligned with [PRODUCT.md](../PRODUCT.md): **local-first by default**, **human-approved AI edits**, **fast deterministic analysis**, and **zero cloud lock-in**.
+Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the deterministic funnel, never a replacement; its design is recorded in [vector-search-plan.md](vector-search-plan.md).
 
-Vector and semantic search is planned separately in [vector-search-plan.md](vector-search-plan.md): an embedding layer on top of the deterministic funnel, never a replacement.
+**Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
-## Phase A: Job Discovery & Multi-ATS Connectors
+## Wave 2 — Automation, Scope, Insight & UX
+**Shared foundation:** the saved-search scheduler is in the app (interval runs, schedule CRUD, run history in `saved_search_runs`, tray background checks). What is missing is the push channel: an SSE event bus so the renderer learns about runs and other background work without polling. Item 14 now covers exactly that bus; items 15, 16, 17, 26 and 30 consume it.
 
-### 1. Lever & Ashby Connectors
-- **Goal**: Expand job search and unified paste-a-link support beyond Greenhouse to cover Lever and Ashby public job boards.
-- **Backend**:
-  - Implement `backend/internal/connectors/lever/` and `backend/internal/connectors/ashby/` conforming to `connectors.Connector`, reusing SQLite caching and rate-limit backoff.
-  - Extend the link resolver to auto-detect Greenhouse, Lever, and Ashby job URLs.
-  - Add curated Lever and Ashby board lists alongside Greenhouse in `boards.json`.
-- **Frontend**:
-  - Update `looksLikeJobLink()` in `job-parser.js` to recognize Lever and Ashby job URLs in the unified search bar.
-  - Display subtle source badges (`Greenhouse`, `Lever`, `Ashby`) on search results.
-- **Tests**: Unit tests for Lever/Ashby response parsing, pay extraction, link resolution, and mocked search fan-out.
+### Phase E — Automation & Freshness
+| # | Feature | Effort | Plan |
+|---|---------|--------|------|
+| 14 | SSE event bus: push scheduler runs to the renderer (foundation for 15/16/17/26/30) | S | [plans/14-saved-search-auto-refresh.md](plans/14-saved-search-auto-refresh.md) |
+| 15 | Notifications for new matches and finished downloads (follow-up-due + tray shipped) | S | [plans/15-os-notifications.md](plans/15-os-notifications.md) |
+| 16 | Auto-tailor queue: bulk local drafts above a fit threshold | M | [plans/16-auto-tailor-queue.md](plans/16-auto-tailor-queue.md) |
+| 17 | Auto-save rules: jobs matching X above fit Y save themselves | S | [plans/17-auto-save-rules.md](plans/17-auto-save-rules.md) |
+| 18 | Start at login (background refresh ships with the scheduler + tray) | S | [plans/18-startup-and-background-refresh.md](plans/18-startup-and-background-refresh.md) |
 
-### 2. Saved Searches & "New Since Last Check" Badges
-- **Goal**: Let users pin recurring search filter sets and spot newly posted roles since their last run.
-- **Database**: Add `saved_searches` table (`id`, `name`, `query_json`, `last_run_at`, `seen_keys_json`, `created_at`).
-- **API**: `GET/POST/DELETE /v1/saved-searches` and `POST /v1/saved-searches/{id}/run`.
-- **Frontend**: Pin button on the search toolbar, sidebar list under **Jobs**, and a `New` pill on postings not present in the previous run.
+### Phase F — Search Scope
+| # | Feature | Effort | Plan |
+|---|---------|--------|------|
+| 19 | More ATS connectors: SmartRecruiters, iCIMS, Workable, Recruitee (hard tier later) | L | [plans/19-multi-ats-connectors.md](plans/19-multi-ats-connectors.md) |
+| 20 | Multi-location search ("Boston or NYC or Remote") | S | [plans/20-multi-location-search.md](plans/20-multi-location-search.md) |
+| 21 | Posting currency handling (non-USD pay) | M | [plans/21-posting-currency-handling.md](plans/21-posting-currency-handling.md) |
+| 23 | Skill-first search ("jobs that require Rust") | M | [plans/23-skill-first-search.md](plans/23-skill-first-search.md) |
 
-### 3. Company Watchlists
-- **Goal**: Let users add any supported ATS board by company URL or board token, even if it is not in the curated directory.
-- **Backend**: Persist custom boards in `settings` (`connectors.custom_boards`) and include them in search queries and autocomplete.
-- **Frontend**: Simple "Add company board" control in Settings / Search filters with validation.
+### Phase G — Job Discovery & Insight
+| # | Feature | Effort | Plan |
+|---|---------|--------|------|
+| 24 | Cross-search dedupe awareness ("seen in another search") | S | [plans/24-cross-search-dedupe.md](plans/24-cross-search-dedupe.md) |
+| 25 | Company view: every opening at one company across boards | M | [plans/25-company-view.md](plans/25-company-view.md) |
+| 26 | Saved-search history UI & trends (runs table + history endpoint shipped) | S | [plans/26-search-run-history.md](plans/26-search-run-history.md) |
 
-## Phase B: Resume Builder, Tailoring & Export
+### Phase H — UI/UX
+| # | Feature | Effort | Plan |
+|---|---------|--------|------|
+| 28 | Tailor keyboard review loop (J/K/A/R/E) | S | [plans/28-tailor-keyboard-loop.md](plans/28-tailor-keyboard-loop.md) |
+| 29 | First-run setup wizard | M | [plans/29-first-run-wizard.md](plans/29-first-run-wizard.md) |
+| 30 | Streaming AI output | M | [plans/30-streaming-ai.md](plans/30-streaming-ai.md) |
+| 31 | Resume version-to-version diff | S | [plans/31-resume-version-diff.md](plans/31-resume-version-diff.md) |
+| 32 | Native Anthropic & Gemini providers | M | [plans/32-anthropic-gemini-providers.md](plans/32-anthropic-gemini-providers.md) |
+| 33 | Hardware-aware model advice | S | [plans/33-hardware-model-advice.md](plans/33-hardware-model-advice.md) |
 
-### 4. Consecutive Resume Imports (Back-to-Back Without Leaving the Page)
-- **Goal**: Let users import or paste multiple resumes back-to-back on the Master Resume page without having to navigate away and return.
-- **Frontend**:
-  - Track active in-flight imports with a dedicated `importing` flag in `app/renderer/views/resume-builder/resume-builder.js` instead of disabling `Import file`, `Paste text`, and drag-and-drop whenever `importSection` is open.
-  - Ensure starting a new file import, paste, or drag-and-drop cleanly replaces any open import review or paste form and resets scroll position.
-- **Tests**: Add unit and E2E tests covering consecutive file/paste imports on the Master Resume view.
+### Phase I — Tracker & Applications
+| # | Feature | Effort | Plan |
+|---|---------|--------|------|
+| 34 | Application activity log | M | [plans/34-application-activity-log.md](plans/34-application-activity-log.md) |
+| 35 | Follow-up & thank-you draft templates | S | [plans/35-follow-up-drafts.md](plans/35-follow-up-drafts.md) |
+| 36 | Tracker CSV import | M | [plans/36-tracker-csv-import.md](plans/36-tracker-csv-import.md) |
+| 37 | Response-rate analytics (time series) | S | [plans/37-response-rate-analytics.md](plans/37-response-rate-analytics.md) |
 
-### 5. Custom Resume Sections & Section Ordering
-- **Goal**: Support optional sections (Projects, Certifications, Publications, Volunteer Work, Awards) and user-defined section order.
-- **Database**: Add `resume_sections` (`id`, `profile_id`, `kind`, `title`, `sort_order`, `visible`) and `resume_section_items` tables.
-- **Backend**: Update `render.Master` and `pdf.RenderStyled` to honor section order and render custom sections across all 5 PDF styles.
-- **Frontend**: Up/down section reordering controls in Master Resume and custom section editor cards.
+### Phase J — Data & Resilience
+| # | Feature | Effort | Plan |
+|---|---------|--------|------|
+| 38 | Full JSON export | S | [plans/38-json-export.md](plans/38-json-export.md) |
+| 39 | Webhook / script hooks | S | [plans/39-webhook-hooks.md](plans/39-webhook-hooks.md) |
 
-### 6. Live 1-Page PDF Fit Check & Deterministic ATS Audit
-- **Goal**: Give immediate, deterministic feedback on resume length and formatting without calling an LLM.
-- **Backend**: Add a metrics endpoint returning exact `page_count`, `last_page_fill_pct`, and deterministic warnings (missing contact info, bullets lacking metrics, overlong summary, or lines spilling onto page 2).
-- **Frontend**: Compact status badge beside the PDF preview style selector (e.g., `1 page · 88% full` or `2 pages · 4 lines over`).
-
-### 7. DOCX Resume Export
-- **Goal**: Export Master and Tailored resumes as clean, ATS-safe single-column `.docx` files alongside PDF and Markdown.
-- **Backend**: Pure-Go `.docx` generator (`backend/internal/docx/`) using `archive/zip` and OOXML templates matching the selected style (Classic, Modern, Minimal, Compact, Executive).
-- **Tauri & Frontend**: Add `Export DOCX` option to Resume Builder and Tailor export controls.
-
-### 8. Targeted Cover Letter & Application Q&A Drafts
-- **Goal**: Reuse Fistbump's local-first AI + human approval workflow for short application prompts ("Why this role?", "Describe a relevant project") and tailored cover letters.
-- **Backend**: Add `application_drafts` table linked to `job_id` and `tailored_resume_id`, reusing `ai.Engines` with strict resume-grounding prompts and guardrails.
-- **Frontend**: New **Answers & Cover Letter** tab inside Tailor with editable cards, word count, and one-click copy.
-
-## Phase C: Application Tracker & Interview Prep
-
-### 9. CSV Export & Full Local Backup / Restore
-- **Goal**: Ensure zero lock-in by letting users export their tracker to CSV and create or restore full local ZIP backups of their SQLite database.
-- **Backend / Tauri**: Add `GET /v1/applications/export?format=csv` (RFC 4180 CSV) plus Tauri backup export/restore commands.
-- **Frontend**: **Backup & Export** section in Settings and **Export CSV** button in Tracker.
-
-### 10. Interview Prep Sheet per Tracked Application
-- **Goal**: Consolidate everything needed for an interview into one local printable view.
-- **Frontend & Backend**: For any tracked job (especially `Interviewing`), display the saved posting, the exact tailored resume version submitted, matched/missing skills, company notes, and optional local-AI practice questions targeting skill gaps.
-
-### 11. Follow-Up Reminders & `.ics` Calendar Export
-- **Goal**: Let users export `next_step_date` deadlines or interviews as standard `.ics` files for Apple Calendar, Google Calendar, or Outlook without OAuth or cloud sync.
-- **Backend / Frontend**: Generate RFC 5545 `.ics` events directly from any Tracker row with a `next_step_date`.
-
-### 12. Application Funnel & Skill-Gap Trends
-- **Goal**: Turn local application history into actionable signal.
-- **Backend**: `GET /v1/applications/stats` returning stage conversion counts (`Saved -> Applied -> Interviewing -> Offered`) and the top recurring missing skills across saved jobs.
-- **Frontend**: Compact local analytics card on Home / Tracker.
-
-## Phase D: Compensation & Offer Comparison
-
-### 13. Side-by-Side Offer Comparison
-- **Goal**: Compare 2–3 saved or offered jobs side by side using `backend/internal/cost`.
-- **Backend**: Extend `cost.Input` with optional overrides (`FilingStatus`, `CustomRent`, `Bonus`, `AnnualEquity`, `PreTax401kPct`) and add `POST /v1/cost/compare`.
-- **Frontend**: Comparison table view accessible from Saved Jobs and Tracker showing gross pay, bonus/equity, effective tax rate, rent, monthly budget, and net savings side by side with cited sources.
-
-## Suggested Implementation Order
-1. **Phase A (Lever & Ashby + Watchlists)**: highest immediate impact on job discovery.
-2. **Phase B (1-Page PDF Fit Check + Custom Sections + DOCX Export)**: completes the resume authoring loop.
-3. **Phase C (CSV/ZIP Backup + `.ics` Export + Interview Prep)**: strengthens the Tracker and interview workflow.
-4. **Phase D (Side-by-Side Offer Comparison + Cover Letter / Q&A Drafts)**: high-value decision and application tools.
+## Wave 2 Implementation Order
+1. **Item 14 (SSE event bus)** — the scheduler it pushes from is already in the app, so the bus is small; 15, 16, 17, 26 and 30 consume it.
+2. **Items 15 + 18 (new-match notifications, start at login)** — the freshness loop becomes visible and hands-off; small on top of 14.
+3. **Item 19 (SmartRecruiters first, then iCIMS, Workable, Recruitee)** — biggest search-scope win; each connector is independent once the pattern lands.
+4. **Items 20 + 21 + 23 (multi-location, currency, skill-first)** — cheap query upgrades that widen who the search works for.
+5. **Items 28 + 29 (keyboard loop, wizard)** — the highest-rated UX gaps from `ui-critique-notes.md` that are still unbuilt (the palette itself shipped).
+6. **Item 30 (streaming) + 32 + 33 (providers, model advice)** — perceived speed and AI reach.
+7. **Items 34–37 (tracker CRM)** — turn the tracker from a list into a workflow; 37 wants 34's event log.
+8. **Items 24, 25, 26, 31, 38, 39** — fill in as capacity allows.
