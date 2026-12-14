@@ -32,14 +32,17 @@ type Posting struct {
 	UpdatedAt          time.Time            `json:"updated_at"`  // UTC
 	RawText            string               `json:"raw_text"`
 	// Search results only. Phase 1's routes leave these zero, and omitempty keeps them out of the response.
-	WorkMode   string  `json:"work_mode,omitempty"`
-	PayMin     int     `json:"pay_min,omitempty"` // yearly USD read from the description; 0 when it lists none
-	PayMax     int     `json:"pay_max,omitempty"`
-	Exact      bool    `json:"exact,omitempty"`      // the title matches every keyword word and, if the keywords name a level, that level
-	Duplicates int     `json:"duplicates,omitempty"` // other postings of the same title at this company, folded into this one
-	Score      float64 `json:"score,omitempty"`
-	TitleScore float64 `json:"title_score,omitempty"`
-	SkillScore float64 `json:"skill_score,omitempty"`
+	WorkMode   string `json:"work_mode,omitempty"`
+	PayMin     int    `json:"pay_min,omitempty"` // yearly USD read from the description; 0 when it lists none
+	PayMax     int    `json:"pay_max,omitempty"`
+	Exact      bool   `json:"exact,omitempty"`      // the title matches every keyword word and, if the keywords name a level, that level
+	Duplicates int    `json:"duplicates,omitempty"` // other postings of the same title at this company, folded into this one
+	// SkillsNamed is how many of the query's listed skills this posting names (item 23). Search
+	// results only, and 0 when the query lists no skills; omitempty keeps it out of the response.
+	SkillsNamed int     `json:"skills_named,omitempty"`
+	Score       float64 `json:"score,omitempty"`
+	TitleScore  float64 `json:"title_score,omitempty"`
+	SkillScore  float64 `json:"skill_score,omitempty"`
 	// SemanticScore is the cosine similarity between the search query and the posting title,
 	// computed locally when the semantic ranking boost is on. Search results only, and 0 when
 	// the boost is off or no embedding model is installed; omitempty keeps it out of the response.
@@ -252,6 +255,13 @@ type Query struct {
 	RateOf func(p Posting) *Ratings `json:"-"`
 	// WithinRadius is resolved by the API from a local place index. Nil means no radius filter.
 	WithinRadius func(location string) bool `json:"-"`
+	// Skills lists skills a posting must name to pass the search (item 23). SkillsScope decides
+	// whether every listed skill or any one of them is enough. SkillsNamed is set by the API layer
+	// with the parser's skill vocabulary; it counts how many of Skills a posting text names, so the
+	// connectors can filter and rank without knowing about the dictionary.
+	Skills      []string              `json:"skills,omitempty"`
+	SkillsScope string                `json:"skills_scope,omitempty"` // "required" (default) or "any"
+	SkillsNamed func(text string) int `json:"-"`
 }
 
 // MatchesRatings reports whether the search rates pay, benefits and cost of living. A request that does not say means yes.
@@ -295,6 +305,18 @@ func (q Query) FitOK(f *Fit) bool {
 
 // HasPay reports whether the query filters on pay, which needs each posting's description.
 func (q Query) HasPay() bool { return q.PayMin > 0 || q.PayMax > 0 }
+
+// HasSkills reports whether the query filters on required skills, which needs each posting's text.
+func (q Query) HasSkills() bool { return len(q.Skills) > 0 && q.SkillsNamed != nil }
+
+// SkillsOK reports whether a posting naming `named` of the listed skills passes the skill filter.
+// The default scope "required" needs every listed skill named; "any" needs one.
+func (q Query) SkillsOK(named int) bool {
+	if q.SkillsScope == "any" {
+		return named >= 1
+	}
+	return named == len(q.Skills)
+}
 
 // SearchLocations lists the places the query asks for: the Locations field plus
 // the legacy single Location. Each is trimmed, a comma-separated string is broken
@@ -423,6 +445,22 @@ func (q Query) Validate() error {
 				return errors.New("Each location must be 60 characters or fewer")
 			}
 		}
+	}
+	if len(q.Skills) > 12 {
+		return errors.New("Require at most 12 skills")
+	}
+	for _, skill := range q.Skills {
+		if len([]rune(strings.TrimSpace(skill))) == 0 {
+			return errors.New("A required skill is empty")
+		}
+		if len([]rune(skill)) > 40 {
+			return errors.New("Each required skill must be 40 characters or fewer")
+		}
+	}
+	switch q.SkillsScope {
+	case "", "required", "any":
+	default:
+		return errors.New("Skill scope must be required or any")
 	}
 	switch q.WorkMode {
 	case WorkModeAny, WorkModeRemote, WorkModeHybrid, WorkModeOnSite:

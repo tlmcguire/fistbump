@@ -69,7 +69,7 @@ Everything starts in the search box at the bottom of the window:
 - **Paste a job link** from Greenhouse, Lever, or Ashby to open and analyze it.
 - **Paste or drop the text of a posting** from any site, and it opens in **Paste a job**, ready to preview and save.
 
-In the search results, The **Filters** button opens company, ATS source, industry, work mode, date posted, pay, fit with your resume, and skills you are missing. Untick **Match with my resume** to search without your resume.
+In the search results, The **Filters** button opens company, ATS source, industry, work mode, date posted, pay, required skills, fit with your resume, and skills you are missing. Untick **Match with my resume** to search without your resume.
 
 Optional semantic ranking: in **Settings → Job search**, turn on **Semantic search (match by meaning)**. The toggle stays greyed out until one of the embedding models above is downloaded, and the setting links you to the download. Fistbump then compares each result with your search on this computer: a "% similar" signal shows next to the fit, the same posting listed on more than one source is folded into one result with both provenances, saved jobs get a **More like this** section, and the job page shows **Related experience** from your resume. Everything is computed locally, results with a semantic score always say which words matched, and with the setting off the ranking is exactly the deterministic one.
 
@@ -83,6 +83,8 @@ In Find jobs, **J** and **K** move to the next and previous result, **S** saves 
 Use **Filters → Location & timing → Distance radius** to find postings within a chosen number of miles. The **Location** field sets the center. Leave it blank to use the location in your resume profile. Enter a U.S. city and state, such as Charleston, SC. Distance is straight-line between Census place points. Postings with no recognized location are excluded while the filter is on.
 
 You can search several places at once. Separate them with commas in the **Location** field — `Boston, NYC` finds postings in either city, and a posting does not have to match every place. Add `Remote` to keep remote postings that have no city of their own. A two-letter part stays with the city before it, so `Columbia, SC` is one place and `Columbia, SC, Boston` is two. Saved searches keep the places exactly as you typed them and re-run the same way. The distance-radius filter replaces the list with a single center.
+
+You can also search by what a job requires. List skills under **Filters → Require skills**, separated by commas — `rust, kubernetes` — and choose **All of them** or **Any of them**. Only postings that name the skills pass, and each result says how many of them it names; postings naming more rank higher. Synonyms count, so `js` finds postings that say JavaScript, and skills the dictionary does not know are matched literally. A skills-only search works: with no keywords, every posting naming your skills is a result.
 
 Searching again shows what the last search found straight away, with a note saying how old it is, while Fistbump asks the boards again behind it. Your place in the list, the open listing, and the rows you can see do not move when the answer arrives. If there is something new, a **Show** button says how many new matches are waiting. When a search finds only a few postings, Fistbump tries taking off each filter and offers the one that would bring back the most.
 

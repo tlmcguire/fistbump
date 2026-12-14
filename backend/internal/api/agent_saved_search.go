@@ -26,6 +26,8 @@ type pinnedSearchFields struct {
 	Keywords           string `json:"search-keywords"`
 	Company            string `json:"search-company"`
 	Location           string `json:"search-location"`
+	Skills             string `json:"search-skills"`
+	SkillsScope        string `json:"search-skills-scope"`
 	Radius             string `json:"search-radius"`
 	Source             string `json:"search-source"`
 	Community          bool   `json:"search-include-community"`
@@ -146,6 +148,14 @@ func savedConnectorQuery(savedJSON string, limit, offset int) (connectors.Query,
 			return q, validationFailed("Enter a whole number of years.")
 		}
 		q.MaxRequiredYears = &years
+	}
+	if raw := strings.TrimSpace(fields.Skills); raw != "" {
+		for _, skill := range strings.Split(raw, ",") {
+			if skill = strings.TrimSpace(skill); skill != "" {
+				q.Skills = append(q.Skills, skill)
+			}
+		}
+		q.SkillsScope = strings.TrimSpace(fields.SkillsScope)
 	}
 	if q.Source == "discovery" {
 		q.DiscoveryDepth = number(fields.DiscoveryDepth)

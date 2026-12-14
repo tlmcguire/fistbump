@@ -195,7 +195,7 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 	}
 	q.Keywords = keywords
 	// With nothing to search by, fall back to the user's target positions, then their latest job title.
-	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Locations) == 0 && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
+	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Locations) == 0 && len(q.Skills) == 0 && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
 		q.Keywords = s.defaultKeywords(ctx)
 	}
 	exclude := make([]string, 0, len(q.Exclude))
@@ -235,7 +235,7 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 	}
 	q.PrepareTitleExpression()
 	// Keywords are optional when the search is narrowed some other way: a place, an industry, ATS source or boards.
-	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Locations) == 0 && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
+	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Locations) == 0 && len(q.Skills) == 0 && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
 		return connectors.SearchResult{}, validationFailed("Enter keywords, a location or an industry to search")
 	}
 	if len(q.Keywords) > maxKeywords {
@@ -275,6 +275,10 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 		q.Location = ""   // the entered location is the radius center in this mode
 		q.Locations = nil // so is every listed place; the radius replaces them
 	}
+
+	// Required skills are normalized once here, where every search path goes through, and the
+	// counting hook they need comes from the parser's skill dictionary.
+	prepareSkills(&q)
 
 	// The user can turn the resume off: the postings are then neither rated against it nor
 	// ranked by it, and the fit filters do not apply.
@@ -672,6 +676,15 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 				if !customPostingMatches(p, q, oldest) {
 					continue
 				}
+				if q.HasSkills() && p.RawText != "" {
+					// A listing that already carries its text is filtered here, before the fit
+					// step; one without text waits for finishCustom, which can read it.
+					named := q.SkillsNamed(p.RawText)
+					if !q.SkillsOK(named) {
+						continue
+					}
+					p.SkillsNamed = named
+				}
 				if q.FitOf != nil && p.RawText != "" {
 					p.Fit = q.FitOf(p.RawText)
 				}
@@ -723,9 +736,9 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 // finishCustom sorts the matches, takes the page asked for and, for a source whose list carries no description,
 // reads the descriptions of that page only and scores them.
 func finishCustom(ctx context.Context, result *connectors.SearchResult, matched []connectors.Posting, q connectors.Query, enrich func(context.Context, []connectors.Posting) []connectors.Posting) {
-	if (q.Clearance != "" || q.EmploymentType != "" || q.HasEligibility()) && enrich != nil {
-		// A short-listing connector needs posting bodies before a clearance filter can be evaluated.
-		// Bound the extra lookups and report when not every candidate could be examined.
+	if (q.Clearance != "" || q.EmploymentType != "" || q.HasEligibility() || q.HasSkills()) && enrich != nil {
+		// A short-listing connector, a required-skill filter or a clearance filter needs posting
+		// bodies first. Bound the extra lookups and report when not every candidate could be examined.
 		const clearanceScanCap = 100
 		if len(matched) > clearanceScanCap {
 			matched = matched[:clearanceScanCap]
@@ -741,6 +754,23 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 		}
 	}
 	matched = filtered
+	if q.HasSkills() {
+		// The requirement is checked against each posting's text, now that descriptions are read.
+		// A posting whose text could not be read cannot show it names the required skills.
+		skills := matched[:0]
+		for _, posting := range matched {
+			if posting.RawText == "" {
+				continue
+			}
+			named := q.SkillsNamed(posting.RawText)
+			if !q.SkillsOK(named) {
+				continue
+			}
+			posting.SkillsNamed = named
+			skills = append(skills, posting)
+		}
+		matched = skills
+	}
 	sort.SliceStable(matched, func(i, j int) bool {
 		switch q.Sort {
 		case connectors.SortFit:
@@ -757,6 +787,11 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 		case connectors.SortPay:
 			if matched[i].PayMax != matched[j].PayMax {
 				return matched[i].PayMax > matched[j].PayMax
+			}
+		default:
+			// On a relevance search, postings naming more of the requested skills rank higher.
+			if q.HasSkills() && (q.Sort == "" || q.Sort == connectors.SortRelevance) && matched[i].SkillsNamed != matched[j].SkillsNamed {
+				return matched[i].SkillsNamed > matched[j].SkillsNamed
 			}
 		}
 		return matched[i].UpdatedAt.After(matched[j].UpdatedAt)

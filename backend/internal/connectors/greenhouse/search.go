@@ -213,8 +213,8 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 
 	var page []connectors.Posting
 	sortScores := q.SortsByScore()
-	if q.HasPay() || q.HasFit() || q.HasRatingFilter() || q.Clearance != "" || q.EmploymentType != "" || q.HasEligibility() || sortScores {
-		// A pay range or a skill fit needs the description, so descriptions are read in rank order, a chunk at a
+	if q.HasPay() || q.HasFit() || q.HasRatingFilter() || q.HasSkills() || q.Clearance != "" || q.EmploymentType != "" || q.HasEligibility() || sortScores {
+		// A pay range, a skill fit or a required skill needs the description, so descriptions are read in rank order, a chunk at a
 		// time, until the page and one posting more are found or the scan cap is reached.
 		var passing []connectors.Posting
 		scanned := 0
@@ -223,6 +223,19 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 			for _, p := range fill(chunk) {
 				if p == nil {
 					continue
+				}
+				if q.HasSkills() {
+					// The skill filter runs before the fit and rating steps, so those only run on
+					// survivors. A posting whose text could not be read cannot show it names the
+					// required skills, so it does not pass.
+					named := 0
+					if p.RawText != "" {
+						named = q.SkillsNamed(p.RawText)
+					}
+					if !q.SkillsOK(named) {
+						continue
+					}
+					p.SkillsNamed = named
 				}
 				annotateFit(p, q)
 				annotateRatings(p, q)
@@ -242,6 +255,11 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				}
 				return a > b
 			})
+		}
+		if q.HasSkills() && !newest && !sortScores {
+			// Postings naming more of the requested skills rank higher. The sort is stable, so ties
+			// keep their relevance order.
+			sort.SliceStable(passing, func(i, j int) bool { return passing[i].SkillsNamed > passing[j].SkillsNamed })
 		}
 		q.SortUnknownEligibilityLast(passing)
 		result.Matched = len(passing)

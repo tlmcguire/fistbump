@@ -179,6 +179,16 @@
                                     <label class="wide">Leave out titles with
                                         <input id="search-exclude" type="text" placeholder="e.g. sales, contract">
                                     </label>
+                                    <label class="wide">Require skills
+                                        <input id="search-skills" type="text" aria-describedby="search-skills-hint" placeholder="e.g. rust, kubernetes">
+                                        <small id="search-skills-hint">Comma-separated. Postings must name them; synonyms count, so "js" finds JavaScript.</small>
+                                    </label>
+                                    <label>Match
+                                        <select id="search-skills-scope" aria-label="Require all or any of the listed skills">
+                                            <option value="required">All of them</option>
+                                            <option value="any">Any of them</option>
+                                        </select>
+                                    </label>
                                     <label class="check wide"><input id="search-include-community" type="checkbox"> Include community listings</label>
                                     <fieldset id="search-discovery-feeds" class="discovery-feeds" hidden>
                                         <legend>Combined search</legend>
