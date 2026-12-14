@@ -133,6 +133,7 @@
     resumes: {
       list: () => call('resumes:list'),
       get: (id) => call('resumes:get', id),
+      diff: (id, otherId) => call('resumes:diff', id, otherId),
       create: (body) => call('resumes:create', body),
       update: (id, body) => call('resumes:update', id, body),
       delete: (id) => call('resumes:delete', id),

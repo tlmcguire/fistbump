@@ -2688,3 +2688,21 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 .model-badge { display: inline-block; margin-left: var(--space-2); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--mark); color: var(--ink); font-size: var(--fs-micro); font-weight: 700; vertical-align: middle; }
 .model-reason { margin: var(--space-1) 0 0; color: var(--muted); font-size: 12.5px; }
+
+/* ==================== Version comparison ==================== */
+:root dialog.ask.vdiff { width: min(720px, calc(100vw - 36px)); max-height: calc(100vh - 48px); padding: 26px 26px 22px; position: relative; overflow: auto; }
+.vdiff h2 { margin: 0 0 var(--space-3); font-size: var(--fs-h3); }
+.vdiff-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); }
+.vdiff-note { margin: 0 0 var(--space-4); font-size: 12.5px; }
+.vdiff-list { display: grid; gap: var(--space-3); }
+.vdiff-hunk { padding: var(--space-3) var(--space-4); border-radius: var(--radius-note); background: var(--paper-2); color: var(--ink); }
+.vdiff-hunk h3 { margin: 0 0 var(--space-1); font-size: 14px; }
+.vdiff-tag { margin-left: var(--space-2); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--mark); color: var(--ink); font-size: var(--fs-micro); font-weight: 700; }
+.vdiff-hunk[data-status="removed"] .vdiff-tag { background: var(--urgent); }
+.vdiff-hunk[data-status="added"] .vdiff-tag { background: var(--success); }
+.vdiff-heading { margin: 0 0 var(--space-1); font-weight: 650; }
+.vdiff-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.vdiff-text ins { background: color-mix(in srgb, var(--success) 30%, transparent); text-decoration: none; border-radius: var(--radius-hair); }
+.vdiff-text del { background: color-mix(in srgb, var(--urgent) 28%, transparent); border-radius: var(--radius-hair); }
+.vdiff-empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) 0; }
+.vdiff-pico { width: 110px; height: auto; }

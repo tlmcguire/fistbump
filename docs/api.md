@@ -145,6 +145,7 @@ Saved resume documents used as the base for tailoring.
 | `GET /v1/resumes` | none | `[ResumeVersion]` without `content`, newest first | SELECT `resumes` |
 | `POST /v1/resumes` | `{ "version_label", "target_position"?, "content"?, "from_master"? }`. Either `content` or `"from_master": true` is required. `from_master` renders the master resume to text. | `201` ResumeVersion | Reads master tables when `from_master`. INSERT `resumes`. |
 | `GET /v1/resumes/{id}` | none | ResumeVersion with `content` | SELECT `resumes` |
+| `GET /v1/resumes/{id}/diff?compare={other_id}` | none | `{ "from": {id, version_label, target_position, created_at}, "to": {…}, "hunks": [{section, heading, status, before, after, words}], "identical": false }` | What changed from the `compare` version to this one, with the Tailor's section and word diff. Read-only. 422 when `compare` is missing or the versions belong to different profiles; 404 for an unknown id |
 | `PUT /v1/resumes/{id}` | `{ "version_label"?, "target_position"?, "content"? }` | ResumeVersion | UPDATE `resumes`, sets `updated_at` |
 | `DELETE /v1/resumes/{id}` | none | `204`. Revisions, tailored resumes, and applications that referenced it keep their rows with `base_resume_id` set to `null`. | DELETE `resumes` (`ON DELETE SET NULL` on dependents) |
 

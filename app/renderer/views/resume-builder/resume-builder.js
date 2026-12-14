@@ -850,6 +850,7 @@
               el("small", {text: [v.target_position, `saved ${formatSaved(v.created_at)}`].filter(Boolean).join(" · ")})),
             el("div", {class: "entry-actions"},
               el("button", {type: "button", "aria-expanded": String(open), onclick: () => toggleVersion(v)}, open ? "Hide" : "Show"),
+              el("button", {type: "button", onclick: () => window.VersionDiff.open(versions, v)}, "Compare…"),
               el("button", {type: "button", onclick: () => { renaming = v.id; renderVersions(); }}, "Rename"),
               el("button", {type: "button", class: "danger", onclick: () => deleteVersion(v)}, "Delete"))),
           open ? el("pre", {class: "preview-text", text: showing.content}) : null);

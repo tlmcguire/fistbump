@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/tlmcguire/fistbump/backend/internal/diff"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/render"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -621,4 +623,42 @@ func (s *Server) defaultKeywords(ctx context.Context) []string {
 		return nil
 	}
 	return []string{latest.JobTitle}
+}
+
+// resumeDiff handles GET /v1/resumes/{id}/diff?compare={other_id}: what changed from the other saved version to this one,
+// by section and by word, with the same comparison the Tailor uses. It is read-only. Two versions of different profiles
+// are rejected, and so is a missing or malformed compare id.
+func (s *Server) resumeDiff(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	otherID, err := strconv.ParseInt(r.URL.Query().Get("compare"), 10, 64)
+	if err != nil || otherID <= 0 {
+		return &apiError{Status: http.StatusUnprocessableEntity, Code: "invalid_compare", Message: "Name the version to compare with"}
+	}
+	after, err := s.store.GetResume(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	before, err := s.store.GetResume(r.Context(), otherID)
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	if before.ProfileID != after.ProfileID {
+		return &apiError{Status: http.StatusUnprocessableEntity, Code: "profile_mismatch", Message: "Those versions belong to different profiles"}
+	}
+	hunks := diff.Hunks(before.Content, after.Content)
+	identical := true
+	for _, h := range hunks {
+		if h.Status != "unchanged" {
+			identical = false
+			break
+		}
+	}
+	brief := func(v models.ResumeVersion) map[string]any {
+		return map[string]any{"id": v.ID, "version_label": v.VersionLabel, "target_position": v.TargetPosition, "created_at": v.CreatedAt}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"from": brief(before), "to": brief(after), "hunks": hunks, "identical": identical})
+	return nil
 }

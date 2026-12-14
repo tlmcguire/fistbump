@@ -857,4 +857,18 @@ window.I18n.add("de", {
   "This computer has {0} GB of memory. {1} is the lightest writing model, and memory will be tight. Close other apps while it runs.": "Dieser Computer hat {0} GB Arbeitsspeicher. {1} ist das leichteste Schreibmodell, und der Speicher wird knapp. Schließe andere Apps, solange es läuft.",
   "{0} is the lightest writing model. I could not read this computer’s memory.": "{0} ist das leichteste Schreibmodell. Ich konnte den Arbeitsspeicher dieses Computers nicht lesen.",
   "Memory free right now is low, so close other apps before you download or run it.": "Gerade ist wenig Speicher frei. Schließe andere Apps, bevor du es herunterlädst oder ausführst.",
+  // version comparison
+  "Compare…": "Vergleichen…",
+  "Compare versions": "Versionen vergleichen",
+  "Compare with": "Vergleichen mit",
+  "Changes from": "Änderungen von",
+  "Save another version to compare it with this one.": "Speichere eine weitere Version, um sie damit zu vergleichen.",
+  "Compares saved versions only. Text still in the editor is not included.": "Verglichen werden nur gespeicherte Versionen. Text im Editor ist nicht enthalten.",
+  "No changes between these versions.": "Keine Änderungen zwischen diesen Versionen.",
+  "Comparing…": "Wird verglichen…",
+  "Header": "Kopfzeile",
+  "Experience": "Erfahrung",
+  "Education": "Ausbildung",
+  "Skills": "Fähigkeiten",
+  "Close comparison": "Vergleich schließen",
 });

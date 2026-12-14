@@ -1,0 +1,33 @@
+const { test, expect } = require('./fixtures');
+
+test('two saved versions can be compared in a read-only dialog', async ({ window }) => {
+  await window.evaluate(async () => {
+    await window.api.resume.putProfile({ full_name: 'Ada Test' });
+    await window.api.resumes.create({ version_label: 'Sent to Acme', content: '# Ada Test\n\n## Summary\nData analyst with SQL.\n\n## Skills\nsql, excel' });
+    await window.api.resumes.create({ version_label: 'Current', content: '# Ada Test\n\n## Summary\nData analyst with SQL and Python.\n\n## Skills\nsql, excel' });
+  });
+  await window.reload(); // the Resume view reads its saved versions when it opens
+  await window.evaluate(() => window.App.go('resume'));
+  const row = window.locator('.version', { hasText: 'Current' });
+  await row.getByRole('button', { name: 'Compare…' }).click();
+  const dlg = window.getByRole('dialog', { name: 'Compare versions' });
+  await expect(dlg.getByLabel('Compare with')).toHaveValue(/\d+/);
+  await expect(dlg.locator('.vdiff-hunk')).toHaveCount(1);
+  await expect(dlg.locator('.vdiff-hunk ins')).toContainText('Python');
+  await expect(dlg.locator('input, textarea')).toHaveCount(0); // nothing to edit
+  await window.keyboard.press('Escape');
+  await expect(dlg).toHaveCount(0);
+});
+
+test('identical versions say there are no changes', async ({ window }) => {
+  const text = '# Ada Test\n\n## Summary\nSame.';
+  await window.evaluate(async (c) => {
+    await window.api.resume.putProfile({ full_name: 'Ada Test' });
+    await window.api.resumes.create({ version_label: 'One', content: c });
+    await window.api.resumes.create({ version_label: 'Two', content: c });
+  }, text);
+  await window.reload(); // the Resume view reads its saved versions when it opens
+  await window.evaluate(() => window.App.go('resume'));
+  await window.locator('.version', { hasText: 'Two' }).getByRole('button', { name: 'Compare…' }).click();
+  await expect(window.getByRole('dialog', { name: 'Compare versions' })).toContainText('No changes between these versions.');
+});
