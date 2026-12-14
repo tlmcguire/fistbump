@@ -21,7 +21,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 
 | Item | Plan | Effort | Why now | Status |
 |------|------|--------|---------|--------|
-| 26 — History UI & trends | [26-search-run-history.md](26-search-run-history.md) | S | backend already shipped; visible value now, and it seeds the personal-demand story 41/42 build on | Planned |
+| 26 — History UI & trends | [26-search-run-history.md](26-search-run-history.md) | S | backend already shipped; visible value now, and it seeds the personal-demand story 41/42 build on | Done |
 | 28 — Tailor keyboard loop | [28-tailor-keyboard-loop.md](28-tailor-keyboard-loop.md) | S | top-rated UX gap from the app's own critique | Planned |
 | 20 — Multi-location search | [20-multi-location-search.md](20-multi-location-search.md) | S | cheap query upgrade | Planned |
 
@@ -66,8 +66,8 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 7. Item 26 — History UI & trends
 
-- [ ] **Phase 2 — Renderer:** history strip on saved-search rows (counts + status, error text for failed runs); weekly totals line on Home.
-- [ ] **Phase 3 — Docs:** api.md route note; user guide.
+- [x] **Phase 2 — Renderer:** history strip on saved-search rows (counts + status, error text for failed runs); weekly totals line on Home.
+- [x] **Phase 3 — Docs:** api.md route note (already shipped and documented); user guide lands in the wave-completion pass.
 
 ### 8. Item 28 — Tailor keyboard loop
 
@@ -99,3 +99,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-14 — Item 17 done: `rules_json` on saved searches (migration 033, with `saved_search_runs.saved_count` and `jobs.saved_by_rule`), `PUT /v1/saved-searches/{id}/rules` with threshold validation, scheduler intake hook (fit + max-missing gate, connector dedupe, 20-per-run cap, runs before raw text is stripped). Renderer: rule editor + rules summary on the Automations page, "Saved automatically" badge and "Auto-saved" chip in the jobs list, "N saved automatically" in schedule history. `saved_by_rule` filter on `GET /v1/jobs`. Tests: two new Go unit tests, e2e test 3 stages two catalog postings via the agent routes and asserts exactly one badged save; `go test ./...`, `npm test` (85), `cargo test --lib` (18) and e2e green. api.md (Saved searches section, jobs param) and schema.md (033 columns) updated.
 - 2026-12-14 — Item 18 done: `tauri-plugin-autostart` (LaunchAgent strategy) registered in the desktop builder; `app:autostart` / `app:autostart-set` IPC channels read and write the OS registration (state lives in the OS, not settings); "Start when I log in" toggle in Settings → Desktop and shortcuts, default off. One instance at login rides the existing single-instance plugin. E2E test 4 covers toggle persistence across restarts; the launch half is `TestRunOnLaunchRunsDueSearchesOnce` (item 14). `cargo test --lib` (18), `npm test` (85) and e2e green.
 - 2026-12-14 — Item 16 done: `revisions.source` column (migration 034, default `manual`); `POST /v1/revisions/queue` (1–50 job ids, live-round dedupe, shared enqueue path with the scheduler hook); `automation.auto_tailor` / `auto_tailor_min_fit` / `auto_tailor_engine` settings; hook queues rule-intaked jobs above the threshold, capped at 10 per check, labeled `auto`, falling back to rules when no model is ready. Renderer: auto-tailor section on the Automations page (toggle, fit slider, engine picker, queue tray of recent auto rounds with Review links) and a "Queue tailoring" bulk action in the jobs list. Unit tests for dedupe, validation, gating and the cap; e2e test 5 queues three jobs and asserts done rounds with pending suggestions. `go test ./...`, `npm test` (85), `cargo test --lib` and e2e green. api.md and schema.md updated; user guide lands in the wave-completion pass.
+- 2026-12-14 — Item 26 done: history UI over the shipped runs table — no backend work. Each scheduled-search row on the Automations page carries a "Run history" strip (Complete/Partial/Failed status with timestamp, counts line, failed runs name their error inline); Home's Search activity section sums the trailing seven days of the scheduled searches' stored run rows ("N new roles across M searches this week", singular forms handled, hidden when nothing ran). Deleting a search removes its history from the UI (rows rebuild from entries; runs cascade). E2E test 6 covers the strip, the totals line and the delete. `go test ./...`, `npm test` (85) and e2e (6) green. User guide lands in the wave-completion pass.

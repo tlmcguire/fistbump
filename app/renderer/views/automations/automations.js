@@ -92,6 +92,48 @@ window.Automations = (() => {
       if (!window.api?.eventsBus?.available) setTimeout(load, 1500);
     };
 
+    // ---------- run history (item 26) ----------
+    //The runs table already stores every scheduled check; this strip reads it.
+    //Rows rebuild on each load, so each strip's body registers here and is
+    //filled asynchronously after the rows land.
+    const historyBodies = new Map();
+    const historyStrip = entry => {
+      const body = el("div", {id: `automations-history-body-${entry.id}`, class: "auto-history-body"});
+      historyBodies.set(entry.id, body);
+      return el("details", {class: "auto-rule", id: `automations-history-${entry.id}`},
+        el("summary", {text: "Run history"}), body);
+    };
+    const runTitle = run => run.error ? `Failed · ${when(run.finished_at)}`
+      : run.partial ? `Partial · ${when(run.finished_at)}` : `Complete · ${when(run.finished_at)}`;
+    //A failed run names its error inline — rate-limit history is useful context,
+    //not noise to hide.
+    const runCounts = run => {
+      const parts = [];
+      if (run.new_count) parts.push(`${run.new_count} new`);
+      if (run.changed_count) parts.push(`${run.changed_count} updated`);
+      if (run.saved_count) parts.push(`${run.saved_count} saved automatically`);
+      if (run.shortlisted_count) parts.push(`${run.shortlisted_count} shortlisted`);
+      if (run.error) parts.push(run.error);
+      return parts.join(" · ") || "No changes recorded";
+    };
+    const fillHistory = async (entries, current) => {
+      for (const entry of entries) {
+        const body = historyBodies.get(entry.id);
+        if (!body) continue;
+        let runs = [];
+        try {
+          runs = await api().request(() => window.api.savedSearches.history(entry.id));
+        } catch {
+          runs = [];
+        }
+        if (current !== loadSeq) return;
+        fill(body, runs.length ? el("ul", {class: "approval-rows", "aria-label": `Run history for ${entry.name}`},
+          runs.map(run => el("li", {class: "search-check-row"},
+            el("div", {}, el("strong", {text: runTitle(run)}), el("p", {class: "ink-2", text: runCounts(run)})))))
+          : el("p", {class: "ink-2", text: "No runs yet. Schedule this search to build a history."}));
+      }
+    };
+
     const row = (entry, schedule) => {
       const scheduled = Boolean(schedule && schedule.interval_hours);
       const status = el("p", {class: "ink-2", role: "status"});
@@ -121,7 +163,7 @@ window.Automations = (() => {
         el("div", {},
           el("strong", {text: entry.name}),
           el("p", {class: "ink-2", text: querySummary(entry.query_json)}),
-          status, ruleEditor(entry)),
+          status, ruleEditor(entry), historyStrip(entry)),
         el("div", {class: "auto-schedule-controls"}, frequency, runNow));
     };
 
@@ -254,6 +296,7 @@ window.Automations = (() => {
 
     async function load() {
       const current = ++loadSeq;
+      historyBodies.clear();
       const searches = window.api?.savedSearches;
       if (!searches?.list) return;
       let entries = [];
@@ -277,6 +320,7 @@ window.Automations = (() => {
         : [el("p", {class: "ink-2", text: "No saved searches yet. Pin a search from Find and schedule it here to keep it warm."})]);
       renderRules(entries, current);
       renderTailor(current);
+      fillHistory(entries, current);
     }
 
     // The queue tray (item 16): recent auto rounds over the jobs a rule intake,

@@ -237,3 +237,54 @@ test('the tailoring queue runs many jobs and leaves every suggestion pending', a
     return settings['automation.auto_tailor'];
   }).toBe('off');
 });
+
+// Item 26: the runs table already stores every scheduled check; this test builds
+// the visible history over it. One run finds one new posting: the Automations
+// row's history strip names it, Home's weekly totals line sums the same row,
+// and deleting the search removes its history from the UI.
+test('run history and the weekly totals line reflect the stored runs', async ({ window }) => {
+  // Stage one catalog posting for the run to find.
+  const rpc = (channel, args) => window.evaluate(([ch, a]) => fetch('/__rpc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel: ch, args: a }),
+  }).then(r => r.json()), [channel, args]);
+  expect((await rpc('test:agentConnect', ['E2E history'])).ok).toBe(true);
+  const out = await rpc('test:catalogImport', [{
+    listing_url: 'https://boards.greenhouse.io/acme/jobs/9', company_name: 'Acme',
+    position_title: 'Data Engineer', location: 'Remote', work_mode: 'Remote',
+    raw_text: 'Data Engineer\n\nRequirements:\n- Experience with SQL\n',
+  }]);
+  expect(out.error || null).toBe(null);
+
+  // The search, its schedule, and one run. The scheduler is asynchronous, so
+  // wait for the run row to land.
+  const searchId = await window.evaluate(async () => {
+    const api = window.FistBumpAPI;
+    const created = await api.request(() => window.api.savedSearches.create({
+      name: 'E2E history search', query: { 'search-source': 'catalog' },
+    }));
+    await api.request(() => window.api.savedSearches.setSchedule(created.id, 24));
+    return created.id;
+  });
+  await window.evaluate(id => window.FistBumpAPI.request(() => window.api.savedSearches.runSchedule(id)), searchId);
+  await expect.poll(async () => {
+    const runs = await window.evaluate(id => window.FistBumpAPI.request(() => window.api.savedSearches.history(id)), searchId);
+    return runs.length;
+  }, { timeout: 20_000 }).toBeGreaterThan(0);
+
+  // The Automations row carries the history strip: one complete run, one new role.
+  await window.evaluate(() => { window.App.go('automations'); });
+  await window.locator(`#automations-history-${searchId} summary`).click();
+  await expect(window.locator(`#automations-history-body-${searchId}`)).toContainText('Complete');
+  await expect(window.locator(`#automations-history-body-${searchId}`)).toContainText('1 new');
+
+  // Home's weekly totals line sums the same stored row, exactly.
+  await window.evaluate(() => { window.App.go('home'); });
+  await expect(window.locator('#home-search-totals')).toContainText('1 new role across 1 search this week');
+
+  // Deleting the search removes its history from the UI.
+  await window.evaluate(id => window.FistBumpAPI.request(() => window.api.savedSearches.delete(id)), searchId);
+  await window.evaluate(() => { window.App.go('automations'); });
+  await expect(window.locator(`#automations-history-${searchId}`)).toHaveCount(0);
+});
