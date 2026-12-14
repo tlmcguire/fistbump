@@ -253,6 +253,10 @@ pub fn run() {
             .plugin(desktop::shortcut_plugin())
             .plugin(tauri_plugin_notification::init())
             .plugin(tauri_plugin_deep_link::init())
+            // Item 18: opt-in start at login. macOS uses a Launch Agent plist; the
+            // single-instance plugin above keeps a login launch from opening a second
+            // window when Fistbump is already running.
+            .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
             .manage(desktop::DesktopState::default());
     }
 

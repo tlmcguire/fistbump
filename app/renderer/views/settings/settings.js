@@ -432,6 +432,34 @@ window.Settings = {
         }
       });
     }
+    // Item 18: start at login. The registration lives in the OS (a Launch Agent on
+    // macOS), so the toggle reads its state back from the host instead of storing a
+    // setting. It ships off; only this toggle changes it.
+    const autostart = $("pref-autostart");
+    const autostartStatus = $("autostart-status");
+    const autostartError = error => {
+      autostartStatus.textContent = error?.message || "";
+      autostartStatus.hidden = !error;
+    };
+    if (api?.desktop?.autostart) {
+      requestPause(() => api.desktop.autostart()).then(state => {
+        autostart.checked = Boolean(state?.enabled);
+        autostart.disabled = false;
+      }).catch(autostartError);
+      autostart.addEventListener("change", async () => {
+        autostart.disabled = true;
+        autostartError();
+        const on = autostart.checked;
+        try {
+          await requestPause(() => api.desktop.setAutostart(on));
+        } catch (error) {
+          autostart.checked = !on;
+          autostartError(error);
+        } finally {
+          autostart.disabled = false;
+        }
+      });
+    }
     //Semantic ranking boost: an opt-in local semantic signal on top of the deterministic ranking.
     const boost = $("pref-semantic-boost");
     const boostStatus = $("semantic-boost-status");

@@ -192,6 +192,28 @@ pub fn request_notification_permission(app: &AppHandle) -> Value {
     }
 }
 
+/// Item 18: the OS-level start-at-login registration (a Launch Agent plist on macOS,
+/// a startup entry on Windows). Read, never assumed: the toggle shows what the OS says.
+pub fn autostart_state(app: &AppHandle) -> Value {
+    use tauri_plugin_autostart::ManagerExt;
+    match app.autolaunch().is_enabled() {
+        Ok(enabled) => json!({ "enabled": enabled }),
+        Err(err) => fail(format!("Could not read the start-at-login setting: {err}")),
+    }
+}
+
+/// Item 18: register or unregister the app to start at login. Opt-in; the setting
+/// ships off and only this call changes it.
+pub fn set_autostart(app: &AppHandle, enabled: bool) -> Value {
+    use tauri_plugin_autostart::ManagerExt;
+    let manager = app.autolaunch();
+    let result = if enabled { manager.enable() } else { manager.disable() };
+    match result {
+        Ok(()) => json!({ "enabled": enabled }),
+        Err(err) => fail(format!("Could not change the start-at-login setting: {err}")),
+    }
+}
+
 /// Deep links (`fistbump://open?url=…`, `fistbump://job/12`) are passed to the page, which decides what they open.
 /// A link that launched the app is held until the page is ready to receive it.
 pub fn setup_deep_links(app: &tauri::App) {

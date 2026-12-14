@@ -14,7 +14,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | 2 | 40 — Automations page shell | [40-automations-page.md](40-automations-page.md) | M | none hard; 14 makes it live | Done |
 | 3 | 15 — New-match + download notifications | [15-os-notifications.md](15-os-notifications.md) | S | 14 | Done |
 | 4 | 17 — Auto-save rules | [17-auto-save-rules.md](17-auto-save-rules.md) | S | 14 | Done |
-| 5 | 18 — Start at login | [18-startup-and-background-refresh.md](18-startup-and-background-refresh.md) | S | pairs with 14's `run_on_launch` | Planned |
+| 5 | 18 — Start at login | [18-startup-and-background-refresh.md](18-startup-and-background-refresh.md) | S | pairs with 14's `run_on_launch` | Done |
 | 6 | 16 — Auto-tailor queue | [16-auto-tailor-queue.md](16-auto-tailor-queue.md) | M | 14; heaviest bus-consumer | Planned |
 
 ### Parallel quick wins (anytime, zero dependencies — slot between items above)
@@ -54,9 +54,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 5. Item 18 — Start at login
 
-- [ ] **Phase 1 — Autostart:** `tauri-plugin-autostart` + Settings toggle ("Start when I log in"), default-off; verify one instance at login.
-- [ ] **Phase 2 — Run on launch:** scheduler runs due searches once at startup (shares item 14's `run_on_launch` wiring).
-- [ ] **Phase 3 — Tests:** toggle persists; launch runs due searches once.
+- [x] **Phase 1 — Autostart:** `tauri-plugin-autostart` + Settings toggle ("Start when I log in"), default-off; verify one instance at login.
+- [x] **Phase 2 — Run on launch:** scheduler runs due searches once at startup (shares item 14's `run_on_launch` wiring).
+- [x] **Phase 3 — Tests:** toggle persists; launch runs due searches once.
 
 ### 6. Item 16 — Auto-tailor queue
 
@@ -97,3 +97,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-14 — Item 40 done: Automations page at `#/automations` (scheduled-search rows over the shipped API, pause-all + run-on-launch toggles, inline notification toggle, rules/queue placeholders), nav entry + palette command + shortcut 7, Find/Home links, event-bus refresh, e2e covering mount, controls and palette. `npm test` (85) and e2e green.
 - 2026-12-14 — Item 15 done: new-match notifications on the bus (deduped per search per run by timestamp), download-finished on the Settings poller (deduped per download id), Settings toggles + test button + permission request on first enable, inline toggles on the Automations page, `app:notify-permission` IPC. e2e covers trigger, replay dedupe, zero-count silence and the test button; `npm test` (85) and `cargo test --lib` (18) green.
 - 2026-12-14 — Item 17 done: `rules_json` on saved searches (migration 033, with `saved_search_runs.saved_count` and `jobs.saved_by_rule`), `PUT /v1/saved-searches/{id}/rules` with threshold validation, scheduler intake hook (fit + max-missing gate, connector dedupe, 20-per-run cap, runs before raw text is stripped). Renderer: rule editor + rules summary on the Automations page, "Saved automatically" badge and "Auto-saved" chip in the jobs list, "N saved automatically" in schedule history. `saved_by_rule` filter on `GET /v1/jobs`. Tests: two new Go unit tests, e2e test 3 stages two catalog postings via the agent routes and asserts exactly one badged save; `go test ./...`, `npm test` (85), `cargo test --lib` (18) and e2e green. api.md (Saved searches section, jobs param) and schema.md (033 columns) updated.
+- 2026-12-14 — Item 18 done: `tauri-plugin-autostart` (LaunchAgent strategy) registered in the desktop builder; `app:autostart` / `app:autostart-set` IPC channels read and write the OS registration (state lives in the OS, not settings); "Start when I log in" toggle in Settings → Desktop and shortcuts, default off. One instance at login rides the existing single-instance plugin. E2E test 4 covers toggle persistence across restarts; the launch half is `TestRunOnLaunchRunsDueSearchesOnce` (item 14). `cargo test --lib` (18), `npm test` (85) and e2e green.

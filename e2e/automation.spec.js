@@ -154,3 +154,29 @@ test('an auto-save rule intake only the postings that clear its thresholds', asy
   await expect(window.locator('#automations-rules-list')).toContainText('Fit at least 70%');
   await expect(window.locator('#automations-rules-list')).toContainText('last intake');
 });
+
+// Item 18: start at login is an opt-in OS registration. The toggle reads its state
+// back from the host instead of storing a setting, so it survives a restart; the
+// harness keeps the registration in localStorage, standing in for the OS entry.
+// (The launch half — due searches running once at startup — is covered by
+// TestRunOnLaunchRunsDueSearchesOnce in the backend suite.)
+test('the start-at-login toggle persists across restarts', async ({ window, page }) => {
+  await window.evaluate(() => { window.App.openSettings('desktop'); });
+  const toggle = window.locator('#pref-autostart');
+  await expect(toggle).toBeVisible();
+  await expect(toggle).not.toBeChecked(); // ships off
+
+  await toggle.check();
+  await expect(toggle).toBeChecked();
+
+  // Restart: the registration is read back, still on.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await window.evaluate(() => { window.App.openSettings('desktop'); });
+  await expect(window.locator('#pref-autostart')).toBeChecked();
+
+  // Turning it off sticks too.
+  await window.locator('#pref-autostart').uncheck();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await window.evaluate(() => { window.App.openSettings('desktop'); });
+  await expect(window.locator('#pref-autostart')).not.toBeChecked();
+});
