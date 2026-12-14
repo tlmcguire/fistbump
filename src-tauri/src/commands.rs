@@ -838,6 +838,10 @@ pub async fn ipc_call(
             (Some(title), body) => crate::desktop::notify(&app, title, body.unwrap_or("")),
             _ => bad("A notification needs a title"),
         },
+        // The renderer asks for notification permission when the user first enables a
+        // kind (item 15). Desktop resolves it at once; macOS prompts at the OS level.
+        #[cfg(desktop)]
+        "app:notify-permission" => crate::desktop::request_notification_permission(&app),
         "calendar:feeds" => crate::calendar::count(),
         "calendar:add-feed" => crate::calendar::add_feed(a0).await,
         "calendar:clear-feeds" => crate::calendar::clear(),

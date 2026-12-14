@@ -935,6 +935,30 @@
                                     </div>
                                     <input id="pref-notify-due" type="checkbox" class="switch" role="switch">
                                 </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-notify-new-matches">Notify me when scheduled searches find new roles</label>
+                                        <p>Once per check, with the count. Nothing leaves this computer.</p>
+                                    </div>
+                                    <input id="pref-notify-new-matches" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-notify-download">Notify me when a model download finishes</label>
+                                        <p>Once per download.</p>
+                                    </div>
+                                    <input id="pref-notify-download" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Test a notification</span>
+                                        <p>Sends one now, so you can check the path before waiting for a match.</p>
+                                        <p id="notify-test-status" class="desktop-problem" role="status" hidden></p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <button type="button" id="pref-notify-test" class="link-button">Send a test notification</button>
+                                    </div>
+                                </div>
                             </div>
                         </section>
 

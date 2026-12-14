@@ -12,7 +12,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 |-------|------|------|--------|------------|--------|
 | 1 | 14 — SSE event bus | [14-saved-search-auto-refresh.md](14-saved-search-auto-refresh.md) | S | nothing (foundation) | Done |
 | 2 | 40 — Automations page shell | [40-automations-page.md](40-automations-page.md) | M | none hard; 14 makes it live | Done |
-| 3 | 15 — New-match + download notifications | [15-os-notifications.md](15-os-notifications.md) | S | 14 | Planned |
+| 3 | 15 — New-match + download notifications | [15-os-notifications.md](15-os-notifications.md) | S | 14 | Done |
 | 4 | 17 — Auto-save rules | [17-auto-save-rules.md](17-auto-save-rules.md) | S | 14 | Planned |
 | 5 | 18 — Start at login | [18-startup-and-background-refresh.md](18-startup-and-background-refresh.md) | S | pairs with 14's `run_on_launch` | Planned |
 | 6 | 16 — Auto-tailor queue | [16-auto-tailor-queue.md](16-auto-tailor-queue.md) | M | 14; heaviest bus-consumer | Planned |
@@ -43,8 +43,8 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 3. Item 15 — New-match + download notifications
 
-- [ ] **Phase 1 — Kinds:** `new-matches` subscribed to `saved-search-run`, deduped per search per run; `download-finished` on model-download completion.
-- [ ] **Phase 2 — Settings & tests:** enable toggles + test button in Settings; permission request on first enable; e2e for trigger and dedupe.
+- [x] **Phase 1 — Kinds:** `new-matches` subscribed to `saved-search-run`, deduped per search per run; `download-finished` on model-download completion.
+- [x] **Phase 2 — Settings & tests:** enable toggles + test button in Settings; permission request on first enable; e2e for trigger and dedupe.
 
 ### 4. Item 17 — Auto-save rules
 
@@ -94,3 +94,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-14 — Branch `feat/wave1-automation-core` created off `main` (v0.9.2 docs state). Tracker doc added; item 14 started (exploration of server.go, scheduler, bridge done).
 - 2026-12-14 — Item 14 done: SSE bus in the Go backend (token auth, hub, `state` + `saved-search-run` events, `run_on_launch` drain), Tauri host pump re-broadcasting frames as `backend:event`, shared renderer listener re-dispatching `fistbump:events`, Home and the schedule dialog refresh from events instead of polling. `go test ./...` (all packages), `cargo test --lib` (18), `npm test` (85) and the new `e2e/automation.spec.js` all pass. Fixed a pre-existing motion unit test that tripped on the `bar-top` class. Build notes are in the item 14 plan.
 - 2026-12-14 — Wave scope widened: items 26 (history UI & trends), 28 (tailor keyboard loop) and 20 (multi-location search) added as parallel quick wins — zero dependencies, slot between the core items. Wave is now nine items.- 2026-12-14 — Item 40 done: Automations page at `#/automations` (scheduled-search rows over the shipped API, pause-all + run-on-launch toggles, inline notification toggle, rules/queue placeholders), nav entry + palette command + shortcut 7, Find/Home links, event-bus refresh, e2e covering mount, controls and palette. `npm test` (85) and e2e green.
+- 2026-12-14 — Item 15 done: new-match notifications on the bus (deduped per search per run by timestamp), download-finished on the Settings poller (deduped per download id), Settings toggles + test button + permission request on first enable, inline toggles on the Automations page, `app:notify-permission` IPC. e2e covers trigger, replay dedupe, zero-count silence and the test button; `npm test` (85) and `cargo test --lib` (18) green.

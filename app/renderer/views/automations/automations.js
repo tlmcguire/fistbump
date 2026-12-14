@@ -115,11 +115,21 @@ window.Automations = (() => {
     const dueBox = el("input", {type: "checkbox", id: "automations-notify-due"});
     dueBox.checked = Boolean(window.Prefs?.get("notifyDue"));
     dueBox.addEventListener("change", () => window.Prefs?.set("notifyDue", dueBox.checked));
+    const newMatchBox = el("input", {type: "checkbox", id: "automations-notify-new-matches"});
+    newMatchBox.checked = Boolean(window.Prefs?.get("notifyNewMatches"));
+    newMatchBox.addEventListener("change", () => window.Prefs?.set("notifyNewMatches", newMatchBox.checked));
+    const downloadBox = el("input", {type: "checkbox", id: "automations-notify-download"});
+    downloadBox.checked = Boolean(window.Prefs?.get("notifyDownloadFinished"));
+    downloadBox.addEventListener("change", () => window.Prefs?.set("notifyDownloadFinished", downloadBox.checked));
     const notifications = el("section", {class: "paper auto-section", "aria-labelledby": "automations-notify-h", id: "automations-notifications"},
       el("h2", {id: "automations-notify-h", text: "Notifications"}),
       el("label", {class: "auto-toggle"}, dueBox,
         el("span", {text: "Follow-ups due and interviews coming up"})),
-      el("p", {class: "ink-2", text: "New-match alerts and finished-download alerts are coming; they will appear here when they ship."}));
+      el("label", {class: "auto-toggle"}, newMatchBox,
+        el("span", {text: "New roles found by scheduled searches"})),
+      el("label", {class: "auto-toggle"}, downloadBox,
+        el("span", {text: "Model downloads finishing"})),
+      el("p", {class: "ink-2", text: "Each kind is off until you turn it on. Nothing leaves this computer."}));
 
     // ---------- placeholders until items 17 and 16 land ----------
     const rules = el("section", {class: "paper auto-section auto-placeholder", "aria-labelledby": "automations-rules-h", id: "automations-rules"},

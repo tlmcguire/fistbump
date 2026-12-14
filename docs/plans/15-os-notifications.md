@@ -1,6 +1,6 @@
 # 15. OS notifications — new matches & finished downloads
 
-**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** S · **Status:** Planned (follow-up-due shipped)
+**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** S · **Status:** Done (Wave 1, branch `feat/wave1-automation-core`; follow-up-due shipped in v0.5.0)
 **Depends on:** [14](14-saved-search-auto-refresh.md) — new-match notifications consume the SSE event bus. Follow-up-due alerts are independent and shipped.
 
 ## Goal
@@ -23,18 +23,33 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Kinds
-- [ ] `new-matches`: subscribe to `saved-search-run` events; notify when `new_count > 0`, deduped per search per run.
-- [ ] `download-finished`: notify when a model download completes, using the existing download status flow.
+- [x] `new-matches`: subscribe to `saved-search-run` events; notify when `new_count > 0`, deduped per search per run.
+- [x] `download-finished`: notify when a model download completes, using the existing download status flow.
 
 ### Phase 2 — Settings & tests
-- [ ] Enable toggles + test button in Settings; permission request on first enable.
-- [ ] E2E: a fake run with new results triggers one notification; dedupe holds across runs.
+- [x] Enable toggles + test button in Settings; permission request on first enable.
+- [x] E2E: a fake run with new results triggers one notification; dedupe holds across runs.
 
 ## Acceptance criteria
-- [ ] A scheduled search finding new roles raises one OS notification per run, only when the setting is on.
-- [ ] A finished model download notifies once.
-- [ ] `go test ./...`, `npm test` pass; e2e covers the trigger and the dedupe.
+- [x] A scheduled search finding new roles raises one OS notification per run, only when the setting is on.
+- [x] A finished model download notifies once.
+- [x] `go test ./...`, `npm test` pass; e2e covers the trigger and the dedupe.
 
 ## Risks & notes
 - macOS requires notification permission; request it only when the user enables a kind.
 - Never put search terms or resume content in a notification body beyond counts and titles.
+## Build notes (Wave 1)
+
+- Both kinds are renderer-side: `new-matches` rides item 14's `fistbump:events` bus, and
+  `download-finished` hooks the existing Settings download poller. No backend event work
+  was needed beyond the bus.
+- Dedupe is per signal: a run by its own timestamp (`run:<id>:<at>`), a download by its
+  id. Keys live in a capped localStorage list (`fistbump.notified-events`, newest 200),
+  separate from the daily follow-up dedupe.
+- Permission: `app:notify-permission` IPC (`desktop.rs::request_notification_permission`)
+  is called when the user first enables any notification kind. Desktop resolves it at once;
+  macOS shows its own prompt at the OS level.
+- Settings: two toggles next to the follow-up one plus a "Send a test notification" button;
+  the Automations page carries the same toggles inline (item 40).
+- e2e (`e2e/notifications.spec.js`): trigger, replay dedupe, distinct-run re-notify,
+  zero-count silence, off-switch silence, and the test button.

@@ -259,6 +259,7 @@
       setShortcut: (on) => call('app:setShortcut', Boolean(on)),
       setTray: (on, info) => call('app:setTray', Boolean(on), info || {}),
       notify: (title, body) => call('app:notify', title, body || ''),
+      requestPermission: () => call('app:notify-permission'),
       onFocusSearch: (cb) => { listen('app:focus-search', () => cb()); },
       onDeepLink: (cb) => { listen('app:deep-link', (event) => cb(String(event.payload || ''))); },
       setMenuState: (state) => call('app:setMenuState', state || {}),
