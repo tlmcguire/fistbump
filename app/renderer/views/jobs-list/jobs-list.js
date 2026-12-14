@@ -34,7 +34,7 @@
 
   window.JobsList = {
     mount(container) {
-      const {el, fill} = window.ResumeBuilder;
+      const {el, fill} = window.DomHelpers;
       container.classList.add("v3", "jl3");
       const scroll = el("div", {class: "jl3-scroll"});
       container.replaceChildren(scroll);

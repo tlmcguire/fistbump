@@ -1,7 +1,7 @@
 // The auto-shortlist rule for one scheduled search: set it, preview it against the latest check, and review what it added.
 window.SearchShortlist = {
   build(searchId, hasSchedule) {
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     const request = window.FistBumpAPI.request;
     const api = window.api.savedSearches;
     const section = el("details", {class: "shortlist-rule"}, el("summary", {text: "Auto-shortlist"}));

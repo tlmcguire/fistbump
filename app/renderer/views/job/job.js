@@ -71,7 +71,7 @@
     },
 
     mount(container) {
-      const {el, fill} = window.ResumeBuilder;
+      const {el, fill} = window.DomHelpers;
       container.classList.add("v3", "job3");
       const scroll = el("div", {class: "job3-scroll"});
       container.replaceChildren(scroll);
@@ -180,7 +180,8 @@
       }
 
       //Tailor opens on this job, and its Back button returns here.
-      const tailor = () => window.Tailor.open(current.job.id, {back: {label: current.job.position_title || "this job", go: () => window.JobPage.open(current.job.id)}});
+      //Tailor's scripts load on demand, so make sure they are ready before opening it.
+      const tailor = () => window.App.ensure("tailor").then(() => window.Tailor.open(current.job.id, {back: {label: current.job.position_title || "this job", go: () => window.JobPage.open(current.job.id)}}));
 
       // ---------- The one next step ----------
       function nextStep() {
@@ -189,8 +190,8 @@
         if (job.trashed_at) return {label: "Restore job", run: () => act(() => api().jobs.restore(job.id))};
         if (app?.status === "Rejected") return {label: job.archived_at ? "Unarchive" : "Archive job",
           run: () => act(() => job.archived_at ? api().jobs.unarchive(job.id) : api().jobs.archive(job.id, {archive_application: true}))};
-        if (stage === "offer") return {label: "Compare offers", run: () => window.Tracker.open(app.id)};
-        if (stage === "interview") return {label: "Prep for the interview", run: () => window.Tracker.open(app.id)};
+        if (stage === "offer") return {label: "Compare offers", run: () => window.App.ensure("tracker").then(() => window.Tracker.open(app.id))};
+        if (stage === "interview") return {label: "Prep for the interview", run: () => window.App.ensure("tracker").then(() => window.Tracker.open(app.id))};
         if (stage === "applied") return {label: app.next_step_date ? "Change follow-up date" : "Set a follow-up date", run: () => editNextStep()};
         if (latest && ["queued", "running"].includes(latest.status)) return {label: "See suggestions as they arrive", run: tailor};
         if (pending) return {label: pending === 1 ? "Review 1 change" : `Review ${pending} changes`, run: tailor};
@@ -207,7 +208,7 @@
           : fit.total ? `${fit.have} of ${fit.total} required skills are on your resume${trend ? `, ${trend}` : ""}` : "This posting lists no required skills to compare";
         const actions = [
           stage === "tailored" && !pending ? el("button", {type: "button", class: "btn", text: "Open tailored resume", onclick: tailor}) : null,
-          app ? el("button", {type: "button", class: "btn", text: "Open in tracker", onclick: () => window.Tracker.open(app.id)}) : null,
+          app ? el("button", {type: "button", class: "btn", text: "Open in tracker", onclick: () => window.App.ensure("tracker").then(() => window.Tracker.open(app.id))}) : null,
           el("button", {type: "button", class: "btn", text: "Plan an interview", onclick: () => window.CalendarView.plan({job_id: job.id, kind: "interview"})}),
           safeURL(job.listing_url || job.company_url) ? el("a", {class: "btn", href: safeURL(job.listing_url || job.company_url), target: "_blank", rel: "noopener noreferrer", text: "Open the listing"}) : null,
           job.trashed_at ? null : job.archived_at
@@ -475,7 +476,7 @@
           await refresh();
         } catch (error) {
           const id = error.details?.application_id;
-          if (id) return window.Tracker.open(id);
+          if (id) return window.App.ensure("tracker").then(() => window.Tracker.open(id));
           window.UI.alert(error.message);
         }
       }

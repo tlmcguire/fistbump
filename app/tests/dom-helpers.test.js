@@ -19,9 +19,13 @@ const document = {
 };
 
 function loadHelpers() {
-  const file = path.join(__dirname, '..', 'renderer', 'views', 'resume-builder', 'resume-builder.js');
+  //el and fill live in the shared dom.js now; resume-builder takes them from window.DomHelpers.
   const window = {};
-  vm.runInNewContext(fs.readFileSync(file, 'utf8'), { window, document, Node, console, localStorage: {} });
+  const context = { window, document, Node, console, localStorage: {} };
+  const dom = path.join(__dirname, '..', 'renderer', 'js', 'dom.js');
+  const builder = path.join(__dirname, '..', 'renderer', 'views', 'resume-builder', 'resume-builder.js');
+  vm.runInNewContext(fs.readFileSync(dom, 'utf8'), context);
+  vm.runInNewContext(fs.readFileSync(builder, 'utf8'), context);
   return window.ResumeBuilder;
 }
 

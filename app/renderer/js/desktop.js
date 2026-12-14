@@ -146,7 +146,8 @@
       window.AlertImport.open(file);
     } else if (RESUME.includes(ext)) {
       window.App.go("resume");
-      setTimeout(() => window.ResumeBuilder.importFile?.(file), 0);
+      //The resume view loads on demand; import once it is ready.
+      window.App.ensure("resume").then(() => window.ResumeBuilder.importFile?.(file));
     } else if (POSTING.includes(ext) && file.size < 2 * 1024 * 1024) {
       let text = await file.text();
       if (/^html?$/.test(ext)) text = new DOMParser().parseFromString(text, "text/html").body?.innerText || text;
@@ -176,8 +177,8 @@
     "check-updates": () => { window.App.openSettings("about", "check-updates"); document.getElementById("check-updates")?.click(); },
     "new-search": () => window.Omnibox?.openFind(),
     "paste-job": () => { window.App.openTab("tab-paste"); document.getElementById("paste-text")?.focus(); },
-    "import-resume": () => { window.App.go("resume"); setTimeout(() => window.ResumeBuilder.openImport?.(), 0); },
-    "export-csv": () => { window.App.go("tracker"); setTimeout(() => window.Tracker.exportCsv?.(), 0); },
+    "import-resume": () => { window.App.go("resume"); window.App.ensure("resume").then(() => window.ResumeBuilder.openImport?.()); },
+    "export-csv": () => { window.App.go("tracker"); window.App.ensure("tracker").then(() => window.Tracker.exportCsv?.()); },
     find: findHere,
     search: () => window.Omnibox?.focus(),
     "mode-night": () => window.Prefs.set("mode", "night"),

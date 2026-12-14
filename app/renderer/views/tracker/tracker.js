@@ -43,7 +43,7 @@
     },
 
     mount(container) {
-      const {el, fill} = window.ResumeBuilder;
+      const {el, fill} = window.DomHelpers;
       const {icon, pico, stagger, play} = window.UI;
       const ink = name => {
         const ns = "http://www.w3.org/2000/svg";
@@ -389,6 +389,7 @@
         }}, "Download .md");
         const tailorBtn = el("button", {type: "button", title: "Open this job in Tailor", onclick: async () => {
           await close();
+          await window.App.ensure("tailor");
           window.Tailor?.open?.(a.job_id);
         }}, "Open in Tailor");
         const printBtn = el("button", {type: "button", class: "primary", onclick: () => window.print()}, "Print");
@@ -822,7 +823,7 @@
           el("td", {class: "tr3-actions"},
             packetControls(a),
             el("button", {type: "button", class: "tr3-mini", title: "Edit or print the interview prep sheet", onclick: () => openPrepSheet(a)}, "Prep"),
-            el("button", {type: "button", class: "tr3-mini", title: "Open this job in Tailor for resume, cover letter, and Q&A", onclick: () => window.Tailor?.open?.(a.job_id)}, "Tailor"),
+            el("button", {type: "button", class: "tr3-mini", title: "Open this job in Tailor for resume, cover letter, and Q&A", onclick: () => window.App.ensure("tailor").then(() => window.Tailor?.open?.(a.job_id))}, "Tailor"),
             iconButton("archive", a.archived_at ? "Unarchive" : "Archive", async () => {
               try {
                 await api.applications.bulkArchive([a.id], !a.archived_at);

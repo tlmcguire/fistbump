@@ -17,7 +17,7 @@ window.AgentSettings = {
     document.getElementById("settings-open-approvals").addEventListener("click", () => window.AgentApprovals.open());
     const inbox = document.getElementById("job-alert-inbox");
     activity.addEventListener("click", async () => {
-      const {el} = window.ResumeBuilder;
+      const {el} = window.DomHelpers;
       const status = el("p", {role: "status", text: "Loading activity…"});
       const list = el("ul", {class: "approval-rows"});
       const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
@@ -79,7 +79,7 @@ window.AgentSettings = {
       delete_review: ["Request record deletion", "Propose permanent deletion of jobs or applications for your review."],
     };
     const scopeFields = selected => {
-      const {el} = window.ResumeBuilder;
+      const {el} = window.DomHelpers;
       const fields = el("fieldset", {class: "agent-scopes"},
         el("legend", {class: "visually-hidden", text: "Additional permissions"}));
       const inputs = Object.entries(capabilities).map(([value, [label, note]]) => {
@@ -94,7 +94,7 @@ window.AgentSettings = {
     document.getElementById("agent-scope-fields").append(createScopes.fields);
 
     const editScopes = (connection, trigger) => {
-      const {el} = window.ResumeBuilder;
+      const {el} = window.DomHelpers;
       const editor = scopeFields(connection.scopes || []);
       const message = el("p", {role: "status"});
       const save = el("button", {type: "submit", class: "primary"}, "Save permissions");
@@ -135,7 +135,7 @@ window.AgentSettings = {
       loadInboxSetting();
       try {
         const connections = await request(() => api.agents.list());
-        const {el} = window.ResumeBuilder;
+        const {el} = window.DomHelpers;
         list.replaceChildren(...connections.map(connection => {
           const revoke = el("button", {type: "button"}, "Revoke");
           const edit = el("button", {type: "button", "aria-label": `Edit permissions for ${connection.name}`,
@@ -170,7 +170,7 @@ window.AgentSettings = {
     };
 
     const showSetup = (setup, token) => {
-      const {el} = window.ResumeBuilder;
+      const {el} = window.DomHelpers;
       const env = {FISTBUMP_AGENT_TOKEN: token};
       const configs = {
         opencode: {

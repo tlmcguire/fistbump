@@ -12,7 +12,7 @@ window.SearchChecks = {
   },
 
   postingLink(posting) {
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     const label = [posting.position_title, posting.company_name].filter(Boolean).join(" · ");
     for (const address of [posting.apply_url, posting.listing_url]) {
       try {
@@ -24,7 +24,7 @@ window.SearchChecks = {
   },
 
   open(entry, schedule, onChange) {
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     const request = window.FistBumpAPI.request;
     const api = window.api.savedSearches;
     const dialog = el("dialog", {class: "ask search-digest-dialog", "aria-label": "Saved search schedule"});

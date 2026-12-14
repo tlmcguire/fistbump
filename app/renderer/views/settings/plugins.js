@@ -27,7 +27,7 @@ window.PluginSettings = {
 
   mount(api) {
     if (!api) return;
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     const request = window.FistBumpAPI.request;
     const root = document.getElementById("plugin-manager");
     const installedList = el("ul", {class: "plugin-grid"});

@@ -58,6 +58,9 @@
     onBackendRestarted: (cb) => {
       listen('backend:restarted', () => cb());
     },
+    onBackendReady: (cb) => {
+      listen('backend:ready', () => cb());
+    },
 
     error: {
       details: () => call('error:details'),

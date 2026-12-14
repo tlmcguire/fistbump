@@ -290,9 +290,13 @@ test('index.html loads the new scripts before the views that use them, and the p
   const at = name => html.indexOf(`src="${name}"`);
   for (const file of ['js/search-state.js', 'js/fit.js', 'js/listing.js', 'js/fit-panel.js']) {
     assert.ok(at(file) > 0, `${file} is loaded`);
-    assert.ok(at(file) < at('views/job-parser/job-parser.js'), `${file} loads before Find jobs`);
     assert.ok(at(file) < at('views/job/job.js'), `${file} loads before the Job page`);
   }
+  //The Find view loads on demand (js/app.js VIEWS scripts), after every eager script, so the
+  //helpers above are always ready before job-parser.js runs.
+  assert.ok(at('views/job-parser/job-parser.js') < 0, 'job-parser.js is not loaded at boot');
+  assert.match(read('js/app.js'), /scripts: \["views\/resume-builder\/resume-builder\.js", "views\/job-parser\/job-parser\.js"\]/,
+    'Find loads ResumeBuilder first, then job-parser');
   assert.ok(at('js/ui.js') < at('js/listing.js'), 'ui.js (make) loads before listing.js');
   for (const id of ['job-glance', 'job-posting', 'result-fresh', 'result-suggest']) assert.ok(html.includes(`id="${id}"`), `#${id}`);
 });

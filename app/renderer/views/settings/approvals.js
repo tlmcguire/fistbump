@@ -2,7 +2,7 @@
 window.AgentApprovals = {
   mount(api) {
     if (!api?.agents?.approvals) return;
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     const request = window.FistBumpAPI.request;
     const badgeButton = document.getElementById("nav-approvals");
     const count = document.getElementById("nav-approval-count");
@@ -40,7 +40,7 @@ window.AgentApprovals = {
       el("summary", {text: "Listing text"}), el("p", {text: listing.raw_text})) : null;
 
     const showApproval = (proposal, trigger) => {
-      const {el} = window.ResumeBuilder;
+      const {el} = window.DomHelpers;
       const listing = proposal.listing || {};
       const deletion = proposal.deletion;
       const deletionRows = deletion?.jobs || (deletion?.application ? [deletion.application] : []);

@@ -45,16 +45,21 @@
 
   function runSearch(text) {
     $("tab-find").click();
-    fill($("search-keywords"), text);
-    $("search-form").requestSubmit();
+    //The Jobs view loads on demand; fill and submit once it is ready.
+    window.App.ensure("jobs").then(() => {
+      fill($("search-keywords"), text);
+      $("search-form").requestSubmit();
+    }).catch(() => {});
   }
 
   function openPosting(text) {
     $("tab-paste").click();
-    window.JobParser.pastePosting(text);
     const area = $("paste-text");
-    area.setSelectionRange(0, 0);
-    area.scrollTop = 0;
+    window.App.ensure("jobs").then(() => {
+      window.JobParser.pastePosting(text);
+      area.setSelectionRange(0, 0);
+      area.scrollTop = 0;
+    }).catch(() => {});
   }
 
   function route(text) {

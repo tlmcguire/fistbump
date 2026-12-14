@@ -21,7 +21,9 @@ for (const width of [900, 1400]) {
       await window.evaluate(([n, j]) => ({
         home: () => window.App.go('home'), jobs: () => window.App.openTab('tab-find'), resume: () => window.App.go('resume'),
         tracker: () => window.App.go('tracker'), calendar: () => window.App.go('calendar'), list: () => window.App.go('list'),
-        job: () => window.JobPage.open(j), tailor: () => window.Tailor.open(j, { back: { label: 'Full-Stack Software Engineer, Signals', go() {} } }),
+        job: () => window.JobPage.open(j),
+        //Tailor's scripts load on demand; make sure they are ready before opening it.
+        tailor: () => window.App.ensure('tailor').then(() => window.Tailor.open(j, { back: { label: 'Full-Stack Software Engineer, Signals', go() {} } })),
       })[n](), [name, id]);
       await window.waitForTimeout(700);
       const extra = await window.evaluate(() => {

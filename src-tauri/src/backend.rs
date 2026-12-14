@@ -392,17 +392,27 @@ impl BackendManager {
         body: Option<Value>,
         cancel: Option<CancellationToken>,
     ) -> Result<RawResponse, String> {
-        let (port, token) = {
-            let inner = self.inner.lock().await;
-            match (inner.port, inner.token.clone(), &inner.state) {
-                (Some(p), Some(t), BackendState::Ready | BackendState::Starting) => (p, t),
-                _ => {
-                    return Err(
-                        "The backend is not running. It may be restarting; try again in a moment."
-                            .to_string(),
-                    );
+        // The window opens before the backend starts, so the first calls can arrive while it is
+        // still coming up (never started yet, or started without a port). They wait for it
+        // instead of failing with a "not running" notice on every launch.
+        let wait_until = Instant::now() + Duration::from_secs(20);
+        let (port, token) = loop {
+            let starting = {
+                let inner = self.inner.lock().await;
+                match (inner.port, inner.token.clone(), &inner.state) {
+                    (Some(p), Some(t), BackendState::Ready | BackendState::Starting) => break (p, t),
+                    (None, _, BackendState::Starting) => true,
+                    (_, _, BackendState::Stopped) => inner.generation == 0 && !inner.quitting,
+                    _ => false,
                 }
+            };
+            if !starting || Instant::now() >= wait_until {
+                return Err(
+                    "The backend is not running. It may be restarting; try again in a moment."
+                        .to_string(),
+                );
             }
+            tokio::time::sleep(Duration::from_millis(25)).await;
         };
 
         let url = format!("http://{}:{port}{url_path}", Ipv4Addr::LOCALHOST);

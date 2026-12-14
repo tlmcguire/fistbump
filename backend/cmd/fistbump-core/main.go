@@ -65,6 +65,7 @@ func main() {
 func run() error {
 	dataDir := flag.String("data-dir", "", "directory for the database and other app data")
 	flag.Parse()
+	started := time.Now()
 
 	token := os.Getenv("FISTBUMP_TOKEN")
 	if token == "" {
@@ -84,6 +85,7 @@ func run() error {
 		return fmt.Errorf("opening database: %w", err)
 	}
 	defer conn.Close()
+	slog.Info("startup: database open", "ms", time.Since(started).Milliseconds())
 
 	st := store.New(conn)
 
@@ -94,25 +96,12 @@ func run() error {
 		slog.Info("marked interrupted rounds as failed", "rounds", n)
 	}
 
-	// Jobs are cleaned up at startup: an old job nobody tracks is thrown away, and a job in
-	// the Trash is deleted once it has been there for jobs.trash_days. The check runs at startup
-	// only: the app is not always on, and a job can wait for the next launch.
+	// Settings are read once here and reused: the remote provider is configured from this snapshot
+	// below, and the background maintenance goroutine reads the same values for the job cleanup.
 	values, err := st.GetSettings(context.Background())
 	if err != nil {
-		slog.Warn("reading the settings for the job cleanup", "error", err)
-	} else {
-		retentionDays := settingDays(values["jobs.retention_days"], 30)
-		trashDays := settingDays(values["jobs.trash_days"], 7)
-		if n, err := st.OldJobs(context.Background(), retentionDays, false); err != nil {
-			slog.Warn("removing old jobs", "error", err)
-		} else if n > 0 {
-			slog.Info("removed old jobs", "jobs", n, "days", retentionDays)
-		}
-		if n, err := st.TrashedJobs(context.Background(), trashDays, false); err != nil {
-			slog.Warn("purging the trash", "error", err)
-		} else if n > 0 {
-			slog.Info("purged the trash", "jobs", n, "days", trashDays)
-		}
+		slog.Warn("reading the settings", "error", err)
+		values = map[string]any{}
 	}
 
 	// Suggestion rounds and background updaters run under this context; it is canceled before shutdown.
@@ -125,21 +114,10 @@ func run() error {
 	connectors.StartBoardUpdater(roundsCtx, *dataDir, "")
 
 	// Search results are cached in the database. Files from the earlier on-disk cache are not used.
-	os.RemoveAll(filepath.Join(*dataDir, "cache", "greenhouse"))
 	gh := greenhouse.NewClient()
 	gh.Cache = greenhouse.NewCache(conn)
 	leverClient := lever.NewClient()
 	ashbyClient := ashby.NewClient()
-	if n, err := gh.Cache.PurgeListingsOlderThan(listingCacheAge); err != nil {
-		slog.Warn("purging old Greenhouse listing snapshots", "error", err)
-	} else if n > 0 {
-		slog.Info("purged old Greenhouse listing snapshots", "rows", n)
-	}
-	if n, err := gh.Cache.PurgeDescriptionsOlderThan(cacheMaxAge); err != nil {
-		slog.Warn("purging old Greenhouse descriptions", "error", err)
-	} else if n > 0 {
-		slog.Info("purged old Greenhouse descriptions", "rows", n)
-	}
 	connectors.StartListingCacheUpdater(roundsCtx,
 		connectors.ListingCacheSource{
 			Name:        "greenhouse",
@@ -172,30 +150,12 @@ func run() error {
 	)
 
 	logoFetcher := logos.New(conn)
-	if _, err := logoFetcher.PurgeOlderThan(cacheMaxAge); err != nil {
-		slog.Warn("purging the logo cache", "error", err)
-	}
-
-	// A long-running app would otherwise keep expired cache rows until the next launch.
-	go func() {
-		for range time.Tick(time.Hour) {
-			if _, err := gh.Cache.PurgeListingsOlderThan(listingCacheAge); err != nil {
-				slog.Warn("purging old Greenhouse listing snapshots", "error", err)
-			}
-			if _, err := gh.Cache.PurgeDescriptionsOlderThan(cacheMaxAge); err != nil {
-				slog.Warn("purging old Greenhouse descriptions", "error", err)
-			}
-			if _, err := logoFetcher.PurgeOlderThan(cacheMaxAge); err != nil {
-				slog.Warn("purging the logo cache", "error", err)
-			}
-		}
-	}()
 
 	// The AI engines. The remote key is not stored here; the Tauri host sends it with PUT /v1/ai/remote
 	// after every start. A keyless provider on this computer (Ollama) works from the settings alone.
 	settings := st
 	remote := ai.NewRemote()
-	if values, err := settings.GetSettings(context.Background()); err == nil {
+	{
 		baseURL, _ := values["ai.remote.base_url"].(string)
 		model, _ := values["ai.remote.model"].(string)
 		if baseURL != "" {
@@ -271,6 +231,57 @@ func run() error {
 		defer agent.RemoveEndpoint(*dataDir, endpoint)
 	}
 	fmt.Printf("PORT=%d\n", port)
+	slog.Info("startup: listening", "ms", time.Since(started).Milliseconds())
+
+	// Startup maintenance runs after the port is announced, so nothing here blocks the first
+	// request. Jobs are cleaned up at startup: an old job nobody tracks is thrown away, and a
+	// job in the Trash is deleted once it has been there for jobs.trash_days. The check runs at
+	// startup only: the app is not always on, and a job can wait for the next launch.
+	go func() {
+		maintenanceStart := time.Now()
+		// Files from the earlier on-disk cache are not used.
+		os.RemoveAll(filepath.Join(*dataDir, "cache", "greenhouse"))
+		retentionDays := settingDays(values["jobs.retention_days"], 30)
+		trashDays := settingDays(values["jobs.trash_days"], 7)
+		if n, err := st.OldJobs(context.Background(), retentionDays, false); err != nil {
+			slog.Warn("removing old jobs", "error", err)
+		} else if n > 0 {
+			slog.Info("removed old jobs", "jobs", n, "days", retentionDays)
+		}
+		if n, err := st.TrashedJobs(context.Background(), trashDays, false); err != nil {
+			slog.Warn("purging the trash", "error", err)
+		} else if n > 0 {
+			slog.Info("purged the trash", "jobs", n, "days", trashDays)
+		}
+		// Cached results older than the cache ages are of no use: listings revalidate after
+		// 6 hours and descriptions expire after 24.
+		if n, err := gh.Cache.PurgeListingsOlderThan(listingCacheAge); err != nil {
+			slog.Warn("purging old Greenhouse listing snapshots", "error", err)
+		} else if n > 0 {
+			slog.Info("purged old Greenhouse listing snapshots", "rows", n)
+		}
+		if n, err := gh.Cache.PurgeDescriptionsOlderThan(cacheMaxAge); err != nil {
+			slog.Warn("purging old Greenhouse descriptions", "error", err)
+		} else if n > 0 {
+			slog.Info("purged old Greenhouse descriptions", "rows", n)
+		}
+		if _, err := logoFetcher.PurgeOlderThan(cacheMaxAge); err != nil {
+			slog.Warn("purging the logo cache", "error", err)
+		}
+		slog.Info("startup: maintenance done", "ms", time.Since(maintenanceStart).Milliseconds())
+		// A long-running app would otherwise keep expired cache rows until the next launch.
+		for range time.Tick(time.Hour) {
+			if _, err := gh.Cache.PurgeListingsOlderThan(listingCacheAge); err != nil {
+				slog.Warn("purging old Greenhouse listing snapshots", "error", err)
+			}
+			if _, err := gh.Cache.PurgeDescriptionsOlderThan(cacheMaxAge); err != nil {
+				slog.Warn("purging old Greenhouse descriptions", "error", err)
+			}
+			if _, err := logoFetcher.PurgeOlderThan(cacheMaxAge); err != nil {
+				slog.Warn("purging the logo cache", "error", err)
+			}
+		}
+	}()
 
 	// stdin is a pipe from the Tauri host, so it closes when the app quits or crashes.
 	stdinClosed := make(chan struct{})
