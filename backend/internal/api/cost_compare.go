@@ -55,8 +55,8 @@ func (s *Server) costCompare(w http.ResponseWriter, r *http.Request) error {
 		}
 		payMin, payMax := o.PayMin, o.PayMax
 		if payMin == 0 && payMax == 0 && o.Text != "" {
-			if lo, hi, ok := greenhouse.ParsePay(o.Text); ok {
-				payMin, payMax = int64(lo), int64(hi)
+			if pay := greenhouse.ParsePay(o.Text, o.Location); pay.Listed() {
+				payMin, payMax = int64(pay.Min), int64(pay.Max)
 			}
 		}
 		extra := o.Bonus + o.AnnualEquity

@@ -12,12 +12,11 @@ The SSE event bus (14), new-match and download notifications (15), the auto-tail
 auto-save rules (17), start at login (18) and the Automations page (40) all shipped on
 `feat/wave1-automation-core`. Numbers are kept so plan files and cross-references stay valid.
 
-### Phase F — Search Scope
-| # | Feature | Effort | Plan |
-|---|---------|--------|------|
-| 19 | More ATS connectors: SmartRecruiters, iCIMS, Workable, Recruitee (hard tier later) | L | [plans/19-multi-ats-connectors.md](plans/19-multi-ats-connectors.md) |
-| 21 | Posting currency handling (non-USD pay) | M | [plans/21-posting-currency-handling.md](plans/21-posting-currency-handling.md) |
-| 23 | Skill-first search ("jobs that require Rust") | M | [plans/23-skill-first-search.md](plans/23-skill-first-search.md) |
+### Phase F — Search Scope (shipped in Wave 2)
+Skill-first search (23), posting currency handling (21) and the remaining ATS connectors
+(19 — the iCIMS reader joins the SmartRecruiters, Workable, Recruitee, Personio and BambooHR
+ones already in the `ats` package) all shipped on `feat/wave2-search-scope`. Numbers are kept
+so plan files and cross-references stay valid.
 
 ### Phase G — Job Discovery & Insight
 | # | Feature | Effort | Plan |
@@ -33,6 +32,7 @@ auto-save rules (17), start at login (18) and the Automations page (40) all ship
 | 31 | Resume version-to-version diff | S | [plans/31-resume-version-diff.md](plans/31-resume-version-diff.md) |
 | 32 | Native Anthropic & Gemini providers | M | [plans/32-anthropic-gemini-providers.md](plans/32-anthropic-gemini-providers.md) |
 | 33 | Hardware-aware model advice | S | [plans/33-hardware-model-advice.md](plans/33-hardware-model-advice.md) |
+| 43 | Custom titlebar & menu strip: File/Edit/View/Go/Window/Help on Windows and Linux (macOS keeps its system menu bar, gains Go for parity) | M | [plans/43-custom-titlebar-windows-linux.md](plans/43-custom-titlebar-windows-linux.md) |
 
 ### Phase I — Tracker & Applications
 | # | Feature | Effort | Plan |
@@ -58,7 +58,17 @@ auto-save rules (17), start at login (18) and the Automations page (40) all ship
 Wave 1 shipped the whole of Phase E (14, 15, 16, 17, 18, 40) plus quick wins 20, 26 and 28. The phases F–K tables above are the catalog of what each remaining feature is; the authoritative order they land in is the [wave overview tracker](plans/wave-overview.md), which groups them into Wave 2 (search scope), Wave 3 (UX & AI feel), Wave 4 (tracker CRM), Wave 5 (fill-in), and 41 → 42 for later.
 
 ## Backlog — brainstorm (not yet planned)
-Ideas captured in a December 2026 brainstorm against v0.9.2 and Wave 1. Not numbered and not planned yet: promoting one gives it the next item number (43+), a plan file under `plans/`, and its place in the [wave overview tracker](plans/wave-overview.md). All are subject to the same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. ★ = top pick by impact/effort.
+Ideas captured in a December 2026 brainstorm against v0.9.2 and Wave 1, plus a desktop-feel audit after the `feat/ui-v3` reconciliation. Not numbered and not planned yet: promoting one gives it the next item number (44+), a plan file under `plans/`, and its place in the [wave overview tracker](plans/wave-overview.md). All are subject to the same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. ★ = top pick by impact/effort. Item 43 (custom titlebar & menu strip) was promoted out of this audit and lives in Phase H.
+
+### Desktop feel (from the native-feel audit)
+What already earns the "real app" label is verified on main: overlay titlebar with repositioned traffic lights and Sidebar vibrancy (macOS), Mica + custom window controls (Windows), frameless chrome, press states, View Transitions, FLIP reordering, `countTo` count-ups, tooltip shortcut hints, selection-greying on window blur, window-state persistence, styled scrollbars. The residue:
+- **Context menus beyond links** — right-click on tracker rows (stage/copy/delete), job cards (save/open/copy link), text selections. The existing link-only HTML menu (`tauri-bridge.js`) already has the right bones (role=menu, Escape/blur/click-out).
+- **File-drop affordance** — drop routing is smart (.eml → Find import, resumes → Resume view, postings → paste tab) but invisible until you drop; add a drag-enter veil ("Drop to import") keyed to the extension, highlighting the destination view.
+- **Double-click conventions** — double-click a row opens it; double-click the titlebar toggles maximize (the titlebar half lands with item 43). Zero `dblclick` handlers today.
+- **Keyboard-depth audit** — arrow navigation in menus/lists/dialogs, Escape layering (palette > dialog > menu), focus traps, focus-visible coverage (13 rules — verify every interactive control), ⌘F behavior, and window-state restore verification across platforms/monitors.
+- **Motion coverage verification** — `countTo` coverage across all stats, slight overshoot on transient surfaces (menus/toasts/dialogs), soft highlight on rows arriving from the auto-tailor queue.
+- **Sound-cue expansion** — opt-in toggle/undo/palette cues beyond the milestone tones (`sound.js`), staying very quiet.
+- **Theme/hover/focus micro-audit** — hover-state consistency across the 23 themes, focus-ring thickness per theme, High-Contrast focus rings, icon-set consistency check.
 
 ### Trust & safety
 - **Sketchy "AI trainer" gig detection** (user-reported) — postings claiming to "train AI" or "rate conversations" that are really sketchy: unverifiable employers, pay-bait ("up to $X/hr"), requests for upfront payment or sensitive personal info, tasks rating sexual or offensive content. Deterministic red-flag heuristics plus optional local-AI classification; warning chip on job detail and search results with "why flagged" transparency. Shares its mechanism with the scam heuristics below.

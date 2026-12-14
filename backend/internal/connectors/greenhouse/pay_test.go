@@ -1,34 +1,116 @@
 package greenhouse
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/tlmcguire/fistbump/backend/internal/fx"
+)
+
+// usd converts an amount with the bundled rate table, so a fixture states the figures as listed
+// and the test computes the USD the extraction should report, whatever the table's rates are.
+func usd(amount int, code string) int {
+	v, _ := fx.ToUSD(float64(amount), code)
+	return v
+}
 
 func TestParsePay(t *testing.T) {
 	cases := []struct {
-		text    string
-		low, hi int
-		ok      bool
+		text         string
+		location     string
+		min, max     int // yearly USD; 0 when none
+		currency     string
+		unknown      bool
+		rawLo, rawHi string
 	}{
-		{"The range is $120,000 - $150,000 per year.", 120000, 150000, true},
-		{"Pay: $60k to $75k", 60000, 75000, true},
-		{"$100 - 150k depending on experience", 100000, 150000, true},
-		{"$45 - $55 per hour", 93600, 114400, true},
-		{"US: $140,000-$170,000. Canada: $130,000 – $160,000", 140000, 170000, true},
-		{"Raised $50 - $60 million in funding", 0, 0, false}, // below a salary once read as dollars
-		{"A $5,000 - $10,000 signing bonus", 0, 0, false},
-		{"No pay listed", 0, 0, false},
-		{"$120,000 USD - $150,000 USD", 120000, 150000, true},
-		{"The base salary is $150,000 per year.", 150000, 150000, true},
-		{"Pay is $55/hour", 114400, 114400, true},
-		{"CA$120,000 - CA$150,000", 0, 0, false},
-		{"Range: $120,000 - $150,000 CAD", 0, 0, false},
-		{"£50,000 - £60,000", 0, 0, false},
-		{"€70,000 - €80,000", 0, 0, false},
-		{"Canadian roles pay $90,000 - $110,000", 0, 0, false},
+		// US dollars: the figures are the answer, unchanged. The figures as written are kept too.
+		{"The range is $120,000 - $150,000 per year.", "", 120000, 150000, "", false, "$120,000", "$150,000"},
+		{"Pay: $60k to $75k", "", 60000, 75000, "", false, "$60k", "$75k"},
+		{"$100 - 150k depending on experience", "", 100000, 150000, "", false, "$100", "150k"},
+		{"$45 - $55 per hour", "", 93600, 114400, "", false, "$45", "$55"},
+		{"US: $140,000-$170,000. Canada: $130,000 – $160,000", "", 140000, 170000, "", false, "$140,000", "$170,000"},
+		{"Raised $50 - $60 million in funding", "", 0, 0, "", false, "", ""},
+		{"A $5,000 - $10,000 signing bonus", "", 0, 0, "", false, "", ""},
+		{"No pay listed", "", 0, 0, "", false, "", ""},
+		{"$120,000 USD - $150,000 USD", "", 120000, 150000, "", false, "$120,000 USD", "$150,000 USD"},
+		{"The base salary is $150,000 per year.", "", 150000, 150000, "", false, "$150,000", "$150,000"},
+		{"Pay is $55/hour", "", 114400, 114400, "", false, "$55", "$55"},
+		// Other currencies: converted to USD, with the figures as written kept for display.
+		{"CA$120,000 - CA$150,000", "", usd(120000, "CAD"), usd(150000, "CAD"), "CAD", false, "CA$120,000", "CA$150,000"},
+		{"Range: $120,000 - $150,000 CAD", "", usd(120000, "CAD"), usd(150000, "CAD"), "CAD", false, "$120,000", "$150,000 CAD"},
+		{"£50,000 - £60,000", "", usd(50000, "GBP"), usd(60000, "GBP"), "GBP", false, "£50,000", "£60,000"},
+		{"€70,000 - €80,000", "", usd(70000, "EUR"), usd(80000, "EUR"), "EUR", false, "€70,000", "€80,000"},
+		// European number grouping: dots group thousands, a trailing mark names the currency.
+		{"Gehalt: 60.000 € - 70.000 €", "", usd(60000, "EUR"), usd(70000, "EUR"), "EUR", false, "60.000 €", "70.000 €"},
+		{"€90.000 – €100.000 pro Jahr", "", usd(90000, "EUR"), usd(100000, "EUR"), "EUR", false, "€90.000", "€100.000"}, // a range needs no unit word
+		{"The range is ₹100,000 - ₹120,000 per year.", "", usd(100000, "INR"), usd(120000, "INR"), "INR", false, "₹100,000", "₹120,000"},
+		// A bare $ outside the US is ambiguous: shown as listed, never read as dollars.
+		{"Canadian roles pay $90,000 - $110,000", "", 0, 0, "", true, "$90,000", "$110,000"},
+		{"$90,000 - $110,000", "Toronto, ON", 0, 0, "", true, "$90,000", "$110,000"},
+		// A bare $ in the US is dollars.
+		{"$90,000 - $110,000", "Austin, TX", 90000, 110000, "", false, "$90,000", "$110,000"},
+		{"$90,000 - $110,000", "Remote - US", 90000, 110000, "", false, "$90,000", "$110,000"},
 	}
 	for _, c := range cases {
-		low, hi, ok := ParsePay(c.text)
-		if ok != c.ok || low != c.low || hi != c.hi {
-			t.Errorf("ParsePay(%q) = %d, %d, %v; want %d, %d, %v", c.text, low, hi, ok, c.low, c.hi, c.ok)
+		p := ParsePay(c.text, c.location)
+		if p.Min != c.min || p.Max != c.max || p.Currency != c.currency || p.Unknown != c.unknown ||
+			p.RawMin != c.rawLo || p.RawMax != c.rawHi {
+			t.Errorf("ParsePay(%q, %q) = %+v; want min %d max %d currency %q unknown %v raw %q-%q",
+				c.text, c.location, p, c.min, c.max, c.currency, c.unknown, c.rawLo, c.rawHi)
+		}
+		if c.currency != "" && c.currency != "USD" {
+			if p.RateDate != fx.Updated() {
+				t.Errorf("ParsePay(%q) rate date = %q, want %q", c.text, p.RateDate, fx.Updated())
+			}
+		} else if p.RateDate != "" {
+			t.Errorf("ParsePay(%q) rate date = %q, want none", c.text, p.RateDate)
+		}
+	}
+}
+
+func TestAmount(t *testing.T) {
+	cases := []struct {
+		num, k string
+		euro   bool
+		want   float64
+	}{
+		{"120,000", "", false, 120000},
+		{"1,000", "", false, 1000},
+		{"1.5", "", false, 1.5},
+		{"1.000", "", false, 1.0}, // a US figure keeps the decimal reading
+		{"1.000", "", true, 1000},
+		{"1.000.000", "", true, 1000000},
+		{"1.000,50", "", true, 1000.5},
+		{"1,5", "", true, 1.5},
+		{"90 000", "", true, 90000},
+		{"150", "k", false, 150000},
+		{"abc", "", false, 0},
+	}
+	for _, c := range cases {
+		if got := amount(c.num, c.k, c.euro); got != c.want {
+			t.Errorf("amount(%q, %q, euro=%v) = %v; want %v", c.num, c.k, c.euro, got, c.want)
+		}
+	}
+}
+
+func TestUsLocation(t *testing.T) {
+	for loc, want := range map[string]bool{
+		"":                    true, // an empty place says nothing against dollars
+		"Remote":              true,
+		"Remote - US":         true,
+		"United States":       true,
+		"USA":                 true,
+		"Austin, TX":          true,
+		"Boston, MA":          true,
+		"Austin, Texas":       true,
+		"New York, New York":  true,
+		"Toronto, ON":         false,
+		"London, England":     false,
+		"Berlin, Germany":     false,
+		"Vancouver, BC":       false,
+		"Mumbai, Maharashtra": false,
+	} {
+		if got := usLocation(loc); got != want {
+			t.Errorf("usLocation(%q) = %v; want %v", loc, got, want)
 		}
 	}
 }

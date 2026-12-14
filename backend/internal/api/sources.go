@@ -177,6 +177,7 @@ var atsNotes = map[string]string{
 	ats.Recruitee:       "Companies that hire through Recruitee. Add the name from its company.recruitee.com address under Watched boards.",
 	ats.Personio:        "Companies that hire through Personio. Add the name from its company.jobs.personio.de address under Watched boards.",
 	ats.BambooHR:        "Companies that hire through BambooHR. Add the name from its company.bamboohr.com address under Watched boards.",
+	ats.ICIMS:           "Companies that hire through iCIMS. Add the career-site address from its careers-site.icims.com page under Watched boards.",
 }
 
 // sourcesStatus handles GET /v1/connectors/sources. It never returns a key, only whether one is set.

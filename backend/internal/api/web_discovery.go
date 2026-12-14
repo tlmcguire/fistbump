@@ -151,7 +151,7 @@ func (s *Server) searchVerifiedWeb(ctx context.Context, q connectors.Query) (con
 			p.Source, p.Board = target.source, target.board
 			p.DiscoverySource, p.VerificationStatus = webDiscoverySource, "open"
 			if p.PayMax == 0 {
-				p.PayMin, p.PayMax, _ = greenhouse.ParsePay(p.RawText)
+				greenhouse.ParsePay(p.RawText, p.Location).Apply(&p)
 			}
 			results <- lookupResult{index, p}
 		}()

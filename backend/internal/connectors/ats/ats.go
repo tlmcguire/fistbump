@@ -1,7 +1,7 @@
-// Package ats reads open postings from five more applicant-tracking systems that publish a company's jobs
-// without a key: Workable, SmartRecruiters, Recruitee, Personio and BambooHR. Like the Lever and Ashby
-// connectors, each is read one company ("board") at a time, kept in memory for six hours, and searched
-// only for boards the person watches or that are listed as seeds.
+// Package ats reads open postings from six more applicant-tracking systems that publish a company's jobs
+// without a key: Workable, SmartRecruiters, Recruitee, Personio, BambooHR and iCIMS. Like the Lever and
+// Ashby connectors, each is read one company ("board") at a time, kept in memory for six hours, and
+// searched only for boards the person watches or that are listed as seeds.
 package ats
 
 import (
@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -23,6 +24,7 @@ import (
 	"golang.org/x/net/html/atom"
 
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+	"github.com/tlmcguire/fistbump/backend/internal/fx"
 	"github.com/tlmcguire/fistbump/backend/internal/textclean"
 )
 
@@ -32,6 +34,7 @@ const (
 	Recruitee       = "recruitee"
 	Personio        = "personio"
 	BambooHR        = "bamboohr"
+	ICIMS           = "icims"
 
 	userAgent  = "fistbump/0.6 (local job application assistant)"
 	timeout    = 10 * time.Second
@@ -51,9 +54,9 @@ var (
 )
 
 // Sources lists the ATS names this package serves, in the order the app shows them.
-var Sources = []string{Workable, SmartRecruiters, Recruitee, Personio, BambooHR}
+var Sources = []string{Workable, SmartRecruiters, Recruitee, Personio, BambooHR, ICIMS}
 
-var labels = map[string]string{Workable: "Workable", SmartRecruiters: "SmartRecruiters", Recruitee: "Recruitee", Personio: "Personio", BambooHR: "BambooHR"}
+var labels = map[string]string{Workable: "Workable", SmartRecruiters: "SmartRecruiters", Recruitee: "Recruitee", Personio: "Personio", BambooHR: "BambooHR", ICIMS: "iCIMS"}
 
 // Label is the name the app shows for a source, or "" for one this package does not serve.
 func Label(source string) string { return labels[source] }
@@ -69,6 +72,16 @@ type Board struct{ Token, Company string }
 var seeds = map[string][]Board{
 	SmartRecruiters: {{"BoschGroup", "Bosch"}, {"Ubisoft2", "Ubisoft"}, {"NielsenIQ", "NielsenIQ"}, {"smartrecruiters", "SmartRecruiters"}},
 	Recruitee:       {{"bunq", "bunq"}},
+	// iCIMS boards are named by their career-site subdomain: the token is the whole label
+	// before .icims.com, because the prefix a tenant picks (careers-, service-) is part of it.
+	ICIMS: {
+		{"careers-primehealthcare", "Prime Healthcare"},
+		{"careers-communitymedical", "Community Health System"},
+		{"careers-usu", "Utah State University"},
+		{"service-princeton", "Princeton University"},
+		{"careers-healthequity", "HealthEquity Inc."},
+		{"careers-bosselman", "Bosselman"},
+	},
 }
 
 // Seeds returns the seed boards for a source.
@@ -103,6 +116,7 @@ type Client struct {
 
 type detailEntry struct {
 	text    string
+	posted  time.Time
 	expires time.Time
 }
 
@@ -182,6 +196,8 @@ func (c *Client) ListBoard(ctx context.Context, token string) ([]connectors.Post
 		out, err = c.listPersonio(ctx, token)
 	case BambooHR:
 		out, err = c.listBamboo(ctx, token)
+	case ICIMS:
+		out, err = c.listICIMS(ctx, token)
 	default:
 		return nil, fmt.Errorf("%w: unknown source %q", ErrUpstream, c.Source)
 	}
@@ -475,8 +491,22 @@ func (c *Client) listRecruitee(ctx context.Context, token string) ([]connectors.
 			Source: Recruitee, ExternalID: o.Slug, Board: token, CompanyName: company, PositionTitle: title, Location: loc,
 			ListingURL: link, UpdatedAt: updated, WorkMode: workMode(o.Remote, o.Hybrid, loc+" "+title),
 		}
-		if strings.EqualFold(o.Salary.Currency, "USD") && strings.EqualFold(o.Salary.Period, "year") {
-			p.PayMin, p.PayMax = int(o.Salary.Min), int(o.Salary.Max)
+		if strings.EqualFold(o.Salary.Period, "year") && o.Salary.Max > 0 {
+			cur := strings.ToUpper(strings.TrimSpace(o.Salary.Currency))
+			if cur == "" {
+				cur = "USD"
+			}
+			p.PayRawMin, p.PayRawMax = fmt.Sprintf("%s %.0f", cur, o.Salary.Min), fmt.Sprintf("%s %.0f", cur, o.Salary.Max)
+			if fx.Known(cur) {
+				p.PayMin, _ = fx.ToUSD(o.Salary.Min, cur)
+				p.PayMax, _ = fx.ToUSD(o.Salary.Max, cur)
+				if cur != "USD" {
+					p.PayCurrency, p.PayRateDate = cur, fx.Updated()
+				}
+			} else {
+				// A salary in a currency the rate table does not know: shown as listed, left out of pay filters.
+				p.PayUnknown = true
+			}
 		}
 		out = append(out, finish(p, joinText(title, o.Department, htmlText(o.Description), htmlText(o.Requirements)), n1+n2))
 	}
@@ -566,10 +596,183 @@ func (c *Client) listBamboo(ctx context.Context, token string) ([]connectors.Pos
 	return out, nil
 }
 
+// ---------- iCIMS ----------
+
+// iCIMS serves server-rendered career sites rather than a JSON API: the job list is HTML at
+// /jobs/search, and each posting's detail page carries a schema.org JobPosting block. The
+// markup is stable across tenants (iCIMS_JobCardItem cards, rel="next" pagination), so the
+// connector reads it with the same defensive parsing as every other source here.
+var (
+	icimsCardLink  = regexp.MustCompile(`href="(https://[^"]+/jobs/(\d+)[^"]*)"`)
+	icimsCardTitle = regexp.MustCompile(`(?s)<h3[^>]*>(.*?)</h3>`)
+	icimsFacility  = regexp.MustCompile(`(?s)field-label">Facility</span>\s*<span[^>]*>\s*(.*?)\s*</span>`)
+	icimsSnippet   = regexp.MustCompile(`(?s)col-xs-12 description">(.*?)</div>`)
+	icimsLocField  = regexp.MustCompile(`(?s)field-label">(?:Job )?Locations?</span>\s*</dt>\s*<dd[^>]*>\s*<span[^>]*>\s*(.*?)\s*</span>`)
+	// Some tenants print the place as a flat header field instead of a dl row.
+	icimsLocFlat  = regexp.MustCompile(`(?s)field-label">(?:Job )?Locations?</span>\s*<span[^>]*>\s*(.*?)\s*</span>`)
+	icimsNextPage = regexp.MustCompile(`rel="next" href="([^"]+)"`)
+	icimsJobPath  = regexp.MustCompile(`^/jobs/(\d+)(?:/|$)`)
+	// The posted time, where the card shows one: a dl field on some tenants, a flat span on others.
+	icimsPostedDL   = regexp.MustCompile(`(?s)Posted Date</dt>\s*<dd[^>]*>\s*<span[^>]*>\s*([^<]*)`)
+	icimsPostedFlat = regexp.MustCompile(`(?s)field-label">Date Posted</span>\s*<span[^>]*>\s*([^<]*)`)
+	icimsAgo        = regexp.MustCompile(`(\d+)\s+(seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s+ago`)
+	// Country-state-city, iCIMS's way of writing a place: "US-MI-Garden City".
+	icimsPlace = regexp.MustCompile(`^([A-Z]{2})-([A-Z]{2})-(.+)$`)
+	icimsLD    = regexp.MustCompile(`(?s)<script[^>]*application/ld\+json[^>]*>(.*?)</script>`)
+)
+
+// icimsLocation turns "US-MI-Garden City" into "Garden City, MI"; any other shape stands as written.
+func icimsLocation(s string) string {
+	if m := icimsPlace.FindStringSubmatch(s); m != nil {
+		return m[3] + ", " + m[2]
+	}
+	return s
+}
+
+// icimsPosted reads the posting time the card prints. iCIMS shows a relative time ("5 days ago")
+// rather than a date, so the reading is the site's own claim about age, made absolute here.
+func icimsPosted(s string) time.Time {
+	s = strings.ToLower(strings.TrimSpace(s))
+	now := time.Now().UTC()
+	switch s {
+	case "today":
+		return now
+	case "yesterday":
+		return now.AddDate(0, 0, -1)
+	}
+	if m := icimsAgo.FindStringSubmatch(s); m != nil {
+		n, err := strconv.Atoi(m[1])
+		if err != nil {
+			return time.Time{}
+		}
+		switch m[2] {
+		case "second", "seconds":
+			return now.Add(-time.Duration(n) * time.Second)
+		case "minute", "minutes":
+			return now.Add(-time.Duration(n) * time.Minute)
+		case "hour", "hours":
+			return now.Add(-time.Duration(n) * time.Hour)
+		case "day", "days":
+			return now.AddDate(0, 0, -n)
+		case "week", "weeks":
+			return now.AddDate(0, 0, -n*7)
+		case "month", "months":
+			return now.AddDate(0, -n, 0)
+		case "year", "years":
+			return now.AddDate(-n, 0, 0)
+		}
+	}
+	return time.Time{}
+}
+
+func (c *Client) listICIMS(ctx context.Context, token string) ([]connectors.Posting, error) {
+	var out []connectors.Posting
+	endpoint := fmt.Sprintf("https://%s.icims.com/jobs/search?ss=1&in_iframe=1", url.PathEscape(token))
+	for page := 0; page < 3; page++ { // three pages at most: a board that large is read by its first postings
+		body, err := c.get(ctx, endpoint, "text/html")
+		if err != nil {
+			if page == 0 {
+				return nil, err
+			}
+			break // a later page failing leaves the first pages standing
+		}
+		postings, next := parseICIMSPage(string(body), token)
+		out = append(out, postings...)
+		if next == "" {
+			break
+		}
+		endpoint = next
+	}
+	return out, nil
+}
+
+// parseICIMSPage reads one page of the job list: the cards, plus the next page's address when
+// the site offers one.
+func parseICIMSPage(page, token string) (postings []connectors.Posting, next string) {
+	for _, card := range strings.Split(page, "iCIMS_JobCardItem")[1:] {
+		link := icimsCardLink.FindStringSubmatch(card)
+		if link == nil {
+			continue
+		}
+		title, facility, snippet, loc := "", "", "", ""
+		if m := icimsCardTitle.FindStringSubmatch(card); m != nil {
+			title = strings.TrimSpace(html.UnescapeString(m[1]))
+		}
+		if m := icimsFacility.FindStringSubmatch(card); m != nil {
+			facility = strings.TrimSpace(html.UnescapeString(m[1]))
+		}
+		if m := icimsSnippet.FindStringSubmatch(card); m != nil {
+			snippet = htmlText(m[1])
+		}
+		if m := icimsLocField.FindStringSubmatch(card); m != nil {
+			loc = icimsLocation(strings.TrimSpace(html.UnescapeString(m[1])))
+		}
+		if loc == "" {
+			if m := icimsLocFlat.FindStringSubmatch(card); m != nil {
+				loc = icimsLocation(strings.TrimSpace(html.UnescapeString(m[1])))
+			}
+		}
+		updated := time.Time{}
+		if m := icimsPostedDL.FindStringSubmatch(card); m != nil {
+			updated = icimsPosted(m[1])
+		}
+		if updated.IsZero() {
+			if m := icimsPostedFlat.FindStringSubmatch(card); m != nil {
+				updated = icimsPosted(m[1])
+			}
+		}
+		// The listing's own link, iframe parameter and all: an iCIMS job page only renders
+		// without the portal shell when it carries that parameter, so the link stands as given.
+		listing := strings.TrimSpace(html.UnescapeString(link[1]))
+		postings = append(postings, finish(connectors.Posting{
+			Source: ICIMS, ExternalID: link[2], Board: token, CompanyName: pretty(ICIMS, token), PositionTitle: title, Location: loc,
+			ListingURL: listing, UpdatedAt: updated, WorkMode: workMode(false, false, loc+" "+title),
+		}, joinText(title, facility, snippet), 0))
+	}
+	if m := icimsNextPage.FindStringSubmatch(page); m != nil {
+		next = strings.TrimSpace(html.UnescapeString(m[1]))
+	}
+	return postings, next
+}
+
+// icimsDetail reads a posting's detail page: the schema.org block carries the full description
+// and the date the posting went up, which the list does not show. Some tenants wrap the block
+// in a site graph, so a JobPosting node is looked for there too.
+func icimsDetail(page string) (text string, posted time.Time) {
+	m := icimsLD.FindStringSubmatch(page)
+	if m == nil {
+		return "", time.Time{}
+	}
+	var doc struct {
+		Description string `json:"description"`
+		DatePosted  string `json:"datePosted"`
+		Graph       []struct {
+			Type        string `json:"@type"`
+			Description string `json:"description"`
+			DatePosted  string `json:"datePosted"`
+		} `json:"@graph"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimSpace(m[1])), &doc); err != nil {
+		return "", time.Time{}
+	}
+	desc, stamp := doc.Description, doc.DatePosted
+	if desc == "" {
+		for _, node := range doc.Graph {
+			if node.Type == "JobPosting" && node.Description != "" {
+				desc, stamp = node.Description, node.DatePosted
+				break
+			}
+		}
+	}
+	return htmlText(desc), parseTime(stamp)
+}
+
 // ---------- descriptions the list does not carry ----------
 
 // NeedsEnrich is true for the sources whose list has no description.
-func NeedsEnrich(source string) bool { return source == SmartRecruiters || source == BambooHR }
+func NeedsEnrich(source string) bool {
+	return source == SmartRecruiters || source == BambooHR || source == ICIMS
+}
 
 // Enrich fills in the description of postings whose list entry carried none, at most maxEnrich of them, each kept
 // for a day. It is meant for one page of already-matched results, so a search costs at most that many extra requests.
@@ -589,10 +792,16 @@ func (c *Client) Enrich(ctx context.Context, postings []connectors.Posting) []co
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			if text, err := c.detail(ctx, out[i].Board, out[i].ExternalID); err == nil && text != "" {
-				clean, n := textclean.StripInvisible(out[i].RawText + "\n\n" + text)
-				out[i].RawText = strings.TrimSpace(clean)
-				out[i].Dropped.InvisibleChars += n
+			if text, posted, err := c.detail(ctx, out[i].Board, out[i].ExternalID); err == nil {
+				if text != "" {
+					clean, n := textclean.StripInvisible(out[i].RawText + "\n\n" + text)
+					out[i].RawText = strings.TrimSpace(clean)
+					out[i].Dropped.InvisibleChars += n
+				}
+				// A source whose list carries no date learns one from the detail page.
+				if !posted.IsZero() && out[i].UpdatedAt.IsZero() {
+					out[i].UpdatedAt = posted
+				}
 			}
 		}(i)
 	}
@@ -600,15 +809,16 @@ func (c *Client) Enrich(ctx context.Context, postings []connectors.Posting) []co
 	return out
 }
 
-func (c *Client) detail(ctx context.Context, token, id string) (string, error) {
+func (c *Client) detail(ctx context.Context, token, id string) (string, time.Time, error) {
 	key := c.Source + "/" + strings.ToLower(token) + "/" + id
 	c.mu.RLock()
 	d, ok := c.details[key]
 	c.mu.RUnlock()
 	if ok && time.Now().Before(d.expires) {
-		return d.text, nil
+		return d.text, d.posted, nil
 	}
 	var text string
+	var posted time.Time
 	switch c.Source {
 	case SmartRecruiters:
 		var doc struct {
@@ -617,7 +827,7 @@ func (c *Client) detail(ctx context.Context, token, id string) (string, error) {
 			} `json:"jobAd"`
 		}
 		if err := c.getJSON(ctx, "https://api.smartrecruiters.com/v1/companies/"+url.PathEscape(token)+"/postings/"+url.PathEscape(id), &doc); err != nil {
-			return "", err
+			return "", time.Time{}, err
 		}
 		var parts []string
 		for _, name := range []string{"companyDescription", "jobDescription", "qualifications", "additionalInformation"} {
@@ -640,17 +850,25 @@ func (c *Client) detail(ctx context.Context, token, id string) (string, error) {
 			} `json:"result"`
 		}
 		if err := c.getJSON(ctx, "https://"+url.PathEscape(token)+".bamboohr.com/careers/"+url.PathEscape(id)+"/detail", &doc); err != nil {
-			return "", err
+			return "", time.Time{}, err
 		}
 		text = htmlText(doc.Result.JobOpening.Description)
+	case ICIMS:
+		// The iframe parameter is what makes iCIMS render a job page on its own; without it the
+		// site answers its homepage shell.
+		body, err := c.get(ctx, "https://"+url.PathEscape(token)+".icims.com/jobs/"+url.PathEscape(id)+"/job?in_iframe=1", "text/html")
+		if err != nil {
+			return "", time.Time{}, err
+		}
+		text, posted = icimsDetail(string(body))
 	}
 	c.mu.Lock()
 	if c.details == nil {
 		c.details = map[string]detailEntry{}
 	}
-	c.details[key] = detailEntry{text: text, expires: time.Now().Add(detailTTL)}
+	c.details[key] = detailEntry{text: text, posted: posted, expires: time.Now().Add(detailTTL)}
 	c.mu.Unlock()
-	return text, nil
+	return text, posted, nil
 }
 
 // ---------- links ----------
@@ -697,6 +915,10 @@ func ParseLink(raw string) (source, board, id string, ok bool) {
 			if id := u.Query().Get("id"); id != "" {
 				return BambooHR, strings.TrimSuffix(host, ".bamboohr.com"), id, true
 			}
+		}
+	case strings.HasSuffix(host, ".icims.com"):
+		if m := icimsJobPath.FindStringSubmatch(path); m != nil {
+			return ICIMS, strings.TrimSuffix(host, ".icims.com"), m[1], true
 		}
 	}
 	return "", "", "", false

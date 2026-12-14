@@ -88,7 +88,7 @@ func (s *Server) communitySearch(ctx context.Context, q connectors.Query) (conne
 		if err != nil {
 			p.UpdatedAt, _ = time.Parse(time.DateOnly, listing.Added)
 		}
-		p.PayMin, p.PayMax, _ = greenhouse.ParsePay(p.RawText)
+		greenhouse.ParsePay(p.RawText, p.Location).Apply(&p)
 		if q.Company != "" && !strings.Contains(strings.ToLower(p.CompanyName), strings.ToLower(strings.TrimSpace(q.Company))) {
 			continue
 		}

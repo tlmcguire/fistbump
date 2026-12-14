@@ -865,6 +865,10 @@ func customPostingMatches(p connectors.Posting, q connectors.Query, oldest time.
 			return false
 		}
 	}
+	if q.FiltersPay() && p.PayUnknown {
+		// A salary in a currency that could not be placed is not compared against the range.
+		return false
+	}
 	if q.RequirePay && p.PayMax == 0 {
 		return false
 	}
