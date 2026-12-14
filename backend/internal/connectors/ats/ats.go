@@ -23,6 +23,7 @@ import (
 	"golang.org/x/net/html/atom"
 
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
+	"github.com/tlmcguire/fistbump/backend/internal/fx"
 	"github.com/tlmcguire/fistbump/backend/internal/textclean"
 )
 
@@ -475,8 +476,22 @@ func (c *Client) listRecruitee(ctx context.Context, token string) ([]connectors.
 			Source: Recruitee, ExternalID: o.Slug, Board: token, CompanyName: company, PositionTitle: title, Location: loc,
 			ListingURL: link, UpdatedAt: updated, WorkMode: workMode(o.Remote, o.Hybrid, loc+" "+title),
 		}
-		if strings.EqualFold(o.Salary.Currency, "USD") && strings.EqualFold(o.Salary.Period, "year") {
-			p.PayMin, p.PayMax = int(o.Salary.Min), int(o.Salary.Max)
+		if strings.EqualFold(o.Salary.Period, "year") && o.Salary.Max > 0 {
+			cur := strings.ToUpper(strings.TrimSpace(o.Salary.Currency))
+			if cur == "" {
+				cur = "USD"
+			}
+			p.PayRawMin, p.PayRawMax = fmt.Sprintf("%s %.0f", cur, o.Salary.Min), fmt.Sprintf("%s %.0f", cur, o.Salary.Max)
+			if fx.Known(cur) {
+				p.PayMin, _ = fx.ToUSD(o.Salary.Min, cur)
+				p.PayMax, _ = fx.ToUSD(o.Salary.Max, cur)
+				if cur != "USD" {
+					p.PayCurrency, p.PayRateDate = cur, fx.Updated()
+				}
+			} else {
+				// A salary in a currency the rate table does not know: shown as listed, left out of pay filters.
+				p.PayUnknown = true
+			}
 		}
 		out = append(out, finish(p, joinText(title, o.Department, htmlText(o.Description), htmlText(o.Requirements)), n1+n2))
 	}

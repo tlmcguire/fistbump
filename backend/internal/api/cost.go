@@ -32,8 +32,8 @@ func (s *Server) costAnalyze(w http.ResponseWriter, r *http.Request) error {
 	in := cost.Input{Title: strings.TrimSpace(body.Title), Location: strings.TrimSpace(body.Location), WorkMode: body.WorkMode,
 		PayMin: body.PayMin, PayMax: body.PayMax, Text: body.Text}
 	if in.PayMin == 0 && in.PayMax == 0 {
-		if lo, hi, ok := greenhouse.ParsePay(body.Text); ok {
-			in.PayMin, in.PayMax = int64(lo), int64(hi)
+		if pay := greenhouse.ParsePay(body.Text, body.Location); pay.Listed() {
+			in.PayMin, in.PayMax = int64(pay.Min), int64(pay.Max)
 		}
 	}
 	if m, err := s.store.GetMaster(r.Context()); err == nil && m.Profile != nil {

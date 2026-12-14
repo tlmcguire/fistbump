@@ -32,11 +32,21 @@ type Posting struct {
 	UpdatedAt          time.Time            `json:"updated_at"`  // UTC
 	RawText            string               `json:"raw_text"`
 	// Search results only. Phase 1's routes leave these zero, and omitempty keeps them out of the response.
-	WorkMode   string `json:"work_mode,omitempty"`
-	PayMin     int    `json:"pay_min,omitempty"` // yearly USD read from the description; 0 when it lists none
-	PayMax     int    `json:"pay_max,omitempty"`
-	Exact      bool   `json:"exact,omitempty"`      // the title matches every keyword word and, if the keywords name a level, that level
-	Duplicates int    `json:"duplicates,omitempty"` // other postings of the same title at this company, folded into this one
+	WorkMode string `json:"work_mode,omitempty"`
+	// PayMin and PayMax are yearly USD after currency conversion, so pay filters and ratings
+	// compare one currency. A posting paying in another currency carries it in PayCurrency, the
+	// figures as written in PayRawMin/PayRawMax, and the rate table's date in PayRateDate. A
+	// salary whose currency could not be placed sets PayUnknown and keeps zero figures, so pay
+	// filters drop it instead of guessing.
+	PayMin      int    `json:"pay_min,omitempty"`      // yearly USD; 0 when it lists none or its currency is unknown
+	PayMax      int    `json:"pay_max,omitempty"`      // yearly USD; 0 when it lists none or its currency is unknown
+	PayCurrency string `json:"pay_currency,omitempty"` // ISO code of the listed pay; "" means US dollars
+	PayRawMin   string `json:"pay_raw_min,omitempty"`  // the pay figures as written, for display
+	PayRawMax   string `json:"pay_raw_max,omitempty"`
+	PayRateDate string `json:"pay_rate_date,omitempty"` // when the rate table was refreshed; "" when no conversion was applied
+	PayUnknown  bool   `json:"pay_unknown,omitempty"`   // a salary was listed but its currency could not be placed
+	Exact       bool   `json:"exact,omitempty"`         // the title matches every keyword word and, if the keywords name a level, that level
+	Duplicates  int    `json:"duplicates,omitempty"`    // other postings of the same title at this company, folded into this one
 	// SkillsNamed is how many of the query's listed skills this posting names (item 23). Search
 	// results only, and 0 when the query lists no skills; omitempty keeps it out of the response.
 	SkillsNamed int     `json:"skills_named,omitempty"`
@@ -305,6 +315,10 @@ func (q Query) FitOK(f *Fit) bool {
 
 // HasPay reports whether the query filters on pay, which needs each posting's description.
 func (q Query) HasPay() bool { return q.PayMin > 0 || q.PayMax > 0 }
+
+// FiltersPay reports whether pay is filtered in any way. A posting whose pay currency could not
+// be placed cannot pass such a query: its figures are not compared, not guessed.
+func (q Query) FiltersPay() bool { return q.HasPay() || q.RequirePay }
 
 // HasSkills reports whether the query filters on required skills, which needs each posting's text.
 func (q Query) HasSkills() bool { return len(q.Skills) > 0 && q.SkillsNamed != nil }

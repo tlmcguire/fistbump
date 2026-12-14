@@ -507,7 +507,7 @@ func (s *Server) catalogSearch(ctx context.Context, q connectors.Query) (connect
 		if q.Company != "" && !strings.Contains(strings.ToLower(p.CompanyName), strings.ToLower(strings.TrimSpace(q.Company))) {
 			continue
 		}
-		p.PayMin, p.PayMax, _ = greenhouse.ParsePay(p.RawText)
+		greenhouse.ParsePay(p.RawText, p.Location).Apply(&p)
 		if !greenhouse.LevelOK(greenhouse.Level(p.PositionTitle), q.Level) ||
 			!customPostingMatches(p, q, oldest) {
 			continue

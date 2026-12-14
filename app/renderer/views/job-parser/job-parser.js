@@ -600,11 +600,22 @@ window.JobParser = {
         return node;
       };
 
-      //a yearly range such as "$120k-$150k", or "" when the posting lists none
+      //a yearly range such as "$120k-$150k"; a posting paying in another currency shows its
+      //figures as listed with the USD conversion, or "" when the posting lists none
       const payText = result => {
+        const raw = result.pay_raw_min || result.pay_raw_max ? `${result.pay_raw_min || "?"}-${result.pay_raw_max || "?"}` : "";
+        if (result.pay_unknown) return raw ? `${raw} (currency unknown)` : searchedQuery.pay_min || searchedQuery.pay_max ? "Pay not listed" : "";
         if (!result.pay_max) return searchedQuery.pay_min || searchedQuery.pay_max ? "Pay not listed" : "";
         const k = value => `$${Math.round(value / 1000)}k`;
-        return result.pay_min && result.pay_min !== result.pay_max ? `${k(result.pay_min)}-${k(result.pay_max)}` : k(result.pay_max);
+        const usd = result.pay_min && result.pay_min !== result.pay_max ? `${k(result.pay_min)}-${k(result.pay_max)}` : k(result.pay_max);
+        if (!result.pay_currency) return usd;
+        return raw ? `${raw} ≈ ${usd}` : `${result.pay_currency} ≈ ${usd}`;
+      };
+      //why the pay reads the way it does: the conversion rate's date, or the unknown currency
+      const payTitle = result => {
+        if (result.pay_unknown) return "The posting lists pay in a currency that could not be determined, so it is shown as listed and left out of pay filters.";
+        if (result.pay_currency && result.pay_rate_date) return `Converted to US dollars at the bundled offline rates of ${result.pay_rate_date}.`;
+        return "";
       };
 
       //"today", "3 days ago", "2 weeks ago"; an unreadable date gives ""
@@ -885,17 +896,27 @@ window.JobParser = {
         const open = document.createElement("button");
           open.type = "button";
           open.className = "result-open";
-          open.append(
-            el("strong", result.position_title || "Unknown position"),
-            el ("span", [
-              result.company_name,
-              window.Places.summary(result.location).short,
-              //the work mode, unless the location already says it ("Remote", "Hybrid - Boston")
-              !String(result.location || "").toLowerCase().includes(String(result.work_mode || "").toLowerCase()) && result.work_mode,
-              show.pay_range && payText(result),
-              show.posted && ago(result.updated_at)
-            ].filter(Boolean).join(" \u00b7 "))
-          );
+          //the meta line, with the pay as its own span so its conversion note can hang off it
+          const meta = el("span", "");
+          const addMeta = text => {
+            if (!text) return;
+            if (meta.textContent) meta.append(" \u00b7 ");
+            meta.append(text);
+          };
+          addMeta(result.company_name);
+          addMeta(window.Places.summary(result.location).short);
+          //the work mode, unless the location already says it ("Remote", "Hybrid - Boston")
+          addMeta(!String(result.location || "").toLowerCase().includes(String(result.work_mode || "").toLowerCase()) && result.work_mode);
+          const pay = show.pay_range && payText(result);
+          if (pay) {
+            if (meta.textContent) meta.append(" \u00b7 ");
+            const paySpan = el("span", pay);
+            const title = payTitle(result);
+            if (title) paySpan.title = title;
+            meta.append(paySpan);
+          }
+          addMeta(show.posted && ago(result.updated_at));
+          open.append(el("strong", result.position_title || "Unknown position"), meta);
 
           open.addEventListener("click", () => onOpen(result));
           body.append(open);
@@ -1109,9 +1130,9 @@ window.JobParser = {
         if (q.sponsorship) add(`Sponsorship ${optionName("search-sponsorship", q.sponsorship).toLowerCase()}`, ["search-sponsorship"]);
         if (q.max_required_years != null) add(`Up to ${q.max_required_years} years required`, ["search-max-required-years"]);
         if (q.posted_within) add(optionName("search-posted", q.posted_within).replace(/^Last/, "Posted in the last") || `Posted within ${q.posted_within} days`, ["search-posted"]);
-        if (q.pay_min && q.pay_max) add(`Pay ${payLabel(q.pay_min)} to ${payLabel(q.pay_max)}`, ["search-pay-min", "search-pay-max"]);
-        else if (q.pay_min) add(`Pay at least ${payLabel(q.pay_min)}`, ["search-pay-min"]);
-        else if (q.pay_max) add(`Pay up to ${payLabel(q.pay_max)}`, ["search-pay-max"]);
+        if (q.pay_min && q.pay_max) add(`Pay ${payLabel(q.pay_min)} to ${payLabel(q.pay_max)} (converted)`, ["search-pay-min", "search-pay-max"]);
+        else if (q.pay_min) add(`Pay at least ${payLabel(q.pay_min)} (converted)`, ["search-pay-min"]);
+        else if (q.pay_max) add(`Pay up to ${payLabel(q.pay_max)} (converted)`, ["search-pay-max"]);
         if (q.require_pay) add("Pay must be listed", ["search-require-pay"]);
         if (q.exclude?.length) add(`Without ${q.exclude.join(", ")}`, ["search-exclude"]);
         if (q.skills?.length) add(`Requires ${q.skills.join(", ")}`, ["search-skills", "search-skills-scope"]);

@@ -11,7 +11,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | Order | Item | Plan | Effort | Depends on | Status |
 |-------|------|------|--------|------------|--------|
 | 1 | 23 — Skill-first search | [23-skill-first-search.md](23-skill-first-search.md) | M | nothing | Done |
-| 2 | 21 — Posting currency handling | [21-posting-currency-handling.md](21-posting-currency-handling.md) | M | nothing | Planned |
+| 2 | 21 — Posting currency handling | [21-posting-currency-handling.md](21-posting-currency-handling.md) | M | nothing | Done |
 | 3 | 19 — More ATS connectors (iCIMS gap) | [19-multi-ats-connectors.md](19-multi-ats-connectors.md) | L (split per connector) | nothing | Planned |
 
 Status values: Planned → In progress → Done. An item is Done when its plan's acceptance criteria all pass and `go test ./...`, `npm test`, and e2e are green.
@@ -34,10 +34,10 @@ The plan predates the `ats` package. Verified current state:
 
 ### 2. Item 21 — Posting currency handling
 
-- [ ] **Phase 1 — Extraction:** currency detection in pay extraction; `Posting.PayCurrency`, `PayRawMin/Max`; api.md shared shape.
-- [ ] **Phase 2 — Conversion:** static FX table + loader + `scripts/update-fx-data.js`; conversion before pay filters and cost ratings; rate date surfaced.
-- [ ] **Phase 3 — Renderer:** result cards show original pay with converted USD; unknown-currency postings show pay as listed, no rating.
-- [ ] **Phase 4 — Docs & tests:** api.md, user guide; e2e with a fixture posting in EUR.
+- [x] **Phase 1 — Extraction:** currency detection in pay extraction; `Posting.PayCurrency`, `PayRawMin/Max`; api.md shared shape.
+- [x] **Phase 2 — Conversion:** static FX table + loader + `scripts/update-fx-data.js`; conversion before pay filters and cost ratings; rate date surfaced.
+- [x] **Phase 3 — Renderer:** result cards show original pay with converted USD; unknown-currency postings show pay as listed, no rating.
+- [x] **Phase 4 — Docs & tests:** api.md, user guide; e2e with a fixture posting in EUR.
 
 ### 3. Item 19 — More ATS connectors (iCIMS)
 
@@ -56,3 +56,4 @@ The plan predates the `ats` package. Verified current state:
 ## Log
 - 2026-12-14 — Branch `feat/wave2-search-scope` created off the Wave 1 branch. Tracker added; item 23 started.
 - 2026-12-14 — Item 23 done: skill-first search. `Query.skills` + `skills_scope` (required default, any), validated at 12 skills / 40 chars; a skills-only query counts as something to search by. The counting hook (`Query.SkillsNamed`, set once in `runSearch` where every path goes through) follows the `FitOf`/`RateOf` pattern because parser imports connectors: dictionary synonyms count ("js" finds "JavaScript"), unknown tokens match literally. Greenhouse filters in the fill loop before fit/rating and re-sorts relevance results by `skills_named`; the custom-ATS path filters inline and again in `finishCustom` after enrichment. `Posting.skills_named` shows as a pill; renderer gained the Require-skills input + scope select (FORM_IDS + FILTER_IDS, chip removal, saved-search round-trip via `savedConnectorQuery`). Tests: skills_query_test, greenhouse/skills_test, skills_search_test, e2e/skills-search.spec.js (3). `go test ./...` green (23 packages), `npm test` 89/89, new e2e 3/3. api.md Query shape, user guide and plan 23 updated.
+- 2026-12-14 — Item 21 done: posting currency handling. New `internal/fx` package bundles a 30-currency rate table (`fx.json`) with `Rate`/`Known`/`ToUSD`/`Updated`; `scripts/update-fx-data.js` refreshes it from ECB reference rates and runs in the monthly cost-data workflow. `ParsePay(text, location)` now returns a `Pay` struct — USD figures after conversion, the listed currency, the figures as written, the rate date, and an unknown flag — applied via `Pay.Apply`. Detection: explicit codes and unambiguous marks (US$, CA$, €, £, ₹), European number grouping for euro-area figures, and a bare `$` decided by the posting's place (US-looking stays USD, elsewhere ambiguous). Ambiguous pay sets `PayUnknown` with zero figures and is dropped by any pay filter in both the Greenhouse fill loop and `customPostingMatches` (`Query.FiltersPay`). Conversion happens once at extraction so filters and cost ratings share the same numbers; Recruitee structured salary converts any known currency. Renderer: `€90,000-€100,000 ≈ $97k-$108k` with a rate-date tooltip, unknown pay shown as listed, pay chips say "(converted)". Tests: fx, pay_test (US/EUR/GBP/CAD/INR fixtures + European grouping + ambiguous), greenhouse pay_currency_test, api pay_currency_test, e2e currency-search.spec.js (3). `go test ./...` green (24 packages), `npm test` 89/89, e2e 6/6 (currency + skills). api.md, user guide and plan 21 updated.

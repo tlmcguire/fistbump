@@ -239,7 +239,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				}
 				annotateFit(p, q)
 				annotateRatings(p, q)
-				if PayOK(p.PayMin, p.PayMax, q.PayMin, q.PayMax, q.RequirePay) && q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) && q.ClearanceOK(p) && q.EmploymentOK(p) && q.EligibilityOK(p) {
+				if !(q.FiltersPay() && p.PayUnknown) && PayOK(p.PayMin, p.PayMax, q.PayMin, q.PayMax, q.RequirePay) && q.FitOK(p.Fit) && q.RatingsOK(p.Ratings) && q.ClearanceOK(p) && q.EmploymentOK(p) && q.EligibilityOK(p) {
 					passing = append(passing, *p)
 				}
 			}
@@ -398,9 +398,7 @@ func (c *Client) fill(ctx context.Context, posts []connectors.Posting, mu *sync.
 			if detail.CompanyName != "" {
 				p.CompanyName = detail.CompanyName
 			}
-			if low, high, ok := ParsePay(detail.RawText); ok {
-				p.PayMin, p.PayMax = low, high
-			}
+			ParsePay(detail.RawText, detail.Location).Apply(&p)
 			// A posting whose location says nothing may still say in its text that the role is remote or hybrid.
 			if p.WorkMode == connectors.WorkModeOnSite {
 				if mode := parser.DescribedMode(detail.RawText); mode != "" {

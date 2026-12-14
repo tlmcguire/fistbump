@@ -31,3 +31,16 @@ jobs:
             git commit -m "chore(cost): refresh 30-day reference source metadata"
             git push
           fi
+
+      - name: Refresh the exchange rate table
+        run: node scripts/update-fx-data.js
+
+      - name: Commit updated rate table if changed
+        run: |
+          if ! git diff --quiet backend/internal/fx/fx.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backend/internal/fx/fx.json
+            git commit -m "chore(fx): refresh exchange rate table"
+            git push
+          fi
