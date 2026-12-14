@@ -852,4 +852,9 @@ window.I18n.add("de", {
   "Interviewing": "Im Gespräch",
   "Offered": "Angebot",
   "Rejected": "Abgelehnt",
+  "Recommended for this computer": "Empfohlen für diesen Computer",
+  "This computer has {0} GB of memory. {1} fits comfortably.": "Dieser Computer hat {0} GB Arbeitsspeicher. {1} passt bequem.",
+  "This computer has {0} GB of memory. {1} is the lightest writing model, and memory will be tight. Close other apps while it runs.": "Dieser Computer hat {0} GB Arbeitsspeicher. {1} ist das leichteste Schreibmodell, und der Speicher wird knapp. Schließe andere Apps, solange es läuft.",
+  "{0} is the lightest writing model. I could not read this computer’s memory.": "{0} ist das leichteste Schreibmodell. Ich konnte den Arbeitsspeicher dieses Computers nicht lesen.",
+  "Memory free right now is low, so close other apps before you download or run it.": "Gerade ist wenig Speicher frei. Schließe andere Apps, bevor du es herunterlädst oder ausführst.",
 });

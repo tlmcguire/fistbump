@@ -327,7 +327,7 @@ At launch or after a backend restart, the Tauri host supplies a stored remote ke
 
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
-| `GET /v1/models` | none | `[{ "id", "name", "repo", "file", "size_bytes", "min_ram_gb", "license", "installed": false, "fits_this_machine": true, "selected": false, "downloading": false }]` | Catalog from embedded `catalog.json`, installed state from disk, `selected` from `settings`: `ai.selected_model` for writing models, and for embedding models the active one (`search.embedding_model`, defaulting to the first installed in catalog order) |
+| `GET /v1/models` | none | `[{ "id", "name", "repo", "file", "size_bytes", "min_ram_gb", "license", "installed": false, "fits_this_machine": true, "selected": false, "downloading": false, "recommended": true, "reason": "…", "reason_note": "…" }]` | Catalog from embedded `catalog.json`; `recommended` marks the one writing model that fits this computer's memory comfortably (largest model within 60% of total RAM, 1.3x file size for the cache), with `reason` and, when free memory is low, `reason_note` — advice only, a chosen model is never replaced. Installed state from disk, `selected` from `settings`: `ai.selected_model` for writing models, and for embedding models the active one (`search.embedding_model`, defaulting to the first installed in catalog order) |
 | `GET /v1/models/{id}` | none | One model entry | Same |
 | `POST /v1/models/{id}/download` | none | `202` `{ "download_id": "abc" }`. `409` if already installed or downloading. | None. Writes a `.part` file in the data dir. |
 | `GET /v1/models/downloads/{download_id}` | none | `{ "state": "running\|verifying\|done\|failed\|cancelled", "bytes": 0, "total": 0, "error": null }` | None |

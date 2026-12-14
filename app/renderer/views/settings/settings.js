@@ -1101,6 +1101,19 @@ window.Settings = {
       else if (model.installed) state.textContent = "Downloaded on this computer.";
       else state.textContent = "Not downloaded yet.";
       info.append(name, meta, state);
+      //The model that suits this computer's memory, with the reason. It informs; it never replaces a choice.
+      if (model.recommended) {
+        const badge = document.createElement("span");
+        badge.className = "model-badge";
+        badge.textContent = "Recommended for this computer";
+        name.append(" ", badge);
+        const why = document.createElement("p");
+        why.className = "model-reason";
+        //one sentence per element, so each is translated whole
+        why.append(Object.assign(document.createElement("span"), {textContent: model.reason || ""}));
+        if (model.reason_note) why.append(" ", Object.assign(document.createElement("span"), {textContent: model.reason_note}));
+        info.append(why);
+      }
 
       const actions = document.createElement("div");
       actions.className = "setting-actions";
@@ -1146,6 +1159,7 @@ window.Settings = {
       return row;
     };
 
+    let autoPicked = false;
     const showModels = async () => {
       if (!models || !modelList) return;
       let list = [];
@@ -1157,6 +1171,13 @@ window.Settings = {
       }
       modelList.replaceChildren(...list.map(modelRow));
       applySemanticAvailability(list);
+      //Nothing chosen yet and the recommended model is already on this computer: use it, so local writing works at once.
+      const writing = list.filter(m => m.role !== "embedding");
+      const pick = writing.find(m => m.recommended && m.installed);
+      if (pick && !writing.some(m => m.selected) && !autoPicked) {
+        autoPicked = true;
+        useModel(pick);
+      }
     };
 
     //The download runs in the backend, so the page only asks how far it has come.
