@@ -318,6 +318,25 @@ At launch or after a backend restart, the Tauri host supplies a stored remote ke
 
 Selecting a writing model is a settings change: `PUT /v1/settings` with `ai.selected_model`; the id must be in the catalog, be a writing model, and be downloaded, else `422`, and a new selection stops the local server so the next request loads it. The embedding model used for semantic search is chosen the same way with `search.embedding_model` (must be an installed embedding model); the next embed request starts the new one. Downloads use HTTP range requests to resume, verify SHA-256 against the catalog, then rename the `.part` file atomically. A hash mismatch ends in `failed` and the file is deleted.
 
+## Event bus (`events_stream.go`)
+
+Server-sent events push background work to the renderer as it happens, so badges and indicators stay fresh without polling. The stream is loopback-only and carries the same bearer token as every other route. Events are not persisted: a stream that reconnects receives a `state` event first and resyncs by re-fetching.
+
+| Route | Request | Response | DB |
+|-------|---------|----------|----|
+| `GET /v1/events/stream` | none | An SSE stream (`text/event-stream`). Each frame is `event: <name>` plus one `data:` line of JSON. | none |
+
+Events:
+
+| Name | Payload | When |
+|------|---------|------|
+| `state` | `{ "resync": true }` | Once per connection, on connect. The renderer re-fetches saved searches and schedules to recover any state it missed. |
+| `saved-search-run` | `{ "id", "name", "new_count", "changed_count", "partial", "error", "at" }` | When a scheduled search run finishes (scheduled or run-now). A failed run reports `error` with zero counts. `at` is the finish time, second precision, UTC. |
+
+A subscriber that falls more than 32 events behind has events dropped for that connection only; it catches up from the next `state` event. Streams end when the client disconnects or the backend shuts down.
+
+The Tauri host keeps one stream open per app and re-broadcasts every frame as a `backend:event` IPC event (`{ "name", "data" }`); the renderer's shared listener re-dispatches it as a `fistbump:events` DOM CustomEvent. Views subscribe to that, never to the HTTP stream themselves.
+
 ## Settings (`settings.go`)
 
 | Route | Request | Response | DB |
@@ -338,6 +357,8 @@ The table stores values as text. The API converts them to JSON types.
 | `jobs.trash_days` | integer, at least 1 | `7` | Yes |
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
+| `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
+| `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
 
 Settings never hold secrets.
 
@@ -375,6 +396,7 @@ The app also cleans up on its own, without the route: at every start it removes 
 | Group | Routes |
 |-------|--------|
 | Health | 1 |
+| Event bus | 1 |
 | Resume | 10 |
 | Resume import and generation | 5 |
 | Saved resumes | 5 |

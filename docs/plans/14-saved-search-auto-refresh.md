@@ -1,6 +1,6 @@
 # 14. Saved-search auto-refresh — SSE event bus
 
-**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** S · **Status:** Planned (scheduler shipped)
+**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** S · **Status:** In progress (Wave 1, branch `feat/wave1-automation-core`; scheduler shipped)
 **Depends on:** nothing. The scheduler this pushes from is already in the app; the bus is the remaining shared foundation for items 15, 16, 17, 26 and 30 — build it first.
 
 ## Goal

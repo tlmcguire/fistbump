@@ -131,6 +131,7 @@ func (s *Server) RunSavedSearchSchedules(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	s.runDueSearch(ctx, time.Now())
+	s.runLaunchSearches(ctx)
 	for {
 		select {
 		case <-ctx.Done():
@@ -143,10 +144,40 @@ func (s *Server) RunSavedSearchSchedules(ctx context.Context) {
 	}
 }
 
-func (s *Server) runDueSearch(ctx context.Context, now time.Time) {
+// launchSearchCap bounds how many due searches one launch may run, so a
+// backlog cannot tie up the scheduler for minutes on end.
+const launchSearchCap = 20
+
+// runLaunchSearches runs every due search once when the app starts, when the
+// automation.run_on_launch setting is on (item 14; item 18 pairs with it).
+// Claiming a search moves its next run forward by its interval, so nothing
+// runs twice from one launch.
+func (s *Server) runLaunchSearches(ctx context.Context) {
+	if !s.runOnLaunchEnabled(ctx) {
+		return
+	}
+	for i := 0; i < launchSearchCap; i++ {
+		if !s.runDueSearch(ctx, time.Now()) {
+			return
+		}
+	}
+}
+
+func (s *Server) runOnLaunchEnabled(ctx context.Context) bool {
+	values, err := s.store.GetSettings(ctx)
+	if err != nil {
+		return false
+	}
+	on, _ := values["automation.run_on_launch"].(string)
+	return on == "on"
+}
+
+// runDueSearch leases and runs one due scheduled search, and reports whether
+// a search was claimed, so the launch drain knows when nothing is due anymore.
+func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 	claimed, err := s.store.ClaimSavedSearch(ctx, now)
 	if err != nil {
-		return
+		return false
 	}
 	work, cancel := context.WithTimeout(ctx, 75*time.Second)
 	defer cancel()
@@ -164,7 +195,41 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) {
 			failure = "Could not store the latest search results."
 		}
 	}
-	_ = s.store.FinishSavedSearchSchedule(ctx, claimed, time.Now(), snapshot, failure)
+	finishedAt := time.Now()
+	if err := s.store.FinishSavedSearchSchedule(ctx, claimed, finishedAt, snapshot, failure); err != nil {
+		return true
+	}
+	s.publishSearchRun(ctx, claimed.SearchID, finishedAt, result, failure)
+	return true
+}
+
+// runStampLayout matches the schema's timestamp format, to the second, in UTC.
+const runStampLayout = "2006-01-02T15:04:05Z"
+
+// publishSearchRun tells every open stream what a finished run found (item 14).
+// A successful run reports its new and changed counts; a failed run reports the
+// error with zero counts. The renderer uses this to refresh badges by push and
+// (item 15) to raise a notification.
+func (s *Server) publishSearchRun(ctx context.Context, id int64, at time.Time, result connectors.SearchResult, failure string) {
+	name := ""
+	if search, err := s.store.GetSavedSearch(ctx, id); err == nil {
+		name = search.Name
+	}
+	payload := map[string]any{
+		"id":            id,
+		"name":          name,
+		"new_count":     0,
+		"changed_count": 0,
+		"partial":       false,
+		"error":         failure,
+		"at":            at.UTC().Format(runStampLayout),
+	}
+	if failure == "" {
+		payload["new_count"] = result.NewSinceLastCheck
+		payload["changed_count"] = result.ChangedSinceLastCheck
+		payload["partial"] = result.Partial
+	}
+	s.events.Publish("saved-search-run", payload)
 }
 
 func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.SearchResult, error) {
