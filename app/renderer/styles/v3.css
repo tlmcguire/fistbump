@@ -345,9 +345,13 @@
   background: var(--bg);
 }
 .platform-darwin .titlebar,
+.platform-linux .titlebar,
 .platform-win32 .titlebar { background: var(--bg); } /* opaque over the window material */
-.platform-win32 .win-controls { height: var(--titlebar-height); }
-.platform-win32 .toolbar { padding-right: 16px; } /* the window buttons sit in the strip now, not over the toolbar */
+.platform-win32 .win-controls, .platform-linux .win-controls { height: var(--titlebar-height); }
+.platform-win32 .toolbar, .platform-linux .toolbar { padding-right: 16px; } /* the window buttons sit in the strip now, not over the toolbar */
+
+/* Windows and Linux: a slim strip (30px) that carries the menus; the empty part is still the drag area. */
+:root.platform-win32, :root.platform-linux { --titlebar-height: 30px; }
 
 /* The bottom bar: grounded, solid, never over content. */
 .bottombar {
@@ -1572,6 +1576,11 @@ img.plugin-preview.loaded { opacity: 1; }
 /* The bar takes the window strip's place: one row that is also the drag area, so the window never has two bars. */
 :root.bar-top .app { grid-template-rows: auto minmax(0, 1fr); }
 :root.bar-top .titlebar { display: none; }
+/* with no system menu bar, the strip stays when the navigation bar is at the top */
+:root.bar-top.has-menustrip .app { grid-template-rows: var(--titlebar-height) auto minmax(0, 1fr); }
+:root.bar-top.has-menustrip .titlebar { display: flex; grid-row: 1; }
+:root.bar-top.has-menustrip .bottombar { grid-row: 2; }
+:root.bar-top.has-menustrip .app > .main { grid-row: 3; }
 :root.bar-top .app > .main { grid-row: 2; }
 :root.bar-top .bottombar {
   grid-row: 1;
@@ -1582,8 +1591,10 @@ img.plugin-preview.loaded { opacity: 1; }
 }
 /* room for the system's window buttons: on the left on macOS, on the right on Windows */
 :root.bar-top.platform-darwin .bottombar { padding-left: 88px; }
-:root.bar-top.platform-win32 .bottombar { padding-right: 150px; }
-:root.bar-top.platform-win32 .win-controls { height: 56px; }
+:root.bar-top.platform-win32:not(.has-menustrip) .bottombar { padding-right: 150px; }
+:root.bar-top.platform-win32:not(.has-menustrip) .win-controls { height: 56px; }
+:root.bar-top.platform-linux:not(.has-menustrip) .bottombar { padding-right: 150px; }
+:root.bar-top.platform-linux:not(.has-menustrip) .win-controls { height: 56px; }
 /* the current place is marked from above, as the bar now hangs from the top edge */
 :root.bar-top .bottombar .bar-item[aria-current="page"]::after { bottom: auto; top: 3px; }
 /* the first view row needs no extra top space now that the strip is gone */
@@ -2608,3 +2619,38 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .shortlist-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .shortlist-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .shortlist-list li.dismissed span { text-decoration: line-through; color: var(--muted); }
+
+
+/* ==================== Menu strip (Windows and Linux) ==================== */
+.titlebar { display: flex; align-items: stretch; }
+.menustrip { display: flex; align-items: stretch; padding-left: 6px; -webkit-app-region: no-drag; }
+.menustrip > button {
+  height: 100%; padding: 0 10px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--text); font-size: 12.5px; font-weight: 600; transition: background 120ms, color 120ms;
+}
+.menustrip > button:hover, .menustrip > button[aria-expanded="true"] { background: color-mix(in oklab, var(--text) 14%, transparent); color: var(--text); }
+.menustrip > button:focus-visible, .menustrip-panel button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.menustrip-panel button:focus-visible { outline-color: var(--paper); }
+.menustrip-panel {
+  position: fixed; z-index: 300; min-width: 232px; padding: 5px; display: flex; flex-direction: column;
+  border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38); transform-origin: top left;
+  animation: menu-in 160ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.menustrip-panel.menustrip-swap { animation: none; } /* moving between menus is instant, like a native bar */
+.menustrip-panel button {
+  display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 6px; width: 100%; height: 28px; padding: 0 10px 0 6px;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 12.5px; font-weight: 550; text-align: left;
+}
+.menustrip-panel button:hover, .menustrip-panel button:focus { background: var(--ink); color: var(--paper); }
+.menustrip-panel kbd { font: inherit; font-size: 11.5px; opacity: 0.65; padding: 0 0 0 18px; color: inherit; border: 0; background: none; box-shadow: none; min-width: 0; height: auto; }
+.menustrip-tick { text-align: center; font-size: 11px; }
+.menustrip-sep { height: 1px; margin: 4px 6px; background: var(--line-strong); opacity: 0.6; }
+.menustrip-heading { padding: 5px 10px 2px 28px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; opacity: 0.6; }
+.menustrip-about { padding: 22px 26px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--paper); color: var(--ink); max-width: 340px; }
+.menustrip-about::backdrop { background: rgba(0, 0, 0, 0.45); }
+.menustrip-about h2 { margin: 0 0 4px; font-size: 18px; }
+.menustrip-about p { margin: 0 0 12px; font-size: 13px; line-height: 1.45; }
+.reduce-motion .menustrip-panel { animation: none; }
+@media (prefers-reduced-motion: reduce) { .menustrip-panel { animation: none; } }
+:root.high-contrast .menustrip-panel { border-width: 2px; border-color: currentColor; }

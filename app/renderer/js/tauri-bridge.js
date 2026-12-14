@@ -266,6 +266,8 @@
       onFocusSearch: (cb) => { listen('app:focus-search', () => cb()); },
       onDeepLink: (cb) => { listen('app:deep-link', (event) => cb(String(event.payload || ''))); },
       setMenuState: (state) => call('app:setMenuState', state || {}),
+      menuModel: () => call('app:menuModel'),
+      menuInvoke: (id) => call('app:menuInvoke', String(id || '')),
       onMenu: (cb) => { listen('app:menu', (event) => cb(String(event.payload || ''))); },
     },
 
@@ -357,8 +359,8 @@
     },
   };
 
-  // Native-style Windows titlebar buttons for frameless Mica windows.
-  if (platform === 'win32' && window.__TAURI__.window?.getCurrentWindow) {
+  // Native-style titlebar buttons for the frameless Windows and Linux windows.
+  if ((platform === 'win32' || platform === 'linux') && window.__TAURI__.window?.getCurrentWindow) {
     const mountWinControls = () => {
       if (document.querySelector('.win-controls')) return;
       const win = window.__TAURI__.window.getCurrentWindow();
@@ -378,6 +380,20 @@
       addBtn('Maximize', 'win-max', '<svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg>', () => win.toggleMaximize());
       addBtn('Close', 'win-close', '<svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8"/></svg>', () => win.close());
       document.body.appendChild(bar);
+      // The maximize button shows which way it will go: a square to maximize, two squares to restore.
+      const maxBtn = bar.querySelector('.win-max');
+      const RESTORE = '<svg viewBox="0 0 10 10"><rect x="1.5" y="2.5" width="6" height="6"/><path d="M3 2.5V1.5h5.5v5.5H7.5"/></svg>';
+      const MAXIMIZE = '<svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg>';
+      const sync = async () => {
+        try {
+          const max = await win.isMaximized();
+          maxBtn.innerHTML = max ? RESTORE : MAXIMIZE;
+          maxBtn.setAttribute('aria-label', max ? 'Restore' : 'Maximize');
+          document.documentElement.classList.toggle('win-maximized', max);
+        } catch { /* the window API is not there (tests) */ }
+      };
+      sync();
+      win.onResized?.(sync);
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountWinControls);
     else mountWinControls();

@@ -26,6 +26,111 @@ pub const MENU_HELP: &str = "help-guide";
 pub const GITHUB_URL: &str = "https://github.com/tlmcguire/fistbump";
 pub const GUIDE_URL: &str = "https://github.com/tlmcguire/fistbump/blob/main/docs/user-guide.md";
 
+
+/// The single definition of every custom menu item: id, label, accelerator. The native menu bar (macOS) builds its
+/// items from this table and the HTML menu strip (Windows, Linux) receives the same table through `app:menuModel`,
+/// so the two never drift.
+pub const ITEMS: &[(&str, &str, Option<&str>)] = &[
+    ("do:new-search", "New Search…", Some("CmdOrCtrl+N")),
+    ("do:paste-job", "Paste a Job Posting…", Some("CmdOrCtrl+Shift+N")),
+    ("do:import-resume", "Import Resume…", Some("CmdOrCtrl+O")),
+    ("do:export-csv", "Export Applications as CSV…", Some("CmdOrCtrl+Shift+E")),
+    (MENU_SETTINGS, "Settings…", Some("CmdOrCtrl+,")),
+    ("do:check-updates", "Check for Updates…", None),
+    (MENU_QUIT, "Quit", Some("CmdOrCtrl+Q")),
+    ("do:find", "Find…", Some("CmdOrCtrl+F")),
+    ("do:text-bigger", "Bigger Text", Some("CmdOrCtrl+=")),
+    ("do:text-smaller", "Smaller Text", Some("CmdOrCtrl+-")),
+    ("do:text-actual", "Actual Size", Some("CmdOrCtrl+0")),
+    ("do:bar-top", "Navigation Bar at Top", None),
+    ("do:mode-night", "Night", None),
+    ("do:mode-darker", "Darker", None),
+    ("do:mode-day", "Day", None),
+    ("do:mode-system", "Match System", None),
+    ("do:back", "Back", Some("CmdOrCtrl+[")),
+    ("do:forward", "Forward", Some("CmdOrCtrl+]")),
+    ("do:go-home", "Home", Some("CmdOrCtrl+1")),
+    ("do:go-jobs", "Your Jobs", Some("CmdOrCtrl+2")),
+    ("do:go-resume", "Resume", Some("CmdOrCtrl+3")),
+    ("do:go-tracker", "Tracker", Some("CmdOrCtrl+4")),
+    ("do:go-tailor", "Tailor", Some("CmdOrCtrl+5")),
+    ("do:go-calendar", "Calendar", Some("CmdOrCtrl+6")),
+    ("do:search", "Search…", Some("CmdOrCtrl+K")),
+    (MENU_HELP, "Fistbump Help", None),
+    ("do:shortcuts", "Keyboard Shortcuts", Some("CmdOrCtrl+/")),
+    ("do:report", "Report an Issue…", None),
+    (MENU_GITHUB, "Fistbump on GitHub", None),
+    ("do:about", "About Fistbump", None),
+];
+
+fn lookup(id: &str) -> (&'static str, Option<&'static str>) {
+    ITEMS.iter().find(|(i, _, _)| *i == id).map(|(_, l, a)| (*l, *a)).unwrap_or(("", None))
+}
+
+/// The menu strip's model for Windows and Linux: six menus, each a list of items. An entry is `"-"` (separator),
+/// `{id}` (a custom item from `ITEMS`), `{role}` (a window or clipboard action the page performs itself) or
+/// `{id, check}` (a ticked item whose state the page knows).
+pub fn menu_model() -> Value {
+    use serde_json::json;
+    let it = |id: &str| {
+        let (label, accel) = lookup(id);
+        json!({ "id": id, "label": label, "accel": accel })
+    };
+    let role = |r: &str, label: &str, accel: Option<&str>| json!({ "role": r, "label": label, "accel": accel });
+    let appearance: Vec<Value> = ["do:mode-night", "do:mode-darker", "do:mode-day", "do:mode-system"]
+        .iter()
+        .map(|i| {
+            let mut v = it(i);
+            v["check"] = json!(true);
+            v
+        })
+        .collect();
+    let mut view = vec![
+        json!({ "label": "Day or Night", "submenu": appearance }),
+        { let mut v = it("do:bar-top"); v["check"] = json!(true); v },
+        json!("-"),
+        it("do:text-bigger"),
+        it("do:text-smaller"),
+        it("do:text-actual"),
+        json!("-"),
+    ];
+    if cfg!(debug_assertions) {
+        view.push(json!({ "id": MENU_RELOAD, "label": "Reload", "accel": "CmdOrCtrl+R" }));
+        view.push(json!({ "id": MENU_DEVTOOLS, "label": "Toggle Developer Tools", "accel": "Ctrl+Shift+I" }));
+        view.push(json!("-"));
+    }
+    view.push(role("fullscreen", "Enter Full Screen", Some("F11")));
+    json!([
+        { "id": "file", "label": "File", "items": [
+            it("do:new-search"), it("do:paste-job"), json!("-"), it("do:import-resume"), it("do:export-csv"), json!("-"),
+            it(MENU_SETTINGS), it("do:check-updates"), json!("-"), it(MENU_QUIT) ] },
+        { "id": "edit", "label": "Edit", "items": [
+            role("undo", "Undo", Some("CmdOrCtrl+Z")), role("redo", "Redo", Some("CmdOrCtrl+Shift+Z")), json!("-"),
+            role("cut", "Cut", Some("CmdOrCtrl+X")), role("copy", "Copy", Some("CmdOrCtrl+C")),
+            role("paste", "Paste", Some("CmdOrCtrl+V")), role("selectAll", "Select All", Some("CmdOrCtrl+A")),
+            json!("-"), it("do:find") ] },
+        { "id": "view", "label": "View", "items": view },
+        { "id": "go", "label": "Go", "items": [
+            it("do:back"), it("do:forward"), json!("-"), it("do:go-home"), it("do:go-jobs"), it("do:go-resume"),
+            it("do:go-tracker"), it("do:go-tailor"), it("do:go-calendar"), json!("-"), it("do:search") ] },
+        { "id": "window", "label": "Window", "items": [
+            role("minimize", "Minimize", None), role("maximize", "Maximize", None), role("close", "Close Window", Some("CmdOrCtrl+W")) ] },
+        { "id": "help", "label": "Help", "items": [
+            it(MENU_HELP), it("do:shortcuts"), json!("-"), it("do:report"), it(MENU_GITHUB), it("do:check-updates"), json!("-"), it("do:about") ] },
+    ])
+}
+
+/// `app:menuInvoke` — the strip runs an item the host owns (Settings, Quit, links, reload). Only ids from the table
+/// are accepted, so the page cannot name anything else.
+pub fn invoke(app: &AppHandle, id: &str) -> Value {
+    let known = ITEMS.iter().any(|(i, _, _)| *i == id) || id == MENU_RELOAD || id == MENU_DEVTOOLS;
+    if !known {
+        return serde_json::json!({ "ok": false, "error": "Unknown menu item" });
+    }
+    handle_menu_event(app, id);
+    serde_json::json!({ "ok": true })
+}
+
 /// The menu's tick marks, kept so the page can update them.
 #[derive(Default)]
 pub struct MenuState {
@@ -38,16 +143,21 @@ pub struct MenuState {
 
 pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let mac = cfg!(target_os = "macos");
-    let item = |id: &str, text: &str, keys: Option<&str>| {
+    let build = |id: &str, text: &str, keys: Option<&str>| {
         let mut b = MenuItemBuilder::with_id(id, text);
         if let Some(k) = keys {
             b = b.accelerator(k);
         }
         b.build(app)
     };
+    // Every custom item takes its label and key from ITEMS; the arguments only say which item.
+    let item = |id: &str, _text: &str, _keys: Option<&str>| {
+        let (label, accel) = lookup(id);
+        build(id, label, accel)
+    };
 
-    let settings_item = item(MENU_SETTINGS, if mac { "Settings…" } else { "Settings" }, Some("CmdOrCtrl+,"))?;
-    let quit_item = item(MENU_QUIT, if mac { "Quit Fistbump" } else { "Quit" }, Some("CmdOrCtrl+Q"))?;
+    let settings_item = item(MENU_SETTINGS, "", None)?;
+    let quit_item = build(MENU_QUIT, if mac { "Quit Fistbump" } else { "Quit" }, Some("CmdOrCtrl+Q"))?;
     let updates_item = item("do:check-updates", "Check for Updates…", None)?;
 
     let mut menu = MenuBuilder::new(app);
@@ -123,8 +233,8 @@ pub fn build_app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&actual)
         .separator();
     if cfg!(debug_assertions) {
-        let reload = item(MENU_RELOAD, "Reload", Some("CmdOrCtrl+R"))?;
-        let devtools = item(MENU_DEVTOOLS, "Toggle Developer Tools", Some(if mac { "Alt+Cmd+I" } else { "Ctrl+Shift+I" }))?;
+        let reload = build(MENU_RELOAD, "Reload", Some("CmdOrCtrl+R"))?;
+        let devtools = build(MENU_DEVTOOLS, "Toggle Developer Tools", Some(if mac { "Alt+Cmd+I" } else { "Ctrl+Shift+I" }))?;
         view_builder = view_builder.item(&reload).item(&devtools).separator();
     }
     let view_submenu = view_builder.fullscreen().build()?;
@@ -260,5 +370,57 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
             let _ = app.opener().open_url(GUIDE_URL, None::<&str>);
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ids(v: &Value, out: &mut Vec<String>) {
+        match v {
+            Value::Array(a) => a.iter().for_each(|x| ids(x, out)),
+            Value::Object(o) => {
+                if let Some(Value::String(id)) = o.get("id") {
+                    out.push(id.clone());
+                }
+                if let Some(s) = o.get("submenu") {
+                    ids(s, out);
+                }
+                if let Some(s) = o.get("items") {
+                    ids(s, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    #[test]
+    fn model_has_the_six_menus_in_order() {
+        let m = menu_model();
+        let labels: Vec<&str> = m.as_array().unwrap().iter().map(|x| x["label"].as_str().unwrap()).collect();
+        assert_eq!(labels, ["File", "Edit", "View", "Go", "Window", "Help"]);
+    }
+
+    #[test]
+    fn every_model_item_is_in_the_table() {
+        let mut found = Vec::new();
+        ids(&menu_model(), &mut found);
+        for id in found {
+            let known = ITEMS.iter().any(|(i, _, _)| *i == id) || id == MENU_RELOAD || id == MENU_DEVTOOLS || ["file", "edit", "view", "go", "window", "help"].contains(&id.as_str());
+            assert!(known, "{id} is in the model but not in ITEMS");
+        }
+    }
+
+    #[test]
+    fn accelerators_do_not_collide() {
+        let mut seen = std::collections::HashMap::new();
+        for (id, _, accel) in ITEMS {
+            if let Some(a) = accel {
+                if let Some(prev) = seen.insert(*a, *id) {
+                    panic!("{a} is used by both {prev} and {id}");
+                }
+            }
+        }
     }
 }

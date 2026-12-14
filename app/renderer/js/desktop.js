@@ -244,6 +244,7 @@
     "go-calendar": () => document.getElementById("nav-calendar").click(),
     shortcuts: () => window.App.openSettings("desktop", "set-keys"),
     report: () => window.Report?.open(),
+    about: () => window.MenuStrip?.about(),
   };
   window.Desktop.menu = action => MENU[action]?.();
   if (desk?.onMenu) {
