@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -173,29 +172,33 @@ func TestEventHubDropsForSlowSubscriber(t *testing.T) {
 	if slow == nil || fast == nil {
 		t.Fatal("subscribe returned nil before close")
 	}
-	var mu sync.Mutex
+	// Publish more events than one buffer holds. The fast subscriber is drained
+	// after every publish, so it never falls behind and keeps every event; the
+	// slow subscriber is never read, so the hub drops for it once its buffer is
+	// full. Draining between publishes keeps the count exact instead of racing a
+	// background reader against the publish loop.
 	got := 0
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for range fast.ch {
-			mu.Lock()
-			got++
-			mu.Unlock()
-		}
-	}()
 	for i := 0; i < 3*eventSubscriberBuffer; i++ {
 		h.Publish("saved-search-run", map[string]any{"i": i})
+	drainFast:
+		for {
+			select {
+			case <-fast.ch:
+				got++
+			default:
+				break drainFast
+			}
+		}
+	}
+	if got != 3*eventSubscriberBuffer {
+		t.Fatalf("draining subscriber received %d of %d events", got, 3*eventSubscriberBuffer)
 	}
 	if len(slow.ch) != eventSubscriberBuffer {
 		t.Fatalf("slow subscriber buffered %d events, want the cap %d", len(slow.ch), eventSubscriberBuffer)
 	}
-	h.unsubscribe(fast) // closes fast.ch, ending the drain goroutine
-	<-done
-	mu.Lock()
-	defer mu.Unlock()
-	if got != 3*eventSubscriberBuffer {
-		t.Fatalf("draining subscriber received %d of %d events", got, 3*eventSubscriberBuffer)
+	h.unsubscribe(fast) // closing the channel lets its writer exit
+	if _, open := <-fast.ch; open {
+		t.Fatal("unsubscribed channel still delivered an event")
 	}
 	h.closeAll()
 	if h.subscribe() != nil {
