@@ -2655,3 +2655,15 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 @media (prefers-reduced-motion: reduce) { .menustrip-panel { animation: none; } }
 :root.high-contrast .menustrip-panel { border-width: 2px; border-color: currentColor; }
 .menustrip-panel button:active:not(:disabled) { transform: none; }
+.ctx-menu { min-width: 200px; }
+.menustrip-panel button.danger { color: var(--urgent-ink); }
+.menustrip-panel button.danger:hover, .menustrip-panel button.danger:focus { background: var(--urgent); color: var(--ink); }
+.menustrip-panel button:disabled { opacity: 0.45; }
+
+/* The drop veil: a dashed paper frame over the window while a file is dragged in. It never takes the pointer, so the drop lands on the page. */
+.drop-veil { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; pointer-events: none; background: color-mix(in srgb, var(--canvas-deep) 62%, transparent); animation: arrive var(--dur-base) var(--ease-settle) both; }
+.drop-veil::before { content: ""; position: absolute; inset: 14px; border: 2px dashed var(--mark); border-radius: var(--radius-paper); }
+.drop-veil > div { position: relative; padding: 14px 24px; border-radius: var(--radius-pill); background: var(--paper); color: var(--ink); font: 700 var(--fs-lede) var(--display, system-ui); box-shadow: 0 14px 36px var(--black-38); }
+.reduce-motion .drop-veil { animation: none; }
+@media (prefers-reduced-motion: reduce) { .drop-veil { animation: none; } }
+:root.high-contrast .drop-veil > div { outline: 2px solid currentColor; }
