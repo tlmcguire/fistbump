@@ -56,3 +56,51 @@ auto-save rules (17), start at login (18) and the Automations page (40) all ship
 
 ## Remaining Work After Wave 1
 Wave 1 shipped the whole of Phase E (14, 15, 16, 17, 18, 40) plus quick wins 20, 26 and 28. The phases F–K tables above are the catalog of what each remaining feature is; the authoritative order they land in is the [wave overview tracker](plans/wave-overview.md), which groups them into Wave 2 (search scope), Wave 3 (UX & AI feel), Wave 4 (tracker CRM), Wave 5 (fill-in), and 41 → 42 for later.
+
+## Backlog — brainstorm (not yet planned)
+Ideas captured in a December 2026 brainstorm against v0.9.2 and Wave 1. Not numbered and not planned yet: promoting one gives it the next item number (43+), a plan file under `plans/`, and its place in the [wave overview tracker](plans/wave-overview.md). All are subject to the same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. ★ = top pick by impact/effort.
+
+### Trust & safety
+- **Sketchy "AI trainer" gig detection** (user-reported) — postings claiming to "train AI" or "rate conversations" that are really sketchy: unverifiable employers, pay-bait ("up to $X/hr"), requests for upfront payment or sensitive personal info, tasks rating sexual or offensive content. Deterministic red-flag heuristics plus optional local-AI classification; warning chip on job detail and search results with "why flagged" transparency. Shares its mechanism with the scam heuristics below.
+- **Scam-posting heuristics** — free-mail domains, "training fee" language, company-domain mismatch → local warning chip.
+
+### Discovery signal quality
+- ★ **Posting lifecycle signals** — ghost-job/repost detection (live 90+ days, reappearing after vanishing), posting-change watchdog (content hash → "requirements changed"), posting-vanished detection ("likely filled", pairs with the shipped notifications).
+- ★ **Company ATS auto-discovery** — probe a company's career page to detect which ATS it runs and auto-add the board; turns watchlists (25) into automatic coverage.
+- **EU connector family** — Personio, Teamtailor, Homepage (the dominant European ATSes); extends item 19.
+- **"More like this"** — similar jobs from one posting via the opt-in semantic search.
+- **Pay-transparency chip** — static reference data on salary-disclosure laws (CO/NY/CA/WA etc.) on job detail; belongs in item 41's pack.
+
+### Personal intelligence (own data only)
+- ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data.
+- **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days."
+- **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing).
+- **Stalled-application alerts** — "3 applications stuck 21+ days" → notification (pairs with the shipped notifications).
+- **Personal skill-gap trend** — missing skills across searches over time → learning priorities (extends 37).
+- **Weekly reflection card** — local weekly digest: applications, responses, new matches, momentum vs. previous weeks; exportable; one card per week, no bombardment.
+- **Draft-learning loop** — bias future drafts using the recorded accept/reject/edit history; human-approved by construction.
+
+### Automation extensions (build on the shipped automation core)
+- ★ **Interview-stage auto-prep** — tracker moves to *Interviewing* → auto-generate the prep pack (posting, tailored version used, company notes, question bank); extends the shipped interview-prep drafts and notifications.
+- **Application kit bundle** — one click → folder with tailored resume + cover letter + posting snapshot + notes.
+- **Pipeline templates** — canned stage sequences per job type.
+- **Quiet-company watchdog** — watchlisted company stopped posting → hiring-freeze signal.
+- **Scheduled local digest** — weekly HTML/CSV summary of search results, generated and stored locally.
+
+### Documents & career toolkit
+- **Salary negotiation prep sheet** — from offer comparison + local AI + item 41's compensation data: counter range, script, leverage notes.
+- **Reference manager** — references, who got which resume version, contact notes (extends 34's activity log).
+- **Offer decision tracker** — expiration countdowns, decision deadlines, multi-offer matrix (extends the shipped offer comparison).
+- **Bullet quantifier** — AI suggests metric placeholders in resume bullets; the user fills the numbers.
+- **Job-vs-job compare** — side-by-side of two postings (the offer-compare dialog widened).
+
+### Platform & power users
+- ★ **MCP server** — expose local jobs/tracker/resume data to the user's own agent over MCP; fully local. Greenfield (the `feat/mcp-agent-integration` branch has no commits).
+- **Headless CLI** — `fistbump search / save / export` over the same backend for scripting.
+- **Calendar invite import** — `.ics` import of interview invites → auto tracker entries (export is shipped).
+- **LinkedIn data-export import** — JSON import complementing CSV import (36).
+- **i18n expansion** — ja/pt/pl locales on the existing de/fr/es infrastructure.
+
+### Whimsy & retention (Pico)
+- **Momentum meter** — gentle personal streaks ("your best application week yet"); local, opt-in, no leaderboards.
+- **Mascot states** — Pico reacts to tracker/automation events (interview countdown, digest ready).
