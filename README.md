@@ -6,6 +6,11 @@ A local-first job application assistant. It stores a master resume (`.pdf`, `.do
 
 Fistbump uses Tauri v2, a Go backend, and SQLite.
 
+## What’s new in v0.9.2
+
+- **Faster startup.** The window opens immediately while the backend warms up in the background, view code loads on demand instead of at boot, and startup cleanup runs after the port is announced. Launch check: window shown in 691 ms vs backend ready at 1042 ms; the backend announces its port in 15 ms on a 17 MB database (was 160–500 ms).
+- **Theme grid alignment.** Settings theme swatch rows stay aligned with mixed label lengths.
+
 ## What’s new in v0.9.1
 
 - **Semantic search.** An opt-in local embedding model matches results by meaning, folds duplicate listings together, and shows a "% similar" signal with the matched words. The toggle lives in Settings → Job search and stays greyed out until you download a model; when several models are downloaded, you pick the writing and embedding model in use.
