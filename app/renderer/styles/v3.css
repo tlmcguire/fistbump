@@ -479,9 +479,11 @@
 .alert-import-row { min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--rule); overflow-wrap: anywhere; }
 .alert-import-row a, .alert-import-row small { margin-inline: 6px; }
 .alert-import-row div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
-.command-dialog { width: min(530px, calc(100vw - 36px)); }
+:root dialog.ask.command-dialog { width: min(530px, calc(100vw - 36px)); padding: 48px 24px 24px; position: relative; }
 .command-dialog > input { width: 100%; }
-.command-options { list-style: none; padding: 0; margin: 10px 0; max-height: 50vh; overflow-y: auto; }
+.command-close { position: absolute; top: 12px; inset-inline-end: 12px; width: 28px; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; border-radius: 8px; }
+.command-options { list-style: none; padding: 0; margin: 14px 0 0; max-height: 50vh; overflow-y: auto; display: grid; gap: 4px; }
+.command-dialog > [role="status"] { margin: 14px 0 0; }
 .command-options button { width: 100%; height: auto; min-height: 38px; white-space: normal; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: start; }
 .command-options button > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .command-options button small { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -526,9 +528,13 @@
 /* ==================== Home ==================== */
 
 /* The strip above Home takes the top of the canvas, so the two read as one surface. */
-.app[data-route="home"] .titlebar { background: var(--canvas-2); }
+.app[data-route="home"] .titlebar,
+.app[data-route="calendar"] .titlebar,
+.app[data-route="tracker"] .titlebar { background: var(--canvas-2); }
 /* Themes paint their own art over the page instead of the canvas gradient, so the strip takes the page colour. */
-:root[data-theme] .app[data-route="home"] .titlebar { background: var(--bg); }
+:root[data-theme] .app[data-route="home"] .titlebar,
+:root[data-theme] .app[data-route="calendar"] .titlebar,
+:root[data-theme] .app[data-route="tracker"] .titlebar { background: var(--bg); }
 .app[data-route="job"] .titlebar { background: var(--canvas-2); }
 :root[data-theme] .app[data-route="job"] .titlebar { background: var(--bg); }
 .app[data-route="list"] .titlebar { background: var(--canvas-2); }
@@ -1446,9 +1452,9 @@ img.plugin-preview.loaded { opacity: 1; }
 /* ==================== Find: the search bar ==================== */
 
 /* The Find bar sits on the page like the rest of v3: fields are tinted wells, Search is the one gold action. */
-.app[data-route="jobs"] #main > .toolbar { background: var(--bg); border-bottom: 1px solid color-mix(in srgb, var(--on-canvas) 10%, transparent); box-shadow: none; }
+.app[data-route="jobs"] #main > .toolbar { background: var(--canvas-2); border-bottom: 1px solid color-mix(in srgb, var(--on-canvas) 10%, transparent); box-shadow: none; }
 :root[data-theme] .app[data-route="jobs"] #main > .toolbar { background: var(--bg); }
-.app[data-route="jobs"] .titlebar { background: var(--bg); } /* matches the result panes below, still drawn on --bg */
+.app[data-route="jobs"] .titlebar { background: var(--canvas-2); } /* the top of the page's own gradient, so no band of another blue sits above it */
 :root[data-theme] .app[data-route="jobs"] .titlebar { background: var(--bg); }
 .app[data-route="jobs"] #search-form { gap: 10px; padding: 10px 24px 12px; }
 :root .app[data-route="jobs"] #search-form > .field input,

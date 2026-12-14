@@ -491,9 +491,7 @@ test('the resume target length sets what the page-count badge checks', async ({ 
   await expect(window.locator('.rs3-target-custom')).toBeHidden();
 });
 
-test('the navigation bar can move to the top, where it is also the drag area', async ({ window }) => {
-  await window.locator('#tab-settings').click();
-  await window.locator('.st3-barPosition-row button[data-value="top"]').click();
+test('the navigation bar sits at the top by default, where it is also the drag area, and can move to the bottom', async ({ window }) => {
   await expect(window.locator('html')).toHaveClass(/bar-top/);
   await expect(window.locator('.titlebar')).toBeHidden();
   const bar = await window.locator('.bottombar').boundingBox();

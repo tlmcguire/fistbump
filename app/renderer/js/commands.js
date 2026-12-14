@@ -29,9 +29,15 @@ window.Commands = (() => {
       placeholder: "Find a command or saved search", autocomplete: "off"});
     const list = el("ul", {class: "command-options"});
     const empty = el("p", {role: "status", hidden: true});
-    const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
+    const close = el("button", {type: "button", class: "command-close", "aria-label": "Close command palette", onclick: () => dialog.close()}, "\u00d7");
     const dialog = el("dialog", {class: "ask command-dialog", "aria-label": "Command palette"},
-      input, list, empty, el("div", {class: "ask-actions"}, close));
+      close, input, list, empty);
+    //a click on the backdrop (the dialog element itself, outside its padding box) closes it
+    dialog.addEventListener("mousedown", event => {
+      if (event.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+    });
     let searches = [];
     let plugins = [];
     let highlight = 0;

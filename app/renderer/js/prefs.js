@@ -14,7 +14,7 @@ window.Prefs = (() => {
     paper: "cream",          // the panels: cream | white | tinted (a wash of the accent)
     inkMarks: true,          // hand-drawn underlines, circles and stars
     accent: "theme",         // theme (the theme's own) | gold | coral | mint | sky | violet | rose
-    barPosition: "bottom",   // where the navigation bar sits: bottom | top
+    barPosition: "top",      // where the navigation bar sits: top | bottom
     globalShortcut: false,   // Cmd/Ctrl+Alt+Space brings Fistbump forward with the search box, from any app
     keepSearchesRunning: false, // close to the tray so scheduled checks can continue
     menuBarItem: false,      // a menu-bar (tray) item that shows what is due
