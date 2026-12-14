@@ -5,7 +5,7 @@ Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the det
 **Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
 ## Wave 2 — Automation, Scope, Insight & UX
-**Shared foundation:** the saved-search scheduler is in the app (interval runs, schedule CRUD, run history in `saved_search_runs`, tray background checks). What is missing is the push channel: an SSE event bus so the renderer learns about runs and other background work without polling. Item 14 now covers exactly that bus; items 15, 16, 17, 26 and 30 consume it.
+**Shared foundation:** the saved-search scheduler is in the app (interval runs, schedule CRUD, run history in `saved_search_runs`, tray background checks). What is missing is the push channel: an SSE event bus so the renderer learns about runs and other background work without polling. Item 14 now covers exactly that bus; items 15, 16, 17, 26 and 30 consume it. Item 40 gives all of it a single home: an Automations page where scheduled searches, auto-save rules, auto-tailor queues and notification toggles live.
 
 ### Phase E — Automation & Freshness
 | # | Feature | Effort | Plan |
@@ -15,6 +15,7 @@ Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the det
 | 16 | Auto-tailor queue: bulk local drafts above a fit threshold | M | [plans/16-auto-tailor-queue.md](plans/16-auto-tailor-queue.md) |
 | 17 | Auto-save rules: jobs matching X above fit Y save themselves | S | [plans/17-auto-save-rules.md](plans/17-auto-save-rules.md) |
 | 18 | Start at login (background refresh ships with the scheduler + tray) | S | [plans/18-startup-and-background-refresh.md](plans/18-startup-and-background-refresh.md) |
+| 40 | Automations page: hub for scheduled searches, auto-save rules, auto-tailor queue, notifications | M | [plans/40-automations-page.md](plans/40-automations-page.md) |
 
 ### Phase F — Search Scope
 | # | Feature | Effort | Plan |
@@ -57,10 +58,11 @@ Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the det
 
 ## Wave 2 Implementation Order
 1. **Item 14 (SSE event bus)** — the scheduler it pushes from is already in the app, so the bus is small; 15, 16, 17, 26 and 30 consume it.
-2. **Items 15 + 18 (new-match notifications, start at login)** — the freshness loop becomes visible and hands-off; small on top of 14.
-3. **Item 19 (SmartRecruiters first, then iCIMS, Workable, Recruitee)** — biggest search-scope win; each connector is independent once the pattern lands.
-4. **Items 20 + 21 + 23 (multi-location, currency, skill-first)** — cheap query upgrades that widen who the search works for.
-5. **Items 28 + 29 (keyboard loop, wizard)** — the highest-rated UX gaps from `ui-critique-notes.md` that are still unbuilt (the palette itself shipped).
-6. **Item 30 (streaming) + 32 + 33 (providers, model advice)** — perceived speed and AI reach.
-7. **Items 34–37 (tracker CRM)** — turn the tracker from a list into a workflow; 37 wants 34's event log.
-8. **Items 24, 25, 26, 31, 38, 39** — fill in as capacity allows.
+2. **Item 40 (Automations page)** — the shell needs no new backend (the schedule API is shipped), so it can start alongside 14; rules and queue sections fold in as 16/17 land.
+3. **Items 15 + 18 (new-match notifications, start at login)** — the freshness loop becomes visible and hands-off; small on top of 14.
+4. **Item 19 (SmartRecruiters first, then iCIMS, Workable, Recruitee)** — biggest search-scope win; each connector is independent once the pattern lands.
+5. **Items 20 + 21 + 23 (multi-location, currency, skill-first)** — cheap query upgrades that widen who the search works for.
+6. **Items 28 + 29 (keyboard loop, wizard)** — the highest-rated UX gaps from `ui-critique-notes.md` that are still unbuilt (the palette itself shipped).
+7. **Item 30 (streaming) + 32 + 33 (providers, model advice)** — perceived speed and AI reach.
+8. **Items 34–37 (tracker CRM)** — turn the tracker from a list into a workflow; 37 wants 34's event log.
+9. **Items 24, 25, 26, 31, 38, 39** — fill in as capacity allows.
