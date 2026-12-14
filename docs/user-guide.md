@@ -47,13 +47,13 @@ If your Linux is missing the libraries the app needs, the message will say which
 
 ## First run
 
-Fistbump opens on **Home**. Everything is reached from the bar at the bottom of the window: **Home**, **Jobs**, **Resume**, the search box, and the gear for **Settings**. Press **⌘K** (or **Ctrl+K**) to jump to the search box from anywhere.
+Fistbump opens on **Home**. Everything is reached from the bar at the top of the window: **Home**, **Jobs**, **Resume**, the search box, and the gear for **Settings**. Press **⌘K** (or **Ctrl+K**) to jump to the search box from anywhere.
 
 Home shows what needs you today, your next seven days (follow-ups, interviews and closing dates), every job by stage, and new postings that match your target roles. Start with your resume.
 
 ### 1. Build your master resume
 
-1. Click **Resume** in the bottom bar. The **Ready to tailor?** panel lists what is still missing; click **Add** beside an item to go straight to its field.
+1. Click **Resume** in the navigation bar. The **Ready to tailor?** panel lists what is still missing; click **Add** beside an item to go straight to its field.
 2. Fill in your details: name, email, phone, where you live, the kind of work you are looking for.
 3. Add each job you have had, with what you did and what came of it.
 4. Add your education. Under **Degree layout**, choose **One line per group** (the default) or **Separate lines**. Only degrees from the same known institution with compatible graduation dates and GPAs can share a line.
@@ -199,7 +199,7 @@ In **Settings**, under **Appearance & accessibility**, you can choose from 11 st
 - **Accent color**: the theme's own, or one of six for every theme.
 - **Paper**: cream, white, or tinted with the accent.
 - **Ink marks**: the hand-drawn underlines, circles and stars, or off.
-- **Navigation bar**: at the bottom of the window or at the top.
+- **Navigation bar**: at the top of the window (the default) or at the bottom.
 - **Motion** offers Full, Gentle (short fades), None, and Match system. Match system responds when your computer’s reduced-motion preference changes. With reduced motion enabled, Windows and Linux use Gentle and macOS uses None.
 
 **Text size**, **Increase contrast** and **Underline links** apply across every theme. The **View** menu has Day or Night, the navigation bar and text size too.

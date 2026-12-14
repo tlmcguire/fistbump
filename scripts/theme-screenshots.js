@@ -161,7 +161,7 @@ const installMockApi = async (page) => {
   //Home's matches come from a live search; wait for them so no picture says "Looking for roles"
   await page.waitForFunction(() => !document.body.innerText.includes('Looking for roles that match'), null, { timeout: 30000 }).catch(() => {});
   //settled pictures, the bar where most people keep it, and the Night version of each theme
-  await page.evaluate(() => { window.Prefs.set('reduceMotion', 'on'); window.Prefs.set('barPosition', 'bottom'); window.Prefs.set('mode', 'night'); });
+  await page.evaluate(() => { window.Prefs.set('reduceMotion', 'on'); window.Prefs.set('barPosition', 'top'); window.Prefs.set('mode', 'night'); });
   for (const theme of ALL_THEMES) {
     await page.evaluate((t) => window.Prefs.set('theme', t), theme);
     await page.waitForTimeout(220);

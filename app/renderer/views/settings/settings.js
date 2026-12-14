@@ -306,8 +306,8 @@ window.Settings = {
         [["cream", "Cream"], ["white", "White"], ["tinted", "Tinted"]]);
       const marksRow = segRow("inkMarks", "Ink marks", "The hand-drawn underlines, circles and stars. Checks that show progress always stay.",
         [[true, "Drawn"], [false, "Off"]]);
-      const barRow = segRow("barPosition", "Navigation bar", "Home, Jobs, Resume, Search and the search box, at the bottom of the window or at the top.",
-        [["bottom", "Bottom"], ["top", "Top"]]);
+      const barRow = segRow("barPosition", "Navigation bar", "Home, Jobs, Resume, Search and the search box, at the top of the window or at the bottom.",
+        [["top", "Top"], ["bottom", "Bottom"]]);
       gallery.after(modeRow);
       accentRow.after(paperRow, marksRow, barRow);
       //Calendar: where a plan goes, and which day a week starts on. The rest is in index.html.

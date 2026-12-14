@@ -71,7 +71,7 @@ const postings = ['data-analyst', 'backend-engineer', 'financial-analyst', 'data
   }, ids[2]);
 
   //the pictures are of where things settle, not of things arriving
-  await page.evaluate(() => { window.Prefs.set('reduceMotion', 'on'); window.Prefs.set('barPosition', 'bottom'); window.Prefs.set('mode', 'night'); });
+  await page.evaluate(() => { window.Prefs.set('reduceMotion', 'on'); window.Prefs.set('barPosition', 'top'); window.Prefs.set('mode', 'night'); });
   const go = async (route) => { await page.evaluate((r) => window.App.go(r), route); };
 
   //Home fills its matches panel after the rest (a live search), so wait for it to settle
