@@ -40,6 +40,7 @@ window.SearchChecks = {
     const historyList = el("ul");
     history.append(historyList);
     const runNow = el("button", {type: "button", hidden: !schedule || !api.runSchedule}, "Run now");
+    const manage = el("button", {type: "button", onclick: () => { dialog.close(); window.App?.go("automations"); }}, "Manage in Automations");
     const shortlist = api.shortlist ? window.SearchShortlist.build(entry.id, Boolean(schedule)) : null;
     let poll;
     let savePending = false;
@@ -51,7 +52,7 @@ window.SearchChecks = {
     };
     if (window.api?.eventsBus?.available) window.addEventListener("fistbump:events", onRunEvent);
     dialog.append(el("h2", {text: entry.name}), el("p", {text: "Checks run while Fistbump is open."}),
-      frequency, summary, resultList, history, shortlist?.element, el("div", {class: "ask-actions"}, close, runNow, save));
+      frequency, summary, resultList, history, shortlist?.element, el("div", {class: "ask-actions"}, close, runNow, manage, save));
     dialog.addEventListener("close", () => {
       clearTimeout(poll);
       window.removeEventListener("fistbump:events", onRunEvent);

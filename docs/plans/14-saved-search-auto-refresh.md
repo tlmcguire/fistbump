@@ -1,6 +1,6 @@
 # 14. Saved-search auto-refresh — SSE event bus
 
-**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** S · **Status:** In progress (Wave 1, branch `feat/wave1-automation-core`; scheduler shipped)
+**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** S · **Status:** Done (Wave 1, branch `feat/wave1-automation-core`; scheduler shipped)
 **Depends on:** nothing. The scheduler this pushes from is already in the app; the bus is the remaining shared foundation for items 15, 16, 17, 26 and 30 — build it first.
 
 ## Goal
@@ -31,27 +31,40 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Event bus
-- [ ] SSE route with loopback token auth; hub with `Publish(event, data)`, per-connection channels, drop for slow clients.
-- [ ] Emit `saved-search-run` on run completion; emit `state` on connect so a renderer resyncs.
+- [x] SSE route with loopback token auth; hub with `Publish(event, data)`, per-connection channels, drop for slow clients.
+- [x] Emit `saved-search-run` on run completion; emit `state` on connect so a renderer resyncs.
 
 ### Phase 2 — Renderer wiring
-- [ ] Shared `EventSource` in `tauri-bridge.js` → `fistbump:events` CustomEvents.
-- [ ] Run-driven "N new" pill; `run_on_launch` setting honored by the scheduler.
+- [x] Shared `EventSource` in `tauri-bridge.js` → `fistbump:events` CustomEvents.
+- [x] Run-driven "N new" pill; `run_on_launch` setting honored by the scheduler.
 
 ### Phase 3 — Tests and docs
-- [ ] E2E: start the backend with a fake searcher, wait a tick, assert the run is recorded and the SSE event is delivered.
-- [ ] Update `docs/api.md` (route, setting key).
+- [x] E2E: start the backend with a fake searcher, wait a tick, assert the run is recorded and the SSE event is delivered.
+- [x] Update `docs/api.md` (route, setting key).
 
 ## API / schema changes
 - `GET /v1/events/stream` (SSE). No schema change.
 - Settings: `automation.run_on_launch`.
 
 ## Acceptance criteria
-- [ ] With a scheduled search due, the renderer updates its New badge from the event without polling or reopening the view.
-- [ ] A reconnecting renderer receives the startup `state` event and resyncs.
-- [ ] With `run_on_launch` on, due searches run once at startup without user action.
-- [ ] `go test ./...`, `npm test` pass; e2e covers the tick path.
+- [x] With a scheduled search due, the renderer updates its New badge from the event without polling or reopening the view.
+- [x] A reconnecting renderer receives the startup `state` event and resyncs.
+- [x] With `run_on_launch` on, due searches run once at startup without user action.
+- [x] `go test ./...`, `npm test` pass; e2e covers the tick path.
 
 ## Risks & notes
 - The backend exits when stdin closes; the bus must share that context and shut down cleanly.
 - Events are not persisted; reconnect resyncs by re-fetching state.
+## Build notes (Wave 1)
+
+- The renderer never opens the SSE stream itself: `EventSource` cannot carry the
+  bearer header, and the renderer holds neither the backend URL nor the token by
+  design. The Tauri host (`src-tauri/src/backend.rs`) keeps one stream open per
+  backend generation and re-broadcasts each frame as a `backend:event` IPC event;
+  the shared listener in `tauri-bridge.js` re-dispatches it as `fistbump:events`.
+  The plan's "shared EventSource" is this pump — same contract, one hop fewer to
+  leak the token.
+- Flushing SSE needed `http.NewResponseController`: the logging middleware's
+  writer wrapper does not promote `Flush()` because it is not part of
+  `http.ResponseWriter`'s method set.
+- `run_on_launch` drains every due search once at launch, capped at 20 per launch.

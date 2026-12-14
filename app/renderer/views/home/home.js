@@ -465,7 +465,9 @@
           el("strong", {text: approvals === 1 ? "1 agent proposal to review" : `${approvals} agent proposals to review`}),
           el("button", {type: "button", id: "home-open-approvals", onclick: () => window.AgentApprovals.open()}, "Open approvals")) : null,
         checksError ? el("p", {role: "status", text: checksError}) : null, digest,
-        entryRows.length ? el("ul", {class: "approval-rows", "aria-label": "Scheduled searches"}, entryRows) : null);
+        entryRows.length ? el("ul", {class: "approval-rows", "aria-label": "Scheduled searches"}, entryRows) : null,
+        el("p", {class: "home3-activity-manage"},
+          el("button", {type: "button", class: "link-button", onclick: () => window.App?.go("automations")}, "Manage schedules in Automations")));
       if (focusId) section.querySelector(`#${CSS.escape(focusId)}`)?.focus();
     };
 

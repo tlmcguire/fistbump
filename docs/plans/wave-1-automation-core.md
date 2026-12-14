@@ -10,12 +10,20 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 
 | Order | Item | Plan | Effort | Depends on | Status |
 |-------|------|------|--------|------------|--------|
-| 1 | 14 — SSE event bus | [14-saved-search-auto-refresh.md](14-saved-search-auto-refresh.md) | S | nothing (foundation) | In progress |
-| 2 | 40 — Automations page shell | [40-automations-page.md](40-automations-page.md) | M | none hard; 14 makes it live | Planned |
+| 1 | 14 — SSE event bus | [14-saved-search-auto-refresh.md](14-saved-search-auto-refresh.md) | S | nothing (foundation) | Done |
+| 2 | 40 — Automations page shell | [40-automations-page.md](40-automations-page.md) | M | none hard; 14 makes it live | In progress |
 | 3 | 15 — New-match + download notifications | [15-os-notifications.md](15-os-notifications.md) | S | 14 | Planned |
 | 4 | 17 — Auto-save rules | [17-auto-save-rules.md](17-auto-save-rules.md) | S | 14 | Planned |
 | 5 | 18 — Start at login | [18-startup-and-background-refresh.md](18-startup-and-background-refresh.md) | S | pairs with 14's `run_on_launch` | Planned |
 | 6 | 16 — Auto-tailor queue | [16-auto-tailor-queue.md](16-auto-tailor-queue.md) | M | 14; heaviest bus-consumer | Planned |
+
+### Parallel quick wins (anytime, zero dependencies — slot between items above)
+
+| Item | Plan | Effort | Why now | Status |
+|------|------|--------|---------|--------|
+| 26 — History UI & trends | [26-search-run-history.md](26-search-run-history.md) | S | backend already shipped; visible value now, and it seeds the personal-demand story 41/42 build on | Planned |
+| 28 — Tailor keyboard loop | [28-tailor-keyboard-loop.md](28-tailor-keyboard-loop.md) | S | top-rated UX gap from the app's own critique | Planned |
+| 20 — Multi-location search | [20-multi-location-search.md](20-multi-location-search.md) | S | cheap query upgrade | Planned |
 
 Status values: Planned → In progress → Done. An item is Done when its plan's acceptance criteria all pass and `go test ./...`, `npm test`, and e2e are green.
 
@@ -23,9 +31,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 1. Item 14 — SSE event bus
 
-- [ ] **Phase 1 — Event bus:** `GET /v1/events/stream` with loopback token auth; hub with `Publish(event, data)`, per-connection channels, non-blocking drop for slow clients; emit `saved-search-run` on run completion and `state` on connect.
-- [ ] **Phase 2 — Renderer wiring:** shared `EventSource` in `tauri-bridge.js` re-dispatched as `fistbump:events`; run-driven "N new" pill; `automation.run_on_launch` setting honored by the scheduler.
-- [ ] **Phase 3 — Tests and docs:** e2e (fake searcher → tick → run recorded + SSE event delivered); `docs/api.md` updated (route, setting key).
+- [x] **Phase 1 — Event bus:** `GET /v1/events/stream` with loopback token auth; hub with `Publish(event, data)`, per-connection channels, non-blocking drop for slow clients; emit `saved-search-run` on run completion and `state` on connect.
+- [x] **Phase 2 — Renderer wiring:** shared `EventSource` in `tauri-bridge.js` re-dispatched as `fistbump:events`; run-driven "N new" pill; `automation.run_on_launch` setting honored by the scheduler.
+- [x] **Phase 3 — Tests and docs:** e2e (fake searcher → tick → run recorded + SSE event delivered); `docs/api.md` updated (route, setting key).
 
 ### 2. Item 40 — Automations page shell
 
@@ -56,9 +64,27 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - [ ] **Phase 2 — Renderer:** "Queue all new" control on Discover results and Saved jobs; queue tray with engine badges; settings (toggle, min-fit slider, engine picker).
 - [ ] **Phase 3 — Tests and docs:** unit (queue dedupe, source labeling, threshold gating); e2e (queue 3 jobs with rules engine → all done, suggestions pending); api.md, schema.md, user guide.
 
+### 7. Item 26 — History UI & trends
+
+- [ ] **Phase 2 — Renderer:** history strip on saved-search rows (counts + status, error text for failed runs); weekly totals line on Home.
+- [ ] **Phase 3 — Docs:** api.md route note; user guide.
+
+### 8. Item 28 — Tailor keyboard loop
+
+- [ ] **Phase 1 — Keys & focus:** j/k/a/r/e key handler with focus-context guards; focus ring across themes.
+- [ ] **Phase 2 — Progress & help:** "N of M reviewed" counter; `?` shortcuts popover; Settings shortcut list.
+- [ ] **Phase 3 — Tests & docs:** unit (key guards, focus order); e2e (keyboard-only review); user guide.
+
+### 9. Item 20 — Multi-location search
+
+- [ ] **Phase 1 — Backend:** `Query.Locations` with validation/normalization; connector any-match + remote-inclusion + ranking bump; unit tests.
+- [ ] **Phase 2 — Renderer:** chips location input; saved-search round-trip test.
+- [ ] **Phase 3 — Docs:** api.md Query shape; user guide.
+
 ## Wave completion
 
-- [ ] All six items Done; acceptance criteria of each plan pass.
+- [ ] All six core items Done; acceptance criteria of each plan pass.
+- [ ] All three quick wins (26, 28, 20) Done; acceptance criteria of each plan pass.
 - [ ] `go test ./...`, `npm test`, and e2e green on the branch.
 - [ ] `docs/api.md`, `docs/schema.md`, user guide updated for new routes, columns, and settings keys.
 - [ ] `docs/planned-features.md` Wave 2 table updated: shipped items dropped, numbers kept stable.
@@ -66,3 +92,5 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 ## Log
 
 - 2026-12-14 — Branch `feat/wave1-automation-core` created off `main` (v0.9.2 docs state). Tracker doc added; item 14 started (exploration of server.go, scheduler, bridge done).
+- 2026-12-14 — Item 14 done: SSE bus in the Go backend (token auth, hub, `state` + `saved-search-run` events, `run_on_launch` drain), Tauri host pump re-broadcasting frames as `backend:event`, shared renderer listener re-dispatching `fistbump:events`, Home and the schedule dialog refresh from events instead of polling. `go test ./...` (all packages), `cargo test --lib` (18), `npm test` (85) and the new `e2e/automation.spec.js` all pass. Fixed a pre-existing motion unit test that tripped on the `bar-top` class. Build notes are in the item 14 plan.
+- 2026-12-14 — Wave scope widened: items 26 (history UI & trends), 28 (tailor keyboard loop) and 20 (multi-location search) added as parallel quick wins — zero dependencies, slot between the core items. Wave is now nine items.
