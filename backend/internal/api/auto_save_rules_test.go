@@ -42,7 +42,7 @@ func TestAutoSaveRuleIntakeGatesOnFitAndMissing(t *testing.T) {
 		newPost("edge", &connectors.Fit{Percent: 70, Missing: []string{"Terraform"}}),  // intake: at the threshold, one gap allowed
 		newPost("low", &connectors.Fit{Percent: 69}),                                   // below the fit threshold
 		newPost("gaps", &connectors.Fit{Percent: 90, Missing: []string{"Go", "Rust"}}), // too many real gaps
-		newPost("nofit", nil),                                                          // nothing to gate on
+		newPost("nofit", nil), // nothing to gate on
 		{Identity: "old", ScheduleChange: "updated", Source: "greenhouse", Board: "acme", ExternalID: "old",
 			CompanyName: "Acme", PositionTitle: "Python Engineer old", RawText: "Write Python",
 			Fit: &connectors.Fit{Percent: 99}}, // not new to this search

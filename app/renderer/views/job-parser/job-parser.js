@@ -1752,6 +1752,8 @@ window.JobParser = {
         const collection = /^catalog:([1-9]\d*)$/.exec(source);
         //"data analyst, " is "data analyst": stray commas and spaces are tidied in the box as well
         $("search-keywords").value = words("search-keywords").join(", ");
+        const locationText = $("search-location").value.trim();
+        const locations = parseLocations(locationText);
         const query = {
           source: collection ? "catalog" : source,
           ...(collection ? {collection_id: Number(collection[1])} : {}),
@@ -1759,7 +1761,8 @@ window.JobParser = {
           ...(source === "discovery" ? {discovery_feeds: DISCOVERY_FEEDS.filter(feed => $(feedField(feed)).checked), discovery_depth: Number($("search-discovery-depth").value) || 100} : {}),
           keywords: words("search-keywords"),
           title_expression: $("search-title-expression").value.trim(),
-          location: $("search-location").value.trim(),
+          location: locationText,
+          ...(locations.length && !radiusMiles ? {locations} : {}),
           ...(radiusMiles ? {radius_miles: radiusMiles} : {}),
           work_mode: $("search-work-mode").value,
           remote_country: $("search-remote-country").value,
@@ -2775,6 +2778,18 @@ window.JobParser = {
         return match ? Math.round(parseFloat(match[1]) * (match[2] ? 1000 : 1)) : 0;
       };
       const payLabel = amount => amount >= 1000 ? `$${Math.round(amount / 1000)}k` : `$${amount}`;
+
+      //The location box accepts several places separated by commas ("Boston, NYC, Remote"). A
+      //two-letter part is a state code and stays with the city before it, so "Columbia, SC, Boston"
+      //is Columbia (in South Carolina) and Boston rather than three places. Mirrors the backend.
+      const parseLocations = text => {
+        const out = [];
+        for (const part of String(text ?? "").split(",").map(p => p.trim()).filter(Boolean)) {
+          if (out.length && /^[a-zA-Z]{2}$/.test(part)) out[out.length - 1] += `, ${part}`;
+          else out.push(part);
+        }
+        return out;
+      };
 
       //Recent searches: the form fields of each search that ran, newest first, kept on this computer only.
       const HISTORY_KEY = "fistbump.search-history";

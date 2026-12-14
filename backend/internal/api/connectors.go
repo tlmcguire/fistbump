@@ -195,7 +195,7 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 	}
 	q.Keywords = keywords
 	// With nothing to search by, fall back to the user's target positions, then their latest job title.
-	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
+	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Locations) == 0 && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
 		q.Keywords = s.defaultKeywords(ctx)
 	}
 	exclude := make([]string, 0, len(q.Exclude))
@@ -235,7 +235,7 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 	}
 	q.PrepareTitleExpression()
 	// Keywords are optional when the search is narrowed some other way: a place, an industry, ATS source or boards.
-	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
+	if len(q.Keywords) == 0 && strings.TrimSpace(q.TitleExpression) == "" && q.RadiusMiles == 0 && strings.TrimSpace(q.Location) == "" && len(q.Locations) == 0 && len(q.Categories) == 0 && len(q.Boards) == 0 && strings.TrimSpace(q.Company) == "" && q.Source == "" {
 		return connectors.SearchResult{}, validationFailed("Enter keywords, a location or an industry to search")
 	}
 	if len(q.Keywords) > maxKeywords {
@@ -272,7 +272,8 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 			return connectors.SearchResult{}, err
 		}
 		q.WithinRadius = match
-		q.Location = "" // the entered location is the radius center in this mode
+		q.Location = ""   // the entered location is the radius center in this mode
+		q.Locations = nil // so is every listed place; the radius replaces them
 	}
 
 	// The user can turn the resume off: the postings are then neither rated against it nor
@@ -618,7 +619,6 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 	defer stop()
 	cache, _ := lister.(cachedBoardLister)
 	oldest := time.Now().UTC().AddDate(0, 0, -q.PostedWithin)
-	locNeedle := strings.ToLower(strings.TrimSpace(q.Location))
 
 	var (
 		mu      sync.Mutex
@@ -669,7 +669,7 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 			}
 			var localMatched []connectors.Posting
 			for _, p := range list {
-				if !customPostingMatches(p, q, locNeedle, oldest) {
+				if !customPostingMatches(p, q, oldest) {
 					continue
 				}
 				if q.FitOf != nil && p.RawText != "" {
@@ -784,7 +784,7 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 	result.NextOffset = end
 }
 
-func customPostingMatches(p connectors.Posting, q connectors.Query, locNeedle string, oldest time.Time) bool {
+func customPostingMatches(p connectors.Posting, q connectors.Query, oldest time.Time) bool {
 	if q.WithinRadius != nil && !q.WithinRadius(p.Location) {
 		return false
 	}
@@ -795,8 +795,20 @@ func customPostingMatches(p connectors.Posting, q connectors.Query, locNeedle st
 	if q.WorkMode != "" && q.WorkMode != connectors.WorkModeAny && !strings.EqualFold(p.WorkMode, q.WorkMode) {
 		return false
 	}
-	if locNeedle != "" && !strings.Contains(strings.ToLower(p.Location), locNeedle) && !strings.EqualFold(p.WorkMode, connectors.WorkModeRemote) {
-		return false
+	// Any one of the requested places lets the posting through; a remote posting
+	// passes regardless, since it has no city of its own to match.
+	if locs := q.SearchLocations(); len(locs) > 0 {
+		place := strings.ToLower(p.Location)
+		matched := false
+		for _, loc := range locs {
+			if strings.Contains(place, strings.ToLower(loc)) {
+				matched = true
+				break
+			}
+		}
+		if !matched && !strings.EqualFold(p.WorkMode, connectors.WorkModeRemote) {
+			return false
+		}
 	}
 	if q.PostedWithin > 0 && !p.UpdatedAt.IsZero() && p.UpdatedAt.Before(oldest) {
 		return false

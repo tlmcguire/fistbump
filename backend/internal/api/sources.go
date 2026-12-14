@@ -91,7 +91,7 @@ func (s *Server) searchFeed(ctx context.Context, q connectors.Query, source stri
 	}
 	progress := connectors.ProgressFrom(ctx)
 	progress.SetTotal(1)
-	req := feeds.Request{Keywords: q.Keywords, Location: q.Location, Keys: keys}
+	req := feeds.Request{Keywords: q.Keywords, Location: strings.Join(q.SearchLocations(), ", "), Keys: keys}
 	client := s.feedClient()
 	var list []connectors.Posting
 	var err error
@@ -121,7 +121,6 @@ func (s *Server) searchFeed(ctx context.Context, q connectors.Query, source stri
 	result.BoardsSearched = 1
 	result.PostingsScanned = len(list)
 	oldest := time.Now().UTC().AddDate(0, 0, -q.PostedWithin)
-	locNeedle := strings.ToLower(strings.TrimSpace(q.Location))
 	wantCompany := strings.ToLower(strings.TrimSpace(q.Company))
 	var matched []connectors.Posting
 	for _, p := range list {
@@ -129,7 +128,7 @@ func (s *Server) searchFeed(ctx context.Context, q connectors.Query, source stri
 			continue
 		}
 		// Remote feeds are remote everywhere; USAJOBS and Adzuna were already narrowed by place on their side.
-		if !customPostingMatches(p, q, locNeedle, oldest) {
+		if !customPostingMatches(p, q, oldest) {
 			continue
 		}
 		if q.FitOf != nil && p.RawText != "" {

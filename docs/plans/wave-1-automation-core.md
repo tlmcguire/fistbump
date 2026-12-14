@@ -23,7 +23,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 |------|------|--------|---------|--------|
 | 26 — History UI & trends | [26-search-run-history.md](26-search-run-history.md) | S | backend already shipped; visible value now, and it seeds the personal-demand story 41/42 build on | Done |
 | 28 — Tailor keyboard loop | [28-tailor-keyboard-loop.md](28-tailor-keyboard-loop.md) | S | top-rated UX gap from the app's own critique | Done |
-| 20 — Multi-location search | [20-multi-location-search.md](20-multi-location-search.md) | S | cheap query upgrade | Planned |
+| 20 — Multi-location search | [20-multi-location-search.md](20-multi-location-search.md) | S | cheap query upgrade | Done |
 
 Status values: Planned → In progress → Done. An item is Done when its plan's acceptance criteria all pass and `go test ./...`, `npm test`, and e2e are green.
 
@@ -77,9 +77,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 9. Item 20 — Multi-location search
 
-- [ ] **Phase 1 — Backend:** `Query.Locations` with validation/normalization; connector any-match + remote-inclusion + ranking bump; unit tests.
-- [ ] **Phase 2 — Renderer:** chips location input; saved-search round-trip test.
-- [ ] **Phase 3 — Docs:** api.md Query shape; user guide.
+- [x] **Phase 1 — Backend:** `Query.Locations` with validation/normalization; per-place grouping any-match + remote-inclusion + ranking bump; unit tests.
+- [x] **Phase 2 — Renderer:** comma-separated location input parsed into `locations` (chips deferred); saved-search round-trip test.
+- [x] **Phase 3 — Docs:** api.md Query shape; user guide lands in the wave-completion pass.
 
 ## Wave completion
 
@@ -101,3 +101,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-14 — Item 16 done: `revisions.source` column (migration 034, default `manual`); `POST /v1/revisions/queue` (1–50 job ids, live-round dedupe, shared enqueue path with the scheduler hook); `automation.auto_tailor` / `auto_tailor_min_fit` / `auto_tailor_engine` settings; hook queues rule-intaked jobs above the threshold, capped at 10 per check, labeled `auto`, falling back to rules when no model is ready. Renderer: auto-tailor section on the Automations page (toggle, fit slider, engine picker, queue tray of recent auto rounds with Review links) and a "Queue tailoring" bulk action in the jobs list. Unit tests for dedupe, validation, gating and the cap; e2e test 5 queues three jobs and asserts done rounds with pending suggestions. `go test ./...`, `npm test` (85), `cargo test --lib` and e2e green. api.md and schema.md updated; user guide lands in the wave-completion pass.
 - 2026-12-14 — Item 26 done: history UI over the shipped runs table — no backend work. Each scheduled-search row on the Automations page carries a "Run history" strip (Complete/Partial/Failed status with timestamp, counts line, failed runs name their error inline); Home's Search activity section sums the trailing seven days of the scheduled searches' stored run rows ("N new roles across M searches this week", singular forms handled, hidden when nothing ran). Deleting a search removes its history from the UI (rows rebuild from entries; runs cascade). E2E test 6 covers the strip, the totals line and the delete. `go test ./...`, `npm test` (85) and e2e (6) green. User guide lands in the wave-completion pass.
 - 2026-12-14 — Item 28 done: the tailor review keyboard loop finished (a j/k/a/r/e handler had existed since phase 8). Decision logic extracted to a pure review-keys.js module (unit-testable guards, no bulk-accept action); Enter opens the edit, ? toggles a shortcuts popover; the focused card gets aria-current and real DOM focus (preventScroll) plus a 2px --accent-hover focus ring (the app's per-theme focus token); Cmd/Ctrl+Enter saves and Esc cancels the edit field; Settings gained the ? row. 4 unit tests and e2e/tailor-keys.spec.js (keyboard-only review, typed keys stay text in edits, states persist across reload). npm test (89), listing-flow + layout e2e (20) and the new spec green.
+- 2026-12-14 — Item 20 done: multi-location search. `Query.Locations` sits beside `Location`; `SearchLocations()` folds, dedupes and splits comma-separated places (a two-letter part stays with the city before it, so `Columbia, SC` is one place). Validation caps at 8 places, each ≤ 60 chars. The real fix was per-place grouping in the greenhouse matcher (each place its own terms + state set; a posting passes on any one) — asking for `Columbia, SC` and `Boston` together no longer rejects `Boston, MA`. `LocationOK`/`LocationScore` take the groups and single-location matching is unchanged; a posting matching more than one place ranks 0.05 higher. `customPostingMatches` and feeds match any place; radius mode clears the locations. Renderer parses the location box into `locations` with the same rule; saved searches round-trip. Tests: locations_test, multi_location_test, saved_search_location_test, plus item 14's `TestEventHubDropsForSlowSubscriber` made deterministic (drain between publishes). `go test ./...` green (23 packages), `npm test` (89), listing-flow + smoke e2e (71) green. api.md Query shape updated.

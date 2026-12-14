@@ -76,12 +76,21 @@ func TestModeOK(t *testing.T) {
 	}
 }
 
+// oneGroup wraps a single location string as the group list the match functions take.
+func oneGroup(location string) []locGroup {
+	terms := locationTerms(location)
+	if len(terms) == 0 {
+		return nil
+	}
+	return []locGroup{newLocGroup(terms)}
+}
+
 func TestLocation(t *testing.T) {
-	terms := locationTerms("Charleston, SC")
+	terms := oneGroup("Charleston, SC")
 	if !LocationOK("Charleston, SC", "On-site", terms, "Any") {
 		t.Error("city match should pass")
 	}
-	if LocationOK("Berlin, Germany", "On-site", locationTerms("IN"), "Any") {
+	if LocationOK("Berlin, Germany", "On-site", oneGroup("IN"), "Any") {
 		t.Error("two-letter term must match a whole word")
 	}
 	if LocationOK("Denver, CO", "On-site", terms, "Any") {
@@ -100,7 +109,7 @@ func TestLocation(t *testing.T) {
 			t.Errorf("%q should pass for a US location", loc)
 		}
 	}
-	if !LocationOK("Remote - Australia", connectors.WorkModeRemote, locationTerms("Sydney"), "Any") {
+	if !LocationOK("Remote - Australia", connectors.WorkModeRemote, oneGroup("Sydney"), "Any") {
 		t.Error("foreign remote is not filtered when the user is not in the US")
 	}
 	if LocationOK("Remote - US", connectors.WorkModeRemote, terms, "On-site") {
@@ -142,7 +151,7 @@ func TestLocationAliases(t *testing.T) {
 }
 
 func TestLocationScorePrefersCity(t *testing.T) {
-	terms := locationTerms("Charleston, SC")
+	terms := oneGroup("Charleston, SC")
 	if got := LocationScore("Charleston, SC", "On-site", terms); got != 1 {
 		t.Errorf("city = %v", got)
 	}

@@ -40,7 +40,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 		KeywordsUsed: q.Keywords,
 		WorkModeUsed: q.WorkMode,
 	}
-	terms := locationTerms(q.Location)
+	groups := locationGroups(q)
 	// A level in the keywords ("junior developer") is a preference: the title match ignores seniority
 	// words, so other levels pass, but exact-level postings rank first and the result says which it is.
 	implied := map[string]bool{}
@@ -115,7 +115,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				if q.WithinRadius != nil && !q.WithinRadius(p.Location) {
 					continue
 				}
-				if !ModeOK(p.WorkMode, q.WorkMode) || !LocationOK(p.Location, p.WorkMode, terms, q.WorkMode) {
+				if !ModeOK(p.WorkMode, q.WorkMode) || !LocationOK(p.Location, p.WorkMode, groups, q.WorkMode) {
 					continue
 				}
 				if !q.TitleMatches(p.PositionTitle) || !LevelOK(Level(p.PositionTitle), q.Level) || !ExcludeOK(p.PositionTitle, q.Exclude) {
@@ -132,7 +132,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 					continue
 				}
 				p.Exact = len(q.Keywords) > 0 && p.TitleScore == 1 && (len(implied) == 0 || implied[Level(p.PositionTitle)])
-				p.Score = Score(p.TitleScore, LocationScore(p.Location, p.WorkMode, terms))
+				p.Score = Score(p.TitleScore, LocationScore(p.Location, p.WorkMode, groups))
 				candidates = append(candidates, p)
 			}
 		}()
@@ -174,13 +174,13 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 	// The same role posted in several places is one result. The best-ranked copy stays and counts the rest.
 	candidates = foldDuplicates(candidates)
 	if q.SkillScore != nil && !newest {
-		c.rankBySkill(ctx, candidates[:min(skillScoreTop, len(candidates))], q.SkillScore, terms)
+		c.rankBySkill(ctx, candidates[:min(skillScoreTop, len(candidates))], q.SkillScore, groups)
 	}
 	result.Matched = len(candidates)
 	result.LocationMatched = 0
-	if len(terms) > 0 {
+	if len(groups) > 0 {
 		for _, p := range candidates {
-			if locationMatches(p.Location, terms) {
+			if groupMatches(p.Location, groups) {
 				result.LocationMatched++
 			}
 		}
@@ -312,7 +312,7 @@ func annotateRatings(p *connectors.Posting, q connectors.Query) {
 // rankBySkill fetches the descriptions of top, scores each against the resume, and re-sorts top in
 // place. Exact title matches stay first. A posting whose description fails keeps its score; the
 // failure is not reported, because the page fetch will try it again.
-func (c *Client) rankBySkill(ctx context.Context, top []connectors.Posting, skillScore func(string) float64, terms []string) {
+func (c *Client) rankBySkill(ctx context.Context, top []connectors.Posting, skillScore func(string) float64, groups []locGroup) {
 	var mu sync.Mutex
 	full := c.fill(ctx, top, &mu, map[string]string{})
 	for i, p := range full {
@@ -320,7 +320,7 @@ func (c *Client) rankBySkill(ctx context.Context, top []connectors.Posting, skil
 			continue
 		}
 		p.SkillScore = round2(skillScore(p.RawText))
-		p.Score = SkillFitScore(p.TitleScore, p.SkillScore, LocationScore(p.Location, p.WorkMode, terms))
+		p.Score = SkillFitScore(p.TitleScore, p.SkillScore, LocationScore(p.Location, p.WorkMode, groups))
 		top[i] = *p
 	}
 	sort.SliceStable(top, func(i, j int) bool {

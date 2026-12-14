@@ -205,13 +205,17 @@ type Query struct {
 	titleGroups        [][]titleTerm
 	Keywords           []string `json:"keywords"`
 	Location           string   `json:"location"`
-	RadiusMiles        int      `json:"radius_miles,omitempty"`
-	WorkMode           string   `json:"work_mode"`
-	Categories         []string `json:"categories"`
-	Boards             []string `json:"boards"`
-	Company            string   `json:"company"`
-	Limit              int      `json:"limit"`
-	Offset             int      `json:"offset"` // where in the ranked list this page starts; 0 for the first page
+	// Locations names several places at once ("Boston", "NYC", "Remote"). A
+	// posting passes when its location matches any of them. Location above is
+	// kept for compatibility and is folded into the same list.
+	Locations   []string `json:"locations,omitempty"`
+	RadiusMiles int      `json:"radius_miles,omitempty"`
+	WorkMode    string   `json:"work_mode"`
+	Categories  []string `json:"categories"`
+	Boards      []string `json:"boards"`
+	Company     string   `json:"company"`
+	Limit       int      `json:"limit"`
+	Offset      int      `json:"offset"` // where in the ranked list this page starts; 0 for the first page
 
 	// Preferences. The zero value of each means no preference.
 	Sort         string   `json:"sort"`          // "relevance" (default) or "newest"
@@ -292,6 +296,59 @@ func (q Query) FitOK(f *Fit) bool {
 // HasPay reports whether the query filters on pay, which needs each posting's description.
 func (q Query) HasPay() bool { return q.PayMin > 0 || q.PayMax > 0 }
 
+// SearchLocations lists the places the query asks for: the Locations field plus
+// the legacy single Location. Each is trimmed, a comma-separated string is broken
+// into the places it names, and the result is deduped case-insensitively, so a
+// single-location search yields exactly one place and "Columbia, SC" stays one.
+func (q Query) SearchLocations() []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(s string) {
+		for _, part := range splitLocations(s) {
+			key := strings.ToLower(part)
+			if !seen[key] {
+				seen[key] = true
+				out = append(out, part)
+			}
+		}
+	}
+	for _, loc := range q.Locations {
+		add(loc)
+	}
+	add(q.Location)
+	return out
+}
+
+// splitLocations breaks a location string into the places it names. Commas
+// separate places, but a two-letter part is a state code and stays with the city
+// before it, so "Columbia, SC, Boston" is Columbia (in South Carolina) and Boston
+// rather than three places, and "Washington, DC" stays together.
+func splitLocations(s string) []string {
+	var out []string
+	for _, part := range strings.Split(s, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if len(out) > 0 && len(part) == 2 && allLetters(part) {
+			out[len(out)-1] += ", " + part
+			continue
+		}
+		out = append(out, part)
+	}
+	return out
+}
+
+func allLetters(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') {
+			return false
+		}
+	}
+	return true
+}
+
 // Validate checks the fields that do not depend on a connector. The messages are shown to the user.
 // Board tokens and categories belong to the connector, so its API layer checks them.
 func (q Query) Validate() error {
@@ -357,6 +414,15 @@ func (q Query) Validate() error {
 	}
 	if len(q.Exclude) > 10 {
 		return errors.New("Too many words to exclude")
+	}
+	if locs := q.SearchLocations(); len(locs) > 8 {
+		return errors.New("Search at most 8 locations")
+	} else {
+		for _, loc := range locs {
+			if len([]rune(loc)) > 60 {
+				return errors.New("Each location must be 60 characters or fewer")
+			}
+		}
 	}
 	switch q.WorkMode {
 	case WorkModeAny, WorkModeRemote, WorkModeHybrid, WorkModeOnSite:

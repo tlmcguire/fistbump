@@ -93,7 +93,7 @@ func (s *Server) communitySearch(ctx context.Context, q connectors.Query) (conne
 			continue
 		}
 		if !greenhouse.LevelOK(greenhouse.Level(p.PositionTitle), q.Level) ||
-			!customPostingMatches(p, q, strings.ToLower(strings.TrimSpace(q.Location)), oldest) {
+			!customPostingMatches(p, q, oldest) {
 			continue
 		}
 		if q.FitOf != nil && p.RawText != "" {

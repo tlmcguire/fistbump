@@ -509,7 +509,7 @@ func (s *Server) catalogSearch(ctx context.Context, q connectors.Query) (connect
 		}
 		p.PayMin, p.PayMax, _ = greenhouse.ParsePay(p.RawText)
 		if !greenhouse.LevelOK(greenhouse.Level(p.PositionTitle), q.Level) ||
-			!customPostingMatches(p, q, strings.ToLower(strings.TrimSpace(q.Location)), oldest) {
+			!customPostingMatches(p, q, oldest) {
 			continue
 		}
 		if q.FitOf != nil && p.RawText != "" {
