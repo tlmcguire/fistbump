@@ -18,6 +18,7 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{ChildStdin, Command};
 use tokio::sync::{oneshot, Mutex, Notify};
 use tokio::time::timeout;
+use tokio_stream::StreamExt;
 use tokio_util::sync::CancellationToken;
 
 pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(10);
@@ -42,6 +43,9 @@ pub enum BackendEvent {
     Ready,
     Restarted,
     Failed { reason: String },
+    /// One frame from the backend's server-sent-events bus (item 14), re-broadcast
+    /// to the renderer as a `backend:event` IPC event.
+    Pushed { name: String, data: Value },
 }
 
 pub type EventCallback = Arc<dyn Fn(BackendEvent) + Send + Sync>;
@@ -300,6 +304,13 @@ impl BackendManager {
         if was_restart {
             self.emit(BackendEvent::Restarted).await;
         }
+        // Keep one SSE stream open for this backend generation, so the renderer
+        // hears about background work by push (item 14). A restart spawns a fresh
+        // pump; this one notices its generation is gone and stops.
+        let pump = Arc::clone(self);
+        tokio::spawn(async move {
+            pump.events_stream(generation).await;
+        });
         Ok(())
     }
 
@@ -530,6 +541,144 @@ impl BackendManager {
             exited.await;
         }
     }
+
+    /// True while `generation` is still the backend this pump follows and the
+    /// app is not quitting.
+    async fn pump_generation_live(&self, generation: u64) -> bool {
+        let inner = self.inner.lock().await;
+        inner.generation == generation && !inner.quitting
+    }
+
+    /// The endpoint of the backend on this generation, when it is ready.
+    async fn pump_endpoint(&self, generation: u64) -> Option<(u16, String)> {
+        let inner = self.inner.lock().await;
+        match (inner.port, inner.token.clone(), &inner.state) {
+            (Some(port), Some(token), BackendState::Ready)
+                if inner.generation == generation && !inner.quitting =>
+            {
+                Some((port, token))
+            }
+            _ => None,
+        }
+    }
+
+    /// Keeps one server-sent-events stream open against the backend and
+    /// re-broadcasts every frame as `BackendEvent::Pushed` (item 14). It stops
+    /// when the generation it follows goes away (restart, crash, quit); a fresh
+    /// `start()` spawns a fresh pump. Connection problems reconnect with a
+    /// short backoff while the generation holds.
+    async fn events_stream(self: Arc<Self>, generation: u64) {
+        let mut backoff = Duration::from_millis(500);
+        loop {
+            if !self.pump_generation_live(generation).await {
+                return;
+            }
+            let Some((port, token)) = self.pump_endpoint(generation).await else {
+                tokio::time::sleep(backoff).await;
+                continue;
+            };
+            let url = format!("http://{}:{port}/v1/events/stream", Ipv4Addr::LOCALHOST);
+            let res = self.http.get(&url).bearer_auth(&token).send().await;
+            let res = match res {
+                Ok(res) if res.status().is_success() => res,
+                _ => {
+                    tokio::time::sleep(backoff).await;
+                    backoff = (backoff * 2).min(Duration::from_secs(5));
+                    continue;
+                }
+            };
+            backoff = Duration::from_millis(500);
+            let mut stream = res.bytes_stream();
+            let mut parser = SseParser::default();
+            loop {
+                let chunk = tokio::select! {
+                    next = stream.next() => next,
+                    // A quiet stream is checked now and then, so a connection
+                    // that dies without a close still ends the pump on time.
+                    _ = tokio::time::sleep(Duration::from_secs(15)) => {
+                        if !self.pump_generation_live(generation).await {
+                            return;
+                        }
+                        continue;
+                    }
+                };
+                match chunk {
+                    Some(Ok(bytes)) => {
+                        let mut frames = Vec::new();
+                        parser.feed(&String::from_utf8_lossy(&bytes), &mut frames);
+                        for frame in frames {
+                            if !self.pump_generation_live(generation).await {
+                                return;
+                            }
+                            let data: Value = serde_json::from_str(&frame.data)
+                                .unwrap_or(Value::String(frame.data.clone()));
+                            self.emit(BackendEvent::Pushed { name: frame.name, data }).await;
+                        }
+                    }
+                    // The stream ended or errored: reconnect unless the
+                    // generation is gone.
+                    _ => {
+                        if !self.pump_generation_live(generation).await {
+                            return;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One server-sent-events frame: the event name and its joined data payload.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SseFrame {
+    pub name: String,
+    pub data: String,
+}
+
+/// Incremental server-sent-events parser: feed it text as it arrives and it
+/// hands back each finished frame. Frame state persists across calls, so a
+/// frame may straddle any number of chunks. Several `data:` lines of one frame
+/// are joined with newlines, as the SSE framing expects; frames without an
+/// event name are dropped.
+#[derive(Default)]
+pub struct SseParser {
+    buf: String,
+    name: Option<String>,
+    data: String,
+    have_data: bool,
+}
+
+impl SseParser {
+    /// Consume complete lines from the accumulated text and push every finished
+    /// frame to `out`. A partial line stays buffered until the rest arrives.
+    pub fn feed(&mut self, chunk: &str, out: &mut Vec<SseFrame>) {
+        self.buf.push_str(chunk);
+        loop {
+            let Some(pos) = self.buf.find('\n') else {
+                return;
+            };
+            let line = self.buf[..pos].trim_end_matches('\r').to_string();
+            self.buf.drain(..=pos);
+            if line.is_empty() {
+                if let (Some(n), true) = (self.name.take(), self.have_data) {
+                    out.push(SseFrame { name: n, data: std::mem::take(&mut self.data) });
+                }
+                self.data.clear();
+                self.have_data = false;
+                continue;
+            }
+            if let Some(rest) = line.strip_prefix("event:") {
+                self.name = Some(rest.trim().to_string());
+            } else if let Some(rest) = line.strip_prefix("data:") {
+                if self.have_data {
+                    self.data.push('\n');
+                }
+                self.data.push_str(rest.trim_start());
+                self.have_data = true;
+            }
+        }
+    }
 }
 
 pub fn node_platform_arch() -> (&'static str, &'static str) {
@@ -642,5 +791,40 @@ mod tests {
         assert_eq!(a.len(), 64);
         assert_ne!(a, b);
         assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn parses_complete_sse_frames() {
+        let mut parser = SseParser::default();
+        let mut out = Vec::new();
+        parser.feed("event: state\ndata: {\"resync\":true}\n\n", &mut out);
+        assert_eq!(out, vec![SseFrame { name: "state".into(), data: "{\"resync\":true}".into() }]);
+    }
+
+    #[test]
+    fn holds_partial_frames_until_complete() {
+        let mut parser = SseParser::default();
+        let mut out = Vec::new();
+        parser.feed("event: saved-search-run\ndata: {\"id\":1}", &mut out);
+        assert!(out.is_empty(), "a frame without its blank line is not finished");
+        // The event line arrived in an earlier chunk; the frame still completes.
+        parser.feed("\n\n", &mut out);
+        assert_eq!(out, vec![SseFrame { name: "saved-search-run".into(), data: "{\"id\":1}".into() }]);
+    }
+
+    #[test]
+    fn joins_multiple_data_lines_and_drops_nameless_frames() {
+        let mut parser = SseParser::default();
+        let mut out = Vec::new();
+        parser.feed("data: orphan\n\nevent: x\ndata: 1\ndata: 2\n\n", &mut out);
+        assert_eq!(out, vec![SseFrame { name: "x".into(), data: "1\n2".into() }]);
+    }
+
+    #[test]
+    fn handles_crlf_line_endings() {
+        let mut parser = SseParser::default();
+        let mut out = Vec::new();
+        parser.feed("event: state\r\ndata: 1\r\n\r\n", &mut out);
+        assert_eq!(out, vec![SseFrame { name: "state".into(), data: "1".into() }]);
     }
 }

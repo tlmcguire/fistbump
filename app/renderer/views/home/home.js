@@ -789,8 +789,15 @@
 
     window.addEventListener("fistbump:approvals", renderActivity);
     window.addEventListener("fistbump:search-schedule", loadChecks);
+    // Push updates (item 14): a finished run or a resync refreshes the activity
+    // section as it happens, so the interval is only a fallback where the bus
+    // is absent (test harnesses, mocks).
+    window.addEventListener("fistbump:events", event => {
+      const name = event.detail?.name;
+      if (name === "saved-search-run" || name === "state") loadChecks();
+    });
     window.addEventListener("focus", loadChecks);
-    setInterval(loadChecks, 60_000);
+    if (!window.api?.eventsBus?.available) setInterval(loadChecks, 60_000);
     window.Home.refresh = refresh;
     refresh();
     return refresh;

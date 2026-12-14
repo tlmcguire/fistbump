@@ -43,10 +43,18 @@ window.SearchChecks = {
     const shortlist = api.shortlist ? window.SearchShortlist.build(entry.id, Boolean(schedule)) : null;
     let poll;
     let savePending = false;
+    // Push updates (item 14): with the bus present, a finished run for this
+    // search reloads the dialog instead of polling every three seconds.
+    const onRunEvent = event => {
+      const detail = event.detail || {};
+      if (detail.name === "saved-search-run" && detail.data?.id === entry.id && dialog.open) load();
+    };
+    if (window.api?.eventsBus?.available) window.addEventListener("fistbump:events", onRunEvent);
     dialog.append(el("h2", {text: entry.name}), el("p", {text: "Checks run while Fistbump is open."}),
       frequency, summary, resultList, history, shortlist?.element, el("div", {class: "ask-actions"}, close, runNow, save));
     dialog.addEventListener("close", () => {
       clearTimeout(poll);
+      window.removeEventListener("fistbump:events", onRunEvent);
       dialog.remove();
     }, {once: true});
     document.body.append(dialog);
@@ -92,7 +100,8 @@ window.SearchChecks = {
         if (run.running_at || (!run.paused && Date.parse(run.next_run_at) <= Date.now())) {
           runNow.disabled = true;
           if (run.running_at) summary.textContent = this.summary(run);
-          poll = setTimeout(load, 3000);
+          // The bus delivers the finished run as an event; only poll where it is absent.
+          if (!window.api?.eventsBus?.available) poll = setTimeout(load, 3000);
           return;
         }
         runNow.disabled = Boolean(run.paused);

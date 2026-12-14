@@ -116,6 +116,9 @@ test('Match system updates motion live and leaves explicit preferences in contro
     };
     vm.runInNewContext(read('js/prefs.js'), sandbox);
     const { Prefs } = sandbox.window;
+    // Every Prefs.set re-applies all preference classes (bar-top and friends);
+    // this test verifies the motion classes only.
+    const motionClasses = () => [...classes].filter(c => c.startsWith('reduce-motion') || c.startsWith('motion-'));
     const changeSystemMotion = matches => {
       systemMotion.matches = matches;
       systemMotion.dispatchEvent(new Event('change'));
@@ -123,16 +126,16 @@ test('Match system updates motion live and leaves explicit preferences in contro
 
     Prefs.set('reduceMotion', 'system');
     changeSystemMotion(true);
-    assert.deepStrictEqual([...classes], [reducedClass], platform);
+    assert.deepStrictEqual(motionClasses(), [reducedClass], platform);
     changeSystemMotion(false);
-    assert.equal(classes.size, 0, platform);
+    assert.equal(motionClasses().length, 0, platform);
 
     Prefs.set('reduceMotion', 'off');
     changeSystemMotion(true);
-    assert.equal(classes.size, 0, platform);
+    assert.equal(motionClasses().length, 0, platform);
     Prefs.set('reduceMotion', 'on');
     changeSystemMotion(false);
-    assert.deepStrictEqual([...classes], ['reduce-motion'], platform);
+    assert.deepStrictEqual(motionClasses(), ['reduce-motion'], platform);
   }
 });
 

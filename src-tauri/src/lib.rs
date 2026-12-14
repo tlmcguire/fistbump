@@ -358,6 +358,18 @@ pub fn run() {
                             });
                         }
                         BackendEvent::Ready => {}
+                        BackendEvent::Pushed { name, data } => {
+                            // The event bus (item 14): one frame becomes one
+                            // `backend:event` IPC event; the renderer's shared
+                            // listener re-dispatches it as `fistbump:events`.
+                            let h = handle_for_cb.clone();
+                            tauri::async_runtime::spawn(async move {
+                                let _ = h.emit("backend:event", serde_json::json!({
+                                    "name": name,
+                                    "data": data,
+                                }));
+                            });
+                        }
                     }))
                     .await;
 
