@@ -56,6 +56,12 @@ Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the det
 | 38 | Full JSON export | S | [plans/38-json-export.md](plans/38-json-export.md) |
 | 39 | Webhook / script hooks | S | [plans/39-webhook-hooks.md](plans/39-webhook-hooks.md) |
 
+### Phase K — Market Intelligence (for later)
+| # | Feature | Effort | Plan |
+|---|---------|--------|------|
+| 41 | Market intelligence pack & signals: seasonality ("industries hire in May–Aug"), demand trends, compensation trends (BLS OEWS/JOLTS, Indeed CC-BY index, H-1B disclosures, O*NET mapping) | L | [plans/41-market-intelligence-signals.md](plans/41-market-intelligence-signals.md) |
+| 42 | Adjacent-demand recommendations: fit-gated "you searched X, but Y is in demand and matches your resume" nudges, with frequency caps, mute, and evidence disclosure | M | [plans/42-adjacent-demand-recommendations.md](plans/42-adjacent-demand-recommendations.md) |
+
 ## Wave 2 Implementation Order
 1. **Item 14 (SSE event bus)** — the scheduler it pushes from is already in the app, so the bus is small; 15, 16, 17, 26 and 30 consume it.
 2. **Item 40 (Automations page)** — the shell needs no new backend (the schedule API is shipped), so it can start alongside 14; rules and queue sections fold in as 16/17 land.
@@ -66,3 +72,4 @@ Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the det
 7. **Item 30 (streaming) + 32 + 33 (providers, model advice)** — perceived speed and AI reach.
 8. **Items 34–37 (tracker CRM)** — turn the tracker from a list into a workflow; 37 wants 34's event log.
 9. **Items 24, 25, 26, 31, 38, 39** — fill in as capacity allows.
+10. **Items 41 + 42 (market intelligence, adjacent-demand nudges)** — for later; 41's pack and occupation mapping gate 42. Personal demand trends can ship earlier through 26/37 without waiting for the pack.
