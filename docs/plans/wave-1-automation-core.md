@@ -22,7 +22,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | Item | Plan | Effort | Why now | Status |
 |------|------|--------|---------|--------|
 | 26 — History UI & trends | [26-search-run-history.md](26-search-run-history.md) | S | backend already shipped; visible value now, and it seeds the personal-demand story 41/42 build on | Done |
-| 28 — Tailor keyboard loop | [28-tailor-keyboard-loop.md](28-tailor-keyboard-loop.md) | S | top-rated UX gap from the app's own critique | Planned |
+| 28 — Tailor keyboard loop | [28-tailor-keyboard-loop.md](28-tailor-keyboard-loop.md) | S | top-rated UX gap from the app's own critique | Done |
 | 20 — Multi-location search | [20-multi-location-search.md](20-multi-location-search.md) | S | cheap query upgrade | Planned |
 
 Status values: Planned → In progress → Done. An item is Done when its plan's acceptance criteria all pass and `go test ./...`, `npm test`, and e2e are green.
@@ -71,9 +71,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 8. Item 28 — Tailor keyboard loop
 
-- [ ] **Phase 1 — Keys & focus:** j/k/a/r/e key handler with focus-context guards; focus ring across themes.
-- [ ] **Phase 2 — Progress & help:** "N of M reviewed" counter; `?` shortcuts popover; Settings shortcut list.
-- [ ] **Phase 3 — Tests & docs:** unit (key guards, focus order); e2e (keyboard-only review); user guide.
+- [x] **Phase 1 — Keys & focus:** j/k/a/r/e key handler with focus-context guards; focus ring across themes.
+- [x] **Phase 2 — Progress & help:** "N of M reviewed" counter; `?` shortcuts popover; Settings shortcut list.
+- [x] **Phase 3 — Tests & docs:** unit (key guards, focus order); e2e (keyboard-only review); user guide lands in the wave-completion pass.
 
 ### 9. Item 20 — Multi-location search
 
@@ -100,3 +100,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-14 — Item 18 done: `tauri-plugin-autostart` (LaunchAgent strategy) registered in the desktop builder; `app:autostart` / `app:autostart-set` IPC channels read and write the OS registration (state lives in the OS, not settings); "Start when I log in" toggle in Settings → Desktop and shortcuts, default off. One instance at login rides the existing single-instance plugin. E2E test 4 covers toggle persistence across restarts; the launch half is `TestRunOnLaunchRunsDueSearchesOnce` (item 14). `cargo test --lib` (18), `npm test` (85) and e2e green.
 - 2026-12-14 — Item 16 done: `revisions.source` column (migration 034, default `manual`); `POST /v1/revisions/queue` (1–50 job ids, live-round dedupe, shared enqueue path with the scheduler hook); `automation.auto_tailor` / `auto_tailor_min_fit` / `auto_tailor_engine` settings; hook queues rule-intaked jobs above the threshold, capped at 10 per check, labeled `auto`, falling back to rules when no model is ready. Renderer: auto-tailor section on the Automations page (toggle, fit slider, engine picker, queue tray of recent auto rounds with Review links) and a "Queue tailoring" bulk action in the jobs list. Unit tests for dedupe, validation, gating and the cap; e2e test 5 queues three jobs and asserts done rounds with pending suggestions. `go test ./...`, `npm test` (85), `cargo test --lib` and e2e green. api.md and schema.md updated; user guide lands in the wave-completion pass.
 - 2026-12-14 — Item 26 done: history UI over the shipped runs table — no backend work. Each scheduled-search row on the Automations page carries a "Run history" strip (Complete/Partial/Failed status with timestamp, counts line, failed runs name their error inline); Home's Search activity section sums the trailing seven days of the scheduled searches' stored run rows ("N new roles across M searches this week", singular forms handled, hidden when nothing ran). Deleting a search removes its history from the UI (rows rebuild from entries; runs cascade). E2E test 6 covers the strip, the totals line and the delete. `go test ./...`, `npm test` (85) and e2e (6) green. User guide lands in the wave-completion pass.
+- 2026-12-14 — Item 28 done: the tailor review keyboard loop finished (a j/k/a/r/e handler had existed since phase 8). Decision logic extracted to a pure review-keys.js module (unit-testable guards, no bulk-accept action); Enter opens the edit, ? toggles a shortcuts popover; the focused card gets aria-current and real DOM focus (preventScroll) plus a 2px --accent-hover focus ring (the app's per-theme focus token); Cmd/Ctrl+Enter saves and Esc cancels the edit field; Settings gained the ? row. 4 unit tests and e2e/tailor-keys.spec.js (keyboard-only review, typed keys stay text in edits, states persist across reload). npm test (89), listing-flow + layout e2e (20) and the new spec green.

@@ -68,6 +68,18 @@
       let reqStats = null;    //{have, total, missing:Set} for required technical skills, for the fit meter
       let cards = [];         //the cards on screen, for the keyboard
       let current = 0;
+      //The shortcuts popover (item 28): ? opens it, ? or Esc closes it. The rows
+      //live in review-keys.js so the help and the keys never drift apart.
+      let helpOpen = false;
+      const setHelp = open => {
+        helpOpen = open;
+        helpPanel.hidden = !open;
+      };
+      const helpPanel = el("div", {class: "t3-help", role: "dialog", "aria-label": "Review keyboard shortcuts", hidden: true},
+        el("h3", {text: "Review keys"}),
+        el("ul", {}, (window.ReviewKeys?.SHORTCUTS || []).map(([key, text]) =>
+          el("li", {}, el("kbd", {text: key}), el("span", {text})))),
+        el("button", {type: "button", class: "btn btn-text", onclick: () => setHelp(false)}, "Close"));
       let pdf = null;         //the open PDF preview, so its blob is let go
 
       // ---------- shell ----------
@@ -1565,7 +1577,7 @@
           return node;
         }
 
-        const desk = el("div", {class: "v3 t3-desk"}, bar, hint, sheet, finish);
+        const desk = el("div", {class: "v3 t3-desk"}, bar, hint, helpPanel, sheet, finish);
         stagger(sheet, 14, 8);
         return desk;
       };
@@ -1573,39 +1585,59 @@
       const markCurrent = scroll => {
         cards.forEach((c, i) => {
           c.node.classList.toggle("current", i === current);
+          if (i === current) c.node.setAttribute("aria-current", "true");
+          else c.node.removeAttribute("aria-current");
           c.row?.classList.toggle("current", i === current);
         });
-        if (scroll) cards[current]?.node.scrollIntoView({block: "nearest", behavior: motion() ? "smooth" : "auto"});
+        if (scroll) {
+          //Real DOM focus, so screen readers follow the review; the scroll brings
+          //the card into view (preventScroll keeps focus from doing it first).
+          cards[current]?.node.focus?.({preventScroll: true});
+          cards[current]?.node.scrollIntoView({block: "nearest", behavior: motion() ? "smooth" : "auto"});
+        }
       };
 
       const edit = (rev, s, node, paint, onDecided) => {
         const area = el("textarea", {rows: 6, "aria-label": `Edit ${SECTION[s.section] || s.section}`, value: s.state === "edited" ? s.edited_text : s.proposed_text});
+        const save = el("button", {type: "button", class: "primary", onclick: async () => {
+          const r = await attempt(() => api.suggestions.edit(rev.id, s.id, area.value));
+          if (r) { Object.assign(s, r.value); paint(); play(node, "decided", 460); onDecided?.(); }
+        }}, "Save edit");
         fill(node,
           el("h3", {text: `Edit ${SECTION[s.section] || s.section}`}),
           area,
-          el("div", {class: "tailor-actions"},
-            el("button", {type: "button", class: "primary", onclick: async () => {
-              const r = await attempt(() => api.suggestions.edit(rev.id, s.id, area.value));
-              if (r) { Object.assign(s, r.value); paint(); play(node, "decided", 460); onDecided?.(); }
-            }}, "Save edit"),
-            el("button", {type: "button", onclick: paint}, "Cancel")));
+          el("div", {class: "tailor-actions"}, save, el("button", {type: "button", onclick: paint}, "Cancel")));
+        //Cmd/Ctrl+Enter saves, Esc cancels; plain Enter stays a newline in the text.
+        area.addEventListener("keydown", event => {
+          if (event.key === "Escape") { event.preventDefault(); paint(); }
+          else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); save.click(); }
+        });
         area.focus();
       };
 
-      //A J K move, A accepts, R rejects, E edits, while the review is on screen
+      //A J K move, A accepts, R rejects, E or Enter edits, ? lists the keys,
+      //while the review is on screen. The decisions live in review-keys.js.
       document.addEventListener("keydown", event => {
-        if (document.querySelector(".app")?.dataset.route !== "tailor" || tailoredId || !cards.length) return;
-        if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector("dialog[open]")) return;
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
-        const key = event.key.toLowerCase();
+        if (event.key === "Escape" && helpOpen) { setHelp(false); event.preventDefault(); return; }
+        const action = window.ReviewKeys?.decide(event, {
+          active: document.querySelector(".app")?.dataset.route === "tailor" && !tailoredId && cards.length > 0,
+          dialogOpen: Boolean(document.querySelector("dialog[open]")),
+        });
+        if (!action) return;
         const card = cards[current];
-        if (key === "j" || key === "arrowdown") current = Math.min(cards.length - 1, current + 1);
-        else if (key === "k" || key === "arrowup") current = Math.max(0, current - 1);
-        else if (key === "a" || key === "r") { card?.node.querySelectorAll(".tailor-actions button")[key === "a" ? 0 : 1]?.click(); return; }
-        else if (key === "e") { card?.node.querySelectorAll(".tailor-actions button")[2]?.click(); event.preventDefault(); return; }
-        else return;
-        event.preventDefault();
-        markCurrent(true);
+        if (action.type === "move") {
+          current = action.delta > 0 ? Math.min(cards.length - 1, current + 1) : Math.max(0, current - 1);
+          event.preventDefault();
+          markCurrent(true);
+        } else if (action.type === "accept" || action.type === "reject") {
+          card?.node.querySelectorAll(".tailor-actions button")[action.type === "accept" ? 0 : 1]?.click();
+        } else if (action.type === "edit") {
+          card?.node.querySelectorAll(".tailor-actions button")[2]?.click();
+          event.preventDefault();
+        } else if (action.type === "help") {
+          setHelp(!helpOpen);
+          event.preventDefault();
+        }
       });
 
       // ---------- the tailored resume ----------

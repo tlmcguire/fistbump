@@ -995,6 +995,15 @@
   transition: background-color 200ms ease;
 }
 :root .v3 .t3-note.current { background: var(--mark); }
+/* The keyboard review's focus ring (item 28): the app's focus token, so it
+   passes WCAG 2.4.7 in every theme, on the card and on its change row. */
+:root .v3 .t3-note.current, :root .v3 .t3-change.current { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+:root .v3 .t3-help { margin: 10px 0; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: 12px; background: var(--paper); color: var(--ink); }
+:root .v3 .t3-help[hidden] { display: none; }
+:root .v3 .t3-help h3 { font-size: 14px; margin: 0 0 8px; }
+:root .v3 .t3-help ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 5px; }
+:root .v3 .t3-help li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+:root .v3 .t3-help kbd { min-width: 52px; text-align: center; padding: 2px 6px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 6px; background: var(--paper-2); font: 600 12px system-ui, sans-serif; }
 :root .v3 .t3-note-k { font: 700 12px system-ui, sans-serif; color: var(--ink-2); }
 :root .v3 .t3-note.current .t3-note-k { color: color-mix(in oklab, var(--ink) 75%, var(--mark)); }
 :root .v3 .t3-why { margin: 4px 0 0; line-height: 1.4; }
