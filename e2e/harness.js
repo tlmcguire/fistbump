@@ -83,6 +83,7 @@ function routeRequest(channel, args) {
     'resume:preview': () => ['GET', '/v1/resume/preview'],
     'resume:audit': () => ['GET', `/v1/resume/audit${a0 ? `?style=${encodeURIComponent(a0)}` : ''}`],
     'experiences:create': () => ['POST', '/v1/resume/experiences', a0],
+    'education:create': () => ['POST', '/v1/resume/education', a0],
     'experiences:update': () => ['PUT', `/v1/resume/experiences/${a0}`, a1],
     'experiences:delete': () => ['DELETE', `/v1/resume/experiences/${a0}`],
     'connectors:link': () => ['GET', `/v1/connectors/greenhouse/link?url=${encodeURIComponent(a0 || '')}`],
