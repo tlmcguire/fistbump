@@ -85,6 +85,8 @@ window.SearchChecks = {
           new Date(run.finished_at).toLocaleString(),
           run.error || `${run.new_count} new · ${run.changed_count} updated`,
           run.shortlisted_count ? `${run.shortlisted_count} shortlisted` : "",
+          // Item 17: what the search's auto-save rule intake on this check.
+          run.saved_count ? `${run.saved_count} saved automatically` : "",
           run.partial ? "Partial coverage" : "",
         ].filter(Boolean).join(" · ")})));
       } catch (error) {

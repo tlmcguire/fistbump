@@ -138,6 +138,8 @@ type Job struct {
 	SearchedAt     string   `json:"searched_at"`
 	ArchivedAt     *string  `json:"archived_at"`
 	TrashedAt      *string  `json:"trashed_at"`
+	// SavedByRule marks a job a saved-search auto-save rule intake (item 17).
+	SavedByRule bool `json:"saved_by_rule"`
 }
 
 // Revision is one round of suggestions for a job. The suggestions are read separately.
@@ -235,4 +237,6 @@ type SavedSearch struct {
 	LastRunAt *string  `json:"last_run_at"`
 	SeenKeys  []string `json:"seen_keys"`
 	CreatedAt string   `json:"created_at"`
+	// RulesJSON carries the auto-save rule {auto_save, min_fit, max_missing} (item 17).
+	RulesJSON string `json:"rules_json"`
 }

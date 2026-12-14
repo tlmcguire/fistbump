@@ -174,6 +174,7 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/search-profiles/{id}", s.searchProfileDelete},
 		{"GET /v1/saved-searches", s.savedSearchList},
 		{"POST /v1/saved-searches", s.savedSearchCreate},
+		{"PUT /v1/saved-searches/{id}/rules", s.savedSearchRulesPut},
 		{"POST /v1/saved-searches/{id}/mark-seen", s.savedSearchMarkSeen},
 		{"DELETE /v1/saved-searches/{id}", s.savedSearchDelete},
 		{"GET /v1/resume", s.resumeGet},

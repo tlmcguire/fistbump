@@ -39,7 +39,7 @@
       const scroll = el("div", {class: "jl3-scroll"});
       container.replaceChildren(scroll);
 
-      const prefs = Object.assign({stage: "all", remote: false, pay: false, fit: false, view: "list"}, readPrefs());
+      const prefs = Object.assign({stage: "all", remote: false, pay: false, fit: false, rule: false, view: "list"}, readPrefs());
       let query = "";
       let page = 0;
       let entries = [];      //[{job, app, stage, pending, closed, fit}]
@@ -136,6 +136,7 @@
           if (prefs.remote && !remote(e.job)) return false;
           if (prefs.pay && !(e.job.pay_min || e.job.pay_max)) return false;
           if (prefs.fit && !(e.fit !== null && e.fit >= 70)) return false;
+          if (prefs.rule && !e.job.saved_by_rule) return false;
           if (q && !`${e.job.position_title} ${e.job.company_name}`.toLowerCase().includes(q)) return false;
           return true;
         });
@@ -217,7 +218,7 @@
             el("h1", {class: "display-xl"}, "Your ", el("span", {class: "underlined"}, "jobs", ink("underline"))),
             summary),
           el("div", {class: "jl3-tools"}, board ? null : stageTabs,
-            el("div", {class: "jl3-quicks"}, quick("remote", "Remote"), quick("pay", "Has pay"), quick("fit", "70%+ fit")),
+            el("div", {class: "jl3-quicks"}, quick("remote", "Remote"), quick("pay", "Has pay"), quick("fit", "70%+ fit"), quick("rule", "Auto-saved")),
             el("label", {class: "jl3-search"}, icon("search"), filter),
             el("button", {type: "button", class: "btn jl3-library", text: "Tailored resumes", onclick: () => { location.hash = "#/library"; }}),
             el("button", {type: "button", class: "btn btn-mark jl3-add", text: "Paste a job",
@@ -258,7 +259,8 @@
           el("button", {type: "button", class: "jl3-card-open", onclick: () => window.JobPage.open(job.id), "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
-              el("span", {class: "ink-2", translate: "no", text: job.company_name || ""})),
+              el("span", {class: "ink-2", translate: "no", text: job.company_name || ""}),
+              job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`})),
           el("div", {class: "jl3-card-foot"},
             check,
@@ -294,7 +296,8 @@
           el("button", {type: "button", class: "jl3-open", onclick: open, "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
-              el("span", {class: "ink-2", translate: "no", text: [job.company_name, window.Places?.summary(job.location).short || job.location, job.work_mode].filter(Boolean).join(" · ")})),
+              el("span", {class: "ink-2", translate: "no", text: [job.company_name, window.Places?.summary(job.location).short || job.location, job.work_mode].filter(Boolean).join(" · ")}),
+              job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-stage", text: STAGE_LABEL[e.stage]}),
             el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`}),
             el("span", {class: "jl3-pay ink-2 num", text: payLine(job) || "—"}),

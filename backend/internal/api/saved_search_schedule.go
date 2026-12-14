@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
@@ -181,7 +182,7 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 	}
 	work, cancel := context.WithTimeout(ctx, 75*time.Second)
 	defer cancel()
-	result, err := s.scheduledSearch(work, claimed.SearchID)
+	result, savedCount, err := s.scheduledSearch(work, claimed.SearchID)
 	failure := ""
 	var snapshot json.RawMessage
 	if err != nil {
@@ -196,7 +197,7 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 		}
 	}
 	finishedAt := time.Now()
-	if err := s.store.FinishSavedSearchSchedule(ctx, claimed, finishedAt, snapshot, failure); err != nil {
+	if err := s.store.FinishSavedSearchSchedule(ctx, claimed, finishedAt, snapshot, failure, savedCount); err != nil {
 		return true
 	}
 	s.publishSearchRun(ctx, claimed.SearchID, finishedAt, result, failure)
@@ -232,21 +233,24 @@ func (s *Server) publishSearchRun(ctx context.Context, id int64, at time.Time, r
 	s.events.Publish("saved-search-run", payload)
 }
 
-func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.SearchResult, error) {
+// scheduledSearch runs one check for a saved search and returns its result plus how
+// many postings the search's auto-save rule intake (item 17). The count feeds the
+// run row; zero when the search carries no rule or nothing qualified.
+func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.SearchResult, int, error) {
 	search, err := s.store.GetSavedSearch(ctx, id)
 	if err != nil {
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	q, err := savedConnectorQuery(search.QueryJSON, 20, 0)
 	if err != nil {
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	result, err := s.runSearch(ctx, q)
 	if err != nil || ctx.Err() != nil {
 		if err == nil {
 			err = ctx.Err()
 		}
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	baseline := make(map[string]bool, len(search.SeenKeys))
 	for _, key := range search.SeenKeys {
@@ -265,7 +269,7 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 	}
 	known, err := s.store.SearchObservedFacts(ctx, id, ids)
 	if err != nil {
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	// Older schedules have one snapshot but no observation history until their
 	// next check. Use those posting facts as the initial comparison.
@@ -278,8 +282,6 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 	changed := make(map[string]bool)
 	for i := range result.Postings {
 		p := &result.Postings[i]
-		// Retain links and search facts. Opening the result loads the private catalog or source record.
-		p.RawText = ""
 		if old, found := known[p.Identity]; found {
 			if old != store.SearchPostingFacts(*p) {
 				changed[p.Identity] = true
@@ -294,6 +296,59 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 			p.ScheduleChange = "new"
 		}
 	}
+	// Auto-save intake (item 17) runs before the raw text is dropped, so intake jobs
+	// carry the posting's full description.
+	savedCount := s.autoSaveNewPostings(ctx, search.ID, result.Postings)
+	for i := range result.Postings {
+		// Retain links and search facts. Opening the result loads the private catalog or source record.
+		result.Postings[i].RawText = ""
+	}
 	result.NewSinceLastCheck, result.ChangedSinceLastCheck = len(snapshot), len(changed)
-	return result, nil
+	return result, savedCount, nil
+}
+
+// autoSaveRuleCap bounds how many postings one check may intake, so a bad rule
+// cannot flood the database.
+const autoSaveRuleCap = 20
+
+// autoSaveNewPostings intake the new postings a check found that pass the search's
+// auto-save rule: fit at or above the threshold, no more than max_missing real gaps.
+// Postings without a fit (no resume, or the posting lists no required skills) are
+// skipped: there is nothing to gate on. Dedupe is the job store's own connector
+// identity, so a posting already saved under any source is never duplicated; only
+// rows the save actually created are marked and counted.
+func (s *Server) autoSaveNewPostings(ctx context.Context, searchID int64, postings []connectors.Posting) int {
+	var rule AutoSaveRule
+	search, err := s.store.GetSavedSearch(ctx, searchID)
+	if err != nil {
+		return 0
+	}
+	if strings.TrimSpace(search.RulesJSON) == "" || search.RulesJSON == "{}" {
+		return 0
+	}
+	if err := json.Unmarshal([]byte(search.RulesJSON), &rule); err != nil || !rule.AutoSave {
+		return 0
+	}
+	saved := 0
+	for i := range postings {
+		if saved >= autoSaveRuleCap {
+			break
+		}
+		p := &postings[i]
+		if p.ScheduleChange != "new" || p.Fit == nil {
+			continue
+		}
+		if p.Fit.Percent < rule.MinFit || len(p.Fit.Missing) > rule.MaxMissing {
+			continue
+		}
+		out, created, err := s.store.SaveConnectorJob(ctx, s.jobFromPosting(*p), false)
+		if err != nil || !created {
+			continue
+		}
+		if err := s.store.MarkJobSavedByRule(ctx, out.ID); err != nil {
+			continue
+		}
+		saved++
+	}
+	return saved
 }

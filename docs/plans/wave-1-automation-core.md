@@ -13,7 +13,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | 1 | 14 — SSE event bus | [14-saved-search-auto-refresh.md](14-saved-search-auto-refresh.md) | S | nothing (foundation) | Done |
 | 2 | 40 — Automations page shell | [40-automations-page.md](40-automations-page.md) | M | none hard; 14 makes it live | Done |
 | 3 | 15 — New-match + download notifications | [15-os-notifications.md](15-os-notifications.md) | S | 14 | Done |
-| 4 | 17 — Auto-save rules | [17-auto-save-rules.md](17-auto-save-rules.md) | S | 14 | Planned |
+| 4 | 17 — Auto-save rules | [17-auto-save-rules.md](17-auto-save-rules.md) | S | 14 | Done |
 | 5 | 18 — Start at login | [18-startup-and-background-refresh.md](18-startup-and-background-refresh.md) | S | pairs with 14's `run_on_launch` | Planned |
 | 6 | 16 — Auto-tailor queue | [16-auto-tailor-queue.md](16-auto-tailor-queue.md) | M | 14; heaviest bus-consumer | Planned |
 
@@ -39,7 +39,7 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 - [x] **Phase 1 — Shell + scheduled searches:** `#/automations` route, nav item, palette command, lazy script entry; scheduled-searches section reusing `search-checks.js`; Find and Home cards link to the page.
 - [x] **Phase 2 — Placeholders + notifications:** rules and auto-tailor placeholder cards; notification toggles inline (follow-ups due at minimum).
-- [ ] **Phase 3 — Fold-ins and live updates:** item 17 rules section replaces placeholder; item 16 queue section replaces placeholder; item 14 SSE wiring removes polling. (Phase 3 fold-ins are tracked under items 16/17.)
+- [ ] **Phase 3 — Fold-ins and live updates:** item 17 rules section replaces placeholder (done); item 16 queue section still to replace its placeholder; item 14 SSE wiring removes polling. (Phase 3 fold-ins are tracked under items 16/17.)
 
 ### 3. Item 15 — New-match + download notifications
 
@@ -48,9 +48,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 4. Item 17 — Auto-save rules
 
-- [ ] **Phase 1 — Backend:** `saved_searches.rules_json` column + store functions; scheduler hook saves qualifying new postings (deduped, capped); `saved_search_runs.saved_count`.
-- [ ] **Phase 2 — Renderer:** rule editor on each saved search; "Saved automatically" badge + filter chip.
-- [ ] **Phase 3 — Tests and docs:** unit tests for rule gating and dedupe; e2e (2 new postings, 1 above threshold → exactly 1 badged save); api.md, schema.md.
+- [x] **Phase 1 — Backend:** `saved_searches.rules_json` column + store functions; scheduler hook saves qualifying new postings (deduped, capped); `saved_search_runs.saved_count`.
+- [x] **Phase 2 — Renderer:** rule editor on each saved search; "Saved automatically" badge + filter chip.
+- [x] **Phase 3 — Tests and docs:** unit tests for rule gating and dedupe; e2e (2 new postings, 1 above threshold → exactly 1 badged save); api.md, schema.md.
 
 ### 5. Item 18 — Start at login
 
@@ -93,5 +93,7 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 - 2026-12-14 — Branch `feat/wave1-automation-core` created off `main` (v0.9.2 docs state). Tracker doc added; item 14 started (exploration of server.go, scheduler, bridge done).
 - 2026-12-14 — Item 14 done: SSE bus in the Go backend (token auth, hub, `state` + `saved-search-run` events, `run_on_launch` drain), Tauri host pump re-broadcasting frames as `backend:event`, shared renderer listener re-dispatching `fistbump:events`, Home and the schedule dialog refresh from events instead of polling. `go test ./...` (all packages), `cargo test --lib` (18), `npm test` (85) and the new `e2e/automation.spec.js` all pass. Fixed a pre-existing motion unit test that tripped on the `bar-top` class. Build notes are in the item 14 plan.
-- 2026-12-14 — Wave scope widened: items 26 (history UI & trends), 28 (tailor keyboard loop) and 20 (multi-location search) added as parallel quick wins — zero dependencies, slot between the core items. Wave is now nine items.- 2026-12-14 — Item 40 done: Automations page at `#/automations` (scheduled-search rows over the shipped API, pause-all + run-on-launch toggles, inline notification toggle, rules/queue placeholders), nav entry + palette command + shortcut 7, Find/Home links, event-bus refresh, e2e covering mount, controls and palette. `npm test` (85) and e2e green.
+- 2026-12-14 — Wave scope widened: items 26 (history UI & trends), 28 (tailor keyboard loop) and 20 (multi-location search) added as parallel quick wins — zero dependencies, slot between the core items. Wave is now nine items.
+- 2026-12-14 — Item 40 done: Automations page at `#/automations` (scheduled-search rows over the shipped API, pause-all + run-on-launch toggles, inline notification toggle, rules/queue placeholders), nav entry + palette command + shortcut 7, Find/Home links, event-bus refresh, e2e covering mount, controls and palette. `npm test` (85) and e2e green.
 - 2026-12-14 — Item 15 done: new-match notifications on the bus (deduped per search per run by timestamp), download-finished on the Settings poller (deduped per download id), Settings toggles + test button + permission request on first enable, inline toggles on the Automations page, `app:notify-permission` IPC. e2e covers trigger, replay dedupe, zero-count silence and the test button; `npm test` (85) and `cargo test --lib` (18) green.
+- 2026-12-14 — Item 17 done: `rules_json` on saved searches (migration 033, with `saved_search_runs.saved_count` and `jobs.saved_by_rule`), `PUT /v1/saved-searches/{id}/rules` with threshold validation, scheduler intake hook (fit + max-missing gate, connector dedupe, 20-per-run cap, runs before raw text is stripped). Renderer: rule editor + rules summary on the Automations page, "Saved automatically" badge and "Auto-saved" chip in the jobs list, "N saved automatically" in schedule history. `saved_by_rule` filter on `GET /v1/jobs`. Tests: two new Go unit tests, e2e test 3 stages two catalog postings via the agent routes and asserts exactly one badged save; `go test ./...`, `npm test` (85), `cargo test --lib` (18) and e2e green. api.md (Saved searches section, jobs param) and schema.md (033 columns) updated.

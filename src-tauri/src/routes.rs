@@ -771,6 +771,15 @@ pub fn route_for_channel(
             Some(b) => Ok((Method::POST, "/v1/saved-searches".into(), Some(b.clone()))),
             None => Err(bad("Invalid saved search")),
         },
+        // Item 17: the auto-save rule for one saved search.
+        "savedSearches:rules" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((
+                Method::PUT,
+                format!("/v1/saved-searches/{id}/rules"),
+                Some(body.clone()),
+            )),
+            _ => Err(bad("Invalid auto-save rule")),
+        },
         "savedSearches:markSeen" => match (as_id(a0), a1.and_then(|v| v.as_array())) {
             (Some(id), Some(keys)) => Ok((
                 Method::POST,

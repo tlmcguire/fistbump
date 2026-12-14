@@ -91,3 +91,66 @@ test('the automations page lists scheduled searches, controls and placeholders',
   await window.keyboard.press('Enter');
   await expect(window.locator('#view-automations #automations-heading')).toBeVisible();
 });
+
+// Item 17: the rule gates intake on fit and gaps. Two new catalog postings are staged
+// through the agent routes (shipped product surface); one clears fit ≥ 70% with at most
+// 1 missing skill and saves itself badged, the other is left alone.
+test('an auto-save rule intake only the postings that clear its thresholds', async ({ window }) => {
+  // A resume with SQL and Kubernetes, so fit is predictable against the postings below.
+  await window.evaluate(async () => {
+    const api = window.api;
+    await api.resume.putProfile({ full_name: 'Ada Okafor', email: 'ada@example.org', summary: 'Engineer.' });
+    await api.resume.createExperience({ job_title: 'Engineer', company_name: 'Coastal University', start_date: '2022-01-01',
+      skills: ['sql', 'kubernetes'], description: '- Wrote SQL reports\n- Ran Kubernetes clusters' });
+  });
+
+  // Stage two catalog postings. The harness keeps the agent token between the two calls.
+  const rpc = (channel, args) => window.evaluate(([ch, a]) => fetch('/__rpc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel: ch, args: a }),
+  }).then(r => r.json()), [channel, args]);
+  expect((await rpc('test:agentConnect', ['E2E rules'])).ok).toBe(true);
+  const high = 'Data Engineer\n\nRequirements:\n- Experience with SQL\n- Experience with Kubernetes\n';
+  const low = 'Garden Designer\n\nRequirements:\n- Experience with Rust\n- Experience with Go\n';
+  for (const [n, title, text] of [[1, 'Data Engineer', high], [2, 'Garden Designer', low]]) {
+    const out = await rpc('test:catalogImport', [{
+      listing_url: `https://boards.greenhouse.io/acme/jobs/${n}`, company_name: 'Acme',
+      position_title: title, location: 'Remote', work_mode: 'Remote', raw_text: text,
+    }]);
+    expect(out.error || null).toBe(null);
+  }
+
+  // The search, its schedule, and the rule: fit at least 70, at most 1 missing skill.
+  const searchId = await window.evaluate(async () => {
+    const api = window.FistBumpAPI;
+    const created = await api.request(() => window.api.savedSearches.create({
+      name: 'E2E rules search', query: { 'search-source': 'catalog' },
+    }));
+    await api.request(() => window.api.savedSearches.setSchedule(created.id, 24));
+    await api.request(() => window.api.savedSearches.rules(created.id, { auto_save: true, min_fit: 70, max_missing: 1 }));
+    return created.id;
+  });
+
+  // Run now. The scheduler is asynchronous, so wait for the run row to land.
+  await window.evaluate(id => window.FistBumpAPI.request(() => window.api.savedSearches.runSchedule(id)), searchId);
+  await expect.poll(async () => {
+    const runs = await window.evaluate(id => window.FistBumpAPI.request(() => window.api.savedSearches.history(id)), searchId);
+    return runs.length;
+  }, { timeout: 20_000 }).toBeGreaterThan(0);
+
+  // Exactly one job saved, and it is the SQL/Kubernetes posting.
+  const jobs = await window.evaluate(() => window.FistBumpAPI.request(() => window.api.jobs.list('')));
+  const saved = jobs.filter(j => j.saved_by_rule);
+  expect(saved.length).toBe(1);
+  expect(saved[0].position_title).toBe('Data Engineer');
+
+  // The run row records the intake count, so history and the badge agree.
+  const history = await window.evaluate(id => window.FistBumpAPI.request(() => window.api.savedSearches.history(id)), searchId);
+  expect(history[0].saved_count).toBe(1);
+
+  // The Automations page shows the rule and when it last intake.
+  await window.evaluate(() => { window.App.go('automations'); });
+  await expect(window.locator('#automations-rules-list')).toContainText('Fit at least 70%');
+  await expect(window.locator('#automations-rules-list')).toContainText('last intake');
+});

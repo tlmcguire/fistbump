@@ -143,7 +143,7 @@ func TestScheduleManualRunAndHistory(t *testing.T) {
 	if _, err := s.store.ClaimSavedSearch(ctx, now.Add(time.Second)); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("running search claimed twice: %v", err)
 	}
-	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now, json.RawMessage(`{"postings":[],"new_since_last_check":2}`), ""); err != nil {
+	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now, json.RawMessage(`{"postings":[],"new_since_last_check":2}`), "", 0); err != nil {
 		t.Fatal(err)
 	}
 	rec = apiJSON(t, s, http.MethodPost, path+"/run", nil)
@@ -154,7 +154,7 @@ func TestScheduleManualRunAndHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now.Add(time.Second), nil, "Provider unavailable"); err != nil {
+	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now.Add(time.Second), nil, "Provider unavailable", 0); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := s.store.SavedSearchSchedules(ctx)
@@ -352,10 +352,10 @@ func TestScheduledSearchDoesNotRediscoverPostingAfterCoverageGap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.store.FinishSavedSearchSchedule(ctx, claim, at, json.RawMessage(`{"postings":[],"partial":true}`), ""); err != nil {
+	if err := s.store.FinishSavedSearchSchedule(ctx, claim, at, json.RawMessage(`{"postings":[],"partial":true}`), "", 0); err != nil {
 		t.Fatal(err)
 	}
-	result, err := s.scheduledSearch(ctx, saved.ID)
+	result, _, err := s.scheduledSearch(ctx, saved.ID)
 	if err != nil || len(result.Postings) != 1 || result.NewSinceLastCheck != 0 || result.ChangedSinceLastCheck != 0 {
 		t.Fatalf("known listing resurfaced as a change: %+v %v", result, err)
 	}
@@ -363,7 +363,7 @@ func TestScheduledSearchDoesNotRediscoverPostingAfterCoverageGap(t *testing.T) {
 	if _, err := s.store.ImportCatalogListing(ctx, listing); err != nil {
 		t.Fatal(err)
 	}
-	result, err = s.scheduledSearch(ctx, saved.ID)
+	result, _, err = s.scheduledSearch(ctx, saved.ID)
 	if err != nil || result.NewSinceLastCheck != 0 || result.ChangedSinceLastCheck != 1 {
 		t.Fatalf("change across partial check was missed: %+v %v", result, err)
 	}

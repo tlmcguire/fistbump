@@ -101,7 +101,7 @@ function routeRequest(channel, args) {
     'models:list': () => ['GET', '/v1/models'],
     'jobs:create': () => ['POST', '/v1/jobs', a0],
     'jobs:parse': () => ['POST', '/v1/jobs/parse', { raw_text: a0 }],
-    'jobs:list': () => ['GET', `/v1/jobs${qs({ ...(a1 || {}), q: a0 || '' }, ['q', 'archived', 'trashed', 'limit', 'offset'])}`],
+    'jobs:list': () => ['GET', `/v1/jobs${qs({ ...(a1 || {}), q: a0 || '' }, ['q', 'archived', 'trashed', 'saved_by_rule', 'limit', 'offset'])}`],
     'jobs:get': () => ['GET', `/v1/jobs/${a0}`],
     'jobs:analyze': () => ['POST', `/v1/jobs/${a0}/analyze`],
     'jobs:analyzeText': () => ['POST', '/v1/jobs/analyze', { raw_text: a0 }],
@@ -125,6 +125,7 @@ function routeRequest(channel, args) {
     'savedSearches:runSchedule': () => ['POST', `/v1/saved-searches/${a0}/schedule/run`],
     'savedSearches:history': () => ['GET', `/v1/saved-searches/${a0}/schedule/history`],
     'savedSearches:setSchedule': () => ['PUT', `/v1/saved-searches/${a0}/schedule`, {interval_hours: a1}],
+    'savedSearches:rules': () => ['PUT', `/v1/saved-searches/${a0}/rules`, a1],
     'savedSearches:list': () => ['GET', '/v1/saved-searches'],
     'savedSearches:create': () => ['POST', '/v1/saved-searches', a0],
     'savedSearches:markSeen': () => ['POST', `/v1/saved-searches/${a0}/mark-seen`, { seen_keys: a1 }],
@@ -198,7 +199,7 @@ const CLIENT_SHIM = `
     connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
     catalog: group('catalog', { collections: 0 }),
     searchProfiles: group('searchProfiles', { list: 0, create: 0, update: 0, delete: 0 }),
-    savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, markSeen: 0, delete: 0 }),
+    savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, rules: 0, markSeen: 0, delete: 0 }),
     resume: group('resume', { get: 0, putProfile: 0, preview: 0, audit: 0, createExperience: 'experiences:create', updateExperience: 'experiences:update', deleteExperience: 'experiences:delete', createEducation: 'education:create', updateEducation: 'education:update', deleteEducation: 'education:delete', importFile: 0, importData: 0, importText: 0, importApply: 0, export: 0, previewPdf: 0 }),
     resumes: group('resumes', { list: 0, get: 0, create: 0, update: 0, delete: 0 }),
     revisions: group('revisions', { create: 0, list: 0, get: 0, cancel: 0, delete: 0 }),
@@ -237,6 +238,8 @@ async function startHarness(dataDir) {
   const { child, port, token } = await startBackend(dataDir);
   const authHeader = ['Bearer', token].join(' ');
   const apiBase = `http://${HOST}:${port}`;
+  // The agent token a test:agentConnect call created, reused by test:catalogImport.
+  let agentToken = '';
 
   const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/__rpc') {
@@ -251,6 +254,36 @@ async function startHarness(dataDir) {
       if (channel === 'app:check-updates') {
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ status: 'current', current: PKG.version, latest: PKG.version, message: '', downloadable: false, size: 0 }));
+        return;
+      }
+      // Test-only seeding for the auto-save rule e2e (item 17): create an automate-mode
+      // agent connection, then import catalog listings through the agent catalog route.
+      // Both are shipped product routes; the harness just keeps the agent token between
+      // the two calls so a test can stage what a scheduled check will find. The agent
+      // routes also need the launch's X-Fistbump-Instance discovery value.
+      const agentInstance = () => JSON.parse(fs.readFileSync(path.join(dataDir, '.agent-endpoint.json'), 'utf8')).instance;
+      if (channel === 'test:agentConnect') {
+        const r = await fetch(`${apiBase}/v1/agent-connections`, {
+          method: 'POST',
+          headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: args[0] || 'E2E', mode: 'automate' }),
+        });
+        const body = await r.json();
+        if (r.ok) agentToken = body.token || '';
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(r.ok ? { ok: true } : { error: body.error || { code: 'failed', message: 'agent connection failed' } }));
+        return;
+      }
+      if (channel === 'test:catalogImport') {
+        const r = await fetch(`${apiBase}/v1/agent/catalog`, {
+          method: 'POST',
+          headers: { Authorization: ['Bearer', agentToken].join(' '), 'Content-Type': 'application/json',
+            'X-Fistbump-Instance': agentInstance() },
+          body: JSON.stringify(args[0]),
+        });
+        const text = await r.text();
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(r.ok ? text : JSON.stringify({ error: { code: 'failed', message: `catalog import failed: ${r.status} ${text}` } }));
         return;
       }
       if (channel === 'resume:previewPdf' || channel === 'tailored:previewPdf') {

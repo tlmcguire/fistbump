@@ -154,7 +154,7 @@ Saved resume documents used as the base for tailoring.
 |-------|---------|----------|----|
 | `POST /v1/jobs/parse` | `{ "raw_text": "..." }` | `{ "description": "", "req_tech_skills": [], "pref_tech_skills": [], "req_soft_skills": [], "pref_soft_skills": [], "requirements": [], "inferred": { "company_name", "position_title", "location", "work_mode" }, "hidden_text": { "characters": 3 } }`. `hidden_text` is `null` when the text hid nothing. | None (stateless preview) |
 | `POST /v1/jobs` | `{ "company_name", "position_title", "source": "pasted" \| "manual", "raw_text"?, "listing_url"?, "company_url"?, "location"?, "work_mode"?, "employment_type"?, "pay_min"?, "pay_max"?, "close_date"? }`. `raw_text` is required for `pasted`. `company_url` must be an `https` URL, else `422`. A missing `company_name` or `position_title` is taken from the parser's inferred values, else `422`. | `201` Job plus `hidden_text`, as in parse. A pasted job runs `parser` to fill `description`, the four skill lists, and `requirements`; a manual job is stored as given. | INSERT `jobs` |
-| `GET /v1/jobs` | Query: `q` (company or title substring), `source`, `archived` (omit to exclude archived jobs, `include`, or `only`), `trashed` (omit to exclude trashed jobs, or `only` for the Trash), `limit`, `offset` | `[Job]` without `raw_text` and `description`, newest `searched_at` first | SELECT `jobs` |
+| `GET /v1/jobs` | Query: `q` (company or title substring), `source`, `archived` (omit to exclude archived jobs, `include`, or `only`), `trashed` (omit to exclude trashed jobs, or `only` for the Trash), `saved_by_rule` (`true`/`false`: only jobs a saved-search auto-save rule intake, or only the rest), `limit`, `offset` | `[Job]` without `raw_text` and `description`, newest `searched_at` first. Each job carries `saved_by_rule`, set when a saved search's auto-save rule intake created it | SELECT `jobs` |
 | `GET /v1/jobs/{id}` | none | Job | SELECT `jobs` |
 | `GET /v1/jobs/{id}/similar` | none | `{ "similar": [{ "id", "company_name", "position_title", "similarity" }] }`. The saved jobs most similar to this one, matched locally from cached embeddings: top 5 by cosine similarity of title+company text, rounded to three places, never the job itself. `503` `ai_unavailable` when no embedding model is installed. | SELECT `jobs`, `embedding_cache`; saved jobs without a vector are embedded in one bounded batch (50). |
 | `GET /v1/jobs/{id}/semantic-related` | none | `{ "related": [{ "section", "score", "excerpt" }] }`. Resume sections related to the posting — profile summary, each experience and education entry, visible custom sections, the skill list — scored locally by cosine similarity between the posting text and each section. Top 3 at or above 0.45, with a short excerpt. `503` `ai_unavailable` without an embedding model, `409` without a profile, and an empty list when the posting has no text. The deterministic skill analysis (`/analyze`) is unaffected: this is an additive view. | SELECT `jobs`, `profile`, `experiences`, `education`; embeds the posting text (namespace `jobdesc`) and the sections (namespace `section`), cached by content hash. |
@@ -270,6 +270,25 @@ One job has at most one application; the database enforces it with a unique inde
 // 200
 [{ "id": 3, "status": "Interviewing", "archived_at": null, ... }, { "id": 4, "status": "Applied", "archived_at": null, ... }]
 ```
+
+## Saved searches (`saved_searches.go`, `saved_search_schedule.go`)
+
+A saved search pins a query and optionally a schedule that re-runs it in the background. Its `rules_json` carries the auto-save rule: `{ "auto_save": bool, "min_fit": int, "max_missing": int }`. With the rule on, each run intake new postings whose fit is at or above `min_fit` and that list at most `max_missing` skills they lack; those jobs are marked `saved_by_rule` and counted in the run's `saved_count`. A posting without a fit rating is never intake, and nothing is saved twice: intake reuses the connector dedupe, so a replay matches the rows the first run created. Nothing is tailored, tracked, or exported by a rule — intake only.
+
+| Route | Request | Response | DB |
+|-------|---------|----------|----|
+| `GET /v1/saved-searches` | none | `[SavedSearch]` with `query_json` and `rules_json` | SELECT `saved_searches` |
+| `POST /v1/saved-searches` | `{ "name" (1–120 chars), "query" \| "query_json" (valid JSON), "seen_keys"? }` | `201` SavedSearch | INSERT `saved_searches` |
+| `PUT /v1/saved-searches/{id}/rules` | `{ "auto_save", "min_fit" (0–100), "max_missing" (0–50) }` | SavedSearch with the stored `rules_json`. `422` outside the ranges, with `details.field` | UPDATE `saved_searches.rules_json` |
+| `POST /v1/saved-searches/{id}/mark-seen` | `{ "seen_keys": [...] }` | SavedSearch | UPDATE `saved_searches.seen_keys` |
+| `DELETE /v1/saved-searches/{id}` | none | `204` | DELETE search, schedule, runs |
+| `GET /v1/saved-search-schedules` | none | Schedules, each `{ search_id, interval_hours, next_run_at, last_run_at, running_at?, last_error?, latest_* }` | SELECT `saved_search_schedules` |
+| `GET /v1/saved-searches/{id}/schedule` | none | Schedule | SELECT |
+| `PUT /v1/saved-searches/{id}/schedule` | `{ "interval_hours" }` | Schedule with the new interval | INSERT/UPDATE schedule |
+| `POST /v1/saved-searches/{id}/schedule/run` | none | `202` Schedule. Queues the check; the scheduler runs it one at a time. `409` while schedules are paused | INSERT queue row, wake scheduler |
+| `GET /v1/saved-searches/{id}/schedule/history` | none | `[ { finished_at, error?, new_count, changed_count, partial?, shortlisted_count?, saved_count? } ]`, newest first, at most 12 | SELECT `saved_search_runs` |
+
+Shortlist routes (`GET /v1/saved-searches/{id}/shortlist`, `PUT .../shortlist/rule`, `POST .../shortlist/preview`, `PUT .../shortlist/dismiss`) manage the rule that highlights postings a check found beyond the search's own filters.
 
 ## Connectors (`connectors.go`)
 
@@ -404,6 +423,7 @@ The app also cleans up on its own, without the route: at every start it removes 
 | Revisions | 8 |
 | Tailored resumes | 6 |
 | Applications | 9 |
+| Saved searches | 14 |
 | Connectors | 8 |
 | AI | 5 |
 | Models | 8 |

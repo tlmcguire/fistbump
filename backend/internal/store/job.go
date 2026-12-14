@@ -11,7 +11,7 @@ import (
 
 const jobCols = `id, company_name, position_title, listing_url, COALESCE(connector_source, source), external_id, board, company_url, work_mode,
   employment_type, location, pay_min, pay_max, description, raw_text, req_tech_skills, pref_tech_skills,
-  req_soft_skills, pref_soft_skills, requirements, close_date, created_at, searched_at, archived_at, trashed_at`
+  req_soft_skills, pref_soft_skills, requirements, close_date, created_at, searched_at, archived_at, trashed_at, saved_by_rule`
 
 // jobListCols is jobCols without the two large text columns, which list responses leave out.
 var jobListCols = strings.NewReplacer("description,", "NULL,", "raw_text,", "NULL,").Replace(jobCols)
@@ -22,7 +22,7 @@ func scanJob(row scanner) (models.Job, error) {
 	if err := row.Scan(&j.ID, &j.CompanyName, &j.PositionTitle, &j.ListingURL, &j.Source, &j.ExternalID, &j.Board,
 		&j.CompanyURL, &j.WorkMode, &j.EmploymentType, &j.Location, &j.PayMin, &j.PayMax, &j.Description, &j.RawText,
 		&reqTech, &prefTech, &reqSoft, &prefSoft, &reqs, &j.CloseDate, &j.CreatedAt, &j.SearchedAt, &j.ArchivedAt,
-		&j.TrashedAt); err != nil {
+		&j.TrashedAt, &j.SavedByRule); err != nil {
 		return j, mapErr(err)
 	}
 	j.ReqTechSkills, j.PrefTechSkills = decodeList(reqTech), decodeList(prefTech)
@@ -32,14 +32,16 @@ func scanJob(row scanner) (models.Job, error) {
 }
 
 // JobFilter narrows ListJobs. Archived is "" (hide archived), "include" or "only"; Trashed is ""
-// (hide trashed) or "only". The api layer validates them.
+// (hide trashed) or "only". The api layer validates them. SavedByRule shows only the jobs a
+// saved-search auto-save rule intake (item 17).
 type JobFilter struct {
-	Q        string // substring of the company or title
-	Source   string
-	Archived string
-	Trashed  string
-	Limit    int // 0 means 50
-	Offset   int
+	Q           string // substring of the company or title
+	Source      string
+	Archived    string
+	Trashed     string
+	SavedByRule bool
+	Limit       int // 0 means 50
+	Offset      int
 }
 
 // ListJobs returns jobs newest searched_at first, without description and raw_text.
@@ -64,6 +66,9 @@ func (s *Store) ListJobs(ctx context.Context, f JobFilter) ([]models.Job, error)
 		where = append(where, "trashed_at IS NOT NULL")
 	} else {
 		where = append(where, "trashed_at IS NULL")
+	}
+	if f.SavedByRule {
+		where = append(where, "saved_by_rule = 1")
 	}
 	if f.Limit == 0 {
 		f.Limit = 50
@@ -195,6 +200,19 @@ func (s *Store) SaveConnectorJob(ctx context.Context, j models.Job, refresh bool
 		return err
 	})
 	return out, created, err
+}
+
+// MarkJobSavedByRule flags a job as intake by a saved-search auto-save rule (item 17).
+// Called only for rows a rule save actually created, so manual saves never carry the flag.
+func (s *Store) MarkJobSavedByRule(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE jobs SET saved_by_rule = 1 WHERE id = ?`, id)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // DeleteJob removes a job. ErrConflict means an application references it; JobApplicationID names it.

@@ -25,6 +25,20 @@ window.Automations = (() => {
     }
   };
 
+  // The auto-save rule a saved search carries (item 17), with safe defaults.
+  const ruleOf = entry => {
+    try {
+      const rule = JSON.parse(entry?.rules_json || "{}");
+      return {
+        autoSave: Boolean(rule.auto_save),
+        minFit: Number.isFinite(Number(rule.min_fit)) ? Number(rule.min_fit) : 0,
+        maxMissing: Number.isFinite(Number(rule.max_missing)) ? Number(rule.max_missing) : 0,
+      };
+    } catch {
+      return {autoSave: false, minFit: 0, maxMissing: 0};
+    }
+  };
+
   const when = value => {
     if (!value) return "";
     try {
@@ -107,8 +121,42 @@ window.Automations = (() => {
         el("div", {},
           el("strong", {text: entry.name}),
           el("p", {class: "ink-2", text: querySummary(entry.query_json)}),
-          status),
+          status, ruleEditor(entry)),
         el("div", {class: "auto-schedule-controls"}, frequency, runNow));
+    };
+
+    // The rule editor (item 17): turn intake on, set the fit floor and the gap ceiling.
+    // Saving writes the rule; the rows above reload so the rules section agrees.
+    const ruleEditor = entry => {
+      const rule = ruleOf(entry);
+      const note = el("p", {class: "ink-2", role: "status"});
+      const box = el("input", {type: "checkbox", id: `automations-rule-${entry.id}`, checked: rule.autoSave});
+      const fit = el("input", {type: "range", id: `automations-fit-${entry.id}`, min: 0, max: 100, step: 5, value: rule.minFit,
+        "aria-label": `Minimum fit for ${entry.name}`});
+      const fitOut = el("output", {for: `automations-fit-${entry.id}`, text: `${rule.minFit}%`});
+      fit.addEventListener("input", () => { fitOut.textContent = `${fit.value}%`; });
+      const missing = el("input", {type: "number", id: `automations-missing-${entry.id}`, min: 0, max: 50, step: 1,
+        value: rule.maxMissing, "aria-label": `Maximum missing skills for ${entry.name}`});
+      const save = el("button", {type: "button", id: `automations-rule-save-${entry.id}`}, "Save rule");
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await api().request(() => window.api.savedSearches.rules(entry.id, {
+            auto_save: box.checked, min_fit: Number(fit.value), max_missing: Number(missing.value),
+          }));
+          note.textContent = "Rule saved.";
+          load();
+        } catch (error) {
+          note.textContent = error.message;
+        }
+        save.disabled = false;
+      });
+      return el("details", {class: "auto-rule"},
+        el("summary", {text: rule.autoSave ? `Auto-save rule · on (fit ≥ ${rule.minFit}%)` : "Auto-save rule · off"}),
+        el("label", {class: "auto-toggle"}, box, el("span", {text: "Save matching jobs automatically"})),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Minimum fit"}), fit, fitOut),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Max missing skills"}), missing),
+        el("div", {class: "ask-actions"}, save), note);
     };
 
     // ---------- notifications ----------
@@ -131,11 +179,15 @@ window.Automations = (() => {
         el("span", {text: "Model downloads finishing"})),
       el("p", {class: "ink-2", text: "Each kind is off until you turn it on. Nothing leaves this computer."}));
 
-    // ---------- placeholders until items 17 and 16 land ----------
-    const rules = el("section", {class: "paper auto-section auto-placeholder", "aria-labelledby": "automations-rules-h", id: "automations-rules"},
+    // ---------- auto-save rules (item 17) ----------
+    //The rule editor lives on each scheduled-search row above; this section is the
+    //summary: which searches intake on their own, their thresholds, and when they
+    //last intake. The auto-tailor queue keeps its placeholder until item 16 lands.
+    const rulesList = el("div", {id: "automations-rules-list"});
+    const rules = el("section", {class: "paper auto-section", "aria-labelledby": "automations-rules-h", id: "automations-rules"},
       el("h2", {id: "automations-rules-h", text: "Auto-save rules"}),
-      el("p", {text: "Rules turn recurring searches into silent intake: anything matching a saved search with fit at or above your threshold saves itself, badged for review."}),
-      el("p", {class: "ink-2", text: "This section fills in when auto-save rules ship (Wave 2, item 17)."}));
+      el("p", {class: "ink-2", text: "A rule turns a scheduled check into silent intake: new postings with fit at or above the threshold save themselves, badged “Saved automatically” in your jobs. You still decide what to tailor or track."}),
+      rulesList);
     const tailor = el("section", {class: "paper auto-section auto-placeholder", "aria-labelledby": "automations-tailor-h", id: "automations-tailor"},
       el("h2", {id: "automations-tailor-h", text: "Auto-tailor queue"}),
       el("p", {text: "The queue pre-runs tailoring for new high-fit jobs in bulk, so drafts are waiting when you are. Every suggestion still needs your decision."}),
@@ -187,12 +239,39 @@ window.Automations = (() => {
       scheduleNote.hidden = true;
       const byId = new Map(schedules.map(schedule => [schedule.search_id, schedule]));
       const rows = entries.map(entry => row(entry, byId.get(entry.id)));
-      if (!rows.length) {
-        fill(scheduleRows, el("p", {class: "ink-2", text: "No saved searches yet. Pin a search from Find and schedule it here to keep it warm."}));
+      fill(scheduleRows, rows.length ? rows
+        : [el("p", {class: "ink-2", text: "No saved searches yet. Pin a search from Find and schedule it here to keep it warm."})]);
+      renderRules(entries, current);
+    }
+
+    // The rules summary: which searches intake on their own, their thresholds, and
+    // when they last intake (the newest run that saved something, item 17).
+    const renderRules = async (entries, current) => {
+      const active = entries.filter(entry => ruleOf(entry).autoSave);
+      if (!active.length) {
+        fill(rulesList, el("p", {class: "ink-2", text: "No rules on yet. Open a scheduled search above and turn on “Save matching jobs automatically”."}));
         return;
       }
-      fill(scheduleRows, rows);
-    }
+      const fired = await Promise.all(active.map(async entry => {
+        try {
+          const runs = await api().request(() => window.api.savedSearches.history(entry.id));
+          const last = (runs || []).find(run => run.saved_count > 0);
+          return last ? when(last.finished_at) : "";
+        } catch {
+          return "";
+        }
+      }));
+      if (current !== loadSeq) return;
+      fill(rulesList, el("ul", {class: "approval-rows", "aria-label": "Auto-save rules"},
+        active.map((entry, i) => {
+          const rule = ruleOf(entry);
+          return el("li", {class: "search-check-row"},
+            el("div", {},
+              el("strong", {text: entry.name}),
+              el("p", {text: `Fit at least ${rule.minFit}% · at most ${rule.maxMissing} missing skills · ` +
+                (fired[i] ? `last intake ${fired[i]}` : "no intake yet")})));
+        })));
+    };
 
     // Push updates (item 14): a finished run or a resync refreshes the rows as
     // they happen. Without the bus the page refreshes on mount and on action.

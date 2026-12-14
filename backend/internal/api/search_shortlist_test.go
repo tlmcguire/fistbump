@@ -44,7 +44,7 @@ func TestSearchShortlistPreviewExecutionAndDismissal(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := s.store.FinishSavedSearchSchedule(ctx, claim, at, snapshot, ""); err != nil {
+		if err := s.store.FinishSavedSearchSchedule(ctx, claim, at, snapshot, "", 0); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -63,6 +63,43 @@ func (s *Server) savedSearchMarkSeen(w http.ResponseWriter, r *http.Request) err
 	return nil
 }
 
+// AutoSaveRule is a saved search's intake rule (item 17): new postings the check
+// finds are saved as jobs when their fit is at least MinFit percent and they list
+// no more than MaxMissing real gaps. The API layer validates and normalizes it;
+// the scheduler reads it back from saved_searches.rules_json.
+type AutoSaveRule struct {
+	AutoSave   bool `json:"auto_save"`
+	MinFit     int  `json:"min_fit"`
+	MaxMissing int  `json:"max_missing"`
+}
+
+func (s *Server) savedSearchRulesPut(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var rule AutoSaveRule
+	if err := decodeJSON(w, r, &rule); err != nil {
+		return err
+	}
+	if rule.MinFit < 0 || rule.MinFit > 100 {
+		return validationError("min_fit", "Minimum fit is a percentage between 0 and 100.")
+	}
+	if rule.MaxMissing < 0 || rule.MaxMissing > 50 {
+		return validationError("max_missing", "Maximum missing skills is between 0 and 50.")
+	}
+	normalized, err := json.Marshal(rule)
+	if err != nil {
+		return err
+	}
+	out, err := s.store.SetSavedSearchRules(r.Context(), id, string(normalized))
+	if err != nil {
+		return storeError(err, "Saved search")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
 func (s *Server) savedSearchDelete(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {

@@ -239,6 +239,13 @@ func (s *Server) jobList(w http.ResponseWriter, r *http.Request) error {
 	if f.Trashed != "" && f.Trashed != "only" {
 		return validationError("trashed", "trashed must be only")
 	}
+	if v := q.Get("saved_by_rule"); v != "" {
+		on, err := strconv.ParseBool(v)
+		if err != nil {
+			return validationError("saved_by_rule", "saved_by_rule must be true or false")
+		}
+		f.SavedByRule = on
+	}
 	for _, p := range []struct {
 		field    string
 		dst      *int

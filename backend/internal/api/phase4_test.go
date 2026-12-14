@@ -127,7 +127,7 @@ func scheduleWith(t *testing.T, s *Server, result connectors.SearchResult) int64
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now, snapshot, ""); err != nil {
+	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now, snapshot, "", 0); err != nil {
 		t.Fatal(err)
 	}
 	return saved.ID
@@ -202,7 +202,7 @@ func TestShortlistMatchedBy(t *testing.T) {
 		t.Fatal(err)
 	}
 	snapshot, _ := json.Marshal(result)
-	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now, snapshot, ""); err != nil {
+	if err := s.store.FinishSavedSearchSchedule(ctx, claim, now, snapshot, "", 0); err != nil {
 		t.Fatal(err)
 	}
 	entries, err := s.store.SearchShortlist(ctx, id)

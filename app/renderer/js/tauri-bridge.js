@@ -341,6 +341,7 @@
       setSchedule: (id, hours) => call('savedSearches:setSchedule', id, hours),
       list: () => call('savedSearches:list'),
       create: (body) => call('savedSearches:create', body),
+      rules: (id, rule) => call('savedSearches:rules', id, rule),
       markSeen: (id, seenKeys) => call('savedSearches:markSeen', id, seenKeys),
       delete: (id) => call('savedSearches:delete', id),
     },
