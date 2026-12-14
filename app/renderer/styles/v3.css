@@ -40,6 +40,12 @@
   --radius-tile: 10px;
   --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 36px -18px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.2);
   --shadow-control: 0 10px 20px -10px rgba(0, 0, 0, 0.55);
+  /* Things you can pick up: a card rises toward you on hover and sinks under a press; a key on the dark toolbar is raised until pressed. */
+  --lift-rise: -3px;
+  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 22px 34px -16px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.18);
+  --shadow-press: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 5px 10px -6px rgba(0, 0, 0, 0.55);
+  --key-raised: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 rgba(0, 0, 0, 0.32);
+  --key-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.42);
   --ease-settle: cubic-bezier(0.2, 0.9, 0.2, 1);
   /* Display sizes scale with the window between a floor and a ceiling, instead of jumping at breakpoints. */
   --type-greet: clamp(34px, 2.2vw + 18px, 48px);
@@ -1524,15 +1530,20 @@ img.plugin-preview.loaded { opacity: 1; }
   background: color-mix(in srgb, var(--on-canvas) 10%, transparent);
   color: var(--on-canvas);
   font-weight: 650;
-  box-shadow: none;
+  box-shadow: var(--key-raised);
+  transition: box-shadow var(--dur-fast) var(--ease-settle), transform var(--dur-fast) var(--ease-settle), background-color var(--dur-base), filter var(--dur-base);
 }
+:root .app[data-route="jobs"] #search-form > button:active:not(:disabled),
+:root .app[data-route="jobs"] #search-form .history-menu > button:active:not(:disabled) { box-shadow: var(--key-pressed); }
+:root:not(.reduce-motion) .app[data-route="jobs"] #search-form > button:active:not(:disabled),
+:root:not(.reduce-motion) .app[data-route="jobs"] #search-form .history-menu > button:active:not(:disabled) { transform: translateY(1px); }
 :root .app[data-route="jobs"] #search-form > button:hover:not(:disabled),
 :root .app[data-route="jobs"] #search-form .history-menu > button:hover:not(:disabled) { background: color-mix(in srgb, var(--on-canvas) 16%, transparent); }
-:root .app[data-route="jobs"] #search-form > button.primary { background: var(--mark); color: var(--ink); }
+:root .app[data-route="jobs"] #search-form > button.primary { background: var(--mark); color: var(--on-mark); }
 :root .app[data-route="jobs"] #search-form > button.primary:hover:not(:disabled) { background: var(--mark); filter: brightness(1.05); }
 :root .app[data-route="jobs"] #search-form > button:disabled,
 :root .app[data-route="jobs"] #search-form .history-menu > button:disabled { opacity: 0.55; }
-:root .app[data-route="jobs"] #search-form .badge { background: var(--mark); color: var(--ink); }
+:root .app[data-route="jobs"] #search-form .badge { background: var(--mark); color: var(--on-mark); }
 /* the clear button inside a search field, in the field's own colour */
 
 
@@ -2718,3 +2729,17 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root.reduce-motion .draft-card { animation: none; }
 @media (prefers-reduced-motion: reduce) { .draft-card { animation: none; } }
 .draft-preview { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-note); background: var(--paper-2); color: var(--ink-2); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow: auto; }
+
+
+/* ==================== Tactility: lift and press ==================== */
+/* Cards that open something rise on hover and sink under a press, on the same settle curve as everything else. Motion is
+   transform only, so nothing around them reflows; with reduced motion the shadow still answers, the card does not move. */
+:root .v3 :is(.jl3-card, .plugin-card) {
+  transition: opacity 260ms ease, transform var(--dur-base) var(--ease-settle), box-shadow var(--dur-base) var(--ease-settle), border-color 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .v3 :is(.jl3-card, .plugin-card):hover { box-shadow: var(--shadow-lift); }
+  :root:not(.reduce-motion) .v3 :is(.jl3-card, .plugin-card):hover { transform: translateY(var(--lift-rise)); }
+}
+:root .v3 :is(.jl3-card, .plugin-card):active { box-shadow: var(--shadow-press); }
+:root:not(.reduce-motion) .v3 :is(.jl3-card, .plugin-card):active { transform: translateY(0.5px) scale(0.992); transition-duration: 60ms; }

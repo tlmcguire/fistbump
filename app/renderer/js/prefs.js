@@ -153,3 +153,5 @@ window.Prefs = (() => {
   };
 })();
 window.Prefs.apply();
+//Run again once the page and the desktop bridge exist: the bar's drag region and the zoom need them.
+document.addEventListener?.("DOMContentLoaded", () => window.Prefs.apply(), {once: true});

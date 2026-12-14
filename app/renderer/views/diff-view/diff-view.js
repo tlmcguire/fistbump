@@ -1598,12 +1598,19 @@
                 const at = cards.findIndex(c => c.s === s);
                 const next = cards.findIndex((c, i) => i > at && c.s.state === "pending");
                 if (next >= 0) { current = next; markCurrent(true); }
+                //The decision is stored on this computer, so show it now and take it back only if saving fails.
+                const guess = {Accept: "accepted", Reject: "rejected"}[label];
+                const before = guess ? {...s} : null;
+                if (guess) { s.state = guess; paint(); play(node, "decided", 500); drawBar(); }
                 const r = await attempt(fn);
                 delete node.dataset.busy;
-                if (!r) return;
+                if (!r) {
+                  if (before) { Object.assign(s, before); paint(); drawBar(); }
+                  return;
+                }
                 Object.assign(s, r.value);
                 paint();
-                play(node, "decided", 500);
+                if (!guess) play(node, "decided", 500);
                 drawBar();
               },
             }, label, el("kbd", {text: key}));

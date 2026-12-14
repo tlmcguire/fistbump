@@ -395,10 +395,7 @@ input.switch:checked:active:not(:disabled)::after { transform: translateX(11px);
 .nav-item, .tree-head, .tree-leaf { transition: background-color 140ms ease, color 140ms ease; }
 .nav-item:active:not(:disabled), .tree-leaf:active:not(:disabled) { transform: scale(0.985); }
 .result { transition: background-color 140ms ease; }
-:root .v3 .jl3-card { transition: transform 200ms var(--ease-out), box-shadow 220ms ease; }
-@media (hover: hover) and (pointer: fine) {
-  :root .v3 .jl3-card:hover { transform: translateY(-2px); box-shadow: 0 16px 24px -16px var(--black-70), 0 1px 2px var(--black-18); }
-}
+/* Board cards lift and press in v3.css ("Tactility: lift and press"), where reduced motion is handled in one place. */
 a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140ms ease; }
 
 /* Messages arrive instead of appearing */

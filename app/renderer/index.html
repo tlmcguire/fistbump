@@ -12,6 +12,8 @@
         <link rel="stylesheet" href="styles/themes.css" />
         <link rel="stylesheet" href="styles/motion.css" />
         <link rel="stylesheet" href="styles/v3.css" />
+        <!--Preferences run before the first paint (they are tiny), so the bar, theme and motion settings are in place from the start and nothing jumps when the rest of the page arrives.-->
+        <script src="js/prefs.js"></script>
         <link rel="stylesheet" href="styles/modes.css" />
     </head>
     <body spellcheck="false">
@@ -1225,7 +1227,6 @@
         </div>
 
         <script src="js/tauri-bridge.js" defer></script>
-        <script src="js/prefs.js" defer></script>
         <script src="js/i18n.js" defer></script>
         <script src="js/locales/es.js" defer></script>
         <script src="js/locales/fr.js" defer></script>
