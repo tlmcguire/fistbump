@@ -62,20 +62,26 @@
   transition:
     height 280ms var(--ease-out),
     padding-block 280ms var(--ease-out),
+    margin-top 280ms var(--ease-out),
+    border-top-width 280ms var(--ease-out),
     opacity 200ms ease,
     display 280ms allow-discrete;
 }
+/* Closed, the drawer also gives back everything it adds around itself (its border, and the row gap above it),
+   so the toolbar settles at its final height as the drawer folds and nothing jumps when it finally leaves layout. */
 #filters[hidden] {
   overflow: clip;
-  display: none !important;
+  display: none;
   height: 0;
   padding-block: 0;
+  margin-top: calc(var(--toolbar-gap, 8px) * -1);
+  border-top-width: 0;
   opacity: 0;
-  transition-duration: 170ms, 170ms, 120ms, 170ms;
+  transition-duration: 170ms, 170ms, 170ms, 170ms, 120ms, 170ms;
   transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
 }
 @starting-style {
-  #filters:not([hidden]) { height: 0; padding-block: 0; opacity: 0; }
+  #filters:not([hidden]) { height: 0; padding-block: 0; margin-top: calc(var(--toolbar-gap, 8px) * -1); border-top-width: 0; opacity: 0; }
 }
 @keyframes field-in {
   from { opacity: 0; transform: translateY(-6px); }

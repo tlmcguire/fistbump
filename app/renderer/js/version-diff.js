@@ -40,7 +40,7 @@ window.VersionDiff = (() => {
     };
     pick.addEventListener("change", load);
     dialog.append(
-      el("button", {type: "button", class: "dialog-close", "aria-label": "Close comparison", onclick: close}, "×"),
+      el("button", {type: "button", class: "dialog-close", "aria-label": "Close comparison", onclick: close}, window.UI.icon("x")),
       el("h2", {}, "Compare versions"),
       others.length
         ? el("p", {class: "vdiff-pick"}, el("span", {}, "Changes from"), pick, el("span", {}, "to"), el("strong", {text: label(current)}))

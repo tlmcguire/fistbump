@@ -394,7 +394,7 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--a
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--toolbar-gap, 8px);
   min-height: var(--toolbar-height);
   padding: 11px 16px;
 }

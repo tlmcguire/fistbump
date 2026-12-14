@@ -30,7 +30,7 @@ window.Wizard = (() => {
     const body = el("div", {class: "wizard-body"});
     const dots = el("ol", {class: "wizard-dots", "aria-label": "Progress"});
     const actions = el("div", {class: "ask-actions wizard-actions"});
-    dialog.append(el("button", {type: "button", class: "dialog-close", "aria-label": "Close setup", onclick: done}, "×"), body, dots, actions);
+    dialog.append(el("button", {type: "button", class: "dialog-close", "aria-label": "Close setup", onclick: done}, window.UI.icon("x")), body, dots, actions);
 
     const go = n => { state.step = Math.max(0, Math.min(STEPS.length - 1, n)); draw(); };
     const button = (label, onclick, cls = "") => el("button", {type: "button", class: cls || null, onclick}, label);
@@ -129,6 +129,8 @@ window.Wizard = (() => {
     document.body.append(dialog);
     draw();
     dialog.showModal();
+    //showModal puts focus on the first control, the close button; the step's own first control or primary action is where a person starts.
+    (body.querySelector("input, select, [role='button']") || actions.querySelector(".primary"))?.focus?.({preventScroll: true});
     return dialog;
   }
 

@@ -573,7 +573,7 @@ window.Settings = {
         const rm = document.createElement("button");
         rm.type = "button";
         rm.className = "filter-chip-x";
-        rm.textContent = "×";
+        rm.append(window.UI.icon("x"));
         rm.setAttribute("aria-label", `Remove ${entry}`);
         rm.addEventListener("click", async () => {
           const next = customBoards.filter(x => x !== entry);

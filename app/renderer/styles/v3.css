@@ -2081,7 +2081,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root dialog.ask input:not([type="checkbox"]):not([type="radio"]),
 :root dialog.ask select,
 :root dialog.ask textarea { border: 1.5px solid var(--rule); border-radius: var(--radius-tile); background: var(--paper); color: var(--ink); }
-:root dialog.ask .dialog-close { background: transparent; color: var(--ink-2); }
+:root dialog.ask .dialog-close { background: transparent; color: var(--ink-2); border-radius: 50%; display: grid; place-items: center; }
 :root dialog.ask .cost-card, :root dialog.ask .compare-card { background: var(--paper-2); border: 0; border-radius: var(--radius-note); box-shadow: none; }
 /* ==================== Arrival: sheets settle, ink draws itself ==================== */
 /* For a moment after a view is shown (.arriving, set by app.js), its paper sheets settle onto the canvas one after
@@ -2673,7 +2673,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .wizard-body { display: grid; gap: var(--space-3); min-height: 250px; align-content: start; }
 .wizard-body h2 { margin: 0; font-size: var(--fs-h3); }
 .wizard-body p { margin: 0; line-height: 1.5; }
-.wizard-pico { width: 120px; height: auto; justify-self: center; animation: arrive var(--dur-slow) var(--ease-settle) both; }
+.wizard-pico { width: 100%; max-width: 360px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-note); justify-self: center; animation: arrive var(--dur-slow) var(--ease-settle) both; }
 .wizard-form { display: grid; gap: var(--space-3); }
 .wizard-field { display: grid; gap: var(--space-1); font-size: 13px; font-weight: 650; }
 .wizard-field input, .wizard-field select { height: 38px; padding: 0 var(--space-3); border-radius: var(--radius-control); font: inherit; font-weight: 500; }
