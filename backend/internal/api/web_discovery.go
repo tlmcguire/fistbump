@@ -160,7 +160,6 @@ func (s *Server) searchVerifiedWeb(ctx context.Context, q connectors.Query) (con
 	var matched []connectors.Posting
 	verified := 0
 	until := time.Now().UTC().AddDate(0, 0, -q.PostedWithin)
-	location := strings.ToLower(strings.TrimSpace(q.Location))
 	company := strings.ToLower(strings.TrimSpace(q.Company))
 	responses := make([]connectors.Posting, len(targets))
 	for range targets {
@@ -173,7 +172,7 @@ func (s *Server) searchVerifiedWeb(ctx context.Context, q connectors.Query) (con
 		}
 		verified++
 		if !strings.Contains(strings.ToLower(p.CompanyName), company) ||
-			!greenhouse.LevelOK(greenhouse.Level(p.PositionTitle), q.Level) || !customPostingMatches(p, q, location, until) {
+			!greenhouse.LevelOK(greenhouse.Level(p.PositionTitle), q.Level) || !customPostingMatches(p, q, until) {
 			continue
 		}
 		if q.FitOf != nil {

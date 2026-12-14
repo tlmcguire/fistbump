@@ -179,6 +179,41 @@ pub fn notify(app: &AppHandle, title: &str, body: &str) -> Value {
     }
 }
 
+/// `app:notify-permission` — asks for notification permission when the user first enables a
+/// kind (item 15). Desktop never blocks on it; the OS decides what the user sees.
+pub fn request_notification_permission(app: &AppHandle) -> Value {
+    match app.notification().request_permission() {
+        Ok(state) => {
+            let mut value = serde_json::Map::new();
+            value.insert("state".into(), serde_json::json!(format!("{state:?}")));
+            serde_json::Value::Object(value)
+        }
+        Err(err) => fail(format!("Could not request notification permission: {err}")),
+    }
+}
+
+/// Item 18: the OS-level start-at-login registration (a Launch Agent plist on macOS,
+/// a startup entry on Windows). Read, never assumed: the toggle shows what the OS says.
+pub fn autostart_state(app: &AppHandle) -> Value {
+    use tauri_plugin_autostart::ManagerExt;
+    match app.autolaunch().is_enabled() {
+        Ok(enabled) => json!({ "enabled": enabled }),
+        Err(err) => fail(format!("Could not read the start-at-login setting: {err}")),
+    }
+}
+
+/// Item 18: register or unregister the app to start at login. Opt-in; the setting
+/// ships off and only this call changes it.
+pub fn set_autostart(app: &AppHandle, enabled: bool) -> Value {
+    use tauri_plugin_autostart::ManagerExt;
+    let manager = app.autolaunch();
+    let result = if enabled { manager.enable() } else { manager.disable() };
+    match result {
+        Ok(()) => json!({ "enabled": enabled }),
+        Err(err) => fail(format!("Could not change the start-at-login setting: {err}")),
+    }
+}
+
 /// Deep links (`fistbump://open?url=…`, `fistbump://job/12`) are passed to the page, which decides what they open.
 /// A link that launched the app is held until the page is ready to receive it.
 pub fn setup_deep_links(app: &tauri::App) {

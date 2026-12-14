@@ -115,6 +115,10 @@ type Server struct {
 	renderPDF       func(markdown, fileName string) ([]byte, error)
 	renderPDFStyled func(markdown, fileName, style string) ([]byte, error)
 	handler         http.Handler // the mux wrapped in middleware, built once in New
+	// events is the server-sent-events bus (item 14); busDone closes when the
+	// base context is canceled at shutdown, so open streams exit cleanly.
+	events  *eventHub
+	busDone chan struct{}
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -170,6 +174,7 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/search-profiles/{id}", s.searchProfileDelete},
 		{"GET /v1/saved-searches", s.savedSearchList},
 		{"POST /v1/saved-searches", s.savedSearchCreate},
+		{"PUT /v1/saved-searches/{id}/rules", s.savedSearchRulesPut},
 		{"POST /v1/saved-searches/{id}/mark-seen", s.savedSearchMarkSeen},
 		{"DELETE /v1/saved-searches/{id}", s.savedSearchDelete},
 		{"GET /v1/resume", s.resumeGet},
@@ -223,6 +228,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/jobs/{id}/drafts", s.draftCreate},
 		{"PUT /v1/jobs/{id}/drafts/{did}", s.draftUpdate},
 		{"DELETE /v1/jobs/{id}/drafts/{did}", s.draftDelete},
+		{"GET /v1/events/stream", s.eventsStream},
 		{"GET /v1/events", s.eventList},
 		{"POST /v1/events", s.eventCreate},
 		{"PUT /v1/events/{id}", s.eventUpdate},
@@ -242,6 +248,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/applications/{id}/unarchive", s.appUnarchive},
 		{"POST /v1/applications/bulk-archive", s.appBulkArchive},
 		{"POST /v1/revisions", s.revisionCreate},
+		{"POST /v1/revisions/queue", s.revisionQueue},
 		{"GET /v1/revisions", s.revisionList},
 		{"GET /v1/revisions/{id}", s.revisionGet},
 		{"POST /v1/revisions/{id}/cancel", s.revisionCancel},
@@ -419,6 +426,15 @@ func New(cfg Config) *Server {
 		base = context.Background()
 	}
 	s.rounds = newRoundRunner(base, engines, s.failRound)
+	// The SSE bus shares the base context: when shutdown cancels it, every open
+	// stream ends and late subscribers are refused, so server.Shutdown returns.
+	s.events = newEventHub()
+	s.busDone = make(chan struct{})
+	go func() {
+		<-base.Done()
+		s.events.closeAll()
+		close(s.busDone)
+	}()
 	mux := http.NewServeMux()
 
 	// A set of built patterns, because registering the same pattern twice panics at startup.

@@ -112,7 +112,7 @@ func TestLocationCities(t *testing.T) {
 		{"London", "London, UK", 1},
 	}
 	for _, c := range cases {
-		terms := locationTerms(c.want)
+		terms := oneGroup(c.want)
 		if got := LocationScore(c.posting, "On-site", terms); got != c.score {
 			t.Errorf("%q vs %q: score %v, want %v", c.want, c.posting, got, c.score)
 		}
@@ -124,7 +124,7 @@ func TestLocationCities(t *testing.T) {
 
 // A remote posting for another country is not for a Columbia, SC user, and a remote US one is.
 func TestColumbiaRemote(t *testing.T) {
-	terms := locationTerms("Columbia, SC")
+	terms := oneGroup("Columbia, SC")
 	if LocationOK("Remote - Canada", "Remote", terms, "Any") || LocationOK("Remote - British Columbia", "Remote", terms, "Any") {
 		t.Error("foreign remote passed")
 	}

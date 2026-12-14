@@ -216,6 +216,7 @@ A job posting, pasted, entered by hand, or imported through a connector.
 | `searched_at` | TEXT | Refreshed on every re-import. Drives garbage collection |
 | `archived_at` | TEXT | When the user archived the job, or NULL. Archive means keep but hide: archived jobs are hidden from lists and pickers, keep their revisions, drafts and applications, and are never removed by garbage collection |
 | `trashed_at` | TEXT | When the user moved the job to the Trash, or NULL. Trashed jobs are hidden and can be restored until the app deletes them at its next start, `jobs.trash_days` after they were trashed. A job with an application cannot be trashed |
+| `saved_by_rule` | INTEGER NOT NULL, default 0 | Set when a saved search's auto-save rule (item 17) intake created this job, so the list can badge and filter it. From `033_auto_save_rules.sql`, added by `columnMigrations` |
 
 Indexes:
 - `idx_jobs_source_external`: unique on `(source, external_id)` where `external_id IS NOT NULL`. A re-imported connector posting updates the existing row instead of duplicating it.
@@ -235,6 +236,7 @@ One suggestion-generating pass for a job.
 | `status` | TEXT NOT NULL | `queued` (default), `running`, `done`, `failed`, `canceled` |
 | `error` | TEXT | Set when `failed` |
 | `created_at`, `completed_at` | TEXT | `completed_at` is NULL until finished |
+| `source` | TEXT NOT NULL, default `'manual'` | The round's origin (item 16): `manual` when the user started it, `auto` when the scheduler queued it from a saved-search run. From `034_revision_source.sql`, added by `columnMigrations`; existing rounds stay `manual` |
 
 ### `suggestions`
 
@@ -343,6 +345,12 @@ FTS5 index over recently imported catalog listings, from `031_listing_index.sql`
 ### `search_shortlist`
 
 Postings a saved search schedule's shortlist rule added, from `006_saved_searches.sql`. The `matched_by` column (`032_shortlist_matched_by.sql`, added by `columnMigrations`, which runs it only when the column is missing) names the score the posting passed with: the posting's value for the rule threshold it cleared with the smallest margin, like `fit:80` or `semantic:76`. Empty when the rule had no numeric threshold, and for entries saved before the column existed. The rule itself gained `minimum_semantic_fit` (0 to 100, like `minimum_fit`) and a server-owned `version` bumped on every save, so a rule edit is visible rather than silent.
+
+### Auto-save rule columns (item 17)
+
+Saved searches themselves live in `saved_searches` (`006_saved_searches.sql`), their schedules in `saved_search_schedules` (`018_saved_search_schedules.sql`), and their run rows in `saved_search_runs` (`021_saved_search_runs.sql`). Migration `033_auto_save_rules.sql` adds three columns in one transaction — `saved_searches.rules_json` (TEXT, default `{}`), `saved_search_runs.saved_count` (INTEGER, default 0), and `jobs.saved_by_rule` (INTEGER, default 0). `columnMigrations` registers all three, so if any one is missing the whole file re-runs.
+
+`rules_json` holds the search's auto-save rule `{ "auto_save": bool, "min_fit": int (0–100), "max_missing": int (0–50) }`; `{}` means no rule. When a run intake postings, it counts them in `saved_count`, and the jobs it created carry `saved_by_rule = 1` so the list badges and filters them. Intake reuses the connector dedupe (`source`, `board`, `external_id`), so a job is never intake twice.
 
 ## Garbage collection
 

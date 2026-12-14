@@ -16,7 +16,7 @@ func newRevision(t *testing.T, s *Store) models.Revision {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rev, err := s.CreateRevision(ctx, job.ID, nil, "rules")
+	rev, err := s.CreateRevision(ctx, job.ID, nil, "rules", "manual")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestFailInterrupted(t *testing.T) {
 func TestListRevisionsNewestFirst(t *testing.T) {
 	s, ctx := newStore(t), context.Background()
 	first := newRevision(t, s)
-	second, _ := s.CreateRevision(ctx, first.JobID, nil, "rules")
+	second, _ := s.CreateRevision(ctx, first.JobID, nil, "rules", "manual")
 	list, err := s.ListRevisions(ctx, first.JobID)
 	if err != nil || len(list) != 2 || list[0].ID != second.ID {
 		t.Errorf("list = %+v, %v", list, err)
@@ -123,7 +123,7 @@ func TestListRevisionsNewestFirst(t *testing.T) {
 
 func TestCreateRevisionNeedsJob(t *testing.T) {
 	s := newStore(t)
-	if _, err := s.CreateRevision(context.Background(), 99, nil, "rules"); !errors.Is(err, ErrConflict) {
+	if _, err := s.CreateRevision(context.Background(), 99, nil, "rules", "manual"); !errors.Is(err, ErrConflict) {
 		t.Errorf("err = %v, want ErrConflict", err)
 	}
 }

@@ -1,0 +1,47 @@
+# Wave overview tracker
+
+**Purpose:** the sequencing of Fistbump's feature waves. Wave 1 (automation core) is shipped; the waves below are the path after it. Item numbers are kept stable so plan files and cross-references stay valid — shipped items are noted, not removed. Each item's scope, design, and acceptance criteria live in its own plan under `plans/`; this doc is only the wave grouping and the order. For what each feature *is*, see the [planned-features roadmap](../planned-features.md).
+
+## Wave 1 — Automation core (shipped)
+
+Items 14 (SSE event bus), 15 (notifications), 16 (auto-tailor queue), 17 (auto-save rules), 18 (start at login), 40 (Automations page), plus quick wins 20 (multi-location search), 26 (history UI & trends) and 28 (tailor keyboard loop). Progress and evidence: [wave-1-automation-core.md](wave-1-automation-core.md).
+
+## Wave 2 — Search scope
+
+| # | Feature | Effort | Sequencing |
+|---|---------|--------|------------|
+| 19 | [More ATS connectors](19-multi-ats-connectors.md): SmartRecruiters, iCIMS, Workable, Recruitee (hard tier later) | L | Start early and interleave. Independent per connector, so it's a background track, not a gate — don't let it sit in the queue. |
+| 21 | [Posting currency handling](21-posting-currency-handling.md) (non-USD pay) | M | After or alongside 19. |
+| 23 | [Skill-first search](23-skill-first-search.md) ("jobs that require Rust") | M | After or alongside 19. |
+
+## Wave 3 — UX & AI feel
+
+| # | Feature | Effort | Sequencing |
+|---|---------|--------|------------|
+| 29 + 33 | [First-run setup wizard](29-first-run-wizard.md) + [hardware-aware model advice](33-hardware-model-advice.md) | M + S | Together: a better first-run experience for new users. |
+| 30 | [Streaming AI output](30-streaming-ai.md) | M | Perceived speed on the core loop. Note: doesn't strictly need Wave 1's SSE bus — SSE-from-llama-server is independent. |
+
+## Wave 4 — Tracker CRM
+
+| # | Feature | Effort | Sequencing |
+|---|---------|--------|------------|
+| 34 | [Application activity log](34-application-activity-log.md) | M | Lands first; 37 is richer with it. |
+| 37 | [Response-rate analytics](37-response-rate-analytics.md) (time series) | S | After 34. |
+| 35 | [Follow-up & thank-you draft templates](35-follow-up-drafts.md) | S | Anytime, independent. |
+| 36 | [Tracker CSV import](36-tracker-csv-import.md) | M | Anytime, independent. |
+
+## Wave 5 — Fill-in
+
+[24 cross-search dedupe](24-cross-search-dedupe.md) ("seen in another search"), [25 company view](25-company-view.md) (every opening at one company across boards), [31 resume version-to-version diff](31-resume-version-diff.md), [32 native Anthropic & Gemini providers](32-anthropic-gemini-providers.md), [38 full JSON export](38-json-export.md), [39 webhook / script hooks](39-webhook-hooks.md). Fill in as capacity allows.
+
+## Later (as decided)
+
+[41 market intelligence pack & signals](41-market-intelligence-signals.md) → [42 adjacent-demand recommendations](42-adjacent-demand-recommendations.md). 42 is gated by 41's pack and occupation mapping. Personal demand trends can ship earlier through the tracker (37) without waiting for the pack.
+
+## Three deltas from the earlier ordering
+
+These are the places this overview reorders relative to the earlier [planned-features roadmap](../planned-features.md) sequencing:
+
+1. **26 pulled forward** — moved from the fill-in bucket to a Wave 1 parallel quick win. It's free backend-wise (the run-history endpoint already shipped) and feeds the trends narrative 41/42 build on. Landed in Wave 1.
+2. **17 sequenced explicitly before 16** — the earlier order jumped 15+18 → 19 without placing 16/17. 17 is the cheaper silent-intake piece, so it lands first. In Wave 1, 17 shipped before 16.
+3. **19 flagged start-early/parallel** — not step 4. An L-effort, dependency-free item delays everything if it sits in the queue; interleaving it keeps the critical path short. Applies to Wave 2.

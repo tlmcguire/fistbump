@@ -29,6 +29,7 @@
                     <button type="button" id="tab-paste" role="tab" aria-selected="false">Paste</button>
                 </div>
                 <button type="button" id="nav-tracker" data-route="tracker">Tracker</button>
+                <button type="button" id="nav-automations" data-route="automations">Automations</button>
                 <button type="button" id="nav-tailor" data-route="tailor">Tailor</button>
             </div>
 
@@ -177,6 +178,16 @@
                                     </label>
                                     <label class="wide">Leave out titles with
                                         <input id="search-exclude" type="text" placeholder="e.g. sales, contract">
+                                    </label>
+                                    <label class="wide">Require skills
+                                        <input id="search-skills" type="text" aria-describedby="search-skills-hint" placeholder="e.g. rust, kubernetes">
+                                        <small id="search-skills-hint">Comma-separated. Postings must name them; synonyms count, so "js" finds JavaScript.</small>
+                                    </label>
+                                    <label>Match
+                                        <select id="search-skills-scope" aria-label="Require all or any of the listed skills">
+                                            <option value="required">All of them</option>
+                                            <option value="any">Any of them</option>
+                                        </select>
                                     </label>
                                     <label class="check wide"><input id="search-include-community" type="checkbox"> Include community listings</label>
                                     <fieldset id="search-discovery-feeds" class="discovery-feeds" hidden>
@@ -545,6 +556,7 @@
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Back and forward</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>[</kbd> <kbd>]</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Bigger, smaller, actual text size</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>+</kbd> <kbd>&minus;</kbd> <kbd>0</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Move, accept, reject, edit suggestions</span></div><span class="keys"><kbd>J</kbd> <kbd>K</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>E</kbd></span></div>
+                                <div class="setting"><div class="setting-text"><span class="setting-label">List the review keys</span></div><span class="keys"><kbd>?</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">In Find jobs: next and previous result, save, tailor</span></div><span class="keys"><kbd>J</kbd> <kbd>K</kbd> <kbd>S</kbd> <kbd>T</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Open settings</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>,</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Close dialogs and panels</span></div><span class="keys"><kbd>Esc</kbd></span></div>
@@ -929,10 +941,42 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-autostart">Start when I log in</label>
+                                        <p>Open Fistbump at login so scheduled checks keep running before you arrive. Off by default; the registration lives in the system, not this app.</p>
+                                        <p id="autostart-status" class="desktop-problem" role="status" hidden></p>
+                                    </div>
+                                    <input id="pref-autostart" type="checkbox" class="switch" role="switch" disabled>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-notify-due">Notify me about follow-ups and interviews</label>
                                         <p>Once for each follow-up due and each interview today or tomorrow. Nothing leaves this computer.</p>
                                     </div>
                                     <input id="pref-notify-due" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-notify-new-matches">Notify me when scheduled searches find new roles</label>
+                                        <p>Once per check, with the count. Nothing leaves this computer.</p>
+                                    </div>
+                                    <input id="pref-notify-new-matches" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-notify-download">Notify me when a model download finishes</label>
+                                        <p>Once per download.</p>
+                                    </div>
+                                    <input id="pref-notify-download" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Test a notification</span>
+                                        <p>Sends one now, so you can check the path before waiting for a match.</p>
+                                        <p id="notify-test-status" class="desktop-problem" role="status" hidden></p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <button type="button" id="pref-notify-test" class="link-button">Send a test notification</button>
+                                    </div>
                                 </div>
                             </div>
                         </section>
@@ -1159,6 +1203,7 @@
 
                         <main id="view-tracker" class="main" hidden></main>
             <main id="view-calendar" class="main" hidden></main>
+            <main id="view-automations" class="main" hidden></main>
             <main id="view-job" class="main" hidden></main>
             <main id="view-list" class="main" hidden></main>
             <main id="view-library" class="main" hidden></main>

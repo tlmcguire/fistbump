@@ -172,13 +172,101 @@ func (s *Server) revisionCreate(w http.ResponseWriter, r *http.Request) error {
 	if len(order) == 0 {
 		return unavailable(fmt.Sprintf("The %s engine is not available", mode))
 	}
-	rev, err := s.store.CreateRevision(ctx, req.JobID, req.BaseResumeID, order[0])
+	rev, err := s.store.CreateRevision(ctx, req.JobID, req.BaseResumeID, order[0], "manual")
 	if err != nil {
 		return storeError(err, "Revision")
 	}
 	s.rounds.start(rev.ID, func(ctx context.Context) error { return s.runRound(ctx, rev, mode, ai.NormalizeLanguage(req.Language)) })
 	writeJSON(w, http.StatusAccepted, rev)
 	return nil
+}
+
+// maxQueueJobs bounds one queue request, so a mistyped list cannot enqueue hundreds of rounds.
+const maxQueueJobs = 50
+
+// revisionQueue enqueues tailoring for many jobs at once (item 16). Jobs that already
+// have a queued or running round are skipped, and repeats inside one request enqueue
+// once. The rounds run one at a time, the same rule as a single round, and every
+// suggestion still waits for a human decision.
+func (s *Server) revisionQueue(w http.ResponseWriter, r *http.Request) error {
+	var req struct {
+		JobIDs []int64 `json:"job_ids"`
+		Engine string  `json:"engine"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		return err
+	}
+	if len(req.JobIDs) == 0 {
+		return validationError("job_ids", "Queue at least one job")
+	}
+	if len(req.JobIDs) > maxQueueJobs {
+		return validationError("job_ids", fmt.Sprintf("Queue at most %d jobs at a time", maxQueueJobs))
+	}
+	queued, skipped, err := s.queueRounds(r.Context(), req.JobIDs, req.Engine, "manual")
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{"queued": queued, "skipped": skipped})
+	return nil
+}
+
+// queueRounds is the enqueue path shared by the route and the scheduler hook: one
+// revision per job id, source labels the rounds "manual" or "auto", and an unknown or
+// missing engine falls through the ready-engine order (rules is always last and ready).
+// Jobs that do not exist or already have a live round come back in skipped.
+func (s *Server) queueRounds(ctx context.Context, jobIDs []int64, mode, source string) ([]models.Revision, []int64, error) {
+	if mode == "" {
+		m, err := s.aiMode(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		mode = m
+	}
+	switch mode {
+	case "auto", ai.EngineLocal, ai.EngineRemote, ai.EngineRules:
+	default:
+		return nil, nil, validationError("engine", "engine must be auto, local, remote or rules")
+	}
+	order := s.rounds.engines.Order(mode)
+	if len(order) == 0 {
+		return nil, nil, unavailable(fmt.Sprintf("The %s engine is not available", mode))
+	}
+	if _, err := s.store.GetProfile(ctx); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, nil, conflict("Create a profile before tailoring a resume")
+		}
+		return nil, nil, err
+	}
+	queued := []models.Revision{}
+	skipped := []int64{}
+	seen := map[int64]bool{}
+	for _, jobID := range jobIDs {
+		if jobID < 1 || seen[jobID] {
+			skipped = append(skipped, jobID)
+			continue
+		}
+		seen[jobID] = true
+		if _, err := s.store.GetJob(ctx, jobID); err != nil {
+			skipped = append(skipped, jobID)
+			continue
+		}
+		live, err := s.store.HasLiveRevision(ctx, jobID)
+		if err != nil {
+			return nil, nil, storeError(err, "Revision")
+		}
+		if live {
+			skipped = append(skipped, jobID)
+			continue
+		}
+		rev, err := s.store.CreateRevision(ctx, jobID, nil, order[0], source)
+		if err != nil {
+			skipped = append(skipped, jobID)
+			continue
+		}
+		s.rounds.start(rev.ID, func(ctx context.Context) error { return s.runRound(ctx, rev, mode, "") })
+		queued = append(queued, rev)
+	}
+	return queued, skipped, nil
 }
 
 // runRound writes the suggestions for one revision. It runs in the background.

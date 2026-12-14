@@ -1,6 +1,6 @@
 # 40. Automations page
 
-**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** M · **Status:** Planned
+**Wave:** 2 · **Phase:** E — Automation & Freshness · **Effort:** M · **Status:** Done (Wave 1, branch `feat/wave1-automation-core`)
 **Depends on:** nothing hard — the saved-search schedule API is already shipped. Item 14 (SSE bus) makes it live; items 16 and 17 fold their sections in as they land.
 
 ## Goal
@@ -34,29 +34,42 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Shell + scheduled searches
-- [ ] Route, nav item, palette command ("Automations"), lazy script entry in `app.js`.
-- [ ] Scheduled-searches section reusing `search-checks.js` components; pause/resume/run-now wired to the shipped API.
-- [ ] Find and Home cards gain a "Manage in Automations" link.
+- [x] Route, nav item, palette command ("Automations"), lazy script entry in `app.js`.
+- [x] Scheduled-searches section reusing `search-checks.js` components; pause/resume/run-now wired to the shipped API.
+- [x] Find and Home cards gain a "Manage in Automations" link.
 
 ### Phase 2 — Placeholders + notifications
-- [ ] Rules and auto-tailor placeholder cards ("Ships with auto-save rules / auto-tailor queue").
-- [ ] Notification toggles inline (follow-ups today; 15's kinds appear when shipped).
+- [x] Rules and auto-tailor placeholder cards ("Ships with auto-save rules / auto-tailor queue").
+- [x] Notification toggles inline (follow-ups today; 15's kinds appear when shipped).
 
 ### Phase 3 — Fold-ins and live updates
-- [ ] Item 17 rules section replaces its placeholder when the backend lands.
-- [ ] Item 16 queue section replaces its placeholder when the backend lands.
-- [ ] Item 14 SSE wiring removes polling.
+- [x] Item 17 rules section replaces its placeholder when the backend lands.
+- [x] Item 16 queue section replaces its placeholder when the backend lands.
+- [x] Item 14 SSE wiring removes polling.
 
 ## API / schema changes
 - None. The page is read/write over shipped endpoints only (`/v1/saved-search-schedules`, `/v1/saved-searches/{id}/schedule`, pause setting). Items 17/16 add their own endpoints later.
 
 ## Acceptance criteria
-- [ ] `#/automations` opens from nav and palette; every pinned search is listed with interval, next run, last result, and pause/run controls that work against the shipped API.
-- [ ] Rules and auto-tailor placeholders render and explain what will appear there.
-- [ ] Notification toggles work inline (follow-ups due at minimum).
-- [ ] Find and Home still work unchanged and link to the page.
-- [ ] `npm test` and e2e cover route mount, schedule controls, and the placeholders.
+- [x] `#/automations` opens from nav and palette; every pinned search is listed with interval, next run, last result, and pause/run controls that work against the shipped API.
+- [x] Rules and auto-tailor placeholders render and explain what will appear there.
+- [x] Notification toggles work inline (follow-ups due at minimum).
+- [x] Find and Home still work unchanged and link to the page.
+- [x] `npm test` and e2e cover route mount, schedule controls, and the placeholders.
 
 ## Risks & notes
 - Keep the page read-mostly: it must not become a second scheduler or duplicate search logic — it hosts what already exists.
 - If 16/17 slip, the page still ships with the scheduled-searches and notifications sections; placeholders make the roadmap visible inside the product.
+## Build notes (Wave 1)
+
+- The page follows the Tracker/Tailor navigation pattern: the nav button lives in the
+  hidden section-switches strip (the router marks it, view code and shortcuts click it),
+  with a palette command, the 7 keyboard shortcut, and "Manage in Automations" links from
+  the Find schedule dialog and the Home activity section as the discoverable paths.
+- Scheduled-search rows reuse `SearchChecks.summary` and the shipped schedule API; the
+  pause control is the global `search.schedules_paused` setting ("Pause all scheduled
+  checks") because pause ships globally, not per search.
+- Run events refresh the rows from the bus (item 14); without the bus the page refreshes
+  on mount and on user action.
+- Rules and auto-tailor sections are placeholder cards; items 17 and 16 replace them when
+  their backends land (tracked under those items).

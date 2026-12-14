@@ -381,6 +381,30 @@ window.Settings = {
     bind("pref-keep-searches", "keepSearchesRunning", ...checked);
     bind("pref-notify-due", "notifyDue", ...checked);
     bind("pref-notify-agent-approvals", "notifyAgentApprovals", ...checked);
+    bind("pref-notify-new-matches", "notifyNewMatches", ...checked);
+    bind("pref-notify-download", "notifyDownloadFinished", ...checked);
+    // Item 15: permission is asked for when the user first turns any notification kind
+    // on. Desktop resolves it at once; macOS shows its own prompt the first time.
+    let permissionAsked = false;
+    for (const id of ["pref-notify-due", "pref-notify-new-matches", "pref-notify-download"]) {
+      document.getElementById(id)?.addEventListener("change", event => {
+        if (!event.target.checked || permissionAsked) return;
+        permissionAsked = true;
+        window.FistBumpAPI.request(() => window.api.desktop.requestPermission()).catch(() => {});
+      });
+    }
+    // A test notification proves the whole path (permission, shell, OS) without waiting for a match.
+    document.getElementById("pref-notify-test")?.addEventListener("click", async () => {
+      const status = document.getElementById("notify-test-status");
+      try {
+        await window.FistBumpAPI.request(() => window.api.desktop.notify("Fistbump test", "Notifications are working."));
+        status.textContent = "";
+        status.hidden = true;
+      } catch (error) {
+        status.textContent = error.message;
+        status.hidden = false;
+      }
+    });
     const pauseSearches = $("pref-pause-searches");
     const pauseStatus = $("desktop-schedules-status");
     const requestPause = window.FistBumpAPI.request;
@@ -405,6 +429,34 @@ window.Settings = {
           pauseError(error);
         } finally {
           pauseSearches.disabled = false;
+        }
+      });
+    }
+    // Item 18: start at login. The registration lives in the OS (a Launch Agent on
+    // macOS), so the toggle reads its state back from the host instead of storing a
+    // setting. It ships off; only this toggle changes it.
+    const autostart = $("pref-autostart");
+    const autostartStatus = $("autostart-status");
+    const autostartError = error => {
+      autostartStatus.textContent = error?.message || "";
+      autostartStatus.hidden = !error;
+    };
+    if (api?.desktop?.autostart) {
+      requestPause(() => api.desktop.autostart()).then(state => {
+        autostart.checked = Boolean(state?.enabled);
+        autostart.disabled = false;
+      }).catch(autostartError);
+      autostart.addEventListener("change", async () => {
+        autostart.disabled = true;
+        autostartError();
+        const on = autostart.checked;
+        try {
+          await requestPause(() => api.desktop.setAutostart(on));
+        } catch (error) {
+          autostart.checked = !on;
+          autostartError(error);
+        } finally {
+          autostart.disabled = false;
         }
       });
     }
@@ -1110,7 +1162,7 @@ window.Settings = {
     const startDownload = async model => {
       try {
         const result = await models.download(model.id);
-        currentDownload = {modelId: model.id, downloadId: result.download_id, percent: 0};
+        currentDownload = {modelId: model.id, name: model.name, downloadId: result.download_id, percent: 0};
         aiStatus(`Downloading ${model.name}. It stays on this computer.`);
         pollDownload();
       } catch (error) {
@@ -1131,9 +1183,15 @@ window.Settings = {
         }
         clearTimeout(downloadTimer);
         downloadTimer = null;
+        const finished = currentDownload;
         currentDownload = null;
-        if (status.state === "done") aiStatus("Model downloaded. It is ready to use.");
-        else if (status.state === "failed") aiStatus(status.error || "The download failed.", true);
+        if (status.state === "done") {
+          aiStatus("Model downloaded. It is ready to use.");
+          // Item 15: one notification per download, deduped by its id.
+          window.Desktop?.notifyOnce?.("notifyDownloadFinished", "Model downloaded",
+            `${finished?.name || "The model"} is ready to use.`,
+            finished?.downloadId ? `download:${finished.downloadId}` : null);
+        } else if (status.state === "failed") aiStatus(status.error || "The download failed.", true);
         else aiStatus("Download cancelled.");
         await showModels();
         showAi();

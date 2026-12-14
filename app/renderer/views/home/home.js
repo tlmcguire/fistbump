@@ -427,10 +427,28 @@
     let activityKey;
     let scheduled = [];
     let checksError = "";
+    let totals = null;
+
+    // Item 26: the trailing seven days of stored run rows. The weekly totals
+    // line matches the runs table exactly — no estimation, no re-scoring.
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    const weekTotals = histories => {
+      const cutoff = Date.now() - WEEK_MS;
+      let found = 0;
+      let searches = 0;
+      for (const runs of histories || []) {
+        const inWeek = (runs || []).filter(run => Date.parse(run.finished_at) >= cutoff);
+        if (!inWeek.length) continue;
+        searches += 1;
+        found += inWeek.reduce((sum, run) => sum + (run.new_count || 0), 0);
+      }
+      return {found, searches};
+    };
+
     const renderActivity = () => {
       if (!parts.activity) return;
       const approvals = window.AgentApprovals.count?.() || 0;
-      const key = JSON.stringify([approvals, scheduled, checksError]);
+      const key = JSON.stringify([approvals, scheduled, checksError, totals]);
       if (key === activityKey) return;
       activityKey = key;
       const section = parts.activity;
@@ -460,12 +478,17 @@
           [...changes.values()].map(({posting, searches}) => el("li", {class: "search-check-row"},
             el("div", {}, window.SearchChecks.postingLink(posting),
               el("p", {text: [...searches].join(" · ")})))))) : null;
+      const totalsLine = totals?.searches ? el("p", {id: "home-search-totals", role: "status",
+        text: `${totals.found} new ${totals.found === 1 ? "role" : "roles"} across ${totals.searches} ${totals.searches === 1 ? "search" : "searches"} this week`}) : null;
       fill(section, el("h2", {id: "home-activity-h", text: "Search activity"}),
+        totalsLine,
         approvals ? el("div", {class: "search-check-row"},
           el("strong", {text: approvals === 1 ? "1 agent proposal to review" : `${approvals} agent proposals to review`}),
           el("button", {type: "button", id: "home-open-approvals", onclick: () => window.AgentApprovals.open()}, "Open approvals")) : null,
         checksError ? el("p", {role: "status", text: checksError}) : null, digest,
-        entryRows.length ? el("ul", {class: "approval-rows", "aria-label": "Scheduled searches"}, entryRows) : null);
+        entryRows.length ? el("ul", {class: "approval-rows", "aria-label": "Scheduled searches"}, entryRows) : null,
+        el("p", {class: "home3-activity-manage"},
+          el("button", {type: "button", class: "link-button", onclick: () => window.App?.go("automations")}, "Manage schedules in Automations")));
       if (focusId) section.querySelector(`#${CSS.escape(focusId)}`)?.focus();
     };
 
@@ -483,9 +506,14 @@
             || (b.last_run_at || "").localeCompare(a.last_run_at || ""))
           .map(run => [byId.get(run.search_id), run]);
         checksError = "";
+        // Item 26: weekly totals over the scheduled searches' stored run history.
+        totals = scheduled.length && searches.history ? weekTotals(await Promise.all(
+          scheduled.map(([entry]) => api().request(() => searches.history(entry.id)).catch(() => [])))) : null;
+        if (current !== checksRequest) return;
       } catch (error) {
         if (current !== checksRequest) return;
         checksError = `Could not load scheduled searches. ${error.message}`;
+        totals = null;
       }
       renderActivity();
     }
@@ -789,8 +817,15 @@
 
     window.addEventListener("fistbump:approvals", renderActivity);
     window.addEventListener("fistbump:search-schedule", loadChecks);
+    // Push updates (item 14): a finished run or a resync refreshes the activity
+    // section as it happens, so the interval is only a fallback where the bus
+    // is absent (test harnesses, mocks).
+    window.addEventListener("fistbump:events", event => {
+      const name = event.detail?.name;
+      if (name === "saved-search-run" || name === "state") loadChecks();
+    });
     window.addEventListener("focus", loadChecks);
-    setInterval(loadChecks, 60_000);
+    if (!window.api?.eventsBus?.available) setInterval(loadChecks, 60_000);
     window.Home.refresh = refresh;
     refresh();
     return refresh;

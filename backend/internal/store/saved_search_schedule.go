@@ -126,12 +126,14 @@ type SavedSearchRun struct {
 	Changed     int    `json:"changed_count"`
 	Partial     bool   `json:"partial,omitempty"`
 	Shortlisted int    `json:"shortlisted_count,omitempty"`
+	// Saved counts the postings the search's auto-save rule intake (item 17).
+	Saved int `json:"saved_count,omitempty"`
 }
 
 const savedSearchHistoryLimit = 12
 
 func (s *Store) SavedSearchRuns(ctx context.Context, id int64) ([]SavedSearchRun, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT finished_at, error, new_count, changed_count, partial, shortlisted_count
+	rows, err := s.db.QueryContext(ctx, `SELECT finished_at, error, new_count, changed_count, partial, shortlisted_count, saved_count
 		FROM saved_search_runs WHERE search_id = ? ORDER BY id DESC LIMIT ?`, id, savedSearchHistoryLimit)
 	if err != nil {
 		return nil, mapErr(err)
@@ -140,7 +142,7 @@ func (s *Store) SavedSearchRuns(ctx context.Context, id int64) ([]SavedSearchRun
 	runs := []SavedSearchRun{}
 	for rows.Next() {
 		var run SavedSearchRun
-		if err := rows.Scan(&run.FinishedAt, &run.Error, &run.NewCount, &run.Changed, &run.Partial, &run.Shortlisted); err != nil {
+		if err := rows.Scan(&run.FinishedAt, &run.Error, &run.NewCount, &run.Changed, &run.Partial, &run.Shortlisted, &run.Saved); err != nil {
 			return nil, mapErr(err)
 		}
 		runs = append(runs, run)
@@ -148,7 +150,9 @@ func (s *Store) SavedSearchRuns(ctx context.Context, id int64) ([]SavedSearchRun
 	return runs, mapErr(rows.Err())
 }
 
-func (s *Store) FinishSavedSearchSchedule(ctx context.Context, claim SavedSearchSchedule, now time.Time, snapshot json.RawMessage, failure string) error {
+// FinishSavedSearchSchedule records one finished check. savedCount is how many
+// postings the search's auto-save rule intake (item 17); zero when there is no rule.
+func (s *Store) FinishSavedSearchSchedule(ctx context.Context, claim SavedSearchSchedule, now time.Time, snapshot json.RawMessage, failure string, savedCount int) error {
 	return s.WithTx(ctx, func(tx *Store) error {
 		finished := now.UTC().Format(stampLayout)
 		raw := nullableSnapshot(snapshot)
@@ -172,10 +176,10 @@ func (s *Store) FinishSavedSearchSchedule(ctx context.Context, claim SavedSearch
 				return err
 			}
 		}
-		_, err = tx.db.ExecContext(ctx, `INSERT INTO saved_search_runs (search_id, finished_at, error, new_count, changed_count, partial, shortlisted_count)
+		_, err = tx.db.ExecContext(ctx, `INSERT INTO saved_search_runs (search_id, finished_at, error, new_count, changed_count, partial, shortlisted_count, saved_count)
 			VALUES (?, ?, ?, COALESCE(json_extract(?, '$.new_since_last_check'), 0),
-				COALESCE(json_extract(?, '$.changed_since_last_check'), 0), COALESCE(json_extract(?, '$.partial'), 0), ?)`,
-			claim.SearchID, finished, failure, raw, raw, raw, shortlisted)
+				COALESCE(json_extract(?, '$.changed_since_last_check'), 0), COALESCE(json_extract(?, '$.partial'), 0), ?, ?)`,
+			claim.SearchID, finished, failure, raw, raw, raw, shortlisted, savedCount)
 		if err != nil {
 			return mapErr(err)
 		}

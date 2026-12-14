@@ -121,6 +121,49 @@ func locationTerms(s string) []string {
 	return expandTerms(out, true)
 }
 
+// locGroup is one requested location with its own match terms and state set, so
+// "Columbia, SC" and "Boston" are each judged on their own terms rather than
+// against the union of every location's states.
+type locGroup struct {
+	terms  []string
+	states map[string]bool
+}
+
+func newLocGroup(terms []string) locGroup {
+	return locGroup{terms: terms, states: requestedStates(terms)}
+}
+
+// locationGroups expands every place the query names into its own group.
+func locationGroups(q connectors.Query) []locGroup {
+	var groups []locGroup
+	for _, loc := range q.SearchLocations() {
+		if terms := locationTerms(loc); len(terms) > 0 {
+			groups = append(groups, newLocGroup(terms))
+		}
+	}
+	return groups
+}
+
+// flatTerms concatenates every group's terms, for checks that look across all
+// requested places at once (such as deciding whether the user is in the US).
+func flatTerms(groups []locGroup) []string {
+	var out []string
+	for _, g := range groups {
+		out = append(out, g.terms...)
+	}
+	return out
+}
+
+// groupMatches reports whether the location matches any one requested place.
+func groupMatches(location string, groups []locGroup) bool {
+	for _, g := range groups {
+		if matchTerms(location, g.terms, g.states) {
+			return true
+		}
+	}
+	return false
+}
+
 // notAfter lists words that turn a place name into another place: "British Columbia" is not Columbia,
 // and "West Virginia" is not Virginia.
 var notAfter = map[string]string{"columbia": "british ", "virginia": "west "}
@@ -228,17 +271,18 @@ func isLetter(c byte) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
 }
 
-// LocationOK applies the location filter. A remote posting passes unless the request is On-site,
-// or unless it names a country the user is not in (so "Remote - Australia" is dropped for a US
-// location). An empty location passes everything.
-func LocationOK(location, mode string, terms []string, wantMode string) bool {
-	if len(terms) == 0 {
+// LocationOK applies the location filter. A posting passes when its location
+// matches any one requested place. A remote posting also passes unless the
+// request is On-site, or unless it names a country the user is not in (so
+// "Remote - Australia" is dropped for a US location). No places passes everything.
+func LocationOK(location, mode string, groups []locGroup, wantMode string) bool {
+	if len(groups) == 0 {
 		return true
 	}
-	if locationMatches(location, terms) {
+	if groupMatches(location, groups) {
 		return true
 	}
-	return mode == connectors.WorkModeRemote && wantMode != connectors.WorkModeOnSite && !abroad(location, terms)
+	return mode == connectors.WorkModeRemote && wantMode != connectors.WorkModeOnSite && !abroad(location, flatTerms(groups))
 }
 
 var (
@@ -306,19 +350,35 @@ func stateOnly(t string, terms []string) bool {
 const stateScore = 0.6
 
 // LocationScore is 1 for a city match, 0.6 for one that only shares the state, 0.5 for remote and 0
-// otherwise. "Charleston, SC" thus ranks Charleston ahead of Columbia, SC.
-func LocationScore(location, mode string, terms []string) float64 {
-	if len(terms) > 0 && locationMatches(location, terms) {
+// otherwise. "Charleston, SC" thus ranks Charleston ahead of Columbia, SC. A posting whose location
+// matches more than one listed place ranks slightly higher than one that matches a single place.
+func LocationScore(location, mode string, groups []locGroup) float64 {
+	best := 0.0
+	matched := 0
+	for _, g := range groups {
+		if len(g.terms) == 0 || !matchTerms(location, g.terms, g.states) {
+			continue
+		}
+		matched++
+		score := stateScore
 		var specific []string
-		for _, t := range terms {
-			if !stateOnly(t, terms) {
+		for _, t := range g.terms {
+			if !stateOnly(t, g.terms) {
 				specific = append(specific, t)
 			}
 		}
-		if len(specific) == 0 || matchTerms(location, specific, requestedStates(terms)) {
-			return 1
+		if len(specific) == 0 || matchTerms(location, specific, g.states) {
+			score = 1
 		}
-		return stateScore
+		if score > best {
+			best = score
+		}
+	}
+	if best > 0 {
+		if matched > 1 {
+			best += 0.05 // matching several listed places outranks matching one
+		}
+		return best
 	}
 	if mode == connectors.WorkModeRemote {
 		return 0.5

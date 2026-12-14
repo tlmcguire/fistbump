@@ -838,6 +838,19 @@ pub async fn ipc_call(
             (Some(title), body) => crate::desktop::notify(&app, title, body.unwrap_or("")),
             _ => bad("A notification needs a title"),
         },
+        // The renderer asks for notification permission when the user first enables a
+        // kind (item 15). Desktop resolves it at once; macOS prompts at the OS level.
+        #[cfg(desktop)]
+        "app:notify-permission" => crate::desktop::request_notification_permission(&app),
+        // Item 18: start at login. The registration lives in the OS (Launch Agents on
+        // macOS), so the state is read back from the plugin rather than stored in settings.
+        #[cfg(desktop)]
+        "app:autostart" => crate::desktop::autostart_state(&app),
+        #[cfg(desktop)]
+        "app:autostart-set" => match a0.and_then(|v| v.as_bool()) {
+            Some(enabled) => crate::desktop::set_autostart(&app, enabled),
+            None => bad("Start at login needs a boolean"),
+        },
         "calendar:feeds" => crate::calendar::count(),
         "calendar:add-feed" => crate::calendar::add_feed(a0).await,
         "calendar:clear-feeds" => crate::calendar::clear(),

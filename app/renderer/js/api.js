@@ -168,7 +168,7 @@ window.FistBumpAPI = {
   }
 
   //phase 5
-  window.FistBumpAPI.revisions = wrap("revisions", ["create", "list", "get", "cancel", "delete"]);
+  window.FistBumpAPI.revisions = wrap("revisions", ["create", "queue", "list", "get", "cancel", "delete"]);
   window.FistBumpAPI.suggestions = wrap("suggestions", ["accept", "reject", "edit"]);
   window.FistBumpAPI.tailored = wrap("tailored", ["create", "createBlank", "list", "library", "get", "update", "diff", "delete", "export", "exportPacket", "previewPdf"]);
   window.FistBumpAPI.sources = wrap("sources", ["status", "test", "setKeys"]);

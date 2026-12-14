@@ -253,6 +253,10 @@ pub fn run() {
             .plugin(desktop::shortcut_plugin())
             .plugin(tauri_plugin_notification::init())
             .plugin(tauri_plugin_deep_link::init())
+            // Item 18: opt-in start at login. macOS uses a Launch Agent plist; the
+            // single-instance plugin above keeps a login launch from opening a second
+            // window when Fistbump is already running.
+            .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
             .manage(desktop::DesktopState::default());
     }
 
@@ -358,6 +362,18 @@ pub fn run() {
                             });
                         }
                         BackendEvent::Ready => {}
+                        BackendEvent::Pushed { name, data } => {
+                            // The event bus (item 14): one frame becomes one
+                            // `backend:event` IPC event; the renderer's shared
+                            // listener re-dispatches it as `fistbump:events`.
+                            let h = handle_for_cb.clone();
+                            tauri::async_runtime::spawn(async move {
+                                let _ = h.emit("backend:event", serde_json::json!({
+                                    "name": name,
+                                    "data": data,
+                                }));
+                            });
+                        }
                     }))
                     .await;
 

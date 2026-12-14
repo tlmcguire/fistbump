@@ -33,7 +33,7 @@ func TestATSSearchReceivesRadiusBeforePagination(t *testing.T) {
 	}
 	if q := searcher.gotQuery; q.Location != "" || q.WithinRadius == nil ||
 		!q.WithinRadius("Summerville, SC") || q.WithinRadius("Columbia, SC") ||
-		customPostingMatches(connectors.Posting{Location: "Columbia, SC", WorkMode: "Remote"}, q, "", time.Time{}) {
+		customPostingMatches(connectors.Posting{Location: "Columbia, SC", WorkMode: "Remote"}, q, time.Time{}) {
 		t.Fatal("ATS matcher did not apply the selected radius")
 	}
 }

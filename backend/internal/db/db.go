@@ -51,6 +51,11 @@ var columnMigrations = []struct{ table, column, file string }{
 	{"suggestions", "reason", "004_suggestion_reason.sql"},
 	{"experiences", "date_na", "005_experience_date_na.sql"},
 	{"search_shortlist", "matched_by", "032_shortlist_matched_by.sql"},
+	// 033 adds three columns in one transaction; any missing one re-runs the whole file.
+	{"saved_searches", "rules_json", "033_auto_save_rules.sql"},
+	{"saved_search_runs", "saved_count", "033_auto_save_rules.sql"},
+	{"jobs", "saved_by_rule", "033_auto_save_rules.sql"},
+	{"revisions", "source", "034_revision_source.sql"},
 }
 
 func ensureColumns(conn *sql.DB) error {

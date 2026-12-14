@@ -78,8 +78,53 @@
     return syncing;
   }
 
+  // ---------- push notification kinds (item 15) ----------
+  //Two kinds ride on signals the app already has: the event bus says when a scheduled
+  //search finished with new roles, and the Settings download poller says when a model
+  //download completes. Each is off until its setting is on, and each fires at most once
+  //per signal (a search run, a download), so a reconnect or a re-read never repeats.
+  const EVENTS_KEY = "fistbump.notified-events"; //dedupe keys already sent, newest last
+  const readEventKeys = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(EVENTS_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch { return []; }
+  };
+  const saveEventKeys = keys => {
+    try { localStorage.setItem(EVENTS_KEY, JSON.stringify(keys.slice(-200))); } catch {}
+  };
+
+  //Says one notification if its kind is enabled and its signal has not been said before.
+  //Returns true when the notification went out (or was already sent once).
+  async function notifyOnce(prefKey, title, body, dedupeKey) {
+    if (!desk || !window.Prefs.get(prefKey)) return false;
+    if (dedupeKey && readEventKeys().includes(dedupeKey)) return false;
+    await desk.notify(title, body).catch(() => {});
+    if (dedupeKey) {
+      const keys = readEventKeys();
+      keys.push(dedupeKey);
+      saveEventKeys(keys);
+    }
+    return true;
+  }
+
+  //A finished scheduled-search run with new roles (item 14's bus). The run's own
+  //timestamp is the dedupe key, so the same run is only ever said once.
+  window.addEventListener("fistbump:events", async event => {
+    const detail = event.detail || {};
+    if (detail.name !== "saved-search-run") return;
+    const data = detail.data || {};
+    const count = Number(data.new_count || 0);
+    if (!count) return;
+    const key = data.at ? `run:${data.id}:${data.at}` : null;
+    await notifyOnce("notifyNewMatches",
+      count === 1 ? "1 new role from a saved search" : `${count} new roles from a saved search`,
+      data.name ? `“${data.name}” found new listings. Open Fistbump to review them.` : "Open Fistbump to review them.",
+      key);
+  });
+
   //The shortcut can be taken by another app; Settings shows what the shell said.
-  window.Desktop = {problem: "", trayProblem: "", sync};
+  window.Desktop = {problem: "", trayProblem: "", sync, notifyOnce};
   async function applyShortcut() {
     if (!desk) return;
     const r = await desk.setShortcut(window.Prefs.get("globalShortcut")).catch(error => ({error: {message: error.message}}));

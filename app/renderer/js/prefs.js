@@ -20,6 +20,8 @@ window.Prefs = (() => {
     menuBarItem: false,      // a menu-bar (tray) item that shows what is due
     notifyAgentApprovals: false, // generic notifications for pending agent proposals
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
+    notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
+    notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
     calendarView: "week",    // the calendar shows a week | month
     calendarTarget: "ask",   // where "Add to calendar" sends a plan: ask | ics (the calendar app here) | google | outlook
     calendarAuto: false,     // add each new plan there as soon as it is saved

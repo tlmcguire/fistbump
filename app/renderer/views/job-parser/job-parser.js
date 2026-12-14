@@ -781,6 +781,17 @@ window.JobParser = {
         return pill("semantic", pct >= 70 ? "high" : pct >= 40 ? "mid" : "low", "", `${pct}% similar`,
           `How closely this posting matches your search, computed on this computer.${why}`);
       };
+      //The required skills a posting names, when the search asked for skills. The count is the
+      //visible evidence behind the ranking: postings naming more of the listed skills rank higher.
+      const skillsPill = result => {
+        const total = (searchedQuery.skills || []).length;
+        if (!total || !(result.skills_named > 0)) return null;
+        const named = Math.min(result.skills_named, total);
+        const all = named === total;
+        const tip = `This posting names ${named} of the ${total} skills you required.` +
+          (searchedQuery.skills_scope === "any" ? " Naming any one of them was enough." : "");
+        return pill("skills", all ? "high" : "mid", "", all ? "All skills named" : `${named} of ${total} skills`, tip);
+      };
       //A correction made in the listing changes the pill on its row too, so the two never disagree.
       const refreshFitPill = (data, adj) => {
         if (!data || !adj?.total) return;
@@ -799,6 +810,8 @@ window.JobParser = {
         else if (!result.fit && show.fit && fitAvailable && result.raw_text) {
           line.append(pill("fit", "none", "", "No skill list", "This posting lists no required skills, so there is nothing to compare with your resume."));
         }
+        const skills = skillsPill(result);
+        if (skills) line.append(skills);
         const sem = semanticPill(result);
         if (sem) line.append(sem);
         if (result.ratings) line.append(...ratingPills(result.ratings));
@@ -1101,6 +1114,7 @@ window.JobParser = {
         else if (q.pay_max) add(`Pay up to ${payLabel(q.pay_max)}`, ["search-pay-max"]);
         if (q.require_pay) add("Pay must be listed", ["search-require-pay"]);
         if (q.exclude?.length) add(`Without ${q.exclude.join(", ")}`, ["search-exclude"]);
+        if (q.skills?.length) add(`Requires ${q.skills.join(", ")}`, ["search-skills", "search-skills-scope"]);
         if (q.use_resume === false) add("Resume not used", ["search-use-resume"]);
         else {
           if (q.min_fit) add(`Fit ${q.min_fit}%+`, ["search-min-fit"]);
@@ -1752,6 +1766,10 @@ window.JobParser = {
         const collection = /^catalog:([1-9]\d*)$/.exec(source);
         //"data analyst, " is "data analyst": stray commas and spaces are tidied in the box as well
         $("search-keywords").value = words("search-keywords").join(", ");
+        const skills = words("search-skills");
+        $("search-skills").value = skills.join(", ");
+        const locationText = $("search-location").value.trim();
+        const locations = parseLocations(locationText);
         const query = {
           source: collection ? "catalog" : source,
           ...(collection ? {collection_id: Number(collection[1])} : {}),
@@ -1759,7 +1777,8 @@ window.JobParser = {
           ...(source === "discovery" ? {discovery_feeds: DISCOVERY_FEEDS.filter(feed => $(feedField(feed)).checked), discovery_depth: Number($("search-discovery-depth").value) || 100} : {}),
           keywords: words("search-keywords"),
           title_expression: $("search-title-expression").value.trim(),
-          location: $("search-location").value.trim(),
+          location: locationText,
+          ...(locations.length && !radiusMiles ? {locations} : {}),
           ...(radiusMiles ? {radius_miles: radiusMiles} : {}),
           work_mode: $("search-work-mode").value,
           remote_country: $("search-remote-country").value,
@@ -1773,6 +1792,7 @@ window.JobParser = {
           categories: $("search-industry").value ? [$("search-industry").value] : [],
           posted_within: number("search-posted"),
           exclude: words("search-exclude"),
+          ...(skills.length ? {skills, skills_scope: $("search-skills-scope").value} : {}),
           pay_min: pay("search-pay-min"),
           pay_max: pay("search-pay-max"),
           require_pay: $("search-require-pay").checked,
@@ -1794,8 +1814,8 @@ window.JobParser = {
             return;
           }
         }
-        if (!query.keywords.length && !query.title_expression && !query.location && !query.radius_miles && !query.categories.length && !query.company && !query.source) {
-          showInitial("Enter keywords, a location, a company, an industry, or paste a Greenhouse, Lever, or Ashby job link.");
+        if (!query.keywords.length && !query.title_expression && !query.location && !query.radius_miles && !query.categories.length && !query.company && !query.source && !query.skills?.length) {
+          showInitial("Enter keywords, a location, a company, an industry, required skills, or paste a Greenhouse, Lever, or Ashby job link.");
           $("search-keywords").focus();
           return;
         }
@@ -2603,7 +2623,7 @@ window.JobParser = {
       $("search-source").addEventListener("change", syncDiscoveryFeeds);
       const ELIGIBILITY_FIELDS = ["search-remote-country", "search-sponsorship", "search-max-required-years"];
       const FILTER_IDS = [...ELIGIBILITY_FIELDS, "search-title-expression", ...DISCOVERY_FEEDS.map(feedField), "search-radius", "search-company", "search-source", "search-include-community", "search-industry", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-posted",
-        "search-pay-min", "search-pay-max", "search-exclude", "search-require-pay", "search-min-fit", "search-max-missing",
+        "search-pay-min", "search-pay-max", "search-exclude", "search-skills", "search-require-pay", "search-min-fit", "search-max-missing",
         "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const filterInUse = id => {
         const field = $(id);
@@ -2667,7 +2687,7 @@ window.JobParser = {
 
       //the search form is kept between launches; pay and word boxes are text, the rest are selects and a checkbox
       const FORM_IDS = [...ELIGIBILITY_FIELDS, "search-title-expression", "search-unknown-eligibility", ...DISCOVERY_FEEDS.map(feedField), "search-discovery-depth", "search-keywords", "search-location", "search-radius", "search-company", "search-source", "search-include-community", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-industry",
-        "search-posted", "search-pay-min", "search-pay-max", "search-exclude", "search-require-pay", "search-use-resume",
+        "search-posted", "search-pay-min", "search-pay-max", "search-exclude", "search-skills", "search-skills-scope", "search-require-pay", "search-use-resume",
         "search-min-fit", "search-max-missing", "search-use-ratings", "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const FORM_KEY = "fistbump.search-form";
 
@@ -2775,6 +2795,18 @@ window.JobParser = {
         return match ? Math.round(parseFloat(match[1]) * (match[2] ? 1000 : 1)) : 0;
       };
       const payLabel = amount => amount >= 1000 ? `$${Math.round(amount / 1000)}k` : `$${amount}`;
+
+      //The location box accepts several places separated by commas ("Boston, NYC, Remote"). A
+      //two-letter part is a state code and stays with the city before it, so "Columbia, SC, Boston"
+      //is Columbia (in South Carolina) and Boston rather than three places. Mirrors the backend.
+      const parseLocations = text => {
+        const out = [];
+        for (const part of String(text ?? "").split(",").map(p => p.trim()).filter(Boolean)) {
+          if (out.length && /^[a-zA-Z]{2}$/.test(part)) out[out.length - 1] += `, ${part}`;
+          else out.push(part);
+        }
+        return out;
+      };
 
       //Recent searches: the form fields of each search that ran, newest first, kept on this computer only.
       const HISTORY_KEY = "fistbump.search-history";

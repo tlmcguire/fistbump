@@ -6,23 +6,36 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 )
 
-const revisionCols = `id, job_id, base_resume_id, engine, status, error, created_at, completed_at`
+const revisionCols = `id, job_id, base_resume_id, engine, status, error, created_at, completed_at, source`
 
 func scanRevision(row scanner) (models.Revision, error) {
 	var r models.Revision
-	err := row.Scan(&r.ID, &r.JobID, &r.BaseResumeID, &r.Engine, &r.Status, &r.Error, &r.CreatedAt, &r.CompletedAt)
+	err := row.Scan(&r.ID, &r.JobID, &r.BaseResumeID, &r.Engine, &r.Status, &r.Error, &r.CreatedAt, &r.CompletedAt, &r.Source)
 	return r, mapErr(err)
 }
 
-// CreateRevision adds a queued revision. ErrConflict means the job or base resume does not exist.
-func (s *Store) CreateRevision(ctx context.Context, jobID int64, baseResumeID *int64, engine string) (models.Revision, error) {
-	res, err := s.db.ExecContext(ctx, `INSERT INTO revisions (job_id, base_resume_id, engine, created_at) VALUES (?, ?, ?, ?)`,
-		jobID, baseResumeID, engine, now())
+// CreateRevision adds a queued revision. source labels the round's origin: "manual"
+// for rounds the user started, "auto" for rounds the scheduler queued (item 16).
+// ErrConflict means the job or base resume does not exist.
+func (s *Store) CreateRevision(ctx context.Context, jobID int64, baseResumeID *int64, engine, source string) (models.Revision, error) {
+	if source == "" {
+		source = "manual"
+	}
+	res, err := s.db.ExecContext(ctx, `INSERT INTO revisions (job_id, base_resume_id, engine, source, created_at) VALUES (?, ?, ?, ?, ?)`,
+		jobID, baseResumeID, engine, source, now())
 	if err != nil {
 		return models.Revision{}, mapErr(err)
 	}
 	id, _ := res.LastInsertId()
 	return s.GetRevision(ctx, id)
+}
+
+// HasLiveRevision reports whether the job already has a queued or running round, so
+// the auto-tailor queue never stacks a second round on one job (item 16).
+func (s *Store) HasLiveRevision(ctx context.Context, jobID int64) (bool, error) {
+	var found bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM revisions WHERE job_id = ? AND status IN ('queued', 'running'))`, jobID).Scan(&found)
+	return found, mapErr(err)
 }
 
 // GetRevision returns one revision, or ErrNotFound.

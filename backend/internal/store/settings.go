@@ -30,6 +30,10 @@ type settingDef struct {
 // knownSettings is every row of the settings table in docs/api.md.
 var knownSettings = map[string]settingDef{
 	"search.schedules_paused":          {kind: kindString, def: "off", allowed: []string{"off", "on"}},
+	"automation.run_on_launch":         {kind: kindString, def: "off", allowed: []string{"off", "on"}},
+	"automation.auto_tailor":           {kind: kindString, def: "off", allowed: []string{"off", "on"}},
+	"automation.auto_tailor_min_fit":   {kind: kindInt, def: 70, min: 0},
+	"automation.auto_tailor_engine":    {kind: kindString, def: "auto", allowed: []string{"auto", "local", "remote", "rules"}},
 	"search.semantic_boost":            {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	"search.embedding_model":           {kind: kindString, def: ""},
 	"discovery.alert_inbox":            {kind: kindString, def: "off", allowed: []string{"off", "on"}},

@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
@@ -131,6 +133,7 @@ func (s *Server) RunSavedSearchSchedules(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	s.runDueSearch(ctx, time.Now())
+	s.runLaunchSearches(ctx)
 	for {
 		select {
 		case <-ctx.Done():
@@ -143,14 +146,44 @@ func (s *Server) RunSavedSearchSchedules(ctx context.Context) {
 	}
 }
 
-func (s *Server) runDueSearch(ctx context.Context, now time.Time) {
+// launchSearchCap bounds how many due searches one launch may run, so a
+// backlog cannot tie up the scheduler for minutes on end.
+const launchSearchCap = 20
+
+// runLaunchSearches runs every due search once when the app starts, when the
+// automation.run_on_launch setting is on (item 14; item 18 pairs with it).
+// Claiming a search moves its next run forward by its interval, so nothing
+// runs twice from one launch.
+func (s *Server) runLaunchSearches(ctx context.Context) {
+	if !s.runOnLaunchEnabled(ctx) {
+		return
+	}
+	for i := 0; i < launchSearchCap; i++ {
+		if !s.runDueSearch(ctx, time.Now()) {
+			return
+		}
+	}
+}
+
+func (s *Server) runOnLaunchEnabled(ctx context.Context) bool {
+	values, err := s.store.GetSettings(ctx)
+	if err != nil {
+		return false
+	}
+	on, _ := values["automation.run_on_launch"].(string)
+	return on == "on"
+}
+
+// runDueSearch leases and runs one due scheduled search, and reports whether
+// a search was claimed, so the launch drain knows when nothing is due anymore.
+func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 	claimed, err := s.store.ClaimSavedSearch(ctx, now)
 	if err != nil {
-		return
+		return false
 	}
 	work, cancel := context.WithTimeout(ctx, 75*time.Second)
 	defer cancel()
-	result, err := s.scheduledSearch(work, claimed.SearchID)
+	result, savedCount, err := s.scheduledSearch(work, claimed.SearchID)
 	failure := ""
 	var snapshot json.RawMessage
 	if err != nil {
@@ -164,24 +197,61 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) {
 			failure = "Could not store the latest search results."
 		}
 	}
-	_ = s.store.FinishSavedSearchSchedule(ctx, claimed, time.Now(), snapshot, failure)
+	finishedAt := time.Now()
+	if err := s.store.FinishSavedSearchSchedule(ctx, claimed, finishedAt, snapshot, failure, savedCount); err != nil {
+		return true
+	}
+	s.publishSearchRun(ctx, claimed.SearchID, finishedAt, result, failure)
+	return true
 }
 
-func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.SearchResult, error) {
+// runStampLayout matches the schema's timestamp format, to the second, in UTC.
+const runStampLayout = "2006-01-02T15:04:05Z"
+
+// publishSearchRun tells every open stream what a finished run found (item 14).
+// A successful run reports its new and changed counts; a failed run reports the
+// error with zero counts. The renderer uses this to refresh badges by push and
+// (item 15) to raise a notification.
+func (s *Server) publishSearchRun(ctx context.Context, id int64, at time.Time, result connectors.SearchResult, failure string) {
+	name := ""
+	if search, err := s.store.GetSavedSearch(ctx, id); err == nil {
+		name = search.Name
+	}
+	payload := map[string]any{
+		"id":            id,
+		"name":          name,
+		"new_count":     0,
+		"changed_count": 0,
+		"partial":       false,
+		"error":         failure,
+		"at":            at.UTC().Format(runStampLayout),
+	}
+	if failure == "" {
+		payload["new_count"] = result.NewSinceLastCheck
+		payload["changed_count"] = result.ChangedSinceLastCheck
+		payload["partial"] = result.Partial
+	}
+	s.events.Publish("saved-search-run", payload)
+}
+
+// scheduledSearch runs one check for a saved search and returns its result plus how
+// many postings the search's auto-save rule intake (item 17). The count feeds the
+// run row; zero when the search carries no rule or nothing qualified.
+func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.SearchResult, int, error) {
 	search, err := s.store.GetSavedSearch(ctx, id)
 	if err != nil {
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	q, err := savedConnectorQuery(search.QueryJSON, 20, 0)
 	if err != nil {
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	result, err := s.runSearch(ctx, q)
 	if err != nil || ctx.Err() != nil {
 		if err == nil {
 			err = ctx.Err()
 		}
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	baseline := make(map[string]bool, len(search.SeenKeys))
 	for _, key := range search.SeenKeys {
@@ -200,7 +270,7 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 	}
 	known, err := s.store.SearchObservedFacts(ctx, id, ids)
 	if err != nil {
-		return connectors.SearchResult{}, err
+		return connectors.SearchResult{}, 0, err
 	}
 	// Older schedules have one snapshot but no observation history until their
 	// next check. Use those posting facts as the initial comparison.
@@ -213,8 +283,6 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 	changed := make(map[string]bool)
 	for i := range result.Postings {
 		p := &result.Postings[i]
-		// Retain links and search facts. Opening the result loads the private catalog or source record.
-		p.RawText = ""
 		if old, found := known[p.Identity]; found {
 			if old != store.SearchPostingFacts(*p) {
 				changed[p.Identity] = true
@@ -229,6 +297,123 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 			p.ScheduleChange = "new"
 		}
 	}
+	// Auto-save intake (item 17) runs before the raw text is dropped, so intake jobs
+	// carry the posting's full description.
+	savedCount, intake := s.autoSaveNewPostings(ctx, search.ID, result.Postings)
+	// Auto-tailor (item 16): when the setting is on, the jobs this run intake queue
+	// themselves for tailoring above the fit threshold. It never accepts or exports.
+	s.autoTailorIntake(ctx, intake)
+	for i := range result.Postings {
+		// Retain links and search facts. Opening the result loads the private catalog or source record.
+		result.Postings[i].RawText = ""
+	}
 	result.NewSinceLastCheck, result.ChangedSinceLastCheck = len(snapshot), len(changed)
-	return result, nil
+	return result, savedCount, nil
+}
+
+// autoSaveRuleCap bounds how many postings one check may intake, so a bad rule
+// cannot flood the database.
+const autoSaveRuleCap = 20
+
+// intakeJob is a job a check intake, with the fit it was intake at. The auto-tailor
+// hook (item 16) uses it to apply its own threshold to freshly intake jobs.
+type intakeJob struct {
+	id  int64
+	fit int
+}
+
+// autoSaveNewPostings intake the new postings a check found that pass the search's
+// auto-save rule: fit at or above the threshold, no more than max_missing real gaps.
+// Postings without a fit (no resume, or the posting lists no required skills) are
+// skipped: there is nothing to gate on. Dedupe is the job store's own connector
+// identity, so a posting already saved under any source is never duplicated; only
+// rows the save actually created are marked and counted. It returns the count and
+// the intake jobs, for the auto-tailor hook to queue.
+func (s *Server) autoSaveNewPostings(ctx context.Context, searchID int64, postings []connectors.Posting) (int, []intakeJob) {
+	var rule AutoSaveRule
+	search, err := s.store.GetSavedSearch(ctx, searchID)
+	if err != nil {
+		return 0, nil
+	}
+	if strings.TrimSpace(search.RulesJSON) == "" || search.RulesJSON == "{}" {
+		return 0, nil
+	}
+	if err := json.Unmarshal([]byte(search.RulesJSON), &rule); err != nil || !rule.AutoSave {
+		return 0, nil
+	}
+	saved := 0
+	intake := []intakeJob{}
+	for i := range postings {
+		if saved >= autoSaveRuleCap {
+			break
+		}
+		p := &postings[i]
+		if p.ScheduleChange != "new" || p.Fit == nil {
+			continue
+		}
+		if p.Fit.Percent < rule.MinFit || len(p.Fit.Missing) > rule.MaxMissing {
+			continue
+		}
+		out, created, err := s.store.SaveConnectorJob(ctx, s.jobFromPosting(*p), false)
+		if err != nil || !created {
+			continue
+		}
+		if err := s.store.MarkJobSavedByRule(ctx, out.ID); err != nil {
+			continue
+		}
+		saved++
+		intake = append(intake, intakeJob{id: out.ID, fit: p.Fit.Percent})
+	}
+	return saved, intake
+}
+
+// autoTailorQueueCap bounds how many rounds one check may queue, so a low rule
+// threshold cannot flood the tailoring queue.
+const autoTailorQueueCap = 10
+
+// autoTailorIntake queues tailoring for the jobs a check intake when the auto-tailor
+// setting is on (item 16). Jobs below automation.auto_tailor_min_fit stay for the
+// manual queue. Rounds are labeled "auto" and run through the configured engine,
+// falling back to rules when no model is ready. Nothing is ever accepted, tracked or
+// exported here: every suggestion still waits for a human decision.
+func (s *Server) autoTailorIntake(ctx context.Context, intake []intakeJob) int {
+	if len(intake) == 0 {
+		return 0
+	}
+	values, err := s.store.GetSettings(ctx)
+	if err != nil {
+		return 0
+	}
+	if on, _ := values["automation.auto_tailor"].(string); on != "on" {
+		return 0
+	}
+	minFit := 0
+	if n, ok := values["automation.auto_tailor_min_fit"].(int); ok {
+		minFit = n
+	}
+	if minFit < 0 {
+		minFit = 0
+	}
+	if minFit > 100 {
+		minFit = 100
+	}
+	engine, _ := values["automation.auto_tailor_engine"].(string)
+	var jobIDs []int64
+	for _, j := range intake {
+		if len(jobIDs) >= autoTailorQueueCap {
+			break
+		}
+		if j.fit >= minFit {
+			jobIDs = append(jobIDs, j.id)
+		}
+	}
+	if len(jobIDs) == 0 {
+		return 0
+	}
+	queued, _, err := s.queueRounds(ctx, jobIDs, engine, "auto")
+	if err != nil {
+		slog.Error("auto-tailor queue failed", "error", err)
+		return 0
+	}
+	return len(queued)
 }

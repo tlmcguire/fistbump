@@ -38,6 +38,23 @@
   const platform = detectPlatform();
   const isMac = platform === 'darwin';
 
+  // Backend event bus (item 14). The Tauri host keeps one server-sent-events
+  // stream open to the backend (src-tauri/src/backend.rs) and re-broadcasts
+  // every frame as a `backend:event` IPC event; this shared listener
+  // re-dispatches it as a `fistbump:events` CustomEvent, so views get push
+  // updates without opening a connection or polling. The renderer never sees
+  // the backend URL or token: everything crosses the IPC boundary the app
+  // already uses. Views without the bus (test harnesses, mocks) keep their
+  // fetch-on-open behavior; `window.api.eventsBus.available` tells them apart.
+  if (window.__TAURI__) {
+    listen('backend:event', (event) => {
+      const payload = event?.payload || {};
+      window.dispatchEvent(new CustomEvent('fistbump:events', {
+        detail: {name: String(payload.name || ''), data: payload.data},
+      }));
+    });
+  }
+
   // Block browser-style keyboard zoom shortcuts (Cmd/Ctrl + +/-/0) while keeping Settings text size working.
   window.addEventListener('keydown', (event) => {
     const mod = isMac ? event.metaKey : event.ctrlKey;
@@ -48,6 +65,11 @@
 
   window.api = {
     platform,
+
+    // The event bus marker (item 14): views check this to decide between push
+    // updates and their polling fallback. Only the real bridge sets it. Named
+    // eventsBus because `events` is the calendar-events namespace.
+    eventsBus: {available: true},
 
     setZoom: (factor) => {
       if ([0.9, 1, 1.15, 1.3].includes(factor)) {
@@ -112,6 +134,7 @@
 
     revisions: {
       create: (body) => call('revisions:create', body),
+      queue: (body) => call('revisions:queue', body),
       list: (jobId) => call('revisions:list', jobId),
       get: (id) => call('revisions:get', id),
       cancel: (id) => call('revisions:cancel', id),
@@ -237,6 +260,9 @@
       setShortcut: (on) => call('app:setShortcut', Boolean(on)),
       setTray: (on, info) => call('app:setTray', Boolean(on), info || {}),
       notify: (title, body) => call('app:notify', title, body || ''),
+      requestPermission: () => call('app:notify-permission'),
+      autostart: () => call('app:autostart'),
+      setAutostart: (on) => call('app:autostart-set', Boolean(on)),
       onFocusSearch: (cb) => { listen('app:focus-search', () => cb()); },
       onDeepLink: (cb) => { listen('app:deep-link', (event) => cb(String(event.payload || ''))); },
       setMenuState: (state) => call('app:setMenuState', state || {}),
@@ -318,6 +344,7 @@
       setSchedule: (id, hours) => call('savedSearches:setSchedule', id, hours),
       list: () => call('savedSearches:list'),
       create: (body) => call('savedSearches:create', body),
+      rules: (id, rule) => call('savedSearches:rules', id, rule),
       markSeen: (id, seenKeys) => call('savedSearches:markSeen', id, seenKeys),
       delete: (id) => call('savedSearches:delete', id),
     },
