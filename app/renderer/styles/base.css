@@ -130,7 +130,7 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 input[type="search"]::-webkit-search-cancel-button { cursor: default; }
 input::placeholder, textarea::placeholder { color: var(--field-placeholder); }
 input:focus-visible, select:focus-visible {
-  outline: 2px solid var(--accent-hover);
+  outline: var(--focus-ring-width) solid var(--accent-hover);
   outline-offset: 0;
 }
 
@@ -167,8 +167,8 @@ button, .button, .nav-item, .result {
 button:hover:not(:disabled), .button:hover { background: var(--control-hover); }
 button:active:not(:disabled), .button:active { filter: brightness(0.92); }
 button:focus-visible, .button:focus-visible {
-  outline: 2px solid var(--accent-hover);
-  outline-offset: 1px;
+  outline: var(--focus-ring-width) solid var(--accent-hover);
+  outline-offset: var(--focus-ring-offset);
 }
 button:disabled {
   background: rgb(var(--tint) / 0.05);
@@ -1049,7 +1049,7 @@ textarea {
 }
  
 textarea:focus-visible {
-  outline: 2px solid var(--accent-hover);
+  outline: var(--focus-ring-width) solid var(--accent-hover);
   outline-offset: 0;
 }
  

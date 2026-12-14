@@ -121,7 +121,7 @@
   user-select: text;
 }
 :root .v3 ::selection { background: var(--mark); color: var(--ink); }
-:root .v3 :focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+:root .v3 :focus-visible { outline: var(--focus-ring-width) solid var(--mark); outline-offset: var(--focus-ring-offset); }
 
 :root .v3 .display,
 :root .v3 h1,

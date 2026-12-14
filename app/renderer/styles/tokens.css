@@ -63,6 +63,9 @@
   /* Motion */
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* focus ring: one thickness everywhere, so it reads the same in every theme and on every surface */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
   --ease-overshoot: cubic-bezier(0.34, 1.4, 0.64, 1); /* a small overshoot for switches and other transient surfaces */
   --dur-fast: 120ms;
   --dur-base: 180ms;
