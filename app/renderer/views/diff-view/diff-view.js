@@ -617,6 +617,7 @@
           stopPolling();
           if (r?.value?.status === "done") {
             say(`Suggestions ready in ${fmtSec(Date.now() - started)}.`);
+            window.Sound?.cue("ready");
             //the first finished draft gets Pico's note; every later one is just the line above
             window.UI.milestone("first-draft", {
               pose: "20-pdf-exported.png",

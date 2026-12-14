@@ -33,6 +33,7 @@ window.Prefs = (() => {
     textSize: "default",     // small | default | large | larger
     reduceMotion: desktopOs() ? "off" : "system",  // system | on (no motion) | gentle (short fades only) | off (full motion)
     soundCues: false,        // soft tones for milestones; off unless turned on
+    soundCuesFine: false,    // also a quieter tick for small actions (accept, reject, copy, save); off unless turned on
     highContrast: false,
     underlineLinks: false,
     pageSize: 20,            // 20 | 30 | 50 results a page

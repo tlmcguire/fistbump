@@ -329,6 +329,8 @@ window.Settings = {
     bind("pref-reduce-motion", "reduceMotion");
     bind("pref-sound-cues", "soundCues", ...checked);
     $("pref-sound-cues")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("done"); }); //a sample, so the choice is heard
+    bind("pref-sound-cues-fine", "soundCuesFine", ...checked);
+    $("pref-sound-cues-fine")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("tick"); });
     bind("pref-high-contrast", "highContrast", ...checked);
     bind("pref-underline-links", "underlineLinks", ...checked);
     bind("pref-page-size", "pageSize", control => Number(control.value));

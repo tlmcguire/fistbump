@@ -872,4 +872,6 @@ window.I18n.add("fr", {
   "Skills": "Compétences",
   "Close comparison": "Fermer la comparaison",
   "Draft, still being written": "Brouillon, encore en cours d’écriture",
+  "Sounds for small actions": "Sons pour les petites actions",
+  "A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.": "Un tic plus discret quand vous acceptez ou rejetez une suggestion, enregistrez une offre ou copiez du texte. Nécessite les signaux sonores activés.",
 });
