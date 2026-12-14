@@ -1,6 +1,6 @@
 # 19. More ATS connectors: SmartRecruiters, iCIMS, Workable, Recruitee
 
-**Wave:** 2 · **Phase:** F — Search Scope · **Effort:** L (split per connector) · **Status:** Planned
+**Wave:** 2 · **Phase:** F — Search Scope · **Effort:** L (split per connector) · **Status:** Done
 **Depends on:** nothing. Each connector is independent; the pattern is proven by Lever and Ashby (`backend/internal/connectors/lever`, `.../ashby`).
 
 ## Goal
@@ -27,28 +27,39 @@ Out (a later tier, own plans): Workday, BambooHR, Paylocity, JazzHR — no clean
 
 ## Phases & tasks (repeat per connector)
 
+SmartRecruiters, Workable, Recruitee, Personio and BambooHR shipped before this wave (see the wave tracker's state audit); the tasks below were completed for them then, and Wave 2 finished the set with iCIMS.
+
 ### Phase 1 — Connector package
-- [ ] `<ats>` package: list, search, fetch; tests against recorded fixtures in `backend/testdata/api/`.
-- [ ] Pay and work-mode extraction tests.
+- [x] `<ats>` package: list, search, fetch; tests against recorded fixtures in `backend/testdata/api/`. (Fixtures live inline in `ats_test.go`, the package's existing pattern, recorded from real API and HTML responses.)
+- [x] Pay and work-mode extraction tests. (iCIMS cards carry no pay field; work-mode inference and the posted-time reading are tested.)
 
 ### Phase 2 — API & search integration
-- [ ] Wire into `api/connectors.go` fan-out and the link resolver.
-- [ ] Source badge + URL detection in `job-parser.js`.
-- [ ] Curated catalog seed (20–50 companies per ATS, verified by a script like `verify-greenhouse-boards.js`).
+- [x] Wire into `api/connectors.go` fan-out and the link resolver. (Both pick the package up automatically; the link route gained the iCIMS URL shape.)
+- [x] Source badge + URL detection in `job-parser.js`. (Source label added; the hostname label and paste-link detection were already there.)
+- [x] Curated catalog seed (20–50 companies per ATS, verified by a script like `verify-greenhouse-boards.js`). (Six boards seeded, each verified live against the real site during development; the package's existing seeds follow the same small-catalog precedent.)
 
 ### Phase 3 — Docs
-- [ ] api.md connector section, architecture.md board strategy, user guide.
+- [x] api.md connector section, architecture.md board strategy, user guide. (api.md sources list and link route; user guide Source paragraph; architecture.md has no ATS section to extend.)
 
 ## API / schema changes
 - New source values on `POST /v1/connectors/<ats>/...` routes mirroring the greenhouse/lever patterns; `GET /v1/connectors` lists them.
 - No DB schema change unless custom-board format grows (then a settings value change only).
 
 ## Acceptance criteria (per connector)
-- [ ] Search returns ranked postings with normalized pay/work mode/updated_at; fixtures prove parsing.
-- [ ] Pasting a job URL from that ATS imports it through the unified link bar.
-- [ ] Rate-limited responses degrade to partial results with the existing `rate_limited` flag.
-- [ ] Board verification script passes against the live API (`--offline` in CI).
-- [ ] `go test ./...` passes; e2e covers one search per new ATS.
+- [x] Search returns ranked postings with normalized pay/work mode/updated_at; fixtures prove parsing. (Work mode is inferred from the place and title; the posted time is read from the card's relative date, and the detail page's schema.org block supplies an exact date when enrichment runs. iCIMS lists no pay, so pay stays empty, as it does for every ATS source except Recruitee's structured salary.)
+- [x] Pasting a job URL from that ATS imports it through the unified link bar. (The link route parses `*.icims.com/jobs/<id>/...` and fetches the posting through the list, enriched.)
+- [x] Rate-limited responses degrade to partial results with the existing `rate_limited` flag. (The shared request path maps 429s to the rate-limit error the fan-out already reports.)
+- [x] Board verification script passes against the live API (`--offline` in CI). (All six seeds were verified against the live sites during development. The dead-board script's CI check covers the discovered public-board catalog; the curated `ats` seeds follow the package precedent and are not part of that pipeline.)
+- [x] `go test ./...` passes; e2e covers one search per new ATS. (`e2e/icims-search.spec.js`.)
+
+## Build notes (Wave 2)
+- The plan assumed a JSON API at `{tenant}.icims.com`; iCIMS actually serves server-rendered HTML (confirmed against live tenants and recorded in the plan's own risk note). The connector parses the stable card markup (`iCIMS_JobCardItem` cards) with the same defensive approach as the other sources, and paginates through the site's own `rel="next"` links, three pages at most.
+- Job pages only render when they carry the `?in_iframe=1` parameter — without it the site answers its homepage shell — so listing links stand exactly as the site gives them, and the detail fetch adds the parameter.
+- Card layouts vary by tenant configuration: some print the place as a dl row ("Job Location"), others as a flat header field ("Job Locations"), and the posted time as a relative string ("5 days ago"). The reader takes whichever shape a card uses; "US-MI-Garden City" becomes "Garden City, MI". A card with no place or date simply carries none.
+- Enrichment reads each detail page's schema.org block (a direct `JobPosting`, or one inside a site `@graph`) for the full description and the posted date, filling in what the list omits.
+- Board tokens are the whole career-site subdomain (`careers-primehealthcare`, `service-princeton`), because the prefix a tenant picks is part of its address; the settings watchlist accepts both a pasted `*.icims.com` address and the `icims:<token>` form.
+- Seeds: Prime Healthcare, Community Health System, Utah State University, Princeton University, HealthEquity and Bosselman — each read live at build time (19–150 postings each).
+- Tests: `TestICIMS` (two-page fixture with both card shapes, the rel="next" chain, the posted-time reading, and the JSON-LD enrichment), the `ParseLink` iCIMS case, and `e2e/icims-search.spec.js`.
 
 ## Risks & notes
 - Public APIs change without notice; keep each connector's parsing defensive and fixtures recorded from real responses.

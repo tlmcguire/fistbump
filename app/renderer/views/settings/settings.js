@@ -546,12 +546,13 @@ window.Settings = {
         [/([a-z0-9_-]+)\.recruitee\.com/i, "recruitee"],
         [/([a-z0-9_-]+)\.jobs\.personio\.(?:de|com)/i, "personio"],
         [/([a-z0-9_-]+)\.bamboohr\.com/i, "bamboohr"],
+        [/([a-z0-9_-]+)\.icims\.com/i, "icims"],
       ];
       for (const [pattern, name] of more) {
         const found = s.match(pattern);
         if (found) return `${name}:${found[1].toLowerCase()}`;
       }
-      const newer = s.match(/^(workable|smartrecruiters|recruitee|personio|bamboohr):([a-z0-9_-]{1,63})$/i);
+      const newer = s.match(/^(workable|smartrecruiters|recruitee|personio|bamboohr|icims):([a-z0-9_-]{1,63})$/i);
       if (newer) return `${newer[1].toLowerCase()}:${newer[2].toLowerCase()}`;
       const prefixed = s.match(/^(greenhouse|lever|ashby):([a-z0-9_.-]{1,64})$/i);
       if (prefixed) return `${prefixed[1].toLowerCase()}:${prefixed[2].toLowerCase()}`;

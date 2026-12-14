@@ -275,7 +275,7 @@ To contribute a posting, open **Paste a job**, preview it, and select **Share wi
 
 ## More job sources
 
-**Source** in Find jobs also offers SmartRecruiters, Recruitee, Workable, Personio and BambooHR (company boards), and the feeds Remotive, Arbeitnow, Himalayas, USAJOBS and Adzuna. They are searched only when you pick them. To search a company on one of those boards, add its board name (for example `recruitee:bunq`) or paste its careers page address under **Settings → Search → Company watchlist**.
+**Source** in Find jobs also offers SmartRecruiters, Recruitee, Workable, Personio, BambooHR and iCIMS (company boards), and the feeds Remotive, Arbeitnow, Himalayas, USAJOBS and Adzuna. They are searched only when you pick them. To search a company on one of those boards, add its board name (for example `recruitee:bunq`) or paste its careers page address under **Settings → Search → Company watchlist**. iCIMS boards are named by their career-site address (`careers-company.icims.com`), so a watchlist entry looks like `icims:careers-company`.
 
 USAJOBS and Adzuna need a free key that you get for yourself. **Settings → Job sources** lists the steps and checks the key when you save it. Keys are kept in your computer's keychain and are sent only to that source. Remotive shows each job a day late, and Adzuna gives only a short part of each description; open the listing for the rest.
 

@@ -484,7 +484,7 @@ func (q Query) Validate() error {
 	switch strings.ToLower(strings.TrimSpace(q.Source)) {
 	case "", "greenhouse", "lever", "ashby", "catalog", "community", "discovery",
 		// more company boards (package ats) and job feeds (package feeds)
-		"workable", "smartrecruiters", "recruitee", "personio", "bamboohr",
+		"workable", "smartrecruiters", "recruitee", "personio", "bamboohr", "icims",
 		"remotive", "arbeitnow", "himalayas", "usajobs", "adzuna":
 	default:
 		return errors.New("The source must be one of the job boards or feeds, or empty")

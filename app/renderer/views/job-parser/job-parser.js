@@ -352,7 +352,7 @@ window.JobParser = {
       };
   
       const SOURCE_NAMES = {discovery: "Native and imported jobs",greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", catalog: "Imported listing", pasted: "Pasted", manual: "Manual",
-        smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR",
+        smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR", icims: "iCIMS",
         remotive: "Remotive", arbeitnow: "Arbeitnow", himalayas: "Himalayas", usajobs: "USAJOBS", adzuna: "Adzuna", brave_web: "Public web"};
       //feeds are lists of jobs, not company boards: their results are read again from the feed, never from a board address
       const FEEDS = new Set(["remotive", "arbeitnow", "himalayas", "usajobs", "adzuna"]);
