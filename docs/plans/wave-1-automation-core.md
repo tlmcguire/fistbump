@@ -11,7 +11,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | Order | Item | Plan | Effort | Depends on | Status |
 |-------|------|------|--------|------------|--------|
 | 1 | 14 — SSE event bus | [14-saved-search-auto-refresh.md](14-saved-search-auto-refresh.md) | S | nothing (foundation) | Done |
-| 2 | 40 — Automations page shell | [40-automations-page.md](40-automations-page.md) | M | none hard; 14 makes it live | In progress |
+| 2 | 40 — Automations page shell | [40-automations-page.md](40-automations-page.md) | M | none hard; 14 makes it live | Done |
 | 3 | 15 — New-match + download notifications | [15-os-notifications.md](15-os-notifications.md) | S | 14 | Planned |
 | 4 | 17 — Auto-save rules | [17-auto-save-rules.md](17-auto-save-rules.md) | S | 14 | Planned |
 | 5 | 18 — Start at login | [18-startup-and-background-refresh.md](18-startup-and-background-refresh.md) | S | pairs with 14's `run_on_launch` | Planned |
@@ -37,8 +37,8 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 2. Item 40 — Automations page shell
 
-- [ ] **Phase 1 — Shell + scheduled searches:** `#/automations` route, nav item, palette command, lazy script entry; scheduled-searches section reusing `search-checks.js`; Find and Home cards link to the page.
-- [ ] **Phase 2 — Placeholders + notifications:** rules and auto-tailor placeholder cards; notification toggles inline (follow-ups due at minimum).
+- [x] **Phase 1 — Shell + scheduled searches:** `#/automations` route, nav item, palette command, lazy script entry; scheduled-searches section reusing `search-checks.js`; Find and Home cards link to the page.
+- [x] **Phase 2 — Placeholders + notifications:** rules and auto-tailor placeholder cards; notification toggles inline (follow-ups due at minimum).
 - [ ] **Phase 3 — Fold-ins and live updates:** item 17 rules section replaces placeholder; item 16 queue section replaces placeholder; item 14 SSE wiring removes polling. (Phase 3 fold-ins are tracked under items 16/17.)
 
 ### 3. Item 15 — New-match + download notifications
@@ -93,4 +93,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 - 2026-12-14 — Branch `feat/wave1-automation-core` created off `main` (v0.9.2 docs state). Tracker doc added; item 14 started (exploration of server.go, scheduler, bridge done).
 - 2026-12-14 — Item 14 done: SSE bus in the Go backend (token auth, hub, `state` + `saved-search-run` events, `run_on_launch` drain), Tauri host pump re-broadcasting frames as `backend:event`, shared renderer listener re-dispatching `fistbump:events`, Home and the schedule dialog refresh from events instead of polling. `go test ./...` (all packages), `cargo test --lib` (18), `npm test` (85) and the new `e2e/automation.spec.js` all pass. Fixed a pre-existing motion unit test that tripped on the `bar-top` class. Build notes are in the item 14 plan.
-- 2026-12-14 — Wave scope widened: items 26 (history UI & trends), 28 (tailor keyboard loop) and 20 (multi-location search) added as parallel quick wins — zero dependencies, slot between the core items. Wave is now nine items.
+- 2026-12-14 — Wave scope widened: items 26 (history UI & trends), 28 (tailor keyboard loop) and 20 (multi-location search) added as parallel quick wins — zero dependencies, slot between the core items. Wave is now nine items.- 2026-12-14 — Item 40 done: Automations page at `#/automations` (scheduled-search rows over the shipped API, pause-all + run-on-launch toggles, inline notification toggle, rules/queue placeholders), nav entry + palette command + shortcut 7, Find/Home links, event-bus refresh, e2e covering mount, controls and palette. `npm test` (85) and e2e green.
