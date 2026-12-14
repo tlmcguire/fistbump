@@ -6,7 +6,9 @@
 
 Items 14 (SSE event bus), 15 (notifications), 16 (auto-tailor queue), 17 (auto-save rules), 18 (start at login), 40 (Automations page), plus quick wins 20 (multi-location search), 26 (history UI & trends) and 28 (tailor keyboard loop). Progress and evidence: [wave-1-automation-core.md](wave-1-automation-core.md).
 
-## Wave 2 — Search scope
+## Wave 2 — Search scope (shipped)
+
+Item 23 (skill-first search), item 21 (posting currency handling) and item 19 (the iCIMS connector, closing the ATS gap the plan flagged) all shipped on `feat/wave2-search-scope`. Progress and evidence: [wave-2-search-scope.md](wave-2-search-scope.md).
 
 | # | Feature | Effort | Sequencing |
 |---|---------|--------|------------|

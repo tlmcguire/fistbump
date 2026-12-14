@@ -12,12 +12,11 @@ The SSE event bus (14), new-match and download notifications (15), the auto-tail
 auto-save rules (17), start at login (18) and the Automations page (40) all shipped on
 `feat/wave1-automation-core`. Numbers are kept so plan files and cross-references stay valid.
 
-### Phase F — Search Scope
-| # | Feature | Effort | Plan |
-|---|---------|--------|------|
-| 19 | More ATS connectors: SmartRecruiters, iCIMS, Workable, Recruitee (hard tier later) | L | [plans/19-multi-ats-connectors.md](plans/19-multi-ats-connectors.md) |
-| 21 | Posting currency handling (non-USD pay) | M | [plans/21-posting-currency-handling.md](plans/21-posting-currency-handling.md) |
-| 23 | Skill-first search ("jobs that require Rust") | M | [plans/23-skill-first-search.md](plans/23-skill-first-search.md) |
+### Phase F — Search Scope (shipped in Wave 2)
+Skill-first search (23), posting currency handling (21) and the remaining ATS connectors
+(19 — the iCIMS reader joins the SmartRecruiters, Workable, Recruitee, Personio and BambooHR
+ones already in the `ats` package) all shipped on `feat/wave2-search-scope`. Numbers are kept
+so plan files and cross-references stay valid.
 
 ### Phase G — Job Discovery & Insight
 | # | Feature | Effort | Plan |
