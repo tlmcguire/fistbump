@@ -1,6 +1,6 @@
 [package]
 name = "fistbump"
-version = "0.9.1"
+version = "0.9.2"
 description = "A local-first job application assistant"
 authors = ["tlmcguire"]
 edition = "2021"
