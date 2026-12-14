@@ -84,7 +84,7 @@ window.Library = (() => {
           el("div", {}, el("h2", {text: entry.position_title || "Untitled job"}), el("p", {class: "hint", text: [entry.company_name, `Tailored ${when(entry.created_at)}`, `${entry.words.toLocaleString()} words`].filter(Boolean).join(" · ")})),
           styleSelect),
         el("div", {class: "lib3-actions"},
-          act("Open in Tailor", () => window.Tailor?.open?.(entry.job_id)),
+          act("Open in Tailor", () => window.App.ensure("tailor").then(() => window.Tailor?.open?.(entry.job_id))),
           act("Open the job", () => window.JobPage?.open?.(entry.job_id)),
           act("Export PDF", async () => {
             const r = await exportFile(format => api().tailored.export(entry.id, format, styleSelect.value)).catch(e => ({error: e}));

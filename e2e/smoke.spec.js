@@ -306,7 +306,7 @@ test('Tailor shows each change in place on the resume and builds once all are de
     await api.revisions.create({ job_id: job.id, engine: 'rules' });
     return job.id;
   });
-  await window.evaluate(id => window.Tailor.open(id), jobId);
+  await window.evaluate(id => window.App.ensure('tailor').then(() => window.Tailor.open(id)), jobId);
 
   const notes = window.locator('.t3-note');
   await expect(notes.first()).toBeVisible();

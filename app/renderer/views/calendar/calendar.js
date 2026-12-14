@@ -81,7 +81,7 @@ window.CalendarView = (() => {
   // ---------- the plan form ----------
   //prefill: {date, hour, minute, job_id, kind} for a new plan, or a saved plan to change
   async function openPlan(prefill = {}, {plans = [], onSaved} = {}) {
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     document.querySelector("dialog.plan-dialog")?.remove();
     const saved = prefill.id ? prefill : null;
     const start = saved ? new Date(saved.starts_at) : (() => {
@@ -213,7 +213,7 @@ window.CalendarView = (() => {
 
   // ---------- the view ----------
   function mount(container) {
-    const {el, fill} = window.ResumeBuilder;
+    const {el, fill} = window.DomHelpers;
     const {icon} = window.UI;
     container.classList.add("v3", "cal3");
     let anchor = new Date();

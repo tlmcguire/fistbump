@@ -11,7 +11,8 @@ window.FitPanel = (() => {
   //Goes to the resume at the entry (and field) a bullet came from.
   const openInResume = (experienceId, field) => {
     window.App?.go("resume");
-    window.ResumeBuilder?.reveal?.({kind: "experience", id: experienceId, field});
+    //The resume view loads on demand; reveal the entry once it is ready.
+    window.App?.ensure?.("resume")?.then(() => window.ResumeBuilder?.reveal?.({kind: "experience", id: experienceId, field}));
   };
 
   //A bullet from the resume with the skill picked out, and a button to open it there.
@@ -93,7 +94,7 @@ window.FitPanel = (() => {
         canCorrect ? make("span", {class: "fit-fixes"},
           button("I have this", skill, "have"), button("Not a requirement", skill, "ignore"),
           make("button", {type: "button", class: "quiet fit-fix", text: "Add to skills", "aria-label": `Add ${skill} to the skills on your resume`,
-            onclick: () => { window.App?.go("resume"); window.ResumeBuilder?.reveal?.({field: "skills", append: D(skill)}); }})) : null);
+            onclick: () => { window.App?.go("resume"); window.App?.ensure?.("resume")?.then(() => window.ResumeBuilder?.reveal?.({field: "skills", append: D(skill)})); }})) : null);
       const ignoredRow = i => row("ignored", i.skill, make("small", {class: "fit-note", text: " You marked this as not a requirement"}),
         make("span", {class: "fit-fixes"}, button("Undo", i.skill, null)));
 

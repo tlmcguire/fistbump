@@ -258,6 +258,7 @@ pub fn run() {
 
     let app = builder
         .setup(|app| {
+            let started = std::time::Instant::now();
             let base_data = app
                 .path()
                 .data_dir()
@@ -291,12 +292,39 @@ pub fn run() {
             let secrets_for_setup = Arc::clone(&secrets);
             let error_for_setup = Arc::clone(&startup_error);
 
-            let started_ok = tauri::async_runtime::block_on(async move {
-                if let Err(err) = reset_result {
+            app.manage(AppState {
+                agent_share_submit: Mutex::new(()),
+                backend: Arc::clone(&backend),
+                secrets: Arc::clone(&secrets),
+                active_search: Mutex::new(None),
+                active_suggest: Mutex::new(None),
+                last_saved: Mutex::new(None),
+                startup_error: Arc::clone(&startup_error),
+                updates: Mutex::new(UpdateState::default()),
+                explicit_quit: AtomicBool::new(false),
+                error_screen_shown: AtomicBool::new(false),
+                reset_restarting: AtomicBool::new(false),
+                reset_pending: AtomicBool::new(reset_pending),
+            });
+
+            // A reset that could not finish replaces the window with the error screen; the main
+            // window is never opened in that case.
+            if let Err(err) = &reset_result {
+                tauri::async_runtime::block_on(async {
                     error_for_setup.lock().await.message =
                         format!("Fistbump could not finish resetting. {err}");
-                    return false;
-                }
+                });
+                show_error_screen(app.handle(), true);
+                return Ok(());
+            }
+
+            // The window appears before the backend starts: the UI paints while the backend
+            // warms up in the background, and Home fills in when backend:ready arrives.
+            create_main_window(app.handle())?;
+            eprintln!("fistbump: window shown in {} ms", started.elapsed().as_millis());
+
+            let handle_for_start = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
                 backend_for_setup
                     .set_event_callback(Arc::new(move |event| match event {
                         BackendEvent::Restarted => {
@@ -337,7 +365,10 @@ pub fn run() {
                     Ok(()) => {
                         let _ = restore_remote_key(&backend_for_setup, &secrets_for_setup).await;
                         let _ = restore_source_keys(&backend_for_setup, &secrets_for_setup).await;
-                        true
+                        eprintln!("fistbump: backend ready in {} ms", started.elapsed().as_millis());
+                        // Views refresh when this arrives, so the first paint never waits on
+                        // the backend's health check.
+                        let _ = handle_for_start.emit("backend:ready", ());
                     }
                     Err(err) => {
                         let stderr = backend_for_setup.stderr_lines(STDERR_TAIL_LINES).await;
@@ -346,31 +377,14 @@ pub fn run() {
                             stderr,
                         };
                         eprintln!("Fistbump backend failed to start: {err}");
-                        false
+                        // Keep the original failure behavior: only the error screen remains.
+                        if let Some(main) = handle_for_start.get_webview_window("main") {
+                            let _ = main.close();
+                        }
+                        show_error_screen(&handle_for_start, true);
                     }
                 }
             });
-
-            app.manage(AppState {
-                agent_share_submit: Mutex::new(()),
-                backend,
-                secrets,
-                active_search: Mutex::new(None),
-                active_suggest: Mutex::new(None),
-                last_saved: Mutex::new(None),
-                startup_error,
-                updates: Mutex::new(UpdateState::default()),
-                explicit_quit: AtomicBool::new(false),
-                error_screen_shown: AtomicBool::new(false),
-                reset_restarting: AtomicBool::new(false),
-                reset_pending: AtomicBool::new(reset_pending),
-            });
-
-            if started_ok {
-                create_main_window(app.handle())?;
-            } else {
-                show_error_screen(app.handle(), true);
-            }
 
             Ok(())
         })

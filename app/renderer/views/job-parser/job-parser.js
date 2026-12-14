@@ -155,6 +155,8 @@ window.JobParser = {
 
       //switches between Find jobs and Open a link. Each keeps its own results and listing on screen.
       const selectTab = name => {
+        //The Settings script loads on first use; its controls bind when it lands.
+        if (name === "settings") window.App?.ensureSettings?.();
         if (name !== activeTab && !main.hidden) window.UI.play(main, "view-enter", 320); //same arrival as a page change
         //Find jobs and Open a link each show their own listing; Settings leaves the open one as it was.
         if (activeTab !== "settings") scrolls[activeTab] = {list: listPane.scrollTop, detail: detailPane.scrollTop};
@@ -1841,11 +1843,12 @@ window.JobParser = {
       });
 
       //Hands the open job on to Tailor, with the way back: the same listing, results and scroll position.
+      //Tailor's scripts load on demand, so make sure they are ready before opening it.
       const tailorFromHere = () => {
         const id = posting?.id;
         if (!id) return;
         const label = posting.position_title || "the listing";
-        window.Tailor.open(id, {back: {label, route: "jobs", go: () => window.App.go("jobs")}});
+        window.App.ensure("tailor").then(() => window.Tailor.open(id, {back: {label, route: "jobs", go: () => window.App.go("jobs")}}));
       };
 
       $("save-listing").addEventListener("click", async event => {
@@ -2166,7 +2169,7 @@ window.JobParser = {
         if (!posting?.id) return;
         try {
           const existing = trackedApp || await applicationFor(posting.id);
-          if (existing) return window.Tracker.open(existing.id);
+          if (existing) return window.App.ensure("tracker").then(() => window.Tracker.open(existing.id));
           const created = await appsApi.create({job_id: posting.id});
           trackedApp = created;
           $("track-job").textContent = "Open in tracker";
@@ -2174,7 +2177,7 @@ window.JobParser = {
         } catch (error) {
           //409: tracked already, for example from another window; open that row
           const id = error.details?.application_id;
-          if (id) return window.Tracker.open(id);
+          if (id) return window.App.ensure("tracker").then(() => window.Tracker.open(id));
           window.UI.alert(error.message);
         }
       });

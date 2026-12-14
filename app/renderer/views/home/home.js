@@ -4,7 +4,7 @@
 // every time it is shown. See DESIGN.md for the visual rules and docs/mockups/home-v3.html for the target.
 (() => {
   const api = () => window.FistBumpAPI;
-  const {el, fill} = window.ResumeBuilder;
+  const {el, fill} = window.DomHelpers;
 
   const HISTORY_KEY = "fistbump.search-history";
   const LISTING_KEY = "fistbump.last-listing";
@@ -85,7 +85,7 @@
 
   const openResume = target => {
     window.App.go("resume");
-    window.ResumeBuilder.reveal?.(target);
+    window.App.ensure("resume").then(() => window.ResumeBuilder.reveal?.(target));
   };
   const openJobs = () => window.App.go("jobs");
 
@@ -124,7 +124,8 @@
   //Steps due or overdue, suggestions still to decide, and saved jobs with no tailored resume yet: the work in
   //flight, most urgent first. Kept to a few rows; the Tracker and Tailor hold the rest.
   async function pipeline(limit = 4, preloadedApps = null, preloadedJobs = null) {
-    const today = window.Tracker?.localToday?.() || new Date().toISOString().slice(0, 10);
+    //Tracker loads on demand, so fall back to this computer's own date, not the UTC one.
+    const today = window.Tracker?.localToday?.() || isoDay(new Date());
     const [apps, jobs] = await Promise.all([
       preloadedApps !== null ? Promise.resolve(preloadedApps) : api().applications.list({}).catch(() => []),
       preloadedJobs !== null ? Promise.resolve(preloadedJobs) : api().jobs.list("").catch(() => []),
@@ -155,12 +156,12 @@
         const left = full ? full.suggestions.filter(s => s.state === "pending").length : 0;
         if (left) {
           items.push({kind: "review", title: name, detail: left === 1 ? "1 suggestion to decide" : `${left} suggestions to decide`,
-            aside: "Review", onclick: () => window.Tailor.open(job.id)});
+            aside: "Review", onclick: () => window.App.ensure("tailor").then(() => window.Tailor.open(job.id))});
           continue;
         }
       }
       if (!rounds?.length && !tracked.has(job.id)) {
-        items.push({kind: "tailor", title: name, detail: "Saved, not tailored yet", aside: "Tailor", onclick: () => window.Tailor.open(job.id)});
+        items.push({kind: "tailor", title: name, detail: "Saved, not tailored yet", aside: "Tailor", onclick: () => window.App.ensure("tailor").then(() => window.Tailor.open(job.id))});
       }
     }
     return items.slice(0, limit);
@@ -251,7 +252,7 @@
       seen.add(key);
       out.push({title, detail, aside: day(entry.at), onclick: () => {
         openJobs();
-        window.JobParser.runSearch(f);
+        window.App.ensure("jobs").then(() => window.JobParser.runSearch(f));
       }});
       if (out.length === limit) break;
     }
@@ -308,7 +309,7 @@
         who: a.company_name || a.position_title || "",
         verb: step.verb,
         tone: overdue ? "urgent" : step.tone,
-        open: () => a.status === "Interviewing" ? window.Tracker.open(a.id) : openSavedJob(a.job_id),
+        open: () => a.status === "Interviewing" ? window.App.ensure("tracker").then(() => window.Tracker.open(a.id)) : openSavedJob(a.job_id),
       });
     }
     const tracked = new Set(apps.map(a => a.job_id));
@@ -320,7 +321,7 @@
         who: j.company_name || j.position_title || "",
         verb: tracked.has(j.id) ? "Open" : "Tailor",
         tone: "mark",
-        open: () => tracked.has(j.id) ? openSavedJob(j.id) : window.Tailor.open(j.id),
+        open: () => tracked.has(j.id) ? openSavedJob(j.id) : window.App.ensure("tailor").then(() => window.Tailor.open(j.id)),
       });
     }
     const columns = [];
@@ -550,7 +551,7 @@
       const card = listing && !next ? upNext({
         kicker: "Keep reading", own: true, title: [listing.position_title || "Unknown position", listing.company_name].filter(Boolean).join(" at "),
         detail: [listing.location, listing.work_mode].filter(Boolean).join(" · "), action: "Open",
-        onclick: () => { openJobs(); window.JobParser.openListing(listing); },
+        onclick: () => { openJobs(); window.App.ensure("jobs").then(() => window.JobParser.openListing(listing)); },
       }) : next ? upNext({
         kicker: next.kind === "due" ? "Due now" : next.kind === "review" ? "Ready for your review" : "Up next",
         urgent: next.kind === "due", own: true,
@@ -618,7 +619,7 @@
           el("h2", {class: "display-m"}, `Interview ${when}`, el("span", {translate: "no", text: interview.company_name ? ` with ${interview.company_name.replace(/\.$/, "")}` : ""}), "."), //"Corp." does not end in two dots
           el("p", {text: "Want to prep? The tracker has practice questions for it."}),
           el("div", {class: "home3-bubble-acts"},
-            el("button", {type: "button", class: "btn btn-primary", text: "Prep", onclick: () => window.Tracker.open(interview.id)})));
+            el("button", {type: "button", class: "btn btn-primary", text: "Prep", onclick: () => window.App.ensure("tracker").then(() => window.Tracker.open(interview.id))})));
       } else if (away) {
         bubble = el("div", {class: "bubble tail-right"}, el("p", {class: "home3-bubble-line", text: away.text}));
       }
@@ -721,7 +722,7 @@
       };
       const RATE_WAIT = 30;
       const matchRow = job => el("button", {type: "button", class: "home3-row home3-match", title: window.Places.summary(job.location).full,
-        onclick: () => { openJobs(); window.JobParser.openListing(job); }},
+        onclick: () => { openJobs(); window.App.ensure("jobs").then(() => window.JobParser.openListing(job)); }},
         el("span", {class: "tile", "aria-hidden": "true", text: (job.company_name || "?").charAt(0).toUpperCase()}),
         el("span", {},
           el("b", {text: job.position_title || "Unknown position"}),
@@ -774,6 +775,8 @@
       refreshIfVisible();
     });
     window.addEventListener("fistbump:versions", refreshIfVisible);
+    //The backend can start after the window; when it announces itself, fill Home in.
+    window.api?.onBackendReady?.(() => refreshIfVisible());
     window.addEventListener("fistbump:jobs", onDataChange);
     window.addEventListener("fistbump:applications", onDataChange);
     window.addEventListener("fistbump:storage-cleaned", onDataChange);

@@ -2,7 +2,7 @@
 window.AlertImport = (() => {
   function open(initialFile) {
     if (document.querySelector("dialog.alert-import[open]")) return;
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     const request = window.FistBumpAPI.request;
     const api = window.api.catalog;
     const status = el("p", {role: "status"});

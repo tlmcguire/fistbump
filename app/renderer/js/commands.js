@@ -24,7 +24,7 @@ window.Commands = (() => {
     return [...ALL, ...extra].filter(c => words.every(w => starts(`${c.label} ${c.words}`, w))).slice(0, limit);
   };
   const mount = () => {
-    const {el} = window.ResumeBuilder;
+    const {el} = window.DomHelpers;
     const input = el("input", {type: "search", "aria-label": "Find a command or saved search", autofocus: true,
       placeholder: "Find a command or saved search", autocomplete: "off"});
     const list = el("ul", {class: "command-options"});
@@ -55,7 +55,8 @@ window.Commands = (() => {
         label: search.name, detail: "Saved search",
         go: app => {
           app.openTab("tab-find");
-          window.JobParser.runSavedSearch(search);
+          //The Jobs view loads on demand; run the saved search once it is ready.
+          window.App.ensure("jobs").then(() => window.JobParser.runSavedSearch(search));
         },
       }))];
       list.replaceChildren(...choices.map(choice => el("li", {}, el("button", {type: "button", onclick: () => run(choice)},

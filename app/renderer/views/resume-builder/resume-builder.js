@@ -6,24 +6,8 @@
 (() => {
   const api = () => window.FistBumpAPI;
  
-  //el("p", {class: "note"}, "text", child) builds an element. Strings become text nodes.
-  const el = (tag, attrs = {}, ...children) => {
-    const node = document.createElement(tag);
-    for (const [key, value] of Object.entries(attrs)) {
-      if (value === undefined || value === null || value === false) continue;
-      if (key === "class") node.className = value;
-      else if (key === "text") node.textContent = value;
-      else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-      else if (key === "value") node.value = value;
-      else if (key === "checked" || key === "disabled" || key === "hidden") node[key] = Boolean(value);
-      else node.setAttribute(key, value === true ? "" : value);
-    }
-    for (const child of children.flat(Infinity)) {
-      if (child === null || child === undefined || child === false) continue;
-      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
-    }
-    return node;
-  };
+  //el and fill come from the shared dom.js so the first paint does not wait for this view's script.
+  const {el, fill} = window.DomHelpers;
  
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
  
@@ -99,10 +83,6 @@
   //Lists are typed as comma-separated text: "sql, excel" <-> ["sql", "excel"]
   const listToText = list => (list || []).join(", ");
   const textToList = text => text.split(",").map(s => s.trim()).filter(Boolean);
- 
-  //replaceChildren with el()'s rules: arrays are flattened, and null, undefined and false are skipped
-  //lists may be nested (a view can return its cards and a footer together), so they are flattened all the way
-  const fill = (node, ...children) => node.replaceChildren(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
  
   const chips = list => el("ul", {class: "chips"}, list.map(item => el("li", {class: "chip", text: item})));
  

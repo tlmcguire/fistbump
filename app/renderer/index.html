@@ -1172,26 +1172,20 @@
         <script src="js/locales/de.js" defer></script>
         <script src="js/i18n-start.js" defer></script>
         <script src="js/ui.js" defer></script>
+        <script src="js/dom.js" defer></script>
         <script src="js/posting-text.js" defer></script>
         <script src="js/search-state.js" defer></script>
         <script src="js/fit.js" defer></script>
         <script src="js/listing.js" defer></script>
         <script src="js/fit-panel.js" defer></script>
         <script src="js/places.js" defer></script>
-        <script src="js/pdf-preview.js" defer></script>
         <script src="js/tooltip.js" defer></script>
         <script src="js/segments.js" defer></script>
         <script src="js/api.js" defer></script>
         <script src="js/suggestions.js" defer></script>
         <script src="js/posting-input.js" defer></script>
         <script src="views/job-parser/search-profiles.js" defer></script>
-        <script src="views/job-parser/job-parser.js" defer></script>
         <script src="js/sortable.js" defer></script>
-        <script src="views/resume-builder/resume-builder.js" defer></script>
-        <script src="js/worddiff.js" defer></script>
-        <script src="views/diff-view/diff-view.js" defer></script>
-        <script src="views/tracker/tracker.js" defer></script>
-        <script src="views/library/library.js" defer></script>
         <script src="views/job-parser/search-shortlist.js" defer></script>
         <script src="views/job-parser/search-checks.js" defer></script>
         <script src="views/job-parser/alert-import.js" defer></script>
@@ -1211,8 +1205,9 @@
         <script src="views/settings/agents.js" defer></script>
         <script src="views/settings/approvals.js" defer></script>
         <script src="views/settings/plugins.js" defer></script>
-        <script src="views/settings/settings.js" defer></script>
         <script src="js/app.js" defer></script>
         <script src="js/desktop.js" defer></script>
+        <!--The other views load on first use (js/app.js VIEWS scripts): job-parser, resume-builder,
+            diff-view, tracker, library, settings, worddiff and pdf-preview are not needed for the first paint.-->
     </body>
 </html>

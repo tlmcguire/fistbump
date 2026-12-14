@@ -16,6 +16,8 @@ window.addEventListener("focus", () => document.documentElement.classList.remove
 // unsaved edits, an open import, results and scroll positions are still there when you come back.
 // The Jobs view (from phases 1 and 2) is written into index.html and binds to it once.
 // Home holds nothing to lose and shows what the other views keep, so it is drawn again each time it is shown.
+// View scripts load on first use (scripts below): only Home and the shared helpers are needed for
+// the first paint, so boot parses far less code and the window can appear sooner.
 const VIEWS = {
   home: {
     container: "view-home",
@@ -25,10 +27,13 @@ const VIEWS = {
   jobs: {
     container: "main",
     mount: () => window.JobParser.mount(),
+    //job-parser renders skill matches with ResumeBuilder helpers, so ResumeBuilder loads first.
+    scripts: ["views/resume-builder/resume-builder.js", "views/job-parser/job-parser.js"],
   },
   resume: {
     container: "view-resume",
     mount: container => window.ResumeBuilder.mount(container),
+    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js"],
   },
 
   tailor: {
@@ -36,6 +41,7 @@ const VIEWS = {
     mount: container => window.Tailor.mount(container),
     redraw: true,
     selfAnimated: true,
+    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js", "js/worddiff.js", "views/diff-view/diff-view.js"],
   },
 
   //phase 7: the application tracker, loaded again each time it is shown
@@ -43,6 +49,7 @@ const VIEWS = {
     container: "view-tracker",
     mount: container => window.Tracker.mount(container),
     redraw: true,
+    scripts: ["views/tracker/tracker.js"],
   },
 
   //the calendar: interviews and follow-ups by week or month, at #/calendar. Drawn again each time it is shown.
@@ -60,10 +67,12 @@ const VIEWS = {
   },
 
   //the tailored-resume library: search, sort and preview every tailored resume, at #/library. Drawn again each time.
+  //library.js exports and previews resumes, so ResumeBuilder and the PDF preview load first.
   library: {
     container: "view-library",
     mount: container => window.Library.mount(container),
     redraw: true,
+    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js", "views/library/library.js"],
   },
 
   //v3: one saved job, at #/job/<id>. Drawn again each time, and when the id changes.
@@ -73,6 +82,9 @@ const VIEWS = {
     redraw: true,
   },
 };
+//The Settings pane lives inside the Jobs view and its script binds the static controls; it loads on
+//the first Settings tab instead of at boot.
+const SETTINGS_SCRIPT = "views/settings/settings.js";
 
 // A hidden pane forgets how far it was scrolled, so the offsets are noted before hiding and put back after showing.
 window.ViewState = {
@@ -97,18 +109,74 @@ window.ViewState = {
 
 const app = document.querySelector(".app");
 const mounted = new Map(); // view name -> its redraw function, for views drawn again when shown
+const mounting = new Map(); // view name -> the promise that finishes its first mount
+const scriptsLoaded = new Map(); // script src -> the promise that loads it
 let current = null;
+function loadScript(src) {
+  if (!scriptsLoaded.has(src)) {
+    scriptsLoaded.set(src, new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        //A failed load is not cached: the next visit retries instead of failing forever.
+        scriptsLoaded.delete(src);
+        reject(new Error(`Could not load ${src}`));
+      };
+      document.body.appendChild(script);
+    }));
+  }
+  return scriptsLoaded.get(src);
+}
+//Loads a view's scripts and mounts it the first time; once mounted, calls resolve at once. This does
+//not navigate: show() still decides what is on screen, this only makes a view ready. Call sites in
+//another view that open a view directly (Tracker.open from Home) use window.App.ensure.
+function mountWhenReady(name) {
+  if (mounted.has(name)) return Promise.resolve();
+  if (mounting.has(name)) return mounting.get(name);
+  const view = VIEWS[name];
+  if (!view) return Promise.resolve();
+  const promise = (async () => {
+    for (const src of view.scripts || []) await loadScript(src);
+    const container = document.getElementById(view.container);
+    const redraw = view.mount(container);
+    mounted.set(name, view.redraw ? redraw : null);
+  })();
+  mounting.set(name, promise);
+  promise.catch(error => {
+    //The console keeps the reason, and the next open of the view retries the load and mount.
+    mounting.delete(name);
+    console.error(`view "${name}" failed to load`, error);
+  });
+  return promise;
+}
+let settingsMounted = false;
+function ensureSettings({refresh = true} = {}) {
+  if (settingsMounted) return Promise.resolve();
+  settingsMounted = true;
+  return loadScript(SETTINGS_SCRIPT)
+    .then(() => {
+      window.Settings.mount();
+      //The Jobs view asks Settings to refresh when its tab is picked, but that call happens
+      //before this script finishes loading; refresh here so the first open is filled in.
+      if (refresh) window.Settings.refresh();
+    })
+    .catch(error => {
+      settingsMounted = false;
+      console.error("settings view failed to load", error);
+    });
+}
 const jobsMounted = () => mounted.has("jobs");
-
 const routeName = () => {
   const name = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
   return Object.hasOwn(VIEWS, name) ? name : "";
 };
-
+//Shows a view. Returns a promise that resolves when the view is mounted and ready (immediately when
+//it already is), so callers that act after a mount — re-passing a tab click — can wait for it.
 function show(name) {
   if (current === name) {
     if (name === "job") mounted.get(name)?.(); //another job opened over this one
-    return;
+    return mounted.has(name) ? Promise.resolve() : mountWhenReady(name);
   }
   document.querySelector(".pdf-preview.expanded")?.collapse?.();
   const view = VIEWS[name];
@@ -118,12 +186,7 @@ function show(name) {
     if (key !== name && !container.hidden) window.ViewState.hide(container);
   }
   window.ViewState.show(container);
-  if (!mounted.has(name)) {
-    const redraw = view.mount(container);
-    mounted.set(name, view.redraw ? redraw : null);
-  } else {
-    mounted.get(name)?.();
-  }
+  const ready = mounted.has(name) ? (mounted.get(name)?.(), Promise.resolve()) : mountWhenReady(name);
   app.dataset.route = name;
   markCurrent();
   current = name;
@@ -132,6 +195,7 @@ function show(name) {
     if (container.classList.contains("v3")) window.UI.play(container, "arriving", 1250);
     else window.UI.play(container, "view-enter", 280);
   }
+  return ready;
 }
 
 // The bottom bar marks Home, Jobs or Resume; Jobs stays marked on Tracker and Tailor, which live under it for now.
@@ -161,16 +225,20 @@ const settingsAddress = () => location.hash.match(/^#\/jobs\/settings(?:\/([a-z]
 function route() {
   const name = routeName();
   if (name) {
-    show(name);
+    const ready = show(name);
     if (name === "jobs") {
       const address = settingsAddress();
       const isSettings = document.getElementById("tab-settings").getAttribute("aria-selected") === "true";
       if (address) {
-        mountSettings();
-        if (!isSettings) window.JobParser.selectTab("settings");
-        window.Settings.openCategory(address[1], address[2]);
+        //The Jobs view and the Settings pane load on demand; the tab and the category follow once
+        //both are ready, so a cold link to #/jobs/settings/... fills in instead of failing.
+        Promise.all([ready, ensureSettings()]).then(() => {
+          if (!isSettings) window.JobParser?.selectTab?.("settings");
+          window.Settings?.openCategory?.(address[1], address[2]);
+          markCurrent();
+        }).catch(() => {});
       } else if (isSettings) {
-        window.JobParser.selectTab("find");
+        window.JobParser?.selectTab?.("find");
       }
       markCurrent();
     }
@@ -188,9 +256,10 @@ function openJobsTab(tab) {
   if (routeName() === "jobs") return;
   const firstMount = !jobsMounted();
   location.hash = "#/jobs";
-  show("jobs");
-  //A click() inside the click that got us here is ignored by the browser, so a first visit selects the tab directly.
-  if (firstMount) window.JobParser?.selectTab?.(tab.id.replace(/^tab-/, ""));
+  const ready = show("jobs");
+  //A click() inside the click that got us here is ignored by the browser, and the view's scripts may
+  //still be loading, so a first visit selects the tab once the view is ready.
+  if (firstMount) ready.then(() => window.JobParser?.selectTab?.(tab.id.replace(/^tab-/, ""))).catch(() => {});
 }
 //Saved jobs live in the Jobs list now, so anything that opens the Saved tab lands on the list.
 document.getElementById("tab-saved").addEventListener("click", () => { location.hash = "#/list"; });
@@ -215,6 +284,7 @@ document.getElementById("nav-tracker").addEventListener("click", () => { locatio
 document.getElementById("nav-calendar").addEventListener("click", () => { location.hash = "#/calendar"; });
 
 // What Home needs to open the other views: go("resume") shows a view at once, openTab("tab-find") a Jobs tab.
+// ensure(name) makes a view ready without navigating, for call sites that open it directly.
 window.App = {
   go(name) {
     if (routeName() !== name) location.hash = `#/${name}`;
@@ -228,6 +298,8 @@ window.App = {
       route();
     }
   },
+  ensure: name => (VIEWS[name] ? mountWhenReady(name) : Promise.resolve()),
+  ensureSettings,
 };
 
 // The menu's Settings item (Cmd/Ctrl+,) works from any view.
@@ -276,16 +348,9 @@ document.addEventListener("keydown", event => {
   filters.title = "Show or hide search filters";
   document.getElementById("history-toggle").dataset.tip = "Recent searches you can run again";
 }
-
-//Settings builds its theme gallery and asks the backend for storage, AI and model details. That waits until the app
-//is idle, or until Settings is first opened, whichever comes first, so the first view appears sooner.
-let settingsMounted = false;
-const mountSettings = () => {
-  if (settingsMounted) return;
-  settingsMounted = true;
-  window.Settings.mount();
-};
-(window.requestIdleCallback || (fn => setTimeout(fn, 600)))(mountSettings, {timeout: 1500});
+//Settings also owns launch-time work (the update prompt, the refresh after a backend restart), so it
+//still mounts once the app is idle, or on first open, whichever comes first.
+(window.requestIdleCallback || (fn => setTimeout(fn, 600)))(() => ensureSettings({refresh: false}), {timeout: 1500});
 window.AgentApprovals.mount(window.api);
 window.Commands.mount();
 route();

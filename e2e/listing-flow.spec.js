@@ -82,6 +82,8 @@ const within = (window, selector, paneSelector) => window.evaluate(([sel, pane])
   document.querySelector(sel).getBoundingClientRect().top - document.querySelector(pane).getBoundingClientRect().top, [selector, paneSelector]);
 const search = async (window, text, fields = {}) => {
   await window.evaluate(() => window.App.openTab('tab-find'));
+  //The Find view loads on demand; wait until it is mounted so its form handlers are bound.
+  await window.evaluate(() => window.App.ensure('jobs'));
   //the form is restored from storage when the view first mounts, so fields are set after it is open
   await window.evaluate(values => { for (const [id, value] of Object.entries(values)) document.getElementById(id).value = value; }, fields);
   await window.locator('#search-keywords').fill(text);
@@ -216,7 +218,7 @@ test('Tailor names the biggest gap for the chosen job before anything is generat
   const id = await window.evaluate(async () => (await window.api.jobs.create({
     source: 'pasted', position_title: 'Data Analyst', company_name: 'Tidewater',
     raw_text: 'Data Analyst\n\nRequirements:\n- Experience with SQL\n- Experience with Kubernetes' })).id);
-  await window.evaluate(jobId => window.Tailor.open(jobId), id);
+  await window.evaluate(jobId => window.App.ensure('tailor').then(() => window.Tailor.open(jobId)), id);
   const line = window.locator('#view-tailor .stage-gap');
   await expect(line).toContainText('1 of 2 required skills are on your resume');
   await expect(line).toContainText('Biggest gap: Kubernetes');
