@@ -285,6 +285,30 @@ async function startHarness(dataDir) {
       return;
     }
 
+    if (req.url === '/__events') {
+      // Server-sent-events proxy for the event bus (item 14 e2e): the page opens
+      // EventSource here; the harness holds the bearer token and forwards frames.
+      res.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-cache',
+        'connection': 'keep-alive',
+      });
+      try {
+        const r = await fetch(`${apiBase}/v1/events/stream`, { headers: { Authorization: authHeader } });
+        const reader = r.body.getReader();
+        req.on('close', () => { reader.cancel().catch(() => {}); });
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          res.write(value);
+        }
+      } catch {
+        // The backend went away; the page's EventSource reconnects on its own.
+      }
+      res.end();
+      return;
+    }
+
     if (req.url === '/__shim.js') {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
       res.end(CLIENT_SHIM);
