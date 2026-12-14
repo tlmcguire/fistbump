@@ -48,7 +48,7 @@ func TestAutoSaveRuleIntakeGatesOnFitAndMissing(t *testing.T) {
 			Fit: &connectors.Fit{Percent: 99}}, // not new to this search
 	}
 
-	if savedCount := s.autoSaveNewPostings(ctx, saved.ID, postings); savedCount != 2 {
+	if savedCount, intake := s.autoSaveNewPostings(ctx, saved.ID, postings); savedCount != 2 || len(intake) != 2 {
 		t.Fatalf("expected 2 intakes, got %d", savedCount)
 	}
 	jobs, err := s.store.ListJobs(ctx, store.JobFilter{SavedByRule: true})
@@ -63,7 +63,7 @@ func TestAutoSaveRuleIntakeGatesOnFitAndMissing(t *testing.T) {
 
 	// A replay of the same run duplicates nothing: the connector identity matches the
 	// rows the first run created, so no new row is marked or counted.
-	if again := s.autoSaveNewPostings(ctx, saved.ID, postings); again != 0 {
+	if again, _ := s.autoSaveNewPostings(ctx, saved.ID, postings); again != 0 {
 		t.Fatalf("a replay intake %d duplicates", again)
 	}
 	if all, err := s.store.ListJobs(ctx, store.JobFilter{}); err != nil || len(all) != 2 {
@@ -76,7 +76,7 @@ func TestAutoSaveRuleIntakeGatesOnFitAndMissing(t *testing.T) {
 	if _, err := s.store.SetSavedSearchRules(ctx, saved.ID, string(offRaw)); err != nil {
 		t.Fatal(err)
 	}
-	if savedCount := s.autoSaveNewPostings(ctx, saved.ID, []connectors.Posting{newPost("later", &connectors.Fit{Percent: 100})}); savedCount != 0 {
+	if savedCount, _ := s.autoSaveNewPostings(ctx, saved.ID, []connectors.Posting{newPost("later", &connectors.Fit{Percent: 100})}); savedCount != 0 {
 		t.Fatalf("the rule is off but %d postings were intake", savedCount)
 	}
 	if all, err := s.store.ListJobs(ctx, store.JobFilter{}); err != nil || len(all) != 2 {

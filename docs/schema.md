@@ -236,6 +236,7 @@ One suggestion-generating pass for a job.
 | `status` | TEXT NOT NULL | `queued` (default), `running`, `done`, `failed`, `canceled` |
 | `error` | TEXT | Set when `failed` |
 | `created_at`, `completed_at` | TEXT | `completed_at` is NULL until finished |
+| `source` | TEXT NOT NULL, default `'manual'` | The round's origin (item 16): `manual` when the user started it, `auto` when the scheduler queued it from a saved-search run. From `034_revision_source.sql`, added by `columnMigrations`; existing rounds stay `manual` |
 
 ### `suggestions`
 

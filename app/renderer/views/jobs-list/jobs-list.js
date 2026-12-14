@@ -321,6 +321,7 @@
             el("button", {type: "button", class: "btn job3-danger", text: "Delete now", onclick: () => runBatch(chosen, "delete")}),
           ] : [
             move,
+            el("button", {type: "button", class: "btn", text: "Queue tailoring", onclick: () => queueTailoring(chosen)}),
             el("button", {type: "button", class: "btn", text: "Archive", onclick: () => runBatch(chosen, "archive")}),
             el("button", {type: "button", class: "btn job3-danger", text: "Remove from active", onclick: () => runBatch(chosen, "remove")}),
           ],
@@ -355,6 +356,24 @@
       }
 
       const jobs = n => n === 1 ? "1 job" : `${n} jobs`;
+
+      // Item 16: queue the chosen jobs for tailoring in one go. The backend skips
+      // jobs that already have a live round; every suggestion stays pending, so this
+      // only pre-runs the generation step — nothing is accepted here.
+      async function queueTailoring(chosen) {
+        try {
+          const out = await api().revisions.queue({job_ids: chosen.map(e => e.job.id)});
+          const queued = (out?.queued || []).length;
+          const skipped = (out?.skipped || []).length;
+          window.UI.alert(`Queued ${queued} round${queued === 1 ? "" : "s"} for tailoring.` +
+            (skipped ? ` ${skipped} skipped — already running or not found.` : ""));
+        } catch (error) {
+          window.UI.alert(error.message);
+        }
+        picked.clear();
+        await refresh();
+      }
+
       async function runBatch(chosen, action, status) {
         const ids = chosen.map(e => e.job.id);
         const refreshViews = async () => {

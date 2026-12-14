@@ -55,6 +55,7 @@ var columnMigrations = []struct{ table, column, file string }{
 	{"saved_searches", "rules_json", "033_auto_save_rules.sql"},
 	{"saved_search_runs", "saved_count", "033_auto_save_rules.sql"},
 	{"jobs", "saved_by_rule", "033_auto_save_rules.sql"},
+	{"revisions", "source", "034_revision_source.sql"},
 }
 
 func ensureColumns(conn *sql.DB) error {

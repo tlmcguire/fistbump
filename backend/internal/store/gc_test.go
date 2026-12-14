@@ -91,7 +91,7 @@ func TestOldJobs(t *testing.T) {
 	}
 
 	// The revision, suggestion and tailored resume of the stale job go with it.
-	rev, err := s.CreateRevision(ctx, stale.ID, nil, "rules")
+	rev, err := s.CreateRevision(ctx, stale.ID, nil, "rules", "manual")
 	if err != nil {
 		t.Fatalf("CreateRevision: %v", err)
 	}

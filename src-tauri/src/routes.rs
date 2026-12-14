@@ -261,6 +261,11 @@ pub fn route_for_channel(
             Some(b) => Ok((Method::POST, "/v1/revisions".into(), Some(b.clone()))),
             None => Err(bad("Choose a job first.")),
         },
+        // Item 16: queue tailoring for many jobs at once.
+        "revisions:queue" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/revisions/queue".into(), Some(b.clone()))),
+            None => Err(bad("Invalid queue request.")),
+        },
         "revisions:list" => {
             let path = match as_id(a0) {
                 Some(id) => format!("/v1/revisions?job_id={id}"),
@@ -494,7 +499,7 @@ pub fn route_for_channel(
             }
             let qs = build_query(
                 Some(&Value::Object(merged)),
-                &["q", "archived", "trashed", "limit", "offset"],
+                &["q", "archived", "trashed", "saved_by_rule", "limit", "offset"],
             );
             Ok((Method::GET, format!("/v1/jobs{qs}"), None))
         }

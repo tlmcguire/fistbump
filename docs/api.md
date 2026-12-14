@@ -214,6 +214,7 @@ A revision is one suggestion-generating pass for a job.
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
 | `POST /v1/revisions` | `{ "job_id": 1, "base_resume_id"?: 1, "engine": "auto", "language"?: "en" }`. `engine` is `auto`, `local`, `remote`, or `rules`; when omitted, the `ai.mode` setting is used (`auto` by default). `language` is `en`, `es`, `fr` or `de` (anything else is `en`) and is the language of each suggestion's `reason`; the suggested resume text stays in the resume's own language. | `202` Revision with `status: "queued"`. `engine` holds the first engine that will be tried, and is updated to the engine that wrote the suggestions when the round ends. `409` if there is no profile, `404` for an unknown job, `422` for an unknown `engine` or `base_resume_id`, `503 ai_unavailable` if a forced engine cannot run. | INSERT `revisions`. Suggestions are INSERTed as the engine produces them. |
+| `POST /v1/revisions/queue` | `{ "job_ids": [1, 2], "engine"?: "auto" }` (1 to 50 ids). Enqueues one round per job — the same one-at-a-time rule as a single round. Jobs that already have a queued or running round, unknown jobs, and repeats inside one request are skipped, not errors. `engine` works as above. | `202` `{ "queued": [Revision], "skipped": [job ids] }`. Every queued revision carries `source: "manual"`. `409` if there is no profile, `422` for an unknown engine or an empty list, `503` if no engine is ready. | INSERT `revisions`. The scheduler uses the same path for rule-intaked jobs above `automation.auto_tailor_min_fit`, with `source: "auto"`. |
 | `GET /v1/revisions` | Query: `job_id` | `[Revision]` newest first | SELECT `revisions` |
 | `GET /v1/revisions/{id}` | none | Revision plus `"suggestions": [Suggestion]` | SELECT `revisions`, `suggestions` |
 | `POST /v1/revisions/{id}/cancel` | none | Revision with `status: "canceled"`. `409` unless `queued` or `running`. | UPDATE `revisions` (`status`, `completed_at`) |
@@ -222,7 +223,7 @@ A revision is one suggestion-generating pass for a job.
 | `POST /v1/revisions/{id}/suggestions/{sid}/reject` | none | Suggestion with `state: "rejected"` | UPDATE `suggestions.state` |
 | `POST /v1/revisions/{id}/suggestions/{sid}/edit` | `{ "edited_text": "..." }` (non-empty) | Suggestion with `state: "edited"` | UPDATE `suggestions.edited_text`, `state` |
 
-Generation runs in the background. The UI polls `GET /v1/revisions/{id}` until `status` is `done`, `failed`, or `canceled`. In `auto` mode, if the chosen engine errors mid-run, the backend retries with the next engine and updates `revisions.engine` to the engine that produced the suggestions. A `failed` revision has `error` set. Each suggestion has `section` and `target_id` pointing at its source text, with `original_text` copied from it. The prompt contains only master resume text and the job text.
+Generation runs in the background. The UI polls `GET /v1/revisions/{id}` until `status` is `done`, `failed`, or `canceled`. In `auto` mode, if the chosen engine errors mid-run, the backend retries with the next engine and updates `revisions.engine` to the engine that produced the suggestions. A `failed` revision has `error` set. Each suggestion has `section` and `target_id` pointing at its source text, with `original_text` copied from it. The prompt contains only master resume text and the job text. Every revision carries `source`: `"manual"` for rounds the user started, `"auto"` for rounds the scheduler queued from a saved-search run. The queue only pre-runs generation — suggestions always wait for a human decision.
 
 ## Tailored resumes (`tailored.go`)
 
@@ -378,6 +379,9 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
+| `automation.auto_tailor` | string: `off`, `on`. When `on`, jobs a saved-search auto-save rule intake queue themselves for tailoring above `automation.auto_tailor_min_fit` (at most 10 rounds per check). Nothing is ever accepted or exported by the queue. | `"off"` | No |
+| `automation.auto_tailor_min_fit` | integer, 0–100. The fit floor for the auto-tailor queue. | `70` | No |
+| `automation.auto_tailor_engine` | string: `auto`, `local`, `remote`, `rules`. The engine the queued rounds run through; an engine that is not ready falls back to the next ready one, `rules` last. | `"auto"` | No |
 
 Settings never hold secrets.
 
@@ -420,7 +424,7 @@ The app also cleans up on its own, without the route: at every start it removes 
 | Resume import and generation | 5 |
 | Saved resumes | 5 |
 | Jobs | 11 |
-| Revisions | 8 |
+| Revisions | 9 |
 | Tailored resumes | 6 |
 | Applications | 9 |
 | Saved searches | 14 |

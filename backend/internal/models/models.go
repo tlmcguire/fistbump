@@ -152,6 +152,9 @@ type Revision struct {
 	Error        *string `json:"error"`
 	CreatedAt    string  `json:"created_at"`
 	CompletedAt  *string `json:"completed_at"`
+	// Source labels the round's origin (item 16): "manual" when the user started it,
+	// "auto" when the scheduler queued it from a saved-search run.
+	Source string `json:"source"`
 }
 
 // Suggestion is one proposed change in a revision. State starts as pending.

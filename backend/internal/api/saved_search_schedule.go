@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -298,7 +299,10 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 	}
 	// Auto-save intake (item 17) runs before the raw text is dropped, so intake jobs
 	// carry the posting's full description.
-	savedCount := s.autoSaveNewPostings(ctx, search.ID, result.Postings)
+	savedCount, intake := s.autoSaveNewPostings(ctx, search.ID, result.Postings)
+	// Auto-tailor (item 16): when the setting is on, the jobs this run intake queue
+	// themselves for tailoring above the fit threshold. It never accepts or exports.
+	s.autoTailorIntake(ctx, intake)
 	for i := range result.Postings {
 		// Retain links and search facts. Opening the result loads the private catalog or source record.
 		result.Postings[i].RawText = ""
@@ -311,25 +315,34 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 // cannot flood the database.
 const autoSaveRuleCap = 20
 
+// intakeJob is a job a check intake, with the fit it was intake at. The auto-tailor
+// hook (item 16) uses it to apply its own threshold to freshly intake jobs.
+type intakeJob struct {
+	id  int64
+	fit int
+}
+
 // autoSaveNewPostings intake the new postings a check found that pass the search's
 // auto-save rule: fit at or above the threshold, no more than max_missing real gaps.
 // Postings without a fit (no resume, or the posting lists no required skills) are
 // skipped: there is nothing to gate on. Dedupe is the job store's own connector
 // identity, so a posting already saved under any source is never duplicated; only
-// rows the save actually created are marked and counted.
-func (s *Server) autoSaveNewPostings(ctx context.Context, searchID int64, postings []connectors.Posting) int {
+// rows the save actually created are marked and counted. It returns the count and
+// the intake jobs, for the auto-tailor hook to queue.
+func (s *Server) autoSaveNewPostings(ctx context.Context, searchID int64, postings []connectors.Posting) (int, []intakeJob) {
 	var rule AutoSaveRule
 	search, err := s.store.GetSavedSearch(ctx, searchID)
 	if err != nil {
-		return 0
+		return 0, nil
 	}
 	if strings.TrimSpace(search.RulesJSON) == "" || search.RulesJSON == "{}" {
-		return 0
+		return 0, nil
 	}
 	if err := json.Unmarshal([]byte(search.RulesJSON), &rule); err != nil || !rule.AutoSave {
-		return 0
+		return 0, nil
 	}
 	saved := 0
+	intake := []intakeJob{}
 	for i := range postings {
 		if saved >= autoSaveRuleCap {
 			break
@@ -349,6 +362,58 @@ func (s *Server) autoSaveNewPostings(ctx context.Context, searchID int64, postin
 			continue
 		}
 		saved++
+		intake = append(intake, intakeJob{id: out.ID, fit: p.Fit.Percent})
 	}
-	return saved
+	return saved, intake
+}
+
+// autoTailorQueueCap bounds how many rounds one check may queue, so a low rule
+// threshold cannot flood the tailoring queue.
+const autoTailorQueueCap = 10
+
+// autoTailorIntake queues tailoring for the jobs a check intake when the auto-tailor
+// setting is on (item 16). Jobs below automation.auto_tailor_min_fit stay for the
+// manual queue. Rounds are labeled "auto" and run through the configured engine,
+// falling back to rules when no model is ready. Nothing is ever accepted, tracked or
+// exported here: every suggestion still waits for a human decision.
+func (s *Server) autoTailorIntake(ctx context.Context, intake []intakeJob) int {
+	if len(intake) == 0 {
+		return 0
+	}
+	values, err := s.store.GetSettings(ctx)
+	if err != nil {
+		return 0
+	}
+	if on, _ := values["automation.auto_tailor"].(string); on != "on" {
+		return 0
+	}
+	minFit := 0
+	if n, ok := values["automation.auto_tailor_min_fit"].(int); ok {
+		minFit = n
+	}
+	if minFit < 0 {
+		minFit = 0
+	}
+	if minFit > 100 {
+		minFit = 100
+	}
+	engine, _ := values["automation.auto_tailor_engine"].(string)
+	var jobIDs []int64
+	for _, j := range intake {
+		if len(jobIDs) >= autoTailorQueueCap {
+			break
+		}
+		if j.fit >= minFit {
+			jobIDs = append(jobIDs, j.id)
+		}
+	}
+	if len(jobIDs) == 0 {
+		return 0
+	}
+	queued, _, err := s.queueRounds(ctx, jobIDs, engine, "auto")
+	if err != nil {
+		slog.Error("auto-tailor queue failed", "error", err)
+		return 0
+	}
+	return len(queued)
 }

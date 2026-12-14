@@ -60,12 +60,12 @@ window.Automations = (() => {
     const launchBox = el("input", {type: "checkbox", id: "automations-run-on-launch"});
     let paused = false;
 
-    const setSetting = async (key, value) => {
+    const setSetting = async (key, value, note = scheduleNote) => {
       try {
         await api().request(() => window.api.settings.put({[key]: value}));
       } catch (error) {
-        scheduleNote.hidden = false;
-        scheduleNote.textContent = error.message;
+        note.hidden = false;
+        note.textContent = error.message;
       }
       await loadSettings();
       load();
@@ -182,16 +182,45 @@ window.Automations = (() => {
     // ---------- auto-save rules (item 17) ----------
     //The rule editor lives on each scheduled-search row above; this section is the
     //summary: which searches intake on their own, their thresholds, and when they
-    //last intake. The auto-tailor queue keeps its placeholder until item 16 lands.
+    //last intake.
     const rulesList = el("div", {id: "automations-rules-list"});
     const rules = el("section", {class: "paper auto-section", "aria-labelledby": "automations-rules-h", id: "automations-rules"},
       el("h2", {id: "automations-rules-h", text: "Auto-save rules"}),
       el("p", {class: "ink-2", text: "A rule turns a scheduled check into silent intake: new postings with fit at or above the threshold save themselves, badged “Saved automatically” in your jobs. You still decide what to tailor or track."}),
       rulesList);
-    const tailor = el("section", {class: "paper auto-section auto-placeholder", "aria-labelledby": "automations-tailor-h", id: "automations-tailor"},
+    // ---------- auto-tailor queue (item 16) ----------
+    //The settings drive the scheduler hook: with the queue on, jobs a rule intake
+    //above the fit threshold queue themselves for tailoring, labeled "auto". The
+    //list below is the tray: recent auto rounds over the intake jobs, with the
+    //engine that ran and a way into the review. Nothing is ever accepted here.
+    const tailorBox = el("input", {type: "checkbox", id: "automations-auto-tailor"});
+    const tailorFit = el("input", {type: "range", id: "automations-auto-tailor-fit", min: 0, max: 100, step: 5,
+      "aria-label": "Minimum fit for the auto-tailor queue"});
+    const tailorFitOut = el("output", {for: "automations-auto-tailor-fit", text: "70%"});
+    const tailorEngine = el("select", {id: "automations-auto-tailor-engine", "aria-label": "Auto-tailor engine"},
+      [["auto", "Auto (best ready)"], ["rules", "Rules (always available)"], ["local", "Local model"], ["remote", "Remote model"]]
+        .map(([value, text]) => el("option", {value, text})));
+    const tailorNote = el("p", {class: "ink-2", role: "status", hidden: true});
+    const tailorList = el("div", {id: "automations-tailor-list"});
+    const tailor = el("section", {class: "paper auto-section", "aria-labelledby": "automations-tailor-h", id: "automations-tailor"},
       el("h2", {id: "automations-tailor-h", text: "Auto-tailor queue"}),
-      el("p", {text: "The queue pre-runs tailoring for new high-fit jobs in bulk, so drafts are waiting when you are. Every suggestion still needs your decision."}),
-      el("p", {class: "ink-2", text: "This section fills in when the auto-tailor queue ships (Wave 2, item 16)."}));
+      el("p", {text: "The queue pre-runs tailoring for new high-fit jobs in bulk, so drafts are waiting when you are. Every suggestion still needs your decision — nothing is ever accepted, tracked, or exported automatically."}),
+      el("div", {class: "auto-toggle-row"},
+        el("label", {class: "auto-toggle"}, tailorBox, el("span", {text: "Queue tailoring for new jobs automatically"}))),
+      el("p", {class: "auto-rule-field"}, el("span", {text: "Minimum fit"}), tailorFit, tailorFitOut),
+      el("p", {class: "auto-rule-field"}, el("span", {text: "Engine"}), tailorEngine),
+      el("p", {class: "ink-2", text: "Engines fall back to rules when a model is not ready. At most 10 rounds queue per check."}),
+      tailorNote, tailorList);
+    tailorBox.addEventListener("change", () => {
+      setSetting("automation.auto_tailor", tailorBox.checked ? "on" : "off", tailorNote);
+    });
+    tailorFit.addEventListener("input", () => { tailorFitOut.textContent = `${tailorFit.value}%`; });
+    tailorFit.addEventListener("change", () => {
+      setSetting("automation.auto_tailor_min_fit", Number(tailorFit.value), tailorNote);
+    });
+    tailorEngine.addEventListener("change", () => {
+      setSetting("automation.auto_tailor_engine", tailorEngine.value, tailorNote);
+    });
 
     const schedulesSection = el("section", {class: "paper auto-section", "aria-labelledby": "automations-schedules-h", id: "automations-section-schedules"},
       el("h2", {id: "automations-schedules-h", text: "Scheduled searches"}),
@@ -213,6 +242,11 @@ window.Automations = (() => {
         paused = settings["search.schedules_paused"] === "on";
         pauseBox.checked = paused;
         launchBox.checked = settings["automation.run_on_launch"] === "on";
+        tailorBox.checked = settings["automation.auto_tailor"] === "on";
+        const fit = Number(settings["automation.auto_tailor_min_fit"]);
+        tailorFit.value = String(Number.isFinite(fit) ? fit : 70);
+        tailorFitOut.textContent = `${tailorFit.value}%`;
+        tailorEngine.value = settings["automation.auto_tailor_engine"] || "auto";
       } catch {
         // The toggles stay where they were; the rows still render.
       }
@@ -242,7 +276,44 @@ window.Automations = (() => {
       fill(scheduleRows, rows.length ? rows
         : [el("p", {class: "ink-2", text: "No saved searches yet. Pin a search from Find and schedule it here to keep it warm."})]);
       renderRules(entries, current);
+      renderTailor(current);
     }
+
+    // The queue tray (item 16): recent auto rounds over the jobs a rule intake,
+    // newest first, with the engine that ran and a way into the review.
+    const renderTailor = async current => {
+      let jobs = [];
+      try {
+        jobs = await api().request(() => window.api.jobs.list("", {saved_by_rule: "true"}));
+      } catch {
+        jobs = [];
+      }
+      if (current !== loadSeq) return;
+      const rounds = [];
+      for (const job of (jobs || []).slice(0, 20)) {
+        try {
+          const revs = await api().request(() => window.api.revisions.list(job.id));
+          for (const rev of revs || []) {
+            if (rev.source === "auto") rounds.push({job, rev});
+          }
+        } catch {
+          // A job whose rounds cannot be read simply shows none.
+        }
+      }
+      if (current !== loadSeq) return;
+      rounds.sort((a, b) => b.rev.id - a.rev.id);
+      const top = rounds.slice(0, 10);
+      if (!top.length) {
+        fill(tailorList, el("p", {class: "ink-2", text: "No auto rounds yet. Turn the queue on and schedule a search with an auto-save rule; new high-fit jobs queue themselves."}));
+        return;
+      }
+      fill(tailorList, el("ul", {class: "approval-rows", "aria-label": "Auto-tailor rounds"},
+        top.map(({job, rev}) => el("li", {class: "search-check-row"},
+          el("div", {},
+            el("strong", {text: job.position_title || "Untitled job"}),
+            el("p", {text: [job.company_name, rev.engine, rev.status === "done" ? "ready to review" : rev.status].filter(Boolean).join(" · ")})),
+          el("button", {type: "button", onclick: () => window.JobPage.open(job.id)}, "Review")))));
+    };
 
     // The rules summary: which searches intake on their own, their thresholds, and
     // when they last intake (the newest run that saved something, item 17).

@@ -180,3 +180,60 @@ test('the start-at-login toggle persists across restarts', async ({ window, page
   await window.evaluate(() => { window.App.openSettings('desktop'); });
   await expect(window.locator('#pref-autostart')).not.toBeChecked();
 });
+
+// Item 16: the queue endpoint tailors many jobs in one call. Three jobs queue with
+// the rules engine, all reach done, and every suggestion stays pending — the queue
+// only pre-runs generation, it never accepts. The Automations page hosts the
+// queue's controls and they write through to settings.
+test('the tailoring queue runs many jobs and leaves every suggestion pending', async ({ window }) => {
+  // A profile for the rounds to improve, and three jobs to queue.
+  const jobIds = await window.evaluate(async () => {
+    const api = window.api;
+    await api.resume.putProfile({ full_name: 'Ada Okafor', email: 'ada@example.org', summary: 'Analyst.', skills: ['sql'] });
+    const ids = [];
+    for (const n of [1, 2, 3]) {
+      const job = await api.jobs.create({
+        source: 'pasted', position_title: `Data Engineer ${n}`, company_name: 'Acme',
+        raw_text: `Data Engineer ${n}\n\nRequirements:\n- Experience with SQL\n`,
+      });
+      ids.push(job.id);
+    }
+    return ids;
+  });
+
+  const out = await window.evaluate(ids => window.FistBumpAPI.request(() => window.api.revisions.queue({ job_ids: ids, engine: 'rules' })), jobIds);
+  expect(out.queued.length).toBe(3);
+  expect(out.skipped.length).toBe(0);
+
+  // Every round finishes, labeled manual, with pending suggestions only.
+  for (const rev of out.queued) {
+    await window.waitForFunction(async id => {
+      const r = await window.FistBumpAPI.request(() => window.api.revisions.get(id));
+      return r.status === 'done' || r.status === 'failed';
+    }, rev.id, { timeout: 15_000 });
+    const r = await window.evaluate(id => window.FistBumpAPI.request(() => window.api.revisions.get(id)), rev.id);
+    expect(r.status).toBe('done');
+    expect(r.source).toBe('manual');
+    expect(r.suggestions.length).toBeGreaterThan(0);
+    for (const sg of r.suggestions) expect(sg.state).toBe('pending');
+  }
+
+  // The Automations page carries the queue controls.
+  await window.evaluate(() => { window.App.go('automations'); });
+  await expect(window.locator('#automations-tailor')).toContainText('Auto-tailor queue');
+  await expect(window.locator('#automations-auto-tailor')).toBeVisible();
+  await expect(window.locator('#automations-auto-tailor-fit')).toBeVisible();
+  await expect(window.locator('#automations-auto-tailor-engine')).toBeVisible();
+
+  // The toggle writes through to settings, and back off again.
+  await window.locator('#automations-auto-tailor').check();
+  await expect.poll(async () => {
+    const settings = await window.evaluate(() => window.FistBumpAPI.request(() => window.api.settings.get()));
+    return settings['automation.auto_tailor'];
+  }).toBe('on');
+  await window.locator('#automations-auto-tailor').uncheck();
+  await expect.poll(async () => {
+    const settings = await window.evaluate(() => window.FistBumpAPI.request(() => window.api.settings.get()));
+    return settings['automation.auto_tailor'];
+  }).toBe('off');
+});

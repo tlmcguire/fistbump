@@ -15,7 +15,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | 3 | 15 — New-match + download notifications | [15-os-notifications.md](15-os-notifications.md) | S | 14 | Done |
 | 4 | 17 — Auto-save rules | [17-auto-save-rules.md](17-auto-save-rules.md) | S | 14 | Done |
 | 5 | 18 — Start at login | [18-startup-and-background-refresh.md](18-startup-and-background-refresh.md) | S | pairs with 14's `run_on_launch` | Done |
-| 6 | 16 — Auto-tailor queue | [16-auto-tailor-queue.md](16-auto-tailor-queue.md) | M | 14; heaviest bus-consumer | Planned |
+| 6 | 16 — Auto-tailor queue | [16-auto-tailor-queue.md](16-auto-tailor-queue.md) | M | 14; heaviest bus-consumer | Done |
 
 ### Parallel quick wins (anytime, zero dependencies — slot between items above)
 
@@ -39,7 +39,7 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 - [x] **Phase 1 — Shell + scheduled searches:** `#/automations` route, nav item, palette command, lazy script entry; scheduled-searches section reusing `search-checks.js`; Find and Home cards link to the page.
 - [x] **Phase 2 — Placeholders + notifications:** rules and auto-tailor placeholder cards; notification toggles inline (follow-ups due at minimum).
-- [ ] **Phase 3 — Fold-ins and live updates:** item 17 rules section replaces placeholder (done); item 16 queue section still to replace its placeholder; item 14 SSE wiring removes polling. (Phase 3 fold-ins are tracked under items 16/17.)
+- [x] **Phase 3 — Fold-ins and live updates:** item 17 rules section replaces placeholder (done); item 16 queue section replaces placeholder (done); item 14 SSE wiring removes polling. (Phase 3 fold-ins are tracked under items 16/17.)
 
 ### 3. Item 15 — New-match + download notifications
 
@@ -60,9 +60,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 6. Item 16 — Auto-tailor queue
 
-- [ ] **Phase 1 — Backend:** `revisions.source` column (migration); `POST /v1/revisions/queue` with dedupe; scheduler hook enqueues tailoring for new jobs above `automation.auto_tailor_min_fit` when `automation.auto_tailor` is on (capped per run).
-- [ ] **Phase 2 — Renderer:** "Queue all new" control on Discover results and Saved jobs; queue tray with engine badges; settings (toggle, min-fit slider, engine picker).
-- [ ] **Phase 3 — Tests and docs:** unit (queue dedupe, source labeling, threshold gating); e2e (queue 3 jobs with rules engine → all done, suggestions pending); api.md, schema.md, user guide.
+- [x] **Phase 1 — Backend:** `revisions.source` column (migration); `POST /v1/revisions/queue` with dedupe; scheduler hook enqueues tailoring for new jobs above `automation.auto_tailor_min_fit` when `automation.auto_tailor` is on (capped per run).
+- [x] **Phase 2 — Renderer:** "Queue all new" control on Discover results and Saved jobs; queue tray with engine badges; settings (toggle, min-fit slider, engine picker).
+- [x] **Phase 3 — Tests and docs:** unit (queue dedupe, source labeling, threshold gating); e2e (queue 3 jobs with rules engine → all done, suggestions pending); api.md, schema.md, user guide.
 
 ### 7. Item 26 — History UI & trends
 
@@ -98,3 +98,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-14 — Item 15 done: new-match notifications on the bus (deduped per search per run by timestamp), download-finished on the Settings poller (deduped per download id), Settings toggles + test button + permission request on first enable, inline toggles on the Automations page, `app:notify-permission` IPC. e2e covers trigger, replay dedupe, zero-count silence and the test button; `npm test` (85) and `cargo test --lib` (18) green.
 - 2026-12-14 — Item 17 done: `rules_json` on saved searches (migration 033, with `saved_search_runs.saved_count` and `jobs.saved_by_rule`), `PUT /v1/saved-searches/{id}/rules` with threshold validation, scheduler intake hook (fit + max-missing gate, connector dedupe, 20-per-run cap, runs before raw text is stripped). Renderer: rule editor + rules summary on the Automations page, "Saved automatically" badge and "Auto-saved" chip in the jobs list, "N saved automatically" in schedule history. `saved_by_rule` filter on `GET /v1/jobs`. Tests: two new Go unit tests, e2e test 3 stages two catalog postings via the agent routes and asserts exactly one badged save; `go test ./...`, `npm test` (85), `cargo test --lib` (18) and e2e green. api.md (Saved searches section, jobs param) and schema.md (033 columns) updated.
 - 2026-12-14 — Item 18 done: `tauri-plugin-autostart` (LaunchAgent strategy) registered in the desktop builder; `app:autostart` / `app:autostart-set` IPC channels read and write the OS registration (state lives in the OS, not settings); "Start when I log in" toggle in Settings → Desktop and shortcuts, default off. One instance at login rides the existing single-instance plugin. E2E test 4 covers toggle persistence across restarts; the launch half is `TestRunOnLaunchRunsDueSearchesOnce` (item 14). `cargo test --lib` (18), `npm test` (85) and e2e green.
+- 2026-12-14 — Item 16 done: `revisions.source` column (migration 034, default `manual`); `POST /v1/revisions/queue` (1–50 job ids, live-round dedupe, shared enqueue path with the scheduler hook); `automation.auto_tailor` / `auto_tailor_min_fit` / `auto_tailor_engine` settings; hook queues rule-intaked jobs above the threshold, capped at 10 per check, labeled `auto`, falling back to rules when no model is ready. Renderer: auto-tailor section on the Automations page (toggle, fit slider, engine picker, queue tray of recent auto rounds with Review links) and a "Queue tailoring" bulk action in the jobs list. Unit tests for dedupe, validation, gating and the cap; e2e test 5 queues three jobs and asserts done rounds with pending suggestions. `go test ./...`, `npm test` (85), `cargo test --lib` and e2e green. api.md and schema.md updated; user guide lands in the wave-completion pass.

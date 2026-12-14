@@ -248,6 +248,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/applications/{id}/unarchive", s.appUnarchive},
 		{"POST /v1/applications/bulk-archive", s.appBulkArchive},
 		{"POST /v1/revisions", s.revisionCreate},
+		{"POST /v1/revisions/queue", s.revisionQueue},
 		{"GET /v1/revisions", s.revisionList},
 		{"GET /v1/revisions/{id}", s.revisionGet},
 		{"POST /v1/revisions/{id}/cancel", s.revisionCancel},

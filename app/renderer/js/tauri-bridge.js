@@ -134,6 +134,7 @@
 
     revisions: {
       create: (body) => call('revisions:create', body),
+      queue: (body) => call('revisions:queue', body),
       list: (jobId) => call('revisions:list', jobId),
       get: (id) => call('revisions:get', id),
       cancel: (id) => call('revisions:cancel', id),
