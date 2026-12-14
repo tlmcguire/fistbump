@@ -82,6 +82,8 @@ In Find jobs, **J** and **K** move to the next and previous result, **S** saves 
 
 Use **Filters → Location & timing → Distance radius** to find postings within a chosen number of miles. The **Location** field sets the center. Leave it blank to use the location in your resume profile. Enter a U.S. city and state, such as Charleston, SC. Distance is straight-line between Census place points. Postings with no recognized location are excluded while the filter is on.
 
+You can search several places at once. Separate them with commas in the **Location** field — `Boston, NYC` finds postings in either city, and a posting does not have to match every place. Add `Remote` to keep remote postings that have no city of their own. A two-letter part stays with the city before it, so `Columbia, SC` is one place and `Columbia, SC, Boston` is two. Saved searches keep the places exactly as you typed them and re-run the same way. The distance-radius filter replaces the list with a single center.
+
 Searching again shows what the last search found straight away, with a note saying how old it is, while Fistbump asks the boards again behind it. Your place in the list, the open listing, and the rows you can see do not move when the answer arrives. If there is something new, a **Show** button says how many new matches are waiting. When a search finds only a few postings, Fistbump tries taking off each filter and offers the one that would bring back the most.
 
 Every listing opens the same way, whether it came from a search, a pasted link, or your saved jobs: the place, work mode, pay, and the skills it asks for at the top, then the pay and cost-of-living figures and the full posting. A long posting opens in place with **Read the full posting**, and **Data sources** shows where the pay and cost-of-living figures come from. **Save job** turns into **Tailor resume** on the same button once the job is saved. Tailor's **Back** button returns you to the same listing, results, and scroll position.
@@ -115,7 +117,7 @@ The comparison is deliberately forgiving, because a resume is not a list of ever
 
 1. Open the saved job and click **Tailor resume**.
 2. Pick the base resume if you want one other than your master resume, and click **Generate suggestions**. Before you generate, the page tells you how many required skills are already on your resume and which gap matters most.
-3. Your resume appears as a page with each suggestion in place: added words highlighted, removed words struck through, and a note in the margin saying why. **Accept** it, **Reject** it, or **Edit** it to write your own wording (keys **A**, **R**, **E**; **J** and **K** move between changes). Nothing changes in your resume until you accept a suggestion.
+3. Your resume appears as a page with each suggestion in place: added words highlighted, removed words struck through, and a note in the margin saying why. **Accept** it, **Reject** it, or **Edit** it to write your own wording. The whole loop is on the keyboard: **J** and **K** (or the arrow keys) move between changes, **A** accepts, **R** rejects, **E** or **Enter** edits the focused change, **Esc** cancels, and **?** shows or hides the key list. While editing, **Esc** cancels and **⌘/Ctrl + Enter** saves. Nothing changes in your resume until you accept a suggestion.
 4. When you have decided on all of them, click **Build tailored resume**.
 5. The **Changes** tab shows the differences against your base resume, and the **PDF preview** tab shows the PDF exactly as it will be saved.
 
@@ -126,6 +128,30 @@ Click **Export PDF**. The file is saved to your Documents folder, and a link app
 ### 6. Track the application
 
 On the job's page, change its **Stage** (Applied, Interviewing, and so on), set a follow-up date, and keep notes; it then appears in Home's next seven days. The full **Tracker** table, with CSV export and offer comparison, is linked from the bottom of **Jobs** and from each job's page. Every application is a row with the company, the position, a status, the date you applied, and the next step. Change a status from the dropdown and it saves straight away. You can archive an application to hide it while keeping it, or move a job to the Trash.
+
+## Automations
+
+**Automations** in the navigation bar is the control room for everything Fistbump does on its own. The page says it plainly: Fistbump tells you when something needs attention; you decide what happens next. Nothing is ever accepted, tracked, or exported automatically.
+
+### Scheduled searches
+
+Give a saved search a schedule and it checks on its own while Fistbump is open — and in the tray when you keep it running. Set the frequency beside each search, press **Run now** to check on demand, and open a search to see its recent run history. **Pause all scheduled checks** suspends every schedule without deleting it, and **Run due searches when Fistbump starts** catches up on checks that came due while Fistbump was closed. Home's **Search activity** shows the latest checks plus a running total over the trailing seven days — "N new roles across M searches this week" — with a link to manage schedules here.
+
+### Auto-save rules
+
+A rule turns a scheduled check into silent intake. On a search, open its **Auto-save rule**, turn on **Save matching jobs automatically**, and set a minimum resume fit and a maximum number of missing skills. New postings that clear both save themselves into your jobs, badged **Saved automatically**. Intake reuses the connector's dedupe so a job is never saved twice, and at most 20 jobs intake per check. You still decide what to tailor or track.
+
+### Auto-tailor queue
+
+The queue pre-runs tailoring for new high-fit jobs in bulk, so drafts are waiting when you are. Turn on **Queue tailoring for new jobs automatically**, set a minimum fit, and choose an engine. Only jobs a rule intake above the fit threshold queue — at most 10 rounds per check — and an engine falls back to rules when a model is not ready. Every suggestion still needs your decision in the review loop.
+
+### Notifications
+
+Notifications are off until you turn each kind on: **Follow-ups due and interviews coming up**, **New roles found by scheduled searches**, and **Model downloads finishing**. They are delivered by your system, and nothing leaves this computer.
+
+### Start at login
+
+Under **Settings → Desktop and shortcuts**, **Open Fistbump at login** keeps scheduled checks running before you arrive. It is off by default, and the registration lives in the system — a Launch Agent on macOS, the equivalent elsewhere — not in this app, so turning it off or removing Fistbump leaves nothing behind.
 
 ## AI suggestions
 

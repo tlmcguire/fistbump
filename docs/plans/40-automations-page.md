@@ -43,8 +43,8 @@ Out:
 - [x] Notification toggles inline (follow-ups today; 15's kinds appear when shipped).
 
 ### Phase 3 — Fold-ins and live updates
-- [ ] Item 17 rules section replaces its placeholder when the backend lands.
-- [ ] Item 16 queue section replaces its placeholder when the backend lands.
+- [x] Item 17 rules section replaces its placeholder when the backend lands.
+- [x] Item 16 queue section replaces its placeholder when the backend lands.
 - [x] Item 14 SSE wiring removes polling.
 
 ## API / schema changes
