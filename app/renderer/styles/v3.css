@@ -2706,3 +2706,14 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .vdiff-text del { background: color-mix(in srgb, var(--urgent) 28%, transparent); border-radius: var(--radius-hair); }
 .vdiff-empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) 0; }
 .vdiff-pico { width: 110px; height: auto; }
+
+/* ==================== Streaming draft (item 30) ==================== */
+.draft-stream { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.draft-card { padding: var(--space-3) var(--space-4); border-radius: var(--radius-note); background: var(--paper-2); color: var(--ink); animation: draft-in var(--dur-base) var(--ease-out) both; }
+.draft-card h4 { margin: 0 0 var(--space-1); font-size: 13px; }
+.draft-tag { margin-left: var(--space-2); font-size: var(--fs-micro); font-weight: 600; color: var(--ink-2); }
+.draft-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-size: 13.5px; }
+@keyframes draft-in { from { opacity: 0; transform: translateY(4px); } }
+:root.reduce-motion .draft-card { animation: none; }
+@media (prefers-reduced-motion: reduce) { .draft-card { animation: none; } }
+.draft-preview { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-note); background: var(--paper-2); color: var(--ink-2); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow: auto; }

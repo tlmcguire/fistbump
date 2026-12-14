@@ -879,4 +879,5 @@ window.I18n.add("es", {
   "Education": "Educación",
   "Skills": "Habilidades",
   "Close comparison": "Cerrar comparación",
+  "Draft, still being written": "Borrador, aún se está escribiendo",
 });

@@ -353,6 +353,8 @@ Events:
 |------|---------|------|
 | `state` | `{ "resync": true }` | Once per connection, on connect. The renderer re-fetches saved searches and schedules to recover any state it missed. |
 | `saved-search-run` | `{ "id", "name", "new_count", "changed_count", "partial", "error", "at" }` | When a scheduled search run finishes (scheduled or run-now). A failed run reports `error` with zero counts. `at` is the finish time, second precision, UTC. |
+| `revision-progress` | `{ "revision_id", "stage": "started"\|"chunk"\|"done"\|"failed", "section", "target_id", "label", "preview", "engine" }` | A tailoring round. `chunk` carries the draft of one resume part as a model writes it, at most about five a second per part. It is a preview that has not passed the guard: show it as a draft, never as a suggestion. `done` carries the `engine`, and the checked suggestions are then read from `GET /v1/revisions/{id}`. The rules engine sends only `started` and `done`. |
+| `draft-progress` | `{ "job_id", "kind", "preview" }` | A cover letter, answer or prep sheet being written by a model, while its `POST /v1/jobs/{id}/drafts` request is open. Preview only; the saved draft is that request's reply. |
 
 A subscriber that falls more than 32 events behind has events dropped for that connection only; it catches up from the next `state` event. Streams end when the client disconnects or the backend shuts down.
 

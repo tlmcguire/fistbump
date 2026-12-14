@@ -871,4 +871,5 @@ window.I18n.add("fr", {
   "Education": "Formation",
   "Skills": "Compétences",
   "Close comparison": "Fermer la comparaison",
+  "Draft, still being written": "Brouillon, encore en cours d’écriture",
 });

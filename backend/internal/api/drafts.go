@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -648,7 +650,7 @@ func (s *Server) generateDraftTextAI(ctx context.Context, job models.Job, master
 			Content: task + "\n\n" + s.draftContextBlock(job, master),
 		},
 	}
-	reply, engine, err := s.rounds.engines.Chat(ctx, mode, msgs, 1200, false)
+	reply, engine, err := s.rounds.engines.ChatStream(ctx, mode, msgs, 1200, false, s.draftProgress(job.ID, kind))
 	if err != nil {
 		return "", "", err
 	}
@@ -672,7 +674,7 @@ func (s *Server) iterateDraftTextAI(ctx context.Context, job models.Job, master 
 				kind, prompt, instruction, baseContent, s.draftContextBlock(job, master)),
 		},
 	}
-	reply, engine, err := s.rounds.engines.Chat(ctx, mode, msgs, 1200, false)
+	reply, engine, err := s.rounds.engines.ChatStream(ctx, mode, msgs, 1200, false, s.draftProgress(job.ID, kind))
 	if err != nil {
 		return "", "", err
 	}
@@ -680,4 +682,27 @@ func (s *Server) iterateDraftTextAI(ctx context.Context, job models.Job, master 
 		return "", "", errors.New("the AI model returned an empty reply — try again or switch to Instant mode")
 	}
 	return reply, engine, nil
+}
+
+// draftProgress returns the callback that publishes a cover letter, answer or prep sheet as it is written, as
+// draft-progress events (throttled like revision-progress). The text is a preview for the Kit to show while the request is
+// open; the draft that is saved is the finished reply the request returns.
+func (s *Server) draftProgress(jobID int64, kind string) func(string) {
+	var mu sync.Mutex
+	var last time.Time
+	return func(acc string) {
+		mu.Lock()
+		now := time.Now()
+		if !last.IsZero() && now.Sub(last) < progressInterval {
+			mu.Unlock()
+			return
+		}
+		last = now
+		mu.Unlock()
+		preview := strings.TrimSpace(acc)
+		if r := []rune(preview); len(r) > 1200 {
+			preview = "…" + string(r[len(r)-1200:])
+		}
+		s.events.Publish("draft-progress", map[string]any{"job_id": jobID, "kind": kind, "preview": preview})
+	}
 }
