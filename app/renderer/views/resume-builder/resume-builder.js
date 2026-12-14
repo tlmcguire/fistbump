@@ -504,7 +504,7 @@
       const pct = total ? Math.round((done.length / total) * 100) : 0;
       fill(readySection,
         el("div", {class: "paper-head"}, el("h2", {id: "resume-ready-h", text: "Ready to tailor?"})),
-        el("div", {class: "rs3-big"}, el("b", {class: "num", text: p ? `${pct}%` : "0%"}), el("span", {text: "complete"})),
+        el("div", {class: "rs3-big"}, window.UI.stat(el("b", {class: "num", text: p ? `${pct}%` : "0%"}), p ? pct : 0, "resume:ready", "%"), el("span", {text: "complete"})),
         done.map(d => el("div", {class: "rs3-check"}, inkMark("check"), el("span", {text: d}))),
         gaps.map(g => el("div", {class: "rs3-check"}, inkMark("open"), el("span", {text: g.title}),
           el("button", {type: "button", class: "btn", text: "Add", onclick: () => window.ResumeBuilder.reveal?.(g.target)}))),

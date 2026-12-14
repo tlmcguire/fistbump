@@ -51,7 +51,7 @@
 .cards > .draft-card:nth-child(3) { animation-delay: 70ms; }
 .cards > .draft-card:nth-child(n+4) { animation-delay: 100ms; }
 .likely-questions:not([hidden]), .tracker-bulk:not([hidden]) { animation: card-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-#history:not([hidden]) { animation: menu-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: top right; }
+#history:not([hidden]) { animation: menu-in 200ms var(--ease-overshoot) both; transform-origin: top right; }
 
 /* ---------- Search filters: a drawer that opens under the search bar ---------- */
 
@@ -244,7 +244,7 @@ button.ready { animation: ready 900ms var(--ease-out) 1; }
 @keyframes dialog-out {
   to { opacity: 0; transform: translateY(4px) scale(0.98); }
 }
-dialog.ask[open] { animation: dialog-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+dialog.ask[open] { animation: dialog-in 260ms var(--ease-overshoot) both; }
 dialog.ask[open]::backdrop { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fade-in 220ms ease both; }
 dialog.ask.closing { animation: dialog-out 130ms cubic-bezier(0.4, 0, 1, 1) both; }
 dialog.ask.closing::backdrop { animation: fade-out 130ms ease both; }
@@ -458,7 +458,7 @@ html.motion-gentle[data-vt="language"]::view-transition-new(root) { animation: f
 .motion-gentle .answer-note, .motion-gentle .milestone { animation: fade-in 200ms ease-out both; }
 
 @keyframes undo-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
-.undo-toast{animation:undo-in .22s cubic-bezier(.2,.8,.2,1) both}
+.undo-toast{animation:undo-in .24s var(--ease-overshoot) both}
 @keyframes undo-out{to{opacity:0;transform:translate(-50%,6px)}}
 .undo-toast.leaving{animation:undo-out 140ms cubic-bezier(.4,0,1,1) both;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.undo-toast,.undo-toast.leaving{animation:none}}
@@ -479,3 +479,9 @@ html.motion-gentle[data-vt="language"]::view-transition-new(root) { animation: f
 @keyframes row-out { to { opacity: 0; transform: translateY(-4px); } }
 .row-leaving { animation: row-out 160ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
 .motion-gentle .row-leaving { animation-name: fade-out; }
+
+/* An auto-tailor round that arrives while the page is open: a soft highlight that fades, nothing that moves. */
+@keyframes arrival-glow { from { background-color: var(--periwinkle-20); } to { background-color: transparent; } }
+.search-check-row.arrived { animation: arrival-glow 1600ms var(--ease-out) both; }
+:root.reduce-motion .search-check-row.arrived { animation: none; }
+@media (prefers-reduced-motion: reduce) { .search-check-row.arrived { animation: none; } }

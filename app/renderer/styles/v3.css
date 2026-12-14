@@ -2635,7 +2635,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
   position: fixed; z-index: 300; min-width: 232px; padding: 5px; display: flex; flex-direction: column;
   border: 1px solid var(--line-strong); border-radius: var(--radius-tile); background: var(--paper); color: var(--ink);
   box-shadow: 0 14px 36px var(--black-38); transform-origin: top left;
-  animation: menu-in 160ms var(--ease-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: menu-in 180ms var(--ease-overshoot) both;
 }
 .menustrip-panel.menustrip-swap { animation: none; } /* moving between menus is instant, like a native bar */
 .menustrip-panel button {

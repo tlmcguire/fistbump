@@ -325,6 +325,10 @@ window.Automations = (() => {
 
     // The queue tray (item 16): recent auto rounds over the jobs a rule intake,
     // newest first, with the engine that ran and a way into the review.
+    //Rounds seen so far, so a round that arrives while the page is open lands with a soft highlight. The first draw
+    //highlights nothing: everything there was already waiting.
+    const seenRounds = new Set();
+    let tailorDrawn = false;
     const renderTailor = async current => {
       let jobs = [];
       try {
@@ -352,11 +356,13 @@ window.Automations = (() => {
         return;
       }
       fill(tailorList, el("ul", {class: "approval-rows", "aria-label": "Auto-tailor rounds"},
-        top.map(({job, rev}) => el("li", {class: "search-check-row"},
+        top.map(({job, rev}) => el("li", {class: tailorDrawn && !seenRounds.has(rev.id) ? "search-check-row arrived" : "search-check-row"},
           el("div", {},
             el("strong", {text: job.position_title || "Untitled job"}),
             el("p", {text: [job.company_name, rev.engine, rev.status === "done" ? "ready to review" : rev.status].filter(Boolean).join(" · ")})),
           el("button", {type: "button", onclick: () => window.JobPage.open(job.id)}, "Review")))));
+      top.forEach(({rev}) => seenRounds.add(rev.id));
+      tailorDrawn = true;
     };
 
     // The rules summary: which searches intake on their own, their thresholds, and

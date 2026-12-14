@@ -161,19 +161,25 @@ window.UI = (() => {
     play(parent, "stagger", Math.min(count, max) * step + 240);
   };
 
-  //Counts a number up to its value (progress, scores). Plain text under reduced motion.
-  const countTo = (node, value, ms = 500) => {
-    if (!motion()) { node.textContent = String(value); return; }
-    const from = Number(node.dataset.value || 0);
+  //Counts a number up to its value (progress, scores). Plain text under reduced motion. With a key, the last value
+  //shown under that key is remembered, so a redraw counts on from it instead of from zero and an unchanged number
+  //stays still. suffix is appended to every frame ("%").
+  const counted = new Map();
+  const countTo = (node, value, ms = 500, key = null, suffix = "") => {
+    const from = key && counted.has(key) ? counted.get(key) : Number(node.dataset.value || 0);
+    if (key) counted.set(key, value);
     node.dataset.value = String(value);
+    if (!motion() || from === value) { node.textContent = `${value}${suffix}`; return; }
     const start = performance.now();
     const tick = now => {
       const t = Math.min(1, (now - start) / ms);
-      node.textContent = String(Math.round(from + (value - from) * (1 - Math.pow(1 - t, 3))));
+      node.textContent = `${Math.round(from + (value - from) * (1 - Math.pow(1 - t, 3)))}${suffix}`;
       if (t < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   };
+  //A stat: the node, counted to its value. Used where a number is built into the page.
+  const stat = (node, value, key, suffix = "") => { countTo(node, value, 450, key, suffix); return node; };
 
   //Runs a change that redraws much of the window as a view transition: the old picture fades out as the new
   //one comes in. type picks the style in motion.css.
@@ -286,5 +292,5 @@ window.UI = (() => {
     return {dismiss};
   };
 
-  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, answerAt, milestone, undoable};
+  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, undoable};
 })();

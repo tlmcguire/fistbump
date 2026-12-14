@@ -699,7 +699,7 @@
           const list = byStage[s.key];
           const shown = list.slice(0, list.length > 4 ? 3 : 4);
           return el("div", {class: "home3-stage"},
-            el("b", {class: "num", text: String(list.length)}),
+            window.UI.stat(el("b", {class: "num", text: String(list.length)}), list.length, `home:stage:${s.key}`),
             el("div", {class: "home3-stack"},
               list.length ? shown.map(e => tile(e, s.key)) : el("span", {class: "tile tile-slot", title: s.key === "offer" ? "Your first offer goes here" : `Nothing ${s.label.toLowerCase()} yet`},
                 s.key === "offer" ? ink("star") : null),
