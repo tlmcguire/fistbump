@@ -31,3 +31,16 @@ test('identical versions say there are no changes', async ({ window }) => {
   await window.locator('.version', { hasText: 'Two' }).getByRole('button', { name: 'Compare…' }).click();
   await expect(window.getByRole('dialog', { name: 'Compare versions' })).toContainText('No changes between these versions.');
 });
+
+test('a version cannot be saved while an import is waiting to be applied', async ({ window }) => {
+  await window.evaluate(async () => { await window.api.resume.putProfile({ full_name: 'Ada Test' }); });
+  await window.reload();
+  await window.evaluate(() => window.App.go('resume'));
+  await window.getByRole('button', { name: 'Paste text' }).click();
+  await window.getByLabel('Resume text').fill('Ada Test\nada@example.com\n\nSummary\nData analyst.\n\nSkills\nSQL, Excel');
+  await window.getByRole('button', { name: 'Read text' }).click();
+  await expect(window.getByRole('heading', { name: 'Review import' })).toBeVisible();
+  await window.getByRole('button', { name: 'Save as version' }).click();
+  await expect(window.getByText(/Finish the import first/)).toBeVisible();
+  await expect(window.getByLabel('Version name')).toHaveCount(0);
+});

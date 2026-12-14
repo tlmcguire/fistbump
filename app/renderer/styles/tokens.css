@@ -126,6 +126,7 @@
   --c-1e2131: #1e2131;
   --c-2b2f42: #2b2f42;
   --c-151a4a: #151a4a;
+  --on-mark: var(--c-151a4a); /* text on the --mark fill: dark in every theme, since --mark is always light */
   --c-8cc2ff: #8cc2ff;
   --mint-0: rgba(143, 227, 176, 0);
   --mint-22: rgba(143, 227, 176, 0.22);

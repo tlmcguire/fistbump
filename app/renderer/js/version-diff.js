@@ -12,7 +12,8 @@ window.VersionDiff = (() => {
     if (result.identical || !changed.length) {
       return el("div", {class: "vdiff-empty"},
         el("img", {src: "views/graphics/mascots/34-no-changes.png", alt: "", class: "vdiff-pico"}),
-        el("p", {}, "No changes between these versions."));
+        el("p", {}, "No changes between these versions."),
+        el("p", {class: "ink-2"}, "A version is a snapshot of your master resume when you saved it. Edit the master resume, then save another version to see what changed."));
     }
     return el("div", {class: "vdiff-list"}, changed.map(h => el("section", {class: "vdiff-hunk", "data-status": h.status},
       el("h3", {}, SECTION[h.section] || h.section, " ", el("span", {class: "vdiff-tag"}, STATUS[h.status] || h.status)),

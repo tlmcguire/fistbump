@@ -874,4 +874,6 @@ window.I18n.add("fr", {
   "Draft, still being written": "Brouillon, encore en cours d’écriture",
   "Sounds for small actions": "Sons pour les petites actions",
   "A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.": "Un tic plus discret quand vous acceptez ou rejetez une suggestion, enregistrez une offre ou copiez du texte. Nécessite les signaux sonores activés.",
+  "Finish the import first: Apply or Discard it. A saved version is a snapshot of your master resume, and the import is not in it yet.": "Terminez d’abord l’import : appliquez-le ou abandonnez-le. Une version enregistrée est une copie de votre CV principal, et l’import n’y figure pas encore.",
+  "A version is a snapshot of your master resume when you saved it. Edit the master resume, then save another version to see what changed.": "Une version est une copie de votre CV principal au moment de l’enregistrement. Modifiez le CV principal, puis enregistrez une autre version pour voir ce qui a changé.",
 });

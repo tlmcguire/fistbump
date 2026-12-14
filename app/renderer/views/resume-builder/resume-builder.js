@@ -888,6 +888,10 @@
  
     // "Save as version" asks for a name, then saves the master resume as it is now (from_master).
     saveVersionButton.addEventListener("click", () => {
+      if (!importSection.hidden) {
+        say("Finish the import first: Apply or Discard it. A saved version is a snapshot of your master resume, and the import is not in it yet.", true);
+        return;
+      }
       if (!master.profile) {
         say("Save your profile first.", true);
         return;

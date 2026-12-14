@@ -874,4 +874,6 @@ window.I18n.add("de", {
   "Draft, still being written": "Entwurf, wird noch geschrieben",
   "Sounds for small actions": "Töne für kleine Aktionen",
   "A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.": "Ein leiseres Ticken, wenn du einen Vorschlag annimmst oder ablehnst, eine Stelle speicherst oder Text kopierst. Erfordert eingeschaltete Klangsignale.",
+  "Finish the import first: Apply or Discard it. A saved version is a snapshot of your master resume, and the import is not in it yet.": "Beende zuerst den Import: Übernehmen oder Verwerfen. Eine gespeicherte Version ist ein Abbild deines Hauptlebenslaufs, und der Import ist darin noch nicht enthalten.",
+  "A version is a snapshot of your master resume when you saved it. Edit the master resume, then save another version to see what changed.": "Eine Version ist ein Abbild deines Hauptlebenslaufs zum Zeitpunkt des Speicherns. Bearbeite den Hauptlebenslauf und speichere dann eine weitere Version, um die Änderungen zu sehen.",
 });

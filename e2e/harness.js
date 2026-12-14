@@ -79,6 +79,7 @@ function routeRequest(channel, args) {
     'connectors:categories': () => ['GET', '/v1/connectors/greenhouse/categories'],
     'resume:get': () => ['GET', '/v1/resume'],
     'resume:putProfile': () => ['PUT', '/v1/resume/profile', a0],
+    'resume:importText': () => ['POST', '/v1/resume/import', { text: a0 }],
     'resume:preview': () => ['GET', '/v1/resume/preview'],
     'resume:audit': () => ['GET', `/v1/resume/audit${a0 ? `?style=${encodeURIComponent(a0)}` : ''}`],
     'experiences:create': () => ['POST', '/v1/resume/experiences', a0],

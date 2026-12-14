@@ -120,7 +120,7 @@
   -webkit-user-select: text;
   user-select: text;
 }
-:root .v3 ::selection { background: var(--mark); color: var(--ink); }
+:root .v3 ::selection { background: var(--mark); color: var(--on-mark); }
 :root .v3 :focus-visible { outline: var(--focus-ring-width) solid var(--mark); outline-offset: var(--focus-ring-offset); }
 
 :root .v3 .display,
@@ -191,7 +191,7 @@
 }
 :root .v3 .btn-primary:hover:not(:disabled) { background: var(--ink); color: var(--paper); transform: scale(1.03); }
 :root .v3 .btn-mark,
-:root .v3 .btn-mark:hover:not(:disabled) { background: var(--mark); color: var(--ink); }
+:root .v3 .btn-mark:hover:not(:disabled) { background: var(--mark); color: var(--on-mark); }
 :root .v3 .btn-mark:hover:not(:disabled) { transform: scale(1.03); }
 :root .v3 .btn:disabled {
   background: color-mix(in srgb, var(--on-canvas) 12%, transparent);
@@ -263,7 +263,7 @@
   background: var(--ink);
   color: var(--paper);
 }
-:root .v3 .tile-mark { background: var(--mark); color: var(--ink); }
+:root .v3 .tile-mark { background: var(--mark); color: var(--on-mark); }
 :root .v3 .tile-slot { background: transparent; border: 2px dashed var(--rule); color: var(--mark-ink); }
 
 /* ==================== Ink marks ==================== */
@@ -304,10 +304,10 @@
   padding: 16px 18px;
   border-radius: var(--radius-bubble);
   background: var(--mark);
-  color: var(--ink);
+  color: var(--on-mark);
   box-shadow: 0 16px 28px -16px var(--black-70);
 }
-:root .v3 .bubble p { color: color-mix(in oklab, var(--ink) 80%, var(--mark)); }
+:root .v3 .bubble p { color: color-mix(in oklab, var(--on-mark) 80%, var(--mark)); }
 :root .v3 .bubble::after {
   content: "";
   position: absolute;
@@ -2686,7 +2686,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .reduce-motion .wizard-pico, .reduce-motion .wizard-dots li { animation: none; transition: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-.model-badge { display: inline-block; margin-left: var(--space-2); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--mark); color: var(--ink); font-size: var(--fs-micro); font-weight: 700; vertical-align: middle; }
+.model-badge { display: inline-block; margin-left: var(--space-2); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--mark); color: var(--on-mark); font-size: var(--fs-micro); font-weight: 700; vertical-align: middle; }
 .model-reason { margin: var(--space-1) 0 0; color: var(--muted); font-size: 12.5px; }
 
 /* ==================== Version comparison ==================== */
@@ -2704,6 +2704,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .vdiff-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .vdiff-text ins { background: color-mix(in srgb, var(--success) 30%, transparent); text-decoration: none; border-radius: var(--radius-hair); }
 .vdiff-text del { background: color-mix(in srgb, var(--urgent) 28%, transparent); border-radius: var(--radius-hair); }
+.vdiff-empty p { margin: 0; text-align: center; max-width: 42ch; }
 .vdiff-empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) 0; }
 .vdiff-pico { width: 110px; height: auto; }
 
