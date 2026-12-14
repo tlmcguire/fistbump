@@ -74,6 +74,12 @@
     setZoom: (factor) => {
       if ([0.9, 1, 1.15, 1.3].includes(factor)) {
         getCurrentWebview().setZoom(factor).catch(() => {});
+        // Zoom shrinks the page's own width (a 1240px window at 130% is a 954px page), which trips the compact layouts
+        // in a window that looks roomy. The smallest window grows with the zoom, so the page keeps its proportions.
+        const win = window.__TAURI__?.window;
+        if (win?.getCurrentWindow && win?.LogicalSize) {
+          win.getCurrentWindow().setMinSize(new win.LogicalSize(Math.round(760 * factor), Math.round(520 * factor))).catch(() => {});
+        }
       }
     },
 

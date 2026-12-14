@@ -52,7 +52,8 @@ window.MenuStrip = (() => {
     const now = performance.now();
     if (key === lastRun.key && now - lastRun.at < 200) return;
     lastRun = {key, at: now};
-    if (entry.role) roles[entry.role]?.();
+    if (entry.ext) entry.ext.run?.();
+    else if (entry.role) roles[entry.role]?.();
     else if (entry.id?.startsWith("do:")) window.Desktop?.menu?.(entry.id.slice(3));
     else if (entry.id) desk.menuInvoke(entry.id).catch(() => {});
   };
@@ -94,7 +95,9 @@ window.MenuStrip = (() => {
     const menu = model[i];
     panel = el("div", {class: "menustrip-panel", role: "menu", "aria-label": menu.label});
     if (had) panel.classList.add("menustrip-swap");
-    for (const entry of flat(menu.items)) {
+    const added = window.Fistbump?.menu.items(menu.id) || [];
+    const entries = added.length ? [...flat(menu.items), "-", ...added.map(a => ({id: `ext:${a.id}`, label: a.label, accel: a.accel, ext: a}))] : flat(menu.items);
+    for (const entry of entries) {
       if (entry === "-") { panel.appendChild(el("div", {class: "menustrip-sep", role: "separator"})); continue; }
       if (entry.heading) { panel.appendChild(el("div", {class: "menustrip-heading", role: "presentation"}, entry.heading)); continue; }
       const isCheck = Boolean(entry.check);

@@ -5,6 +5,7 @@
         <title>Fistbump</title>
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; worker-src 'self' blob:; frame-src blob:; object-src blob:">
         <link rel="stylesheet" href="styles/reset.css">
+        <link rel="stylesheet" href="styles/tokens.css" />
         <link rel="stylesheet" href="styles/base.css" />
         <link rel="stylesheet" href="styles/views.css" />
         <link rel="stylesheet" href="styles/finish.css" />
@@ -1132,7 +1133,7 @@
                     <!--Detail pane: the open listing, or a placeholder, its loading message or its error.-->
                     <section id="detail-pane" class="pane detail-pane paper paper-adapt" aria-label="Job listing">
                         <div id="detail-empty" class="detail-state state-message">
-                            <img id="detail-mascot" class="mascot" alt="" hidden>
+                            <img id="detail-mascot" class="mascot" alt="" hidden src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
                             <p id="detail-empty-message"></p>
                         </div>
 
@@ -1242,6 +1243,7 @@
         <script src="js/sound.js" defer></script>
         <script src="js/templates.js" defer></script>
         <script src="js/hints.js" defer></script>
+        <script src="js/extensions.js" defer></script>
         <script src="js/commands.js" defer></script>
         <script src="js/omnibox.js" defer></script>
         <script src="js/report.js" defer></script>
