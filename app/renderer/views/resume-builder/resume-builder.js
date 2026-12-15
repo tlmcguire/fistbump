@@ -1152,8 +1152,8 @@
         },
       });
 
-      const titleInput = el("input", {type: "text", placeholder: "e.g. Projects, Certifications, Awards"});
-      const bodyInput = el("textarea", {rows: 3, placeholder: "- Built an open-source CLI tool in Go..."});
+      const titleInput = el("input", {type: "text", "aria-label": "Section title", placeholder: "e.g. Projects, Certifications, Awards"});
+      const bodyInput = el("textarea", {rows: 3, "aria-label": "Section content", placeholder: "- Built an open-source CLI tool in Go..."});
       const addBtn = el("button", {type: "button", class: "primary", onclick: async () => {
         const t = titleInput.value.trim();
         const c = bodyInput.value.trim();

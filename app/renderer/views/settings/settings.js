@@ -792,7 +792,9 @@ window.Settings = {
       }
       $("cache-size").textContent = `Using ${formatBytes(report.cache_bytes)}.`;
       $("db-size").textContent = `Using ${formatBytes(report.db_bytes)}.`;
-      $("models-size").textContent = report.models_bytes ? `Using ${formatBytes(report.models_bytes)}.` : "";
+      const modelsSize = report.models_bytes ? `Using ${formatBytes(report.models_bytes)}.` : "";
+      $("models-size").textContent = modelsSize;
+      $("models-size-2").textContent = modelsSize;
       $("partial-size").textContent = report.partial_downloads_bytes ? `Using ${formatBytes(report.partial_downloads_bytes)}.` : "";
       $("total-size").textContent = `Using ${formatBytes(report.total_bytes)}.`;
       $("data-dir").textContent = report.data_dir;

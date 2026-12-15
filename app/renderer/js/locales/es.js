@@ -3,6 +3,8 @@ window.I18n.add("es", {
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "Custom": "Personalizado",
   "pages": "páginas",
+  "Section title": "Título de la sección",
+  "Section content": "Contenido de la sección",
   "Custom number of pages": "Número de páginas personalizado",
   "Desktop": "Escritorio",
   "Shortcut from any app": "Atajo desde cualquier app",

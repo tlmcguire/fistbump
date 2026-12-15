@@ -100,7 +100,7 @@
         }
       };
 
-      const jobSelect = el("select", {id: "tailor-job"});
+      const jobSelect = el("select", {id: "tailor-job-select"});
       const baseSelect = el("select", {id: "tailor-base"});
       const generate = el("button", {type: "button", class: "primary btn btn-mark", title: "Write a new round of suggestions for the chosen job", onclick: () => { showDrafts = false; startRound(); }}, "Generate suggestions");
       const ownEdit = el("button", {type: "button", title: "Start from your resume and edit it yourself, with no suggestions", onclick: () => { showDrafts = false; startOwnEdit(); }}, "Edit it myself");
@@ -138,7 +138,7 @@
           engineChip,
           status,
           el("div", {class: "toolbar-actions"},
-            field("tailor-job", "Job", jobSelect),
+            field("tailor-job-select", "Job", jobSelect),
             field("tailor-base", "Based on", baseSelect),
             draftsBtn,
             ownEdit,
