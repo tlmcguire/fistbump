@@ -7,7 +7,7 @@ const { test, expect } = require('./fixtures');
 
 test('Edit opens the import editor and applying changes the master, not the version', async ({ window }) => {
   const versionId = await window.evaluate(async () => {
-    await window.api.resume.putProfile({ full_name: 'Ada Lovelace', home_location: 'Charleston, SC', summary: 'Analyst.' });
+    await window.api.resume.putProfile({ full_name: 'Ada', home_location: 'Charleston, SC', summary: 'Analyst.' });
     await window.api.resume.createExperience({ company_name: 'Acme', job_title: 'Analyst', start_date: '2020-01', description: '- Built dashboards' });
     const saved = await window.api.resumes.create({ version_label: 'Nov', from_master: true });
     return saved.id;
@@ -23,7 +23,7 @@ test('Edit opens the import editor and applying changes the master, not the vers
   await expect(review).toBeVisible();
   await expect(window.locator('#resume-import-h')).toHaveText('Review import');
   const nameInput = window.locator('input[id*="import-profile-"][id$="-full_name"]');
-  await expect(nameInput).toHaveValue('Ada Lovelace');
+  await expect(nameInput).toHaveValue('Ada');
   await expect(review).toContainText('Experience');
 
   // Change the name, replace the entries, and apply: the master takes the change.
@@ -40,5 +40,5 @@ test('Edit opens the import editor and applying changes the master, not the vers
   // The saved version is untouched: it still holds the original text.
   const version = await window.evaluate(async id => window.api.resumes.get(id), versionId);
   expect(version.version_label).toBe('Nov');
-  expect(version.content).toContain('Ada Lovelace');
+  expect(version.content).toContain('# Ada');
 });
