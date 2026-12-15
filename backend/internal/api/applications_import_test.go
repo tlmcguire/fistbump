@@ -48,10 +48,10 @@ func TestApplicationsImportCSV(t *testing.T) {
 		t.Fatalf("commit: %d %s", rec.Code, rec.Body.String())
 	}
 	var result struct {
-		Imported           int      `json:"imported"`
-		DuplicatesSkipped  int      `json:"duplicates_skipped"`
-		InvalidSkipped     int      `json:"invalid_skipped"`
-		Warnings           []string `json:"warnings"`
+		Imported          int      `json:"imported"`
+		DuplicatesSkipped int      `json:"duplicates_skipped"`
+		InvalidSkipped    int      `json:"invalid_skipped"`
+		Warnings          []string `json:"warnings"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &result)
 	if result.Imported != 3 || result.InvalidSkipped != 2 || result.DuplicatesSkipped != 0 {
@@ -175,7 +175,7 @@ func TestApplicationsImportSemicolonCSV(t *testing.T) {
 		t.Fatalf("put profile: %d %s", rec.Code, rec.Body.String())
 	}
 	rec = apiJSON(t, s, http.MethodPost, "/v1/applications/import", map[string]any{
-		"csv":    "Company;Position;Status\nAcme;Backend Engineer;Applied\n",
+		"csv":     "Company;Position;Status\nAcme;Backend Engineer;Applied\n",
 		"dry_run": true,
 	})
 	if rec.Code != http.StatusOK {
