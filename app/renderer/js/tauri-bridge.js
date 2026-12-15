@@ -402,8 +402,24 @@
       sync();
       win.onResized?.(sync);
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountWinControls);
-    else mountWinControls();
+    // Double-clicking the titlebar maximizes or restores, the way windows behave on these
+    // platforms. The drag region takes the window on movement, but a double-click made without
+    // moving still reaches the page.
+    const attachTitlebarDouble = () => {
+      const bar = document.querySelector('.titlebar');
+      if (!bar || bar.__dblAttached) return;
+      bar.__dblAttached = true;
+      bar.addEventListener('dblclick', () => {
+        window.__TAURI__.window?.getCurrentWindow?.()?.toggleMaximize?.();
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountWinControls);
+      document.addEventListener('DOMContentLoaded', attachTitlebarDouble);
+    } else {
+      mountWinControls();
+      attachTitlebarDouble();
+    }
   }
 
   // Right-click menu for https: links (Open in Browser / Copy Link).
