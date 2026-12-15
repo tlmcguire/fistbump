@@ -125,6 +125,8 @@ The comparison is deliberately forgiving, because a resume is not a list of ever
 4. When you have decided on all of them, click **Build tailored resume**.
 5. The **Changes** tab shows the differences against your base resume, and the **PDF preview** tab shows the PDF exactly as it will be saved.
 
+The **Cover letter & Q&A** panel writes application materials grounded in your master resume: a cover letter, an interview prep sheet, and answers to likely questions. It also drafts three short emails — a post-interview thank-you, a follow-up after silence, and a withdrawal note — with a tone choice (brief, warm, or formal). A follow-up only mentions elapsed time when the job is tracked in the Tracker, and then only from the real application date. Every draft can be edited, snapshotted as a new version, copied, and exported as `.txt` or `.md`.
+
 ### 5. Export the PDF
 
 Click **Export PDF**. The file is saved to your Documents folder, and a link appears to show you where it went. If the PDF cannot be made, Fistbump offers to save Markdown instead.

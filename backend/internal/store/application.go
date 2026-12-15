@@ -86,6 +86,12 @@ func (s *Store) GetApplication(ctx context.Context, id int64) (models.Applicatio
 	return scanApplication(s.db.QueryRowContext(ctx, `SELECT `+appCols+appFrom+` WHERE a.id = ?`, id))
 }
 
+// GetApplicationForJob returns the application for a job, or ErrNotFound. One job has at most one
+// application (the unique index enforces it), so this is a single indexed lookup.
+func (s *Store) GetApplicationForJob(ctx context.Context, jobID int64) (models.Application, error) {
+	return scanApplication(s.db.QueryRowContext(ctx, `SELECT `+appCols+appFrom+` WHERE a.job_id = ?`, jobID))
+}
+
 // CreateApplication inserts an application for the current profile. Status defaults to Saved.
 // With no profile it returns ErrConflict; when the job already has an application it returns an
 // *AppConflictError (which also matches ErrConflict).

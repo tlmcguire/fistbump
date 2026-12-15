@@ -166,6 +166,12 @@ Saved resume documents used as the base for tailoring.
 | `POST /v1/jobs/{id}/unarchive` | none | Job with `archived_at` null. The job's application is restored too, if it is archived. | UPDATE `jobs.archived_at`, `applications.archived_at` |
 | `POST /v1/jobs/{id}/trash` | none | Job with `trashed_at` set. `409` with `details.application_id` if an application references the job. | UPDATE `jobs.trashed_at` |
 | `POST /v1/jobs/{id}/restore` | none | Job with `trashed_at` null. An archived job returns to the archived list. | UPDATE `jobs.trashed_at` |
+| `GET /v1/jobs/{id}/drafts` | none | `[Draft]`, most recently updated first | SELECT `application_drafts` |
+| `POST /v1/jobs/{id}/drafts` | `{ "kind", "prompt"?, "content"?, "base_content"?, "instruction"?, "mode"?: "deterministic"\|"ai", "generate"?: true, "tone"?: "brief"\|"warm"\|"formal" }`. `kind` is one of `cover_letter`, `qa`, `interview_prep`, `questions`, `thank_you`, `follow_up`, `withdrawal`. `prompt` defaults per kind ("Cover letter", "Interview prep", "Thank-you note", "Follow-up", "Withdrawal"); Q&A needs one. `tone` shapes the short emails and defaults to `brief`. With `instruction` the draft is refined from `base_content` (or the existing `content`) instead of regenerated. | Draft plus `engine` (`rules`, `local`, or `remote`) when it was generated. `questions` with `mode: "ai"` returns `{ "questions": [...] }` instead. `422` for an unknown kind or tone, a missing Q&A prompt, or a short-email draft over 150 words. `503` when AI mode has no ready model. | INSERT `application_drafts` |
+| `PUT /v1/jobs/{id}/drafts/{did}` | Any subset of `prompt`, `content`. Empty content is `422`. | Draft | UPDATE `application_drafts` |
+| `DELETE /v1/jobs/{id}/drafts/{did}` | none | `204` | DELETE `application_drafts` |
+
+The three short-email kinds — `thank_you`, `follow_up`, `withdrawal` — are capped at 150 words: output over the cap is rejected, never silently trimmed. They reuse the resume-fact grounding and guard pipeline of cover letters; personal statements come only from the master resume. Follow-up timing language ("about N weeks since I applied") is built only from the job's tracked application's real `date_applied`; with no application, no elapsed-time claim is made.
 
 Pasted and manual jobs always create a new row. Only connector imports upsert, on `(source, external_id)`.
 
