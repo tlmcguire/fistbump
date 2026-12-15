@@ -362,6 +362,18 @@ Saved searches themselves live in `saved_searches` (`006_saved_searches.sql`), t
 
 `rules_json` holds the search's auto-save rule `{ "auto_save": bool, "min_fit": int (0–100), "max_missing": int (0–50) }`; `{}` means no rule. When a run intake postings, it counts them in `saved_count`, and the jobs it created carry `saved_by_rule = 1` so the list badges and filters them. Intake reuses the connector dedupe (`source`, `board`, `external_id`), so a job is never intake twice.
 
+### `search_seen`
+
+Item 24, cross-search dedupe awareness, from `036_search_seen.sql`. One row per (saved search, posting key) a finished check has seen: every scheduled or on-demand run upserts the keys it found, keeping the first sighting's timestamp and moving `last_seen_at` on later ones. The search surfaces read it back to say "seen in N searches" and to hide postings a search already showed. The key is `source/board/external_id` — the shape saved searches already keep in `seen_keys_json` — or the posting's canonical identity when all three are absent.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `search_id` | INTEGER | NOT NULL, references `saved_searches(id)` with `ON DELETE CASCADE` |
+| `posting_key` | TEXT | NOT NULL; part of the primary key, and indexed on its own for the cross-search question |
+| `first_seen_at`, `last_seen_at` | TEXT | UTC stamps, second precision |
+
+Primary key: `(search_id, posting_key)`. Deleting a saved search cascades its rows away; the storage cleanup also runs a sweep that removes any orphan an older database may have left.
+
 ## Garbage collection
 
 `store/gc.go` removes jobs that no row in `applications` references and that are either:

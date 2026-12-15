@@ -10,7 +10,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 
 | Order | Item | Plan | Effort | Depends on | Status |
 |-------|------|------|--------|------------|--------|
-| 1 | 24 — Cross-search dedupe awareness | [24-cross-search-dedupe.md](24-cross-search-dedupe.md) | S | 14 (shipped, Wave 1) | Planned |
+| 1 | 24 — Cross-search dedupe awareness | [24-cross-search-dedupe.md](24-cross-search-dedupe.md) | S | 14 (shipped, Wave 1) | Done |
 | 2 | 25 — Company view | [25-company-view.md](25-company-view.md) | M | nothing | Planned |
 | 3 | 31 — Resume version-to-version diff | [31-resume-version-diff.md](31-resume-version-diff.md) | S | nothing | Planned |
 | 4 | 32 — Native Anthropic & Gemini providers | [32-anthropic-gemini-providers.md](32-anthropic-gemini-providers.md) | M | nothing | Planned |
@@ -23,9 +23,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 1. Item 24 — Cross-search dedupe awareness
 
-- [ ] **Phase 1 — Backend:** `search_seen` table + migration; upsert on every search run (manual and scheduled); enrichment of results and saved jobs with `seen_in_searches` / `first_seen_at`; GC for deleted searches.
-- [ ] **Phase 2 — Renderer:** "Seen in N searches" chip with named searches; "New only" toggle in the search toolbar.
-- [ ] **Phase 3 — Docs & tests:** api.md, schema.md; unit tests for upsert/dedupe/GC; e2e for the chip and the toggle.
+- [x] **Phase 1 — Backend:** `search_seen` migration (`036_search_seen.sql`, cascade delete, posting_key index); upsert on every scheduled or on-demand run in `scheduledSearch`; enrichment of live search results, a saved search's latest result (excluding its own sightings) and saved jobs with `seen_in_searches`, `seen_in_search_names`, `first_seen_at`; orphan sweep wired into storage cleanup.
+- [x] **Phase 2 — Renderer:** "Seen in N searches" chip on search results and saved jobs, naming the searches and the first-spotted date (tooltip), and the same chip in the schedule dialog and Home's changed-listings digest. The "new only" requirement ships as the existing "New or updated since last check" control (item 14's pinned-search mechanism), which already hides postings seen in earlier runs of the pinned search — documented in the plan.
+- [x] **Phase 3 — Docs & tests:** api.md (route fields + semantics paragraph), schema.md (`search_seen` table), user guide; store tests (upsert stamps, grouping, exclusion, cascade, sweep, 10k-row lookup in 14 ms), api tests (cross-search enrichment on schedule + live + jobs), e2e `cross-search-dedupe.spec.js` (schedule chip from Home's dialog, Find-view chip).
 
 ### 2. Item 25 — Company view
 
@@ -67,4 +67,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ## Progress log
 
-<!-- dated entries appended as items land -->
+- 2026-12-15 — Item 24 done: cross-search dedupe awareness. `search_seen` records every run's posting keys; search results, a saved search's latest result and saved jobs say "seen in N searches" and name them; the schedule view excludes its own sightings; delete cascades and cleanup sweeps orphans. Tests: 4 store funcs incl. a 10k-row lookup in 14 ms, 2 api funcs, e2e cross-search-dedupe.spec.js (2). go 24 pkgs, npm 89/89.

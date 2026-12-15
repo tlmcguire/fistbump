@@ -14,13 +14,27 @@ window.SearchChecks = {
   postingLink(posting) {
     const {el} = window.DomHelpers;
     const label = [posting.position_title, posting.company_name].filter(Boolean).join(" · ");
+    let node = label;
     for (const address of [posting.apply_url, posting.listing_url]) {
       try {
         const url = new URL(address);
-        if (url.protocol === "https:") return el("a", {href: url.href, target: "_blank", rel: "noopener noreferrer", text: label});
+        if (url.protocol === "https:") {
+          node = el("a", {href: url.href, target: "_blank", rel: "noopener noreferrer", text: label});
+          break;
+        }
       } catch {}
     }
-    return label;
+    //Item 24: this posting also turned up in other saved searches.
+    if (posting.seen_in_searches) {
+      const chip = el("span", {class: "check-seen", text: `seen in ${posting.seen_in_searches} search${posting.seen_in_searches === 1 ? "" : "es"}`});
+      const bits = [];
+      const names = (posting.seen_in_search_names || []).filter(Boolean);
+      if (names.length) bits.push(`Also in: ${names.join(", ")}`);
+      if (posting.first_seen_at) bits.push(`first spotted ${String(posting.first_seen_at).slice(0, 10)}`);
+      if (bits.length) chip.title = bits.join(" · ");
+      return el("span", {class: "check-seen-row"}, node, chip);
+    }
+    return node;
   },
 
   open(entry, schedule, onChange) {

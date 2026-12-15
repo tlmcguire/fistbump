@@ -642,6 +642,14 @@ label.sort select {
   font-size: 12px;
 }
 
+/*item 24: the posting turned up in other saved searches too */
+.result-state.result-seen {
+  color: var(--mark);
+}
+
+.check-seen-row { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.check-seen { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
 /* The open button is the row's title and details, for the keyboard. A click anywhere on the row opens the listing. */
 .result-open {
   display: flex;

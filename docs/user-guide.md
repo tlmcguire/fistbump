@@ -94,7 +94,7 @@ Every listing opens the same way, whether it came from a search, a pasted link, 
 
 After a successful search, use the small bookmark inside the keyword field to save it. Select any entry in **Saved searches** under the search bar to run it again. The bar shows five saved searches by default. Use **Show all** to see the rest. **History** shows recent searches.
 
-Choose the schedule beside a saved search to check it while Fistbump is open. **Home → Search activity** shows the latest check. Open it for results, **Run now**, and recent check history. Under **Shortlist**, preview a rule against the latest results or choose to collect future matches by minimum listed pay, resume fit, work arrangement, or explicit clearance status. Remove or restore shortlist entries there.
+Choose the schedule beside a saved search to check it while Fistbump is open. **Home → Search activity** shows the latest check. Open it for results, **Run now**, and recent check history. A posting other saved searches have also seen carries a **Seen in N searches** note that names them and the day it was first spotted, in both the search results and saved jobs. Under **Shortlist**, preview a rule against the latest results or choose to collect future matches by minimum listed pay, resume fit, work arrangement, or explicit clearance status. Remove or restore shortlist entries there.
 
 **Profiles** in Find saves named sets of filters that you can load before searching. A saved search keeps its own filter snapshot. To search several feeds together, choose **Native and imported jobs** and select feeds under **Also search feeds**. The results show the coverage of each selected source.
 

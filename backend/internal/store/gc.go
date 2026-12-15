@@ -70,3 +70,17 @@ func (s *Store) Vacuum(ctx context.Context) error {
 	}
 	return nil
 }
+
+// PurgeOrphanSearchSeen removes search_seen rows whose saved search no longer exists.
+// Item 24: deleting a saved search already cascades its sightings away, so this is a
+// safety net for rows an older database may have left behind. It returns how many were
+// removed.
+func (s *Store) PurgeOrphanSearchSeen(ctx context.Context) (int64, error) {
+	res, err := s.db.ExecContext(ctx,
+		`DELETE FROM search_seen WHERE search_id NOT IN (SELECT id FROM saved_searches)`)
+	if err != nil {
+		return 0, mapErr(err)
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}

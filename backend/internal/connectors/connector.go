@@ -9,7 +9,12 @@ import (
 
 // Posting is a normalized job posting from any connector.
 type Posting struct {
-	ScheduleChange     string               `json:"schedule_change,omitempty"`
+	ScheduleChange string `json:"schedule_change,omitempty"`
+	// Item 24: cross-search dedupe awareness. Filled by the seen-in-N-searches
+	// enrichment; zero values stay out of the response.
+	SeenInSearches     int                  `json:"seen_in_searches,omitempty"`
+	SeenInSearchNames  []string             `json:"seen_in_search_names,omitempty"`
+	FirstSeenAt        string               `json:"first_seen_at,omitempty"`
 	Eligibility        *EligibilityEvidence `json:"eligibility,omitempty"`
 	EmploymentType     string               `json:"employment_type,omitempty"`
 	CloseDate          string               `json:"close_date,omitempty"`

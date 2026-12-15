@@ -265,6 +265,8 @@ func (s *Server) jobList(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return storeError(err, "Job")
 	}
+	// Item 24: saved jobs say which searches have seen them too.
+	s.enrichSeenJobs(r.Context(), list)
 	writeJSON(w, http.StatusOK, list)
 	return nil
 }

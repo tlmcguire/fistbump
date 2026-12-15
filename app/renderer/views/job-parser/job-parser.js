@@ -959,6 +959,17 @@ window.JobParser = {
             fresh.className = "result-state result-new";
             body.append(fresh);
           }
+          //Item 24: cross-search dedupe awareness — other saved searches have seen this posting.
+          if (result.seen_in_searches) {
+            const seen = el("small", `Seen in ${result.seen_in_searches} search${result.seen_in_searches === 1 ? "" : "es"}`);
+            seen.className = "result-state result-seen";
+            const bits = [];
+            const names = (result.seen_in_search_names || []).filter(Boolean);
+            if (names.length) bits.push(`Also in: ${names.join(", ")}`);
+            if (result.first_seen_at) bits.push(`first spotted ${String(result.first_seen_at).slice(0, 10)}`);
+            if (bits.length) seen.title = bits.join(" · ");
+            body.append(seen);
+          }
 
           //says what state the job is in, so an archived job and a trashed job do not look alike
           if (result.trashed_at || result.archived_at) {
