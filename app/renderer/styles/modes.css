@@ -13,39 +13,40 @@
 
 /* ==================== Each theme's night colour, the seed of its day version ==================== */
 
-:root { --night: #111851; }
-:root[data-theme="bubblegum"] { --night: #b8146b; }
-:root[data-theme="cyber"] { --night: #0a2e16; }
-:root[data-theme="techno"] { --night: #0f1d4a; }
-:root[data-theme="retro"] { --night: #1b48a1; }
-:root[data-theme="vaporwave"] { --night: #3a1670; }
-:root[data-theme="dracula"] { --night: #2c2546; }
-:root[data-theme="matcha"] { --night: #1f3a29; }
-:root[data-theme="midnight-gold"] { --night: #1f1d16; }
-:root[data-theme="ocean-abyss"] { --night: #073152; }
-:root[data-theme="arcade"] { --night: #1d1554; }
-:root[data-theme="january"] { --night: #0c1f38; }
-:root[data-theme="february"] { --night: #4a1231; }
-:root[data-theme="march"] { --night: #0a2b1e; }
-:root[data-theme="april"] { --night: #3a2354; }
-:root[data-theme="may"] { --night: #113026; }
-:root[data-theme="june"] { --night: #083344; }
-:root[data-theme="july"] { --night: #111c4e; }
-:root[data-theme="august"] { --night: #4c1740; }
-:root[data-theme="september"] { --night: #122b36; }
-:root[data-theme="october"] { --night: #2a1748; }
-:root[data-theme="november"] { --night: #4a1828; }
-:root[data-theme="december"] { --night: #0a291c; }
+:root { --night: var(--c-111851); }
+:root[data-theme="bubblegum"] { --night: color-mix(in oklab, var(--c-b8146b) 66%, #000000); } /* deep enough for white text at 7:1 */
+:root[data-theme="cyber"] { --night: var(--c-0a2e16); }
+:root[data-theme="techno"] { --night: var(--c-0f1d4a); }
+:root[data-theme="retro"] { --night: #11307a; }
+:root[data-theme="vaporwave"] { --night: var(--c-3a1670); }
+:root[data-theme="dracula"] { --night: var(--c-2c2546); }
+:root[data-theme="matcha"] { --night: var(--c-1f3a29); }
+:root[data-theme="midnight-gold"] { --night: var(--c-1f1d16); }
+:root[data-theme="ocean-abyss"] { --night: var(--c-073152); }
+:root[data-theme="arcade"] { --night: var(--c-1d1554); }
+:root[data-theme="january"] { --night: var(--c-0c1f38); }
+:root[data-theme="february"] { --night: var(--c-4a1231); }
+:root[data-theme="march"] { --night: var(--c-0a2b1e); }
+:root[data-theme="april"] { --night: var(--c-3a2354); }
+:root[data-theme="may"] { --night: var(--c-113026); }
+:root[data-theme="june"] { --night: var(--c-083344); }
+:root[data-theme="july"] { --night: var(--c-111c4e); }
+:root[data-theme="august"] { --night: var(--c-4c1740); }
+:root[data-theme="september"] { --night: var(--c-122b36); }
+:root[data-theme="october"] { --night: var(--c-2a1748); }
+:root[data-theme="november"] { --night: var(--c-4a1828); }
+:root[data-theme="december"] { --night: var(--c-0a291c); }
 
 /* ==================== Day ==================== */
 
 :root.day {
+  --shadow-a: 0.55;
   color-scheme: light;
 
   /* the page */
   --bg: color-mix(in oklab, var(--mark) 9%, color-mix(in oklab, var(--night) 7%, #fbf8f1));
   --ink: color-mix(in oklab, var(--night) 64%, #05060f);
-  --ink-2: color-mix(in oklab, var(--ink) 74%, var(--paper));
+  --ink-2: color-mix(in oklab, var(--ink) 90%, var(--paper));
   --sidebar: color-mix(in oklab, var(--bg) 94%, var(--ink));
   --sidebar-glass: var(--sidebar);
   --surface: color-mix(in oklab, var(--bg) 96%, var(--ink));
@@ -59,7 +60,7 @@
 
   /* words */
   --text: var(--ink);
-  --muted: color-mix(in oklab, var(--ink) 84%, var(--bg));
+  --muted: color-mix(in oklab, var(--ink) 92%, var(--bg));
   --dim: color-mix(in oklab, var(--ink) 72%, var(--bg));
   --faint: color-mix(in oklab, var(--ink) 66%, var(--bg));
   --link: var(--ink);
@@ -76,7 +77,7 @@
   --note-line: color-mix(in srgb, var(--mark-deep) 45%, transparent);
 
   /* states, dark enough to read on a light page */
-  --good: #1d6b4e;
+  --good: #14523a;
   --bad: #a5361a;
   --due: #a5361a;
   --danger-text: #a5261a;
@@ -112,7 +113,7 @@
 :root.day .v3 .ink,
 :root.day .v3 .underlined > .ink-underline,
 :root.day .v3 .circled > .ink-circle { color: var(--mark-deep); }
-:root.day .v3 .bubble { box-shadow: 0 14px 26px -18px rgba(20, 24, 60, 0.45); }
+:root.day .v3 .bubble { box-shadow: 0 14px 26px -18px var(--black-45); }
 /* The few night-only details: the select arrow drawn in light ink, scrollbars. */
 :root.day ::-webkit-scrollbar-thumb { background-color: rgb(var(--tint) / 0.18); }
 :root.day ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--tint) / 0.3); }
@@ -154,9 +155,9 @@
 
 /* Each swatch carries its accent as a stroke under its paper, and by day shows the day version of the theme. */
 :root .v3 .st3-chip i { box-shadow: inset 0 -3px 0 var(--chip-mark, var(--mark)); }
-:root.day .v3 .st3-chip { background: color-mix(in oklab, var(--chip-mark, var(--mark)) 12%, color-mix(in oklab, var(--chip) 12%, #fbf8f1)); box-shadow: inset 0 0 0 1px rgba(20, 24, 60, 0.14); }
-:root.day .v3 .st3-chip.auto { background: linear-gradient(135deg, #e4ecf4, #f5e3e6 50%, #e2efe6); }
-:root.day .v3 .st3-chip i { background: #ffffff; opacity: 1; }
+:root.day .v3 .st3-chip { background: color-mix(in oklab, var(--chip-mark, var(--mark)) 12%, color-mix(in oklab, var(--chip) 12%, var(--c-fbf8f1))); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
+:root.day .v3 .st3-chip.auto { background: linear-gradient(135deg, var(--c-e4ecf4), var(--c-f5e3e6) 50%, var(--c-e2efe6)); }
+:root.day .v3 .st3-chip i { background: var(--white); opacity: 1; }
 
 /* The wordmark's letters are drawn in ink by day (the same art, recoloured). */
 :root.day .bottombar .wordmark { content: url("../views/graphics/logo-day.png"); }
@@ -166,10 +167,11 @@
    cream ink, for dark rooms and dark-mode habits. The page behind keeps the theme. Gold surfaces (Pico's bubble,
    gold buttons, plan tiles, the current note) keep their dark ink on gold, so they read the same in every mode. */
 :root.darker {
+  --shadow-a: 1.25;
   --paper: color-mix(in oklab, var(--night) 42%, #1e2131);
-  --paper-2: color-mix(in oklab, var(--night) 38%, #2b2f42);
-  --ink: #f3ecdd;
-  --ink-2: color-mix(in oklab, #f3ecdd 80%, var(--paper));
+  --paper-2: color-mix(in oklab, var(--night) 30%, #232738);
+  --ink: var(--c-f3ecdd);
+  --ink-2: color-mix(in oklab, var(--c-f3ecdd) 92%, var(--paper));
   --rule: rgba(243, 236, 221, 0.16);
   --mark-ink: color-mix(in oklab, var(--mark) 72%, #ffffff);
   --mark-deep: color-mix(in oklab, var(--mark) 88%, #ffffff);
@@ -182,9 +184,9 @@
 /* old components inside paper read their faint overlays as light again */
 :root.darker .v3 .paper-adapt,
 :root.darker dialog.ask { --tint: 255 255 255; --field: var(--paper-2); --field-ink: var(--ink); --field-placeholder: var(--ink-2); }
-:root.darker[data-paper="white"] { --paper: color-mix(in oklab, var(--night) 40%, #2b2d33); --paper-2: color-mix(in oklab, var(--night) 32%, #3a3d45); }
-:root.darker[data-paper="tinted"] { --paper: color-mix(in oklab, var(--mark) 10%, color-mix(in oklab, var(--night) 42%, #1e2131)); --paper-2: color-mix(in oklab, var(--mark) 14%, color-mix(in oklab, var(--night) 38%, #2b2f42)); }
-:root.darker .omnibox-panel { background: color-mix(in oklab, var(--paper) 88%, #ffffff); }
+:root.darker[data-paper="white"] { --paper: color-mix(in oklab, var(--night) 40%, var(--c-2b2d33)); --paper-2: color-mix(in oklab, var(--night) 32%, var(--c-3a3d45)); }
+:root.darker[data-paper="tinted"] { --paper: color-mix(in oklab, var(--mark) 10%, color-mix(in oklab, var(--night) 42%, var(--c-1e2131))); --paper-2: color-mix(in oklab, var(--mark) 14%, color-mix(in oklab, var(--night) 38%, var(--c-2b2f42))); }
+:root.darker .omnibox-panel { background: color-mix(in oklab, var(--paper) 88%, var(--white)); }
 :root.darker :is(input[type="date"], input[type="time"]) { color-scheme: dark; }
 :root.darker .v3 .tr3-date input { color-scheme: dark; }
 
@@ -196,8 +198,8 @@
   --paper-2: #f6ecd6;
   --rule: rgba(21, 26, 74, 0.13);
 }
-:root.darker .v3 ::selection { background: var(--mark); color: #151a4a; }
+:root.darker .v3 ::selection { background: var(--mark); color: var(--c-151a4a); }
 /* the logo and Pico are drawn for night already; the stage pills on dark paper */
 :root.darker .v3 .tr3-stage-select { background-image: radial-gradient(circle at 12px 50%, var(--stage) 0 4px, transparent 4.5px),
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23cfc6b6' stroke-width='1.6'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E"); }
-:root.darker .v3 .tr3-stage-select[data-stage="Applied"] { --stage: #8cc2ff; }
+:root.darker .v3 .tr3-stage-select[data-stage="Applied"] { --stage: var(--c-8cc2ff); }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -288,5 +289,42 @@ func TestSearchKeywordDefault(t *testing.T) {
 	call(t, s, "POST", "/v1/connectors/greenhouse/fetch", `{"query":{"keywords":["go"]}}`)
 	if f.gotQuery.Keywords[0] != "go" {
 		t.Errorf("request keywords must win: %v", f.gotQuery.Keywords)
+	}
+}
+
+func TestResumeVersionDiff(t *testing.T) {
+	s := newResumeServer(t)
+	expect(t, call(t, s, "PUT", "/v1/resume/profile", `{"full_name":"Ada Test"}`), 200)
+	a := expect(t, call(t, s, "POST", "/v1/resumes", `{"version_label":"Sent to Acme","content":"# Ada Test\n\n## Summary\nData analyst with SQL.\n\n## Skills\nsql, excel"}`), 201)
+	b := expect(t, call(t, s, "POST", "/v1/resumes", `{"version_label":"Current","content":"# Ada Test\n\n## Summary\nData analyst with SQL and Python.\n\n## Skills\nsql, excel"}`), 201)
+	aid, bid := int64(a["id"].(float64)), int64(b["id"].(float64))
+	path := func(id, other int64) string { return fmt.Sprintf("/v1/resumes/%d/diff?compare=%d", id, other) }
+
+	out := expect(t, call(t, s, "GET", path(bid, aid), ""), 200)
+	if out["identical"] != false {
+		t.Errorf("different versions should not be identical: %v", out)
+	}
+	if out["from"].(map[string]any)["version_label"] != "Sent to Acme" || out["to"].(map[string]any)["version_label"] != "Current" {
+		t.Errorf("from/to labels wrong: %v", out)
+	}
+	changed := 0
+	for _, h := range out["hunks"].([]any) {
+		if h.(map[string]any)["status"] == "changed" {
+			changed++
+		}
+	}
+	if changed != 1 {
+		t.Errorf("want one changed section (summary), got %d: %v", changed, out["hunks"])
+	}
+
+	same := expect(t, call(t, s, "GET", path(aid, aid), ""), 200)
+	if same["identical"] != true {
+		t.Errorf("a version against itself is identical: %v", same)
+	}
+	if rec := call(t, s, "GET", fmt.Sprintf("/v1/resumes/%d/diff", aid), ""); rec.Code != 422 {
+		t.Errorf("missing compare = %d, want 422", rec.Code)
+	}
+	if rec := call(t, s, "GET", path(aid, 9999), ""); rec.Code != 404 {
+		t.Errorf("unknown version = %d, want 404", rec.Code)
 	}
 }

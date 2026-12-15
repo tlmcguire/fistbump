@@ -33,6 +33,7 @@ window.Prefs = (() => {
     textSize: "default",     // small | default | large | larger
     reduceMotion: desktopOs() ? "off" : "system",  // system | on (no motion) | gentle (short fades only) | off (full motion)
     soundCues: false,        // soft tones for milestones; off unless turned on
+    soundCuesFine: false,    // also a quieter tick for small actions (accept, reject, copy, save); off unless turned on
     highContrast: false,
     underlineLinks: false,
     pageSize: 20,            // 20 | 30 | 50 results a page
@@ -41,6 +42,7 @@ window.Prefs = (() => {
     pdfStyle: "classic",     // classic | modern | minimal | compact | executive
     resumePages: 1,          // the length the resume should fit, in pages: 1, 2, or a custom number up to 10
     notifyUpdates: true,     // look for a new version when Fistbump opens, and say so
+    onboarded: false,        // the first-run setup has been finished or left (js/wizard.js)
     skippedUpdate: "",       // a version the user chose not to hear about again
   };
   const ZOOM = {small: 0.9, default: 1, large: 1.15, larger: 1.3};
@@ -151,3 +153,5 @@ window.Prefs = (() => {
   };
 })();
 window.Prefs.apply();
+//Run again once the page and the desktop bridge exist: the bar's drag region and the zoom need them.
+document.addEventListener?.("DOMContentLoaded", () => window.Prefs.apply(), {once: true});

@@ -123,12 +123,12 @@
 
 /* 1. Bubblegum: Hot Pink Barbie — plush ultra-rounded pills, sparkles art */
 :root[data-theme="bubblegum"] {
-  --bg: #b8146b;
+  --bg: #a6105f;
   --sidebar: #8c0c50;
   --sidebar-glass: rgba(140, 12, 80, 0.94);
-  --surface: #d11a7c;
-  --raised: #e6298f;
-  --panel: #cc1878;
+  --surface: #bb166d;
+  --raised: #cf2280;
+  --panel: #b8146a;
   --panel-hover: #e3248a;
   --panel-line: rgba(255, 224, 240, 0.30);
   --line: rgba(255, 224, 240, 0.22);
@@ -143,7 +143,7 @@
   --note: rgba(255, 255, 255, 0.14);
   --note-line: rgba(255, 224, 240, 0.45);
   --text: #ffffff;
-  --muted: rgba(255, 255, 255, 0.88);
+  --muted: rgba(255, 255, 255, 0.97);
   --faint: rgba(255, 255, 255, 0.76);
   --dim: rgba(255, 255, 255, 0.82);
   --good: #c2ffd6;
@@ -187,7 +187,7 @@
   --note: rgba(0, 255, 102, 0.08);
   --note-line: rgba(0, 255, 102, 0.34);
   --text: #d8ffe4;
-  --muted: rgba(180, 255, 205, 0.78);
+  --muted: rgba(180, 255, 205, 0.9);
   --faint: rgba(140, 240, 175, 0.64);
   --dim: rgba(160, 248, 190, 0.72);
   --good: #00ff66;
@@ -206,7 +206,7 @@
 }
 :root[data-theme="cyber"] .home-welcome h2,
 :root[data-theme="cyber"] .view-title {
-  text-shadow: 0 0 12px rgba(0, 255, 102, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 :root[data-theme="cyber"] .chip,
 :root[data-theme="cyber"] .signal,
@@ -239,7 +239,7 @@
   --note: rgba(0, 229, 255, 0.09);
   --note-line: rgba(0, 229, 255, 0.36);
   --text: #eef9ff;
-  --muted: rgba(220, 242, 255, 0.78);
+  --muted: rgba(220, 242, 255, 0.9);
   --faint: rgba(195, 230, 255, 0.62);
   --dim: rgba(210, 236, 255, 0.70);
   --radius: 4px;
@@ -255,11 +255,11 @@
 
 /* 4. Retro: Windows XP Luna inspired — Royal Blue task panes, glossy XP Start Green buttons */
 :root[data-theme="retro"] {
-  --bg: #1b48a1;
+  --bg: #163b8c;
   --sidebar: #143985;
   --sidebar-glass: rgba(20, 57, 133, 0.94);
-  --surface: #245edb;
-  --raised: #2f6ce6;
+  --surface: #1d4fb8;
+  --raised: #2860d0;
   --panel: #163e8f;
   --panel-hover: #2152b5;
   --panel-line: rgba(164, 202, 255, 0.34);
@@ -275,7 +275,7 @@
   --note: rgba(114, 178, 255, 0.14);
   --note-line: rgba(164, 202, 255, 0.42);
   --text: #ffffff;
-  --muted: rgba(235, 244, 255, 0.86);
+  --muted: rgba(235, 244, 255, 0.92);
   --faint: rgba(220, 236, 255, 0.72);
   --dim: rgba(228, 240, 255, 0.78);
   --good: #9dff9d;
@@ -368,7 +368,7 @@
   --note: rgba(189, 147, 249, 0.10);
   --note-line: rgba(189, 147, 249, 0.34);
   --text: #f8f8f2;
-  --muted: rgba(248, 248, 242, 0.78);
+  --muted: rgba(248, 248, 242, 0.9);
   --faint: rgba(248, 248, 242, 0.62);
   --good: #50fa7b;
   --due: #ffb86c;
@@ -398,7 +398,7 @@
   --note: rgba(167, 215, 148, 0.10);
   --note-line: rgba(167, 215, 148, 0.34);
   --text: #f5f2e8;
-  --muted: rgba(245, 242, 232, 0.78);
+  --muted: rgba(245, 242, 232, 0.9);
   --faint: rgba(245, 242, 232, 0.64);
   --radius: 11px;
   --radius-card: 16px;
@@ -428,7 +428,7 @@
   --note: rgba(229, 193, 88, 0.09);
   --note-line: rgba(229, 193, 88, 0.38);
   --text: #faf6eb;
-  --muted: rgba(250, 246, 235, 0.78);
+  --muted: rgba(250, 246, 235, 0.9);
   --faint: rgba(250, 246, 235, 0.62);
   --radius: 2px;
   --radius-card: 3px;

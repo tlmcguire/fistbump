@@ -188,7 +188,7 @@ test('Save turns into Tailor on the same button, Pico speaks once, and Back retu
   await button.click();
   await expect(window.locator('#view-tailor')).toBeVisible();
   await expect(window.locator('.tailor-back')).toContainText('Back to Data Engineer 2');
-  await expect(window.locator('#view-tailor select#tailor-job')).toHaveValue(/\d+/);
+  await expect(window.locator('#view-tailor select#tailor-job-select')).toHaveValue(/\d+/);
 
   await window.locator('.tailor-back').click();
   await expect(window.locator('#main')).toBeVisible();

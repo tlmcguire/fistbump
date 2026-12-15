@@ -1178,7 +1178,7 @@ window.JobParser = {
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "filter-chip-x";
-          remove.textContent = "×";
+          remove.append(window.UI.icon("x"));
           remove.setAttribute("aria-label", `Remove filter: ${filter.text}`);
           remove.addEventListener("click", () => removeFilter(filter));
           chip.append(remove);
@@ -3033,7 +3033,8 @@ window.JobParser = {
           run.title = [entry.name, ...describeFields(savedFields(entry)).details].join(" · ");
           run.addEventListener("click", () => window.JobParser.runSavedSearch(entry));
 
-          const remove = el("button", "×");
+          const remove = el("button");
+          remove.append(window.UI.icon("x"));
           remove.type = "button";
           remove.className = "saved-search-remove";
           remove.title = "Remove saved search";

@@ -24,7 +24,7 @@ so plan files and cross-references stay valid.
 | 24 | Cross-search dedupe awareness ("seen in another search") | S | [plans/24-cross-search-dedupe.md](plans/24-cross-search-dedupe.md) |
 | 25 | Company view: every opening at one company across boards | M | [plans/25-company-view.md](plans/25-company-view.md) |
 
-### Phase H — UI/UX
+### Phase H — UI/UX (Wave 3 shipped 29, 30, 31, 33; 43 built, awaits hardware check; 32 open)
 | # | Feature | Effort | Plan |
 |---|---------|--------|------|
 | 29 | First-run setup wizard | M | [plans/29-first-run-wizard.md](plans/29-first-run-wizard.md) |

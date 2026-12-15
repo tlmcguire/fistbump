@@ -1,6 +1,6 @@
 # 43. Custom titlebar & menu strip (Windows and Linux)
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Planned (user-requested)
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Built, awaiting a check on real Windows and Linux windows (developed on macOS; the macOS menu, the model and the titlebar double-click are covered by tests)
 **Depends on:** nothing. macOS chrome stays untouched; this adds the missing menu strip on Windows and full chrome parity on Linux.
 
 ## Goal
@@ -40,27 +40,28 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Menu model + Windows strip
-- [ ] Refactor `menus.rs` into the shared model; macOS rendering and accelerators keep working unchanged.
-- [ ] HTML menu strip on win32: six dropdowns with keyboard + aria behavior.
-- [ ] Verify accelerators still fire under frameless Windows chrome; register shortcuts explicitly if Tauri drops any.
+- [x] Refactor `menus.rs` into the shared model; macOS rendering and accelerators keep working unchanged.
+- [x] HTML menu strip on win32: six dropdowns with keyboard + aria behavior.
+- [ ] Verify accelerators still fire under frameless Windows chrome; register shortcuts explicitly if Tauri drops any. (The renderer re-implements every accelerator with a 200 ms dedupe, so none should be lost; unverified on a real Windows window.)
 
 ### Phase 2 — Linux parity
-- [ ] Frameless Linux window; extend `.win-controls` + toolbar padding to linux.
-- [ ] Titlebar double-click maximize (Win/Linux); drag-region behavior across common WMs.
+- [x] Frameless Linux window; extend `.win-controls` + toolbar padding to linux.
+- [x] Titlebar double-click maximize (Win/Linux): the bridge toggles maximize on a titlebar double-click; behavioral tests cover Windows, Linux and macOS silence.
+- [ ] Drag-region behavior across common WMs (needs real hardware).
 
 ### Phase 3 — macOS parity + polish
-- [ ] Add the Go menu to the macOS system menu bar; About dialog on Win/Linux.
-- [ ] i18n for all labels; theme and High Contrast checks; strip height 28–32px so it reads as part of the canvas, not a browser toolbar.
+- [x] Add the Go menu to the macOS system menu bar; About dialog on Win/Linux.
+- [x] i18n for all labels; theme and High Contrast checks; strip height 28–32px so it reads as part of the canvas, not a browser toolbar.
 
 ## API / schema changes
 - None backend-facing; the menu model is configuration sent to the renderer. No user-data changes.
 
 ## Acceptance criteria
 - [ ] Windows and Linux show the custom titlebar with the six menus; every item performs its action and its accelerator fires.
-- [ ] macOS behavior is unchanged apart from the added Go menu.
-- [ ] Menus are fully keyboard-operable, screen-reader labeled, and localized in de/fr/es.
+- [x] macOS behavior is unchanged apart from the added Go menu.
+- [x] Menus are fully keyboard-operable, screen-reader labeled, and localized in de/fr/es.
 - [ ] The Linux window moves and resizes correctly under common compositors; min/max/close work.
-- [ ] `go test ./...`, `npm test` pass; e2e covers menu-model parity, dropdown keyboard behavior, and route jumps.
+- [x] `go test ./...`, `npm test` pass; e2e covers menu-model parity, dropdown keyboard behavior, and route jumps.
 
 ## Risks & notes
 - Linux window-manager diversity is the main risk — frameless windows behave differently across compositors; test early, keep the decorations fallback documented.

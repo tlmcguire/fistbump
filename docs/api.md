@@ -145,6 +145,7 @@ Saved resume documents used as the base for tailoring.
 | `GET /v1/resumes` | none | `[ResumeVersion]` without `content`, newest first | SELECT `resumes` |
 | `POST /v1/resumes` | `{ "version_label", "target_position"?, "content"?, "from_master"? }`. Either `content` or `"from_master": true` is required. `from_master` renders the master resume to text. | `201` ResumeVersion | Reads master tables when `from_master`. INSERT `resumes`. |
 | `GET /v1/resumes/{id}` | none | ResumeVersion with `content` | SELECT `resumes` |
+| `GET /v1/resumes/{id}/diff?compare={other_id}` | none | `{ "from": {id, version_label, target_position, created_at}, "to": {…}, "hunks": [{section, heading, status, before, after, words}], "identical": false }` | What changed from the `compare` version to this one, with the Tailor's section and word diff. Read-only. 422 when `compare` is missing or the versions belong to different profiles; 404 for an unknown id |
 | `PUT /v1/resumes/{id}` | `{ "version_label"?, "target_position"?, "content"? }` | ResumeVersion | UPDATE `resumes`, sets `updated_at` |
 | `DELETE /v1/resumes/{id}` | none | `204`. Revisions, tailored resumes, and applications that referenced it keep their rows with `base_resume_id` set to `null`. | DELETE `resumes` (`ON DELETE SET NULL` on dependents) |
 
@@ -377,7 +378,7 @@ At launch or after a backend restart, the Tauri host supplies a stored remote ke
 
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
-| `GET /v1/models` | none | `[{ "id", "name", "repo", "file", "size_bytes", "min_ram_gb", "license", "installed": false, "fits_this_machine": true, "selected": false, "downloading": false }]` | Catalog from embedded `catalog.json`, installed state from disk, `selected` from `settings`: `ai.selected_model` for writing models, and for embedding models the active one (`search.embedding_model`, defaulting to the first installed in catalog order) |
+| `GET /v1/models` | none | `[{ "id", "name", "repo", "file", "size_bytes", "min_ram_gb", "license", "installed": false, "fits_this_machine": true, "selected": false, "downloading": false, "recommended": true, "reason": "…", "reason_note": "…" }]` | Catalog from embedded `catalog.json`; `recommended` marks the one writing model that fits this computer's memory comfortably (largest model within 60% of total RAM, 1.3x file size for the cache), with `reason` and, when free memory is low, `reason_note` — advice only, a chosen model is never replaced. Installed state from disk, `selected` from `settings`: `ai.selected_model` for writing models, and for embedding models the active one (`search.embedding_model`, defaulting to the first installed in catalog order) |
 | `GET /v1/models/{id}` | none | One model entry | Same |
 | `POST /v1/models/{id}/download` | none | `202` `{ "download_id": "abc" }`. `409` if already installed or downloading. | None. Writes a `.part` file in the data dir. |
 | `GET /v1/models/downloads/{download_id}` | none | `{ "state": "running\|verifying\|done\|failed\|cancelled", "bytes": 0, "total": 0, "error": null }` | None |
@@ -402,6 +403,8 @@ Events:
 |------|---------|------|
 | `state` | `{ "resync": true }` | Once per connection, on connect. The renderer re-fetches saved searches and schedules to recover any state it missed. |
 | `saved-search-run` | `{ "id", "name", "new_count", "changed_count", "partial", "error", "at" }` | When a scheduled search run finishes (scheduled or run-now). A failed run reports `error` with zero counts. `at` is the finish time, second precision, UTC. |
+| `revision-progress` | `{ "revision_id", "stage": "started"\|"chunk"\|"done"\|"failed", "section", "target_id", "label", "preview", "engine" }` | A tailoring round. `chunk` carries the draft of one resume part as a model writes it, at most about five a second per part. It is a preview that has not passed the guard: show it as a draft, never as a suggestion. `done` carries the `engine`, and the checked suggestions are then read from `GET /v1/revisions/{id}`. The rules engine sends only `started` and `done`. |
+| `draft-progress` | `{ "job_id", "kind", "preview" }` | A cover letter, answer or prep sheet being written by a model, while its `POST /v1/jobs/{id}/drafts` request is open. Preview only; the saved draft is that request's reply. |
 
 A subscriber that falls more than 32 events behind has events dropped for that connection only; it catches up from the next `state` event. Streams end when the client disconnects or the backend shuts down.
 

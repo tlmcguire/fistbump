@@ -703,7 +703,7 @@
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
         el("div", {class: "jl3-foot ruled-top"},
           el("span", {class: "ink-2", text: "Changes save as you make them. Archived applications are kept, only hidden."}),
-          el("span", {}, el("a", {href: "#/list", text: "Back to your jobs"}))));
+          el("span", {}, el("a", {href: "#/list", class: "link-solo", text: "Back to your jobs"}))));
       container.classList.add("v3", "tr3");
       fill(container, el("div", {class: "jl3-scroll"},
         el("div", {class: "jl3-grid"},

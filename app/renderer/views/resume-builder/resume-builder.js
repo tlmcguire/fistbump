@@ -486,6 +486,7 @@
     };
 
     //v3: how ready the master resume is, with each missing piece one click from its field
+    let readyPct = null; //the last readiness shown, so a resume finished here can be told from one that arrived finished
     const readySection = el("section", {class: "resume-section paper paper-adapt rs3-ready", "aria-labelledby": "resume-ready-h"});
     const drawReady = async () => {
       const m = await api().resume.get().catch(() => null);
@@ -502,9 +503,12 @@
       }
       const total = done.length + gaps.length;
       const pct = total ? Math.round((done.length / total) * 100) : 0;
+      //finishing the resume while you are here is Pico's moment; arriving at one that was already complete is not
+      if (readyPct !== null && readyPct < 100 && pct === 100) window.UI?.moment?.(0);
+      readyPct = pct;
       fill(readySection,
         el("div", {class: "paper-head"}, el("h2", {id: "resume-ready-h", text: "Ready to tailor?"})),
-        el("div", {class: "rs3-big"}, el("b", {class: "num", text: p ? `${pct}%` : "0%"}), el("span", {text: "complete"})),
+        el("div", {class: "rs3-big"}, window.UI.stat(el("b", {class: "num", text: p ? `${pct}%` : "0%"}), p ? pct : 0, "resume:ready", "%"), el("span", {text: "complete"})),
         done.map(d => el("div", {class: "rs3-check"}, inkMark("check"), el("span", {text: d}))),
         gaps.map(g => el("div", {class: "rs3-check"}, inkMark("open"), el("span", {text: g.title}),
           el("button", {type: "button", class: "btn", text: "Add", onclick: () => window.ResumeBuilder.reveal?.(g.target)}))),
@@ -527,7 +531,9 @@
         versionForm,
         versionsList));
  
-    container.replaceChildren(toolbar, el("div", {class: "content resume-content"}, editor, side));
+    //The cards join the page once they are filled, so they do not grow and push each other down as their content arrives.
+    const content = el("div", {class: "content resume-content"}, editor, side);
+    container.replaceChildren(toolbar);
  
     // --- Preview ---
  
@@ -850,6 +856,7 @@
               el("small", {text: [v.target_position, `saved ${formatSaved(v.created_at)}`].filter(Boolean).join(" · ")})),
             el("div", {class: "entry-actions"},
               el("button", {type: "button", "aria-expanded": String(open), onclick: () => toggleVersion(v)}, open ? "Hide" : "Show"),
+              el("button", {type: "button", onclick: () => window.VersionDiff.open(versions, v)}, "Compare…"),
               el("button", {type: "button", onclick: () => { renaming = v.id; renderVersions(); }}, "Rename"),
               el("button", {type: "button", class: "danger", onclick: () => deleteVersion(v)}, "Delete"))),
           open ? el("pre", {class: "preview-text", text: showing.content}) : null);
@@ -887,6 +894,10 @@
  
     // "Save as version" asks for a name, then saves the master resume as it is now (from_master).
     saveVersionButton.addEventListener("click", () => {
+      if (!importSection.hidden) {
+        say("Finish the import first: Apply or Discard it. A saved version is a snapshot of your master resume, and the import is not in it yet.", true);
+        return;
+      }
       if (!master.profile) {
         say("Save your profile first.", true);
         return;
@@ -1141,8 +1152,8 @@
         },
       });
 
-      const titleInput = el("input", {type: "text", placeholder: "e.g. Projects, Certifications, Awards"});
-      const bodyInput = el("textarea", {rows: 3, placeholder: "- Built an open-source CLI tool in Go..."});
+      const titleInput = el("input", {type: "text", "aria-label": "Section title", placeholder: "e.g. Projects, Certifications, Awards"});
+      const bodyInput = el("textarea", {rows: 3, "aria-label": "Section content", placeholder: "- Built an open-source CLI tool in Go..."});
       const addBtn = el("button", {type: "button", class: "primary", onclick: async () => {
         const t = titleInput.value.trim();
         const c = bodyInput.value.trim();
@@ -1204,7 +1215,7 @@
       renderEntries();
       renderCustomSections();
       refreshPreview();
-      await loadVersions();
+      try { await loadVersions(); } finally { if (!disposed) container.append(content); }
     })();
 
     // Home opens this view at something to fill in or look at: {field} in the profile, {kind, id, field}

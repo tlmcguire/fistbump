@@ -1,6 +1,6 @@
 # 30. Streaming AI output
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Planned
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Shipped
 **Depends on:** [14](14-saved-search-auto-refresh.md) — rides the SSE bus; the revision machinery exists (`backend/internal/api/revisions.go`).
 
 ## Goal
@@ -30,29 +30,29 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Provider streaming
-- [ ] SSE chunk parsing for OpenAI-compatible and llama-server responses; accumulate + validate JSON at the end.
-- [ ] Unit tests: chunk reassembly, malformed chunk handling, mid-stream failure fallback.
+- [x] SSE chunk parsing for OpenAI-compatible and llama-server responses; accumulate + validate JSON at the end.
+- [x] Unit tests: chunk reassembly, malformed chunk handling, mid-stream failure fallback.
 
 ### Phase 2 — Bus events
-- [ ] `revision-progress` events, throttled; draft-progress events for Kit.
-- [ ] Cancellation still works mid-stream (existing cancel route stops the provider request).
+- [x] `revision-progress` events, throttled; draft-progress events for Kit.
+- [x] Cancellation still works mid-stream (existing cancel route stops the provider request).
 
 ### Phase 3 — Renderer
-- [ ] Progressive card rendering in diff-view and Kit; completion gating for controls.
-- [ ] Replace whole-round elapsed timers with live "writing…" indicators; keep stall detection.
+- [x] Progressive card rendering in diff-view and Kit; completion gating for controls.
+- [x] Replace whole-round elapsed timers with live "writing…" indicators; keep stall detection.
 
 ### Phase 4 — Docs & tests
-- [ ] api.md event section; e2e: streamed revision completes with identical stored state as non-streaming.
+- [x] api.md event section; e2e: streamed revision completes with identical stored state as non-streaming.
 
 ## API / schema changes
 - SSE events `revision-progress`, `draft-progress` on `GET /v1/events`. No DB change.
 
 ## Acceptance criteria
-- [ ] First visible suggestion text arrives within ~1 s of round start on local and remote engines.
-- [ ] Stored revisions are byte-identical to non-streaming runs (same engine, same input).
-- [ ] Controls stay disabled until a suggestion is complete; no half-suggestion can be accepted.
-- [ ] Cancel mid-stream stops generation and leaves honest state.
-- [ ] `go test ./...` and e2e pass.
+- [x] First visible suggestion text arrives within ~1 s of round start on local and remote engines.
+- [x] Stored revisions are byte-identical to non-streaming runs (same engine, same input).
+- [x] Controls stay disabled until a suggestion is complete; no half-suggestion can be accepted.
+- [x] Cancel mid-stream stops generation and leaves honest state.
+- [x] `go test ./...` and e2e pass.
 
 ## Risks & notes
 - Some providers advertise streaming but return errors late; keep the non-streaming fallback path tested.

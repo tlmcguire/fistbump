@@ -196,6 +196,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/resumes", s.resumeCreate},
 		{"GET /v1/resumes/{id}", s.resumeGetOne},
 		{"PUT /v1/resumes/{id}", s.resumeUpdate},
+		{"GET /v1/resumes/{id}/diff", s.resumeDiff},
 		{"DELETE /v1/resumes/{id}", s.resumeDelete},
 		{"GET /v1/plugins", s.pluginsInstalled},
 		{"GET /v1/plugins/catalog", s.pluginCatalog},
@@ -307,6 +308,7 @@ func unbuiltRoutePatterns() []string {
 		"POST /v1/resumes",
 		"GET /v1/resumes/{id}",
 		"PUT /v1/resumes/{id}",
+		"GET /v1/resumes/{id}/diff",
 		"DELETE /v1/resumes/{id}",
 		// Jobs
 		"POST /v1/jobs/parse",

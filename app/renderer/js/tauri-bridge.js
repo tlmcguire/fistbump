@@ -74,6 +74,12 @@
     setZoom: (factor) => {
       if ([0.9, 1, 1.15, 1.3].includes(factor)) {
         getCurrentWebview().setZoom(factor).catch(() => {});
+        // Zoom shrinks the page's own width (a 1240px window at 130% is a 954px page), which trips the compact layouts
+        // in a window that looks roomy. The smallest window grows with the zoom, so the page keeps its proportions.
+        const win = window.__TAURI__?.window;
+        if (win?.getCurrentWindow && win?.LogicalSize) {
+          win.getCurrentWindow().setMinSize(new win.LogicalSize(Math.round(760 * factor), Math.round(520 * factor))).catch(() => {});
+        }
       }
     },
 
@@ -127,6 +133,7 @@
     resumes: {
       list: () => call('resumes:list'),
       get: (id) => call('resumes:get', id),
+      diff: (id, otherId) => call('resumes:diff', id, otherId),
       create: (body) => call('resumes:create', body),
       update: (id, body) => call('resumes:update', id, body),
       delete: (id) => call('resumes:delete', id),
@@ -266,6 +273,8 @@
       onFocusSearch: (cb) => { listen('app:focus-search', () => cb()); },
       onDeepLink: (cb) => { listen('app:deep-link', (event) => cb(String(event.payload || ''))); },
       setMenuState: (state) => call('app:setMenuState', state || {}),
+      menuModel: () => call('app:menuModel'),
+      menuInvoke: (id) => call('app:menuInvoke', String(id || '')),
       onMenu: (cb) => { listen('app:menu', (event) => cb(String(event.payload || ''))); },
     },
 
@@ -359,8 +368,8 @@
     },
   };
 
-  // Native-style Windows titlebar buttons for frameless Mica windows.
-  if (platform === 'win32' && window.__TAURI__.window?.getCurrentWindow) {
+  // Native-style titlebar buttons for the frameless Windows and Linux windows.
+  if ((platform === 'win32' || platform === 'linux') && window.__TAURI__.window?.getCurrentWindow) {
     const mountWinControls = () => {
       if (document.querySelector('.win-controls')) return;
       const win = window.__TAURI__.window.getCurrentWindow();
@@ -380,9 +389,39 @@
       addBtn('Maximize', 'win-max', '<svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg>', () => win.toggleMaximize());
       addBtn('Close', 'win-close', '<svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8"/></svg>', () => win.close());
       document.body.appendChild(bar);
+      // The maximize button shows which way it will go: a square to maximize, two squares to restore.
+      const maxBtn = bar.querySelector('.win-max');
+      const RESTORE = '<svg viewBox="0 0 10 10"><rect x="1.5" y="2.5" width="6" height="6"/><path d="M3 2.5V1.5h5.5v5.5H7.5"/></svg>';
+      const MAXIMIZE = '<svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg>';
+      const sync = async () => {
+        try {
+          const max = await win.isMaximized();
+          maxBtn.innerHTML = max ? RESTORE : MAXIMIZE;
+          maxBtn.setAttribute('aria-label', max ? 'Restore' : 'Maximize');
+          document.documentElement.classList.toggle('win-maximized', max);
+        } catch { /* the window API is not there (tests) */ }
+      };
+      sync();
+      win.onResized?.(sync);
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountWinControls);
-    else mountWinControls();
+    // Double-clicking the titlebar maximizes or restores, the way windows behave on these
+    // platforms. The drag region takes the window on movement, but a double-click made without
+    // moving still reaches the page.
+    const attachTitlebarDouble = () => {
+      const bar = document.querySelector('.titlebar');
+      if (!bar || bar.__dblAttached) return;
+      bar.__dblAttached = true;
+      bar.addEventListener('dblclick', () => {
+        window.__TAURI__.window?.getCurrentWindow?.()?.toggleMaximize?.();
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountWinControls);
+      document.addEventListener('DOMContentLoaded', attachTitlebarDouble);
+    } else {
+      mountWinControls();
+      attachTitlebarDouble();
+    }
   }
 
   // Right-click menu for https: links (Open in Browser / Copy Link).

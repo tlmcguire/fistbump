@@ -162,7 +162,12 @@ window.FistBumpAPI = {
     const plain = window.FistBumpAPI.applications[name];
     window.FistBumpAPI.applications[name] = async (...args) => {
       const app = await plain(...args);
-      if (args.some(a => a && typeof a === "object" && "status" in a)) window.Sound?.cue(app?.status === "Offered" ? "offer" : app?.status === "Applied" ? "sent" : "");
+      if (args.some(a => a && typeof a === "object" && "status" in a)) {
+        window.Sound?.cue(app?.status === "Offered" ? "offer" : app?.status === "Applied" ? "sent" : "");
+        if (app?.status === "Offered") window.UI?.moment?.("offer");
+        else if (app?.status === "Applied") window.UI?.moment?.(3);
+        else if (app?.status === "Interviewing") window.UI?.moment?.(4);
+      }
       return app;
     };
   }
@@ -170,6 +175,15 @@ window.FistBumpAPI = {
   //phase 5
   window.FistBumpAPI.revisions = wrap("revisions", ["create", "queue", "list", "get", "cancel", "delete"]);
   window.FistBumpAPI.suggestions = wrap("suggestions", ["accept", "reject", "edit"]);
+  //small actions get the quieter tick when "Sounds for small actions" is on
+  for (const [name, cue] of [["accept", "tick"], ["reject", "rejected"]]) {
+    const plain = window.FistBumpAPI.suggestions[name];
+    window.FistBumpAPI.suggestions[name] = async (...args) => { const out = await plain(...args); window.Sound?.cue(cue); return out; };
+  }
+  {
+    const plain = window.FistBumpAPI.jobs.create;
+    window.FistBumpAPI.jobs.create = async (...args) => { const out = await plain(...args); window.Sound?.cue("saved"); return out; };
+  }
   window.FistBumpAPI.tailored = wrap("tailored", ["create", "createBlank", "list", "library", "get", "update", "diff", "delete", "export", "exportPacket", "previewPdf"]);
   window.FistBumpAPI.sources = wrap("sources", ["status", "test", "setKeys"]);
   window.FistBumpAPI.ai = wrap("ai", ["status", "setMode", "setRemote", "clearRemote", "test"]);

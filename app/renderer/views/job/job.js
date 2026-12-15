@@ -219,7 +219,7 @@
         ].filter(Boolean);
         fill(parts.decide,
           el("div", {class: "job3-fit"},
-            el("span", {class: "job3-fit-n num", text: fit === null ? "—" : fit.total ? `${fit.percent}%` : "n/a"}),
+            (n => { if (fit && fit.total) window.UI.stat(n, fit.percent, `job:fit:${window.JobPage.jobId}`, "%"); return n; })(el("span", {class: "job3-fit-n num", text: fit === null ? "—" : fit.total ? `${fit.percent}%` : "n/a"})),
             el("span", {class: "job3-fit-l", text: "fit"})),
           el("p", {class: "ink-2 job3-fit-sub", text: sub}),
           el("button", {type: "button", class: "btn btn-primary job3-go", text: step.label, onclick: step.run}),
