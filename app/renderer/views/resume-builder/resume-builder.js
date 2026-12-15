@@ -930,9 +930,11 @@
               : "No changes between these versions. Tick “Show unchanged sections” to see the full text."})));
           return;
         }
-        diffBox.replaceChildren(...shown.map(h => el("div", {class: "diff-cols compare-hunk"},
-          el("div", {class: "diff-col"}, el("h4", {text: `${title(h)} · ${h.status}`}), side(h, "before")),
-          el("div", {class: "diff-col"}, side(h, "after")))));
+        diffBox.replaceChildren(...shown.map(h => el("div", {class: "compare-hunk"},
+          el("h4", {text: `${title(h)} · ${h.status}`}),
+          el("div", {class: "diff-cols"},
+            el("div", {class: "diff-col"}, side(h, "before")),
+            el("div", {class: "diff-col"}, side(h, "after"))))));
       };
       const load = async () => {
         const otherId = Number(picker.value);
