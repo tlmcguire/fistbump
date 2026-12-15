@@ -16,13 +16,13 @@ Item 23 (skill-first search), item 21 (posting currency handling) and item 19 (t
 | 21 | [Posting currency handling](21-posting-currency-handling.md) (non-USD pay) | M | After or alongside 19. |
 | 23 | [Skill-first search](23-skill-first-search.md) ("jobs that require Rust") | M | After or alongside 19. |
 
-## Wave 3 — UX & AI feel
+## Wave 3 — UX & AI feel (shipped; 43 awaits a hardware check)
 
 | # | Feature | Effort | Sequencing |
 |---|---------|--------|------------|
-| 29 + 33 | [First-run setup wizard](29-first-run-wizard.md) + [hardware-aware model advice](33-hardware-model-advice.md) | M + S | Together: a better first-run experience for new users. |
-| 30 | [Streaming AI output](30-streaming-ai.md) | M | Perceived speed on the core loop. Note: doesn't strictly need Wave 1's SSE bus — SSE-from-llama-server is independent. |
-| 43 | [Custom titlebar & menu strip](43-custom-titlebar-windows-linux.md) | M | User-requested; can start anytime. Windows is already frameless with Mica + controls (only the menu strip is missing); Linux needs frameless parity; macOS gains only the Go menu. |
+| 29 + 33 | [First-run setup wizard](29-first-run-wizard.md) + [hardware-aware model advice](33-hardware-model-advice.md) | M + S | Together: a better first-run experience for new users. **Shipped.** |
+| 30 | [Streaming AI output](30-streaming-ai.md) | M | Perceived speed on the core loop. Note: doesn't strictly need Wave 1's SSE bus — SSE-from-llama-server is independent. **Shipped.** |
+| 43 | [Custom titlebar & menu strip](43-custom-titlebar-windows-linux.md) | M | User-requested; can start anytime. Windows is already frameless with Mica + controls (only the menu strip is missing); Linux needs frameless parity; macOS gains only the Go menu. **Built; titlebar double-click added; awaiting a check on real Windows and Linux windows.** |
 
 ## Wave 4 — Tracker CRM
 
@@ -35,7 +35,7 @@ Item 23 (skill-first search), item 21 (posting currency handling) and item 19 (t
 
 ## Wave 5 — Fill-in
 
-[24 cross-search dedupe](24-cross-search-dedupe.md) ("seen in another search"), [25 company view](25-company-view.md) (every opening at one company across boards), [31 resume version-to-version diff](31-resume-version-diff.md), [32 native Anthropic & Gemini providers](32-anthropic-gemini-providers.md), [38 full JSON export](38-json-export.md), [39 webhook / script hooks](39-webhook-hooks.md). Fill in as capacity allows.
+[24 cross-search dedupe](24-cross-search-dedupe.md) ("seen in another search"), [25 company view](25-company-view.md) (every opening at one company across boards), [31 resume version-to-version diff](31-resume-version-diff.md) (shipped), [32 native Anthropic & Gemini providers](32-anthropic-gemini-providers.md), [38 full JSON export](38-json-export.md), [39 webhook / script hooks](39-webhook-hooks.md). Fill in as capacity allows.
 
 ## Later (as decided)
 

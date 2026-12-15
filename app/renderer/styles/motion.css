@@ -51,7 +51,7 @@
 .cards > .draft-card:nth-child(3) { animation-delay: 70ms; }
 .cards > .draft-card:nth-child(n+4) { animation-delay: 100ms; }
 .likely-questions:not([hidden]), .tracker-bulk:not([hidden]) { animation: card-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-#history:not([hidden]) { animation: menu-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: top right; }
+#history:not([hidden]) { animation: menu-in 200ms var(--ease-overshoot) both; transform-origin: top right; }
 
 /* ---------- Search filters: a drawer that opens under the search bar ---------- */
 
@@ -62,20 +62,26 @@
   transition:
     height 280ms var(--ease-out),
     padding-block 280ms var(--ease-out),
+    margin-top 280ms var(--ease-out),
+    border-top-width 280ms var(--ease-out),
     opacity 200ms ease,
     display 280ms allow-discrete;
 }
+/* Closed, the drawer also gives back everything it adds around itself (its border, and the row gap above it),
+   so the toolbar settles at its final height as the drawer folds and nothing jumps when it finally leaves layout. */
 #filters[hidden] {
   overflow: clip;
-  display: none !important;
+  display: none;
   height: 0;
   padding-block: 0;
+  margin-top: calc(var(--toolbar-gap, 8px) * -1);
+  border-top-width: 0;
   opacity: 0;
-  transition-duration: 170ms, 170ms, 120ms, 170ms;
+  transition-duration: 170ms, 170ms, 170ms, 170ms, 120ms, 170ms;
   transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
 }
 @starting-style {
-  #filters:not([hidden]) { height: 0; padding-block: 0; opacity: 0; }
+  #filters:not([hidden]) { height: 0; padding-block: 0; margin-top: calc(var(--toolbar-gap, 8px) * -1); border-top-width: 0; opacity: 0; }
 }
 @keyframes field-in {
   from { opacity: 0; transform: translateY(-6px); }
@@ -131,9 +137,9 @@ html[data-vt="language"]::view-transition-new(root) {
   left: 0;
   width: var(--pill-w);
   transform: translateX(var(--pill-x));
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--raised);
-  box-shadow: var(--lit, inset 0 1px 0 rgb(var(--tint) / 0.08)), 0 1px 3px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--lit, inset 0 1px 0 rgb(var(--tint) / 0.08)), 0 1px 3px var(--black-28);
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pill-still::before { transition: none !important; }
@@ -173,7 +179,7 @@ html[data-vt="language"]::view-transition-new(root) {
   inset: 0;
   background: linear-gradient(100deg, transparent 30%, rgb(var(--tint) / 0.07) 50%, transparent 70%);
   transform: translateX(-100%);
-  animation: shimmer-slide 1.6s ease-in-out infinite;
+  animation: shimmer-slide 1.6s ease-in-out 4; /* a few passes, then the placeholder rests: a long wait is not a marquee */
 }
 .skeleton:nth-child(2) { animation-delay: 60ms; }
 .skeleton:nth-child(3) { animation-delay: 120ms; }
@@ -182,9 +188,9 @@ html[data-vt="language"]::view-transition-new(root) {
 
 /* A card highlights cleanly when decided without scaling text */
 @keyframes decided {
-  0%   { box-shadow: 0 0 0 0 rgba(143, 227, 176, 0); }
-  35%  { box-shadow: 0 0 0 3px rgba(143, 227, 176, 0.22); }
-  100% { box-shadow: 0 0 0 0 rgba(143, 227, 176, 0); }
+  0%   { box-shadow: 0 0 0 0 var(--mint-0); }
+  35%  { box-shadow: 0 0 0 3px var(--mint-22); }
+  100% { box-shadow: 0 0 0 0 var(--mint-0); }
 }
 .tailor-card.decided { animation: decided 420ms var(--ease-out); }
 .tailor-card.decided[data-state="rejected"] { animation: none; }
@@ -203,8 +209,8 @@ html[data-vt="language"]::view-transition-new(root) {
 
 /* When everything is decided the Build button gets one ring of attention */
 @keyframes ready {
-  0%   { box-shadow: 0 0 0 0 rgba(206, 166, 21, 0.55); }
-  100% { box-shadow: 0 0 0 14px rgba(206, 166, 21, 0); }
+  0%   { box-shadow: 0 0 0 0 var(--gold-55); }
+  100% { box-shadow: 0 0 0 14px var(--gold-0); }
 }
 button.ready { animation: ready 900ms var(--ease-out) 1; }
 
@@ -215,7 +221,7 @@ button.ready { animation: ready 900ms var(--ease-out) 1; }
 
 @keyframes flash {
   0%, 100% { background-color: transparent; }
-  30%      { background-color: rgba(185, 208, 255, 0.2); }
+  30%      { background-color: var(--periwinkle-20); }
 }
 .tracker-table tr.flash td { animation: flash 900ms ease; }
 .stage-select.pop, .badge.pop { animation: pop 380ms var(--ease-out); }
@@ -244,11 +250,11 @@ button.ready { animation: ready 900ms var(--ease-out) 1; }
 @keyframes dialog-out {
   to { opacity: 0; transform: translateY(4px) scale(0.98); }
 }
-dialog.ask[open] { animation: dialog-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+dialog.ask[open] { animation: dialog-in 260ms var(--ease-overshoot) both; }
 dialog.ask[open]::backdrop { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fade-in 220ms ease both; }
 dialog.ask.closing { animation: dialog-out 130ms cubic-bezier(0.4, 0, 1, 1) both; }
 dialog.ask.closing::backdrop { animation: fade-out 130ms ease both; }
-.dialog-close { transition: background-color 140ms ease, color 140ms ease, transform 200ms var(--ease-spring); }
+.dialog-close { transition: background-color 140ms ease, color 140ms ease, transform 200ms var(--ease-settle); }
 @media (hover: hover) and (pointer: fine) { .dialog-close:hover { transform: rotate(90deg); } }
 
 /* ---------- Tooltips ---------- */
@@ -265,7 +271,7 @@ dialog.ask.closing::backdrop { animation: fade-out 130ms ease both; }
 
 button, .button { transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease, box-shadow 200ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease; }
 @media (hover: hover) and (pointer: fine) {
-  button.primary:hover:not(:disabled), .button.primary:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(206, 166, 21, 0.28); }
+  button.primary:hover:not(:disabled), .button.primary:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 var(--white-35), 0 6px 12px -4px var(--black-45); }
 }
 button:active:not(:disabled), .button:active { transform: scale(0.98); }
 .home-row { transition: background-color 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -287,7 +293,6 @@ button:active:not(:disabled), .button:active { transform: scale(0.98); }
    tick draws itself. A selector on the button cannot reach those parts, but custom properties inherit into
    them, so the playing control names each part's animation in a variable, and a part with no name plays none. */
 
-:root { --ease-spring: cubic-bezier(0.22, 1, 0.36, 1); } /* the keyframes carry the overshoot; the curve only settles */
 
 :is(button, a, [role="tab"], .nav-item):is([data-ico], :not(.nav-item)[aria-selected="true"], :not(.nav-item)[aria-current="page"]) {
   --ico-knob-a: ico-knob-a;
@@ -313,12 +318,12 @@ svg.icon:has(> use[href="#i-home"])     { --ico: ico-hop 560ms var(--ease-out); 
 svg.icon:has(> use[href="#i-search"])   { --ico: ico-scan 760ms ease-in-out; }
 svg.icon:has(> use[href="#i-bookmark"]) { --ico: ico-settle 620ms var(--ease-out); transform-origin: 50% 100%; }
 svg.icon:has(> use[href="#i-pencil"])   { --ico: ico-scribble 620ms var(--ease-out); }
-svg.icon:has(> use[href="#i-x"])        { --ico: ico-quarter 420ms var(--ease-spring); }
+svg.icon:has(> use[href="#i-x"])        { --ico: ico-quarter 420ms var(--ease-settle); }
 svg.icon:has(> use[href="#i-shield"])   { --ico: ico-pulse 520ms var(--ease-out); }
 svg.icon:has(> use[href="#i-cloud"])    { --ico: ico-drift 900ms ease-in-out; }
-svg.icon:has(> use[href="#i-expand"])   { --ico: ico-grow 460ms var(--ease-spring); }
-svg.icon:has(> use[href="#i-collapse"]) { --ico: ico-shrink 460ms var(--ease-spring); }
-svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-spring); }
+svg.icon:has(> use[href="#i-expand"])   { --ico: ico-grow 460ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-collapse"]) { --ico: ico-shrink 460ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-settle); }
 
 @keyframes ico-cast     { 0% { transform: none; } 30% { transform: rotate(-16deg); } 60% { transform: rotate(9deg); } 100% { transform: none; } }
 @keyframes ico-hop      { 0% { transform: none; } 15% { transform: scale(1.08, 0.88); } 45% { transform: translateY(-3px) scale(0.96, 1.06); } 75% { transform: scale(1.05, 0.94); } 100% { transform: none; } }
@@ -341,9 +346,9 @@ svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-spring
 #i-wand .spark      { transform-box: fill-box; transform-origin: center; animation: var(--ico-twinkle, none) 640ms var(--ease-out) both; }
 #i-wand .spark.late { animation-delay: 140ms; }
 #i-clock .hand      { transform-origin: 12px 12px; animation: var(--ico-sweep, none) 900ms var(--ease-out) both; }
-#i-link .half.a     { animation: var(--ico-apart-a, none) 520ms var(--ease-spring) both; }
-#i-link .half.b     { animation: var(--ico-apart-b, none) 520ms var(--ease-spring) both; }
-#i-external .arrow  { animation: var(--ico-launch, none) 560ms var(--ease-spring) both; }
+#i-link .half.a     { animation: var(--ico-apart-a, none) 520ms var(--ease-settle) both; }
+#i-link .half.b     { animation: var(--ico-apart-b, none) 520ms var(--ease-settle) both; }
+#i-external .arrow  { animation: var(--ico-launch, none) 560ms var(--ease-settle) both; }
 #i-person .head     { animation: var(--ico-nod, none) 520ms var(--ease-out) both; }
 /* A tick or a line writes itself again: each has pathLength="1", so one dash is the whole stroke. */
 #i-check .tick, #i-shield .tick, #i-file .lines, #i-paste .lines { stroke-dasharray: 1; animation: var(--ico-draw, none) 560ms ease-in-out both; }
@@ -382,7 +387,7 @@ input[type="checkbox"]:active:not(:disabled), input[type="radio"]:active:not(:di
 
 /* The switch knob springs across and stretches a little while pressed */
 input.switch { transition: background-color 180ms ease, box-shadow 180ms ease; }
-input.switch::after { transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1), width 160ms var(--ease-out); }
+input.switch::after { transition: transform 260ms var(--ease-overshoot), width 160ms var(--ease-out); }
 input.switch:active:not(:disabled)::after { width: 23px; }
 input.switch:checked:active:not(:disabled)::after { transform: translateX(11px); }
 
@@ -390,10 +395,7 @@ input.switch:checked:active:not(:disabled)::after { transform: translateX(11px);
 .nav-item, .tree-head, .tree-leaf { transition: background-color 140ms ease, color 140ms ease; }
 .nav-item:active:not(:disabled), .tree-leaf:active:not(:disabled) { transform: scale(0.985); }
 .result { transition: background-color 140ms ease; }
-:root .v3 .jl3-card { transition: transform 200ms var(--ease-out), box-shadow 220ms ease; }
-@media (hover: hover) and (pointer: fine) {
-  :root .v3 .jl3-card:hover { transform: translateY(-2px); box-shadow: 0 16px 24px -16px rgba(0, 0, 0, 0.7), 0 1px 2px rgba(0, 0, 0, 0.18); }
-}
+/* Board cards lift and press in v3.css ("Tactility: lift and press"), where reduced motion is handled in one place. */
 a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140ms ease; }
 
 /* Messages arrive instead of appearing */
@@ -459,7 +461,7 @@ html.motion-gentle[data-vt="language"]::view-transition-new(root) { animation: f
 .motion-gentle .answer-note, .motion-gentle .milestone { animation: fade-in 200ms ease-out both; }
 
 @keyframes undo-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
-.undo-toast{animation:undo-in .22s cubic-bezier(.2,.8,.2,1) both}
+.undo-toast{animation:undo-in .24s var(--ease-overshoot) both}
 @keyframes undo-out{to{opacity:0;transform:translate(-50%,6px)}}
 .undo-toast.leaving{animation:undo-out 140ms cubic-bezier(.4,0,1,1) both;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.undo-toast,.undo-toast.leaving{animation:none}}
@@ -480,3 +482,9 @@ html.motion-gentle[data-vt="language"]::view-transition-new(root) { animation: f
 @keyframes row-out { to { opacity: 0; transform: translateY(-4px); } }
 .row-leaving { animation: row-out 160ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
 .motion-gentle .row-leaving { animation-name: fade-out; }
+
+/* An auto-tailor round that arrives while the page is open: a soft highlight that fades, nothing that moves. */
+@keyframes arrival-glow { from { background-color: var(--periwinkle-20); } to { background-color: transparent; } }
+.search-check-row.arrived { animation: arrival-glow 1600ms var(--ease-out) both; }
+:root.reduce-motion .search-check-row.arrived { animation: none; }
+@media (prefers-reduced-motion: reduce) { .search-check-row.arrived { animation: none; } }

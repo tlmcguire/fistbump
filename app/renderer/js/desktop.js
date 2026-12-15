@@ -176,6 +176,50 @@
     }
   }
 
+  // ---------- double-click opens a row, as in a file manager ----------
+  document.addEventListener("dblclick", event => {
+    const t = event.target;
+    if (!(t instanceof Element) || t.closest("button, a, input, select, textarea, label, summary, [role='button']")) return;
+    const tr = t.closest("tr[data-id]");
+    const card = t.closest("[data-job]");
+    const open = tr?.querySelector(".tr3-title") || card?.querySelector(".jl3-card-open, .jl3-open");
+    if (open) { window.getSelection?.()?.removeAllRanges(); open.click(); }
+  });
+
+  // ---------- the drop veil: a file dragged over the window says what dropping it will do ----------
+  //While dragging, the browser shows the file's type but not its name, so the hint follows the type.
+  const DROP_HINTS = [
+    [/^(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text)$/, "Drop to import your resume", "resume"],
+    [/^message\/rfc822$/, "Drop to import job alerts", "find"],
+    [/^text\//, "Drop to paste a job posting", "paste"],
+  ];
+  let veil = null;
+  let depth = 0;
+  const hint = event => {
+    const item = [...(event.dataTransfer?.items || [])].find(i => i.kind === "file");
+    const type = item?.type || "";
+    return DROP_HINTS.find(([re]) => re.test(type)) || [null, "Drop to import", "any"];
+  };
+  const showVeil = event => {
+    const [, text, dest] = hint(event);
+    if (!veil) {
+      veil = document.createElement("div");
+      veil.className = "drop-veil";
+      veil.setAttribute("role", "status");
+      veil.append(document.createElement("div"));
+      document.body.appendChild(veil);
+    }
+    veil.dataset.dest = dest;
+    veil.firstChild.textContent = text;
+  };
+  const hideVeil = () => { depth = 0; veil?.remove(); veil = null; };
+  const hasFiles = event => [...(event.dataTransfer?.types || [])].includes("Files");
+  document.addEventListener("dragenter", event => { if (hasFiles(event)) { depth++; showVeil(event); } });
+  document.addEventListener("dragover", event => { if (hasFiles(event)) showVeil(event); });
+  document.addEventListener("dragleave", event => { if (hasFiles(event) && --depth <= 0) hideVeil(); });
+  document.addEventListener("drop", hideVeil, true);
+  window.addEventListener("blur", hideVeil);
+
   // ---------- files dropped on the window ----------
   const POSTING = ["txt", "md", "markdown", "html", "htm"];
   const RESUME = ["pdf", "docx", "odt"];
@@ -244,6 +288,7 @@
     "go-calendar": () => document.getElementById("nav-calendar").click(),
     shortcuts: () => window.App.openSettings("desktop", "set-keys"),
     report: () => window.Report?.open(),
+    about: () => window.MenuStrip?.about(),
   };
   window.Desktop.menu = action => MENU[action]?.();
   if (desk?.onMenu) {

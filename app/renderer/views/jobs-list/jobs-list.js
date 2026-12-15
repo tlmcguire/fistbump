@@ -168,7 +168,7 @@
         const stageTabs = el("div", {class: "jl3-stages", role: "tablist", "aria-label": "Stage"}, STAGES.map(s => el("button", {
           type: "button", role: "tab", "aria-selected": String(prefs.stage === s.key),
           onclick: () => { prefs.stage = s.key; page = 0; picked.clear(); writePrefs(prefs); draw(); },
-        }, s.label, el("span", {class: "num", text: String(counts[s.key])}))));
+        }, s.label, window.UI.stat(el("span", {class: "num", text: String(counts[s.key])}), counts[s.key], `jobs:tab:${s.key}`))));
         const quick = (key, label) => el("button", {type: "button", class: "jl3-quick", "aria-pressed": String(prefs[key]),
           onclick: () => { prefs[key] = !prefs[key]; page = 0; picked.clear(); writePrefs(prefs); draw(); }}, label);
         const filter = el("input", {type: "search", class: "jl3-filter", placeholder: "Filter by company or title", "aria-label": "Filter by company or title", value: query});
@@ -186,6 +186,7 @@
         const groups = [];
         if (!entries.length) {
           groups.push(el("div", {class: "jl3-empty"},
+            window.UI.pico("33-empty-tracker.png", "jl3-empty-pico"),
             el("b", {text: "No jobs yet"}),
             el("p", {class: "ink-2", text: "Search the job boards, paste a link, or paste a posting into the bar below. Every job you save shows up here."}),
             el("button", {type: "button", class: "btn btn-primary", text: "Find jobs", onclick: () => window.Omnibox?.focus()})));
@@ -229,7 +230,7 @@
             pagination,
             el("div", {class: "jl3-foot ruled-top"},
               el("span", {class: "ink-2", text: "Archived jobs, the Trash and jobs that did not move forward are under Closed."}),
-              el("span", {}, el("a", {href: "#/tracker", text: "Tracker table, export and offer comparison"}))))));
+              el("span", {}, el("a", {href: "#/tracker", class: "link-solo", text: "Tracker table, export and offer comparison"}))))));
       }
 
       // ---------- Board: one column per stage, moved with buttons, never by dragging ----------
@@ -244,7 +245,7 @@
         return el("section", {class: "jl3-board", "aria-label": "Jobs by stage"}, cols.map(s => {
           const cards = list.filter(e => e.stage === s.key);
           return el("div", {class: "jl3-col", "aria-labelledby": `jl3-col-${s.key}`},
-            el("div", {class: "jl3-col-head"}, el("h2", {id: `jl3-col-${s.key}`, text: s.label}), el("span", {class: "num ink-2", text: String(cards.length)})),
+            el("div", {class: "jl3-col-head"}, el("h2", {id: `jl3-col-${s.key}`, text: s.label}), window.UI.stat(el("span", {class: "num ink-2", text: String(cards.length)}), cards.length, `jobs:col:${s.key}`)),
             cards.length ? cards.map(card) : el("p", {class: "jl3-col-empty ink-2", text: s.key === "offer" ? "Your first offer goes here" : "Nothing here yet"}));
         }));
       }

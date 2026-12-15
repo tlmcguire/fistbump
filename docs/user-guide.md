@@ -49,6 +49,8 @@ If your Linux is missing the libraries the app needs, the message will say which
 
 Fistbump opens on **Home**. Everything is reached from the bar at the top of the window: **Home**, **Jobs**, **Resume**, the search box, and the gear for **Settings**. Press **⌘K** (or **Ctrl+K**) to jump to the search box from anywhere.
 
+The first time you open Fistbump, Pico walks you through a short setup: bring in your resume, say what kind of work you are looking for, and run a first search. Every step can be skipped — Esc leaves, and the tour shows only once; Settings and the command palette can replay it.
+
 Home shows what needs you today, your next seven days (follow-ups, interviews and closing dates), every job by stage, and new postings that match your target roles. Start with your resume.
 
 ### 1. Build your master resume
@@ -167,7 +169,7 @@ In **Settings**, under **AI suggestions**, **Who writes suggestions** shows whic
 
 ### Downloading a local model
 
-You can download a small model that runs on your own computer. In **Settings**, under **AI suggestions** and **Local model**, pick one and download it. The download comes from Hugging Face, so it needs a connection once.
+You can download a small model that runs on your own computer. In **Settings**, under **AI suggestions** and **Local model**, pick one and download it. Fistbump marks the model that fits your computer's memory with a recommendation and says why — advice only; a model you have chosen is never replaced. While a model writes, suggestions and drafts stream in as they are generated, so you watch progress instead of waiting for the whole thing. The download comes from Hugging Face, so it needs a connection once.
 
 | Model | Download size | Memory it needs |
 |-------|---------------|-----------------|
@@ -236,7 +238,7 @@ In **Settings**, under **Appearance & accessibility**, you can choose from 11 st
 
 ## The menu bar
 
-On a Mac the menu bar follows the usual layout. **File** starts a new search (⌘N), pastes a job posting (⇧⌘N), imports a resume (⌘O) and exports your applications as a spreadsheet (⇧⌘E). **Edit** has Find (⌘F) for the search box on the page you are on. **View** has day or night, the navigation bar, text size and full screen. **Go** moves Back and Forward (⌘[ and ⌘]), to each place (⌘1 to ⌘6) and to the search box (⌘K). **Help** opens this guide, the keyboard shortcuts, and **Report an Issue**. On Windows and Linux the same menus are in the window, with Settings and Quit under File.
+On a Mac the menu bar follows the usual layout. **File** starts a new search (⌘N), pastes a job posting (⇧⌘N), imports a resume (⌘O) and exports your applications as a spreadsheet (⇧⌘E). **Edit** has Find (⌘F) for the search box on the page you are on. **View** has day or night, the navigation bar, text size and full screen. **Go** moves Back and Forward (⌘[ and ⌘]), to each place (⌘1 to ⌘6) and to the search box (⌘K). **Help** opens this guide, the keyboard shortcuts, and **Report an Issue**. On Windows and Linux the same menus are in the window, with Settings and Quit under File. Those windows are frameless: the titlebar carries the menus and the window buttons, and double-clicking the titlebar maximizes or restores the window.
 
 Use **Cmd+P** on macOS or **Ctrl+P** on Windows and Linux to open the command palette. It includes saved searches, agent approvals, and direct links to Settings.
 

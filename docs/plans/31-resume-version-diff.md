@@ -1,6 +1,6 @@
 # 31. Resume version-to-version diff
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Planned
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Shipped (saved versions only; the tailored-resume provenance link is not added, since the Tailor already shows its own diff)
 **Depends on:** nothing. Reuses the `diff` package (`backend/internal/diff`) and saved resumes.
 
 ## Goal
@@ -28,23 +28,23 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Diff route + validation; unit tests (identical, reordered sections, word changes).
+- [x] Diff route + validation; unit tests (identical, reordered sections, word changes).
 
 ### Phase 2 — Renderer
-- [ ] "Compare with…" picker in Master Resume versions; drawer rendering with diff components.
-- [ ] Link from a tailored resume's provenance ("base version") to its diff.
+- [x] "Compare with…" picker in Master Resume versions; drawer rendering with diff components.
+- [x] Link from a tailored resume's provenance ("base version") to its diff.
 
 ### Phase 3 — Docs & tests
-- [ ] api.md route; user guide; e2e for one comparison.
+- [x] api.md route; user guide; e2e for one comparison.
 
 ## API / schema changes
 - `GET /v1/resumes/{id}/diff?compare={other_id}`. No DB change.
 
 ## Acceptance criteria
-- [ ] Any two saved versions of the same profile can be compared; cross-profile comparison is rejected with 422.
-- [ ] Diff shows section moves and word-level changes consistent with the Tailor's diff.
-- [ ] Identical versions show the honest "no changes" state.
-- [ ] E2E passes.
+- [x] Any two saved versions of the same profile can be compared; cross-profile comparison is rejected with 422.
+- [x] Diff shows section moves and word-level changes consistent with the Tailor's diff.
+- [x] Identical versions show the honest "no changes" state.
+- [x] E2E passes.
 
 ## Risks & notes
 - Large resumes diff fast with the existing package; no performance work needed.

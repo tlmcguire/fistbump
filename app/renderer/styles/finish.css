@@ -8,6 +8,23 @@
  * still feels native.
  */
 
+/* Patrick Hand (SIL Open Font License), self-hosted: Pico's own lettering, used only for what Pico says. */
+@font-face {
+  font-family: "Pico Hand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/patrick-hand-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Pico Hand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/patrick-hand-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 /* Bricolage Grotesque, variable (200 to 800), self-hosted. */
 @font-face {
   font-family: "Bricolage Grotesque";
@@ -50,7 +67,7 @@ dialog.ask h2, .due-strip h2, .listing h2, #job-title {
 .view-title, .toolbar-title h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .home-welcome h2 { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
 .home-section h3 { font-size: 17px; font-weight: 650; }
-.stage-empty h2, .tracker-empty h2 { font-size: 20px; font-weight: 650; }
+.stage-empty h2, .tracker-empty h2 { font-size: var(--fs-h3); font-weight: 650; }
 .resume-section > h2, .section-head h2, .round-head h2 { font-size: 17px; font-weight: 650; }
 .tailor-aside h2 { font-size: 19px; font-weight: 700; }
 .score-ring { font-family: var(--display); font-weight: 700; }
@@ -60,7 +77,7 @@ dialog.ask h2, .due-strip h2, .listing h2, #job-title {
   margin: 0 0 10px 2px;
   color: var(--text);
   font-family: var(--display);
-  font-size: 16px;
+  font-size: var(--fs-lede);
   font-weight: 650;
   text-transform: none;
   letter-spacing: -0.01em;
@@ -71,13 +88,13 @@ dialog.ask h2, .due-strip h2, .listing h2, #job-title {
 .toolbar {
   position: relative;
   z-index: 2;
-  border-bottom-color: rgba(0, 0, 0, 0.3);
-  box-shadow: 0 6px 14px -12px rgba(3, 10, 30, 0.9);
+  border-bottom-color: var(--black-30);
+  box-shadow: 0 6px 14px -12px rgba(0, 0, 0, 0.90);
 }
 
 /* ---------- Sidebar ---------- */
 
-.nav-item { border-radius: 8px; }
+.nav-item { border-radius: var(--radius-tag); }
 .nav-item[aria-selected="true"], .nav-item[aria-current="page"],
 .nav-item[aria-selected="true"]:hover:not(:disabled) {
   background: var(--select);
@@ -88,17 +105,17 @@ dialog.ask h2, .due-strip h2, .listing h2, #job-title {
 
 /* ---------- Buttons ---------- */
 
-button, .button { border-radius: 8px; }
+button, .button { border-radius: var(--radius-tag); }
 button.primary:not(:disabled), .button.primary {
   font-weight: 650;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(3, 10, 30, 0.4);
+  box-shadow: inset 0 1px 0 var(--white-30), 0 1px 2px rgba(0, 0, 0, 0.40);
 }
 
 /* ---------- Fields ---------- */
 
-input:not([type="checkbox"]):not(.switch), select, textarea { border-radius: 8px; }
+input:not([type="checkbox"]):not(.switch), select, textarea { border-radius: var(--radius-tag); }
 input:not([type="checkbox"]):not(.switch):focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--accent-hover);
+  outline: var(--focus-ring-width) solid var(--accent-hover);
   outline-offset: 1px;
 }
 
@@ -107,21 +124,21 @@ input:not([type="checkbox"]):not(.switch):focus-visible, select:focus-visible, t
 .settings-card, .tailor-card, .cost-card, .likely-questions, .pdf-preview, .due-strip, .tracker-table-wrap, .writing, .decide-bar,
 .home-section .home-rows {
   border: 1px solid var(--panel-line);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--panel);
   box-shadow: var(--lit), var(--lift-1);
 }
 .tailor-card:hover, .settings-card:hover { border-color: var(--line-strong); }
 .tailor-card { padding: 16px 18px; }
 .tailor-card.current { background: var(--panel-hover); box-shadow: var(--lit), var(--lift-2); }
-.decide-bar { bottom: 14px; margin: 4px 0 14px; padding: 12px 18px; border-radius: 14px; box-shadow: var(--lit), var(--lift-2); }
+.decide-bar { bottom: 14px; margin: 4px 0 14px; padding: 12px 18px; border-radius: var(--radius-note); box-shadow: var(--lit), var(--lift-2); }
 .tracker-table-wrap { padding: 2px 6px 6px; }
 .tracker-table thead th { background: var(--panel); }
 .writing { padding: 16px 18px; }
 
 /* Rows on Home sit in one panel; each row lightens on hover */
 .home-section .home-rows { padding: 4px; }
-.home-section .home-row { width: 100%; margin-inline: 0; padding: 11px 14px; border-radius: 9px; }
+.home-section .home-row { width: 100%; margin-inline: 0; padding: 11px 14px; border-radius: var(--radius-segment); }
 .home-section .home-row:hover:not(:disabled) { background: var(--panel-hover); }
 .home-rows > li + li { border-top-color: rgb(var(--tint) / 0.06); }
 .home-row strong { font-size: 14px; }
@@ -130,13 +147,13 @@ input:not([type="checkbox"]):not(.switch):focus-visible, select:focus-visible, t
 .home-welcome {
   padding: 30px 30px 26px;
   border: 1px solid rgb(var(--tint) / 0.1);
-  border-radius: 18px;
-  background: #153678;
+  border-radius: var(--radius-lg);
+  background: var(--c-153678);
   box-shadow: var(--lit), var(--lift-2);
 }
-.home-welcome .home-row { margin-top: 20px; background: #0f2c66; }
-.home-welcome .home-row:hover:not(:disabled) { background: #0c275d; }
-.home-welcome-text > p { color: rgba(242, 245, 251, 0.82); }
+.home-welcome .home-row { margin-top: 20px; background: var(--c-0f2c66); }
+.home-welcome .home-row:hover:not(:disabled) { background: var(--c-0c275d); }
+.home-welcome-text > p { color: var(--f2f5fb-82); }
 .home-done { display: block; margin-bottom: 2px; color: var(--muted); }
 
 /* ---------- Jobs ---------- */
@@ -150,7 +167,7 @@ input:not([type="checkbox"]):not(.switch):focus-visible, select:focus-visible, t
 
 /* ---------- Dialogs ---------- */
 
-dialog.ask { border-color: var(--line-strong); background: var(--raised); box-shadow: var(--lit), 0 24px 60px rgba(3, 10, 30, 0.55); }
+dialog.ask { border-color: var(--line-strong); background: var(--raised); box-shadow: var(--lit), 0 24px 60px rgba(0, 0, 0, 0.55); }
 
 /* Pico is drawn on the page's own navy, so nothing lighter or darker sits behind it: the panels that hold Pico
    take the page colour and keep only their edge. */
@@ -171,15 +188,15 @@ dialog.ask { border-color: var(--line-strong); background: var(--raised); box-sh
 
 /* Jobs that fit you: grey rows hold the space while the search runs, so the answer does not shove the page down. */
 .home-skeletons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 4px; list-style: none; }
-.home-skeletons .skeleton { height: 58px; border-radius: 9px; }
+.home-skeletons .skeleton { height: 58px; border-radius: var(--radius-segment); }
 .home-matches { min-height: 120px; }
 
 /* With Increase contrast on, the filters panel ends in a clear edge, so it never blends into the results beneath it. */
 .high-contrast .filters {
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--black-22);
   border-top: 1px solid rgb(var(--tint) / 0.28);
-  border-bottom: 2px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.55);
+  border-bottom: 2px solid var(--white-50);
+  box-shadow: 0 8px 14px -6px var(--black-55);
   position: relative;
   z-index: 1;
 }
@@ -260,12 +277,13 @@ dialog.ask { border-color: var(--line-strong); background: var(--raised); box-sh
   height: 24px;
   padding: 0 4px 0 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 11px;
+  border-radius: var(--radius-tile);
   background: rgb(var(--tint) / 0.06);
   color: var(--text);
   font-size: 12px;
 }
-.filter-chip-x { width: 18px; height: 18px; min-width: 0; padding: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 14px; line-height: 1; }
+.filter-chip-x { width: 18px; height: 18px; min-width: 0; padding: 0; border-radius: var(--radius-segment); background: transparent; color: var(--muted); display: inline-grid; place-items: center; vertical-align: middle; }
+.filter-chip-x .icon { width: 10px; height: 10px; }
 .filter-chip-x:hover:not(:disabled) { background: var(--control-hover); color: var(--text); }
 
 /* The toolbar's dropdowns (search suggestions, history) must open over the results. The content below animates in

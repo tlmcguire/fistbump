@@ -39,6 +39,9 @@ type Request struct {
 	Resume string
 	// Language is the two-letter code the explanations are written in ("en" when empty).
 	Language string
+	// Progress, when set, receives the draft of each target as a model writes it (streaming engines only). It is
+	// presentation: the suggestions come from the finished, guard-checked reply, never from these previews.
+	Progress func(Progress)
 }
 
 // Draft is a proposed change before it is stored as a suggestion.

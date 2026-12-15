@@ -414,6 +414,7 @@
       if (kept?.id && !(jobs || []).some(j => j.id === kept.id)) clearLastListing();
       const state = {master: master || {profile: null, experiences: [], education: []}, apps: apps || [], jobs: jobs || [], needs, byStage, tip: null};
       render(state);
+      celebrate(state);
       //the tip runs the skill analysis over every active job, so it arrives after the rest of Home
       const tip = await gapTip(byStage).catch(() => null);
       if (mine !== seq || !tip) return;
@@ -525,7 +526,7 @@
         scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
         activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
         week: el("section", {class: "paper home3-week", "aria-labelledby": "home-week-h"}),
-        pipe: el("section", {class: "paper home3-pipe", "aria-labelledby": "home-pipe-h"}),
+        pipe: el("section", {class: "home3-pipe", "aria-labelledby": "home-pipe-h"}),
         matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
       };
       scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, parts.activity,
@@ -540,6 +541,46 @@
       fillPipe(state);
       renderMatches(p);
       window.UI?.stagger?.(scroll.querySelector(".home3-grid"), 45, 6);
+    }
+
+    // ----- The journey: where you are between a blank profile and an interview -----
+    function journey(state) {
+      const gaps = resumeGaps(state.master);
+      const past = key => state.byStage[key].length;
+      const steps = [
+        {label: "Resume ready", done: !gaps.length,
+          pose: "14-writing.png", line: "Let’s finish your resume together.", then: gaps[0]?.title},
+        {label: "Job saved", done: state.jobs.length > 0,
+          pose: "05-searching-wide.png", line: "Find a job you like and save it. I’ll check it against your resume."},
+        {label: "Tailored", done: past("tailored") + past("applied") + past("interview") + past("offer") > 0,
+          pose: "17-tailoring-in-progress.png", line: "Open a saved job and tailor your resume to it. You approve every change."},
+        {label: "Applied", done: past("applied") + past("interview") + past("offer") > 0,
+          pose: "home/03-youve-got-this.png", line: "Your tailored resume is ready. Time to send one. You’ve got this."},
+        {label: "Interview", done: past("interview") + past("offer") > 0,
+          pose: "home/03-youve-got-this.png", line: "Keep them coming. Interviews follow applications."},
+      ];
+      const cur = steps.findIndex(x => !x.done);
+      return {steps, cur, doneCount: cur < 0 ? steps.length : cur};
+    }
+
+    //The thread under the greeting: finished steps are ticked, the next one is circled by hand. It goes away once it is all done.
+    function thread(state) {
+      const {steps, cur} = journey(state);
+      if (cur < 0) return null;
+      return el("ol", {class: "home3-thread", "aria-label": "Your progress"}, steps.map((x, i) => el("li", {
+        class: x.done ? "done" : i === cur ? "now" : "", "aria-current": i === cur ? "step" : null},
+        el("span", {class: "home3-node"}, x.done ? ink("check") : el("span", {class: "home3-num", text: String(i + 1)}), i === cur ? ink("circle") : null),
+        el("span", {class: "home3-step-label", text: x.label}))));
+    }
+
+    //A step finished since the last visit is Pico's moment (UI.moment). The first visit only records where you are.
+    function celebrate(state) {
+      const {doneCount} = journey(state);
+      let seen = null;
+      try { seen = JSON.parse(localStorage.getItem("fistbump.journey")); } catch {}
+      try { localStorage.setItem("fistbump.journey", JSON.stringify(doneCount)); } catch {}
+      if (!Number.isInteger(seen) || doneCount <= seen) return;
+      window.UI?.moment?.(doneCount - 1);
     }
 
     // ----- Greeting and Up next -----
@@ -594,7 +635,7 @@
       fill(parts.hero,
         el("h1", {id: "home-greeting", class: "display-xl"}, hello, ", ", //the greeting alone, so it matches its translation
           el("span", {class: "underlined", translate: "no"}, firstName ? `${firstName}.` : "friend.", ink("underline"))),
-        sub, card);
+        sub, card, p ? thread(state) : null);
     }
 
     //First run: the three steps, so a new user sees the whole path before starting it.
@@ -613,7 +654,7 @@
     function upNext({kicker, title, detail, action, onclick, urgent = false, own = false}) {
       return el("div", {class: "paper home3-next"},
         el("div", {class: "home3-next-text"},
-          el("span", {class: urgent ? "home3-kicker urgent" : "home3-kicker", text: kicker}),
+          urgent ? el("span", {class: "home3-kicker urgent", text: kicker}) : null, //only a deadline earns a label above the heading
           el("h2", {class: "display-l", translate: own ? "no" : undefined, text: title}), //a job's name is not translated
           detail ? el("p", {class: "ink-2", text: detail}) : null),
         el("button", {type: "button", class: "btn btn-primary", text: action, onclick}));
@@ -651,7 +692,16 @@
       } else if (away) {
         bubble = el("div", {class: "bubble tail-right"}, el("p", {class: "home3-bubble-line", text: away.text}));
       }
-      fill(parts.scene, bubble, el("img", {class: "pico", src: monthPose(), alt: ""}));
+      let pose = monthPose();
+      if (!bubble) {
+        const {steps, cur} = journey(state);
+        if (cur >= 0 && steps[cur].line) {
+          pose = `${MASCOTS}/${steps[cur].pose}`;
+          bubble = el("div", {class: "bubble tail-right"}, el("p", {class: "home3-bubble-line"},
+            el("span", {text: steps[cur].line}), steps[cur].then ? [" ", el("b", {text: steps[cur].then})] : null));
+        }
+      }
+      fill(parts.scene, bubble, el("img", {class: "pico", src: pose, alt: ""}));
       if (animate && bubble) window.UI?.play?.(bubble, "enter", 320);
     }
 
@@ -699,7 +749,7 @@
           const list = byStage[s.key];
           const shown = list.slice(0, list.length > 4 ? 3 : 4);
           return el("div", {class: "home3-stage"},
-            el("b", {class: "num", text: String(list.length)}),
+            window.UI.stat(el("b", {class: "num", text: String(list.length)}), list.length, `home:stage:${s.key}`),
             el("div", {class: "home3-stack"},
               list.length ? shown.map(e => tile(e, s.key)) : el("span", {class: "tile tile-slot", title: s.key === "offer" ? "Your first offer goes here" : `Nothing ${s.label.toLowerCase()} yet`},
                 s.key === "offer" ? ink("star") : null),

@@ -100,7 +100,7 @@
         }
       };
 
-      const jobSelect = el("select", {id: "tailor-job"});
+      const jobSelect = el("select", {id: "tailor-job-select"});
       const baseSelect = el("select", {id: "tailor-base"});
       const generate = el("button", {type: "button", class: "primary btn btn-mark", title: "Write a new round of suggestions for the chosen job", onclick: () => { showDrafts = false; startRound(); }}, "Generate suggestions");
       const ownEdit = el("button", {type: "button", title: "Start from your resume and edit it yourself, with no suggestions", onclick: () => { showDrafts = false; startOwnEdit(); }}, "Edit it myself");
@@ -138,7 +138,7 @@
           engineChip,
           status,
           el("div", {class: "toolbar-actions"},
-            field("tailor-job", "Job", jobSelect),
+            field("tailor-job-select", "Job", jobSelect),
             field("tailor-base", "Based on", baseSelect),
             draftsBtn,
             ownEdit,
@@ -617,6 +617,7 @@
           stopPolling();
           if (r?.value?.status === "done") {
             say(`Suggestions ready in ${fmtSec(Date.now() - started)}.`);
+            window.Sound?.cue("ready");
             //the first finished draft gets Pico's note; every later one is just the line above
             window.UI.milestone("first-draft", {
               pose: "20-pdf-exported.png",
@@ -819,6 +820,24 @@
           return `${base}\n\n[${cleanDot(instruction)}]`;
         };
 
+        //Streaming (item 30): while an AI draft is written, its text so far shows under the status line, marked as a preview.
+        //The saved draft is the finished reply the request returns; this is removed when it arrives.
+        const livePreview = (kind, statusEl) => {
+          if (!statusEl?.parentNode) return () => {};
+          const box = el("p", {class: "draft-preview", hidden: true, "aria-hidden": "true"});
+          statusEl.after(box);
+          const onDraft = event => {
+            const detail = event.detail || {};
+            if (detail.name !== "draft-progress") return;
+            const d = detail.data || {};
+            if (d.job_id !== jobId || d.kind !== kind || !d.preview) return;
+            box.textContent = d.preview;
+            box.hidden = false;
+          };
+          window.addEventListener("fistbump:events", onDraft);
+          return () => { window.removeEventListener("fistbump:events", onDraft); box.remove(); };
+        };
+
         const createDraftSmart = async (kind, prompt, {blank = false, baseContent = "", instruction = "", statusEl = null} = {}) => {
           const isAI = !blank && draftGenMode === "ai";
           const payload = blank
@@ -831,9 +850,10 @@
             : kind === "interview_prep" ? (isAI ? "Building interview prep with AI" : "Building interview prep")
             : (isAI ? "Drafting answer with AI" : "Drafting answer");
           const run = () => api.drafts.create(jobId, payload);
+          const stopPreview = isAI ? livePreview(kind, statusEl) : () => {};
           try {
             const {value, elapsed} = isAI
-              ? await runTimedAI(label, run, {statusEl})
+              ? await runTimedAI(label, run, {statusEl}).finally(stopPreview)
               : {value: await run(), elapsed: null};
             const actualEngine = value?.engine || "";
             const usedRealAI = actualEngine === "local" || actualEngine === "remote";
@@ -1316,8 +1336,36 @@
             el("p", {class: "writing-title", text: `Writing suggestions with the ${(ENGINE[rev.engine] || "engine").toLowerCase()}`}),
             el("p", {class: "hint"}, el("span", {id: "tailor-elapsed", text: "0 s"}), " elapsed. Nothing is changed in your resume yet."),
             el("p", {id: "tailor-stall", class: "hint tailor-stall-warn", hidden: true})),
-          el("div", {class: "skeletons", "aria-hidden": "true"}, [0, 1, 2].map(() => el("div", {class: "skeleton"}))));
+          el("div", {id: "draft-stream", class: "draft-stream", "aria-live": "off"}),
+          el("div", {class: "skeletons", id: "tailor-skeletons", "aria-hidden": "true"}, [0, 1, 2].map(() => el("div", {class: "skeleton"}))));
       };
+
+      //Streaming (item 30): while a model writes, the part it is on shows as a draft that fills in. It is only a preview.
+      //The text has not been checked yet, so it has no Accept, Reject or Edit; the suggestions appear, with their
+      //controls, when the round finishes and the checked result replaces this. The rules engine never sends chunks, so
+      //its wait stays the skeletons: nothing here pretends to stream what is instant.
+      const draftKey = d => `${d.section}#${d.target_id ?? ""}`;
+      const onProgress = event => {
+        if (!container.isConnected) { window.removeEventListener("fistbump:events", onProgress); return; }
+        const detail = event.detail || {};
+        if (detail.name !== "revision-progress") return;
+        const d = detail.data || {};
+        if (d.revision_id !== revId || d.stage !== "chunk" || !d.preview) return;
+        const host = document.getElementById("draft-stream");
+        if (!host) return;
+        const key = draftKey(d);
+        let card = [...host.children].find(c => c.dataset.key === key);
+        if (!card) {
+          card = el("article", {class: "draft-card", "data-key": key},
+            el("h4", {}, d.label || SECTION[d.section] || d.section, " ", el("span", {class: "draft-tag", text: "Draft, still being written"})),
+            el("p", {class: "draft-text"}));
+          host.append(card);
+          //the first words replace one placeholder, so the page keeps its shape
+          document.querySelector("#tailor-skeletons .skeleton")?.remove();
+        }
+        card.querySelector(".draft-text").textContent = d.preview;
+      };
+      window.addEventListener("fistbump:events", onProgress);
 
       // ---------- the proofing desk (v3) ----------
       //The review shows the resume as a page. Each suggestion sits where it applies, marked like a proof:
@@ -1550,12 +1598,19 @@
                 const at = cards.findIndex(c => c.s === s);
                 const next = cards.findIndex((c, i) => i > at && c.s.state === "pending");
                 if (next >= 0) { current = next; markCurrent(true); }
+                //The decision is stored on this computer, so show it now and take it back only if saving fails.
+                const guess = {Accept: "accepted", Reject: "rejected"}[label];
+                const before = guess ? {...s} : null;
+                if (guess) { s.state = guess; paint(); play(node, "decided", 500); drawBar(); }
                 const r = await attempt(fn);
                 delete node.dataset.busy;
-                if (!r) return;
+                if (!r) {
+                  if (before) { Object.assign(s, before); paint(); drawBar(); }
+                  return;
+                }
                 Object.assign(s, r.value);
                 paint();
-                play(node, "decided", 500);
+                if (!guess) play(node, "decided", 500);
                 drawBar();
               },
             }, label, el("kbd", {text: key}));

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -347,5 +348,36 @@ func TestRevisionList(t *testing.T) {
 	list := expect2(t, call(t, s, "GET", "/v1/revisions?job_id="+jobID, ""))
 	if len(list) != 2 || fmt.Sprint(list[0]["id"]) != second || list[0]["suggestions"] != nil {
 		t.Errorf("list = %v, want newest first and no suggestions", list)
+	}
+}
+
+func TestRoundPublishesProgressEvents(t *testing.T) {
+	s := newRoundServer(t, ai.Engines{Rules: ai.Rules{}})
+	jobID := seedRound(t, s)
+	sub := s.events.subscribe()
+	defer s.events.unsubscribe(sub)
+
+	created := expect(t, call(t, s, "POST", "/v1/revisions", `{"job_id":`+jobID+`}`), http.StatusAccepted)
+	id := fmt.Sprint(created["id"])
+	waitStatus(t, s, id, "done")
+
+	var stages []string
+	for len(sub.ch) > 0 {
+		ev := <-sub.ch
+		if ev.name != "revision-progress" {
+			continue
+		}
+		var p revisionProgress
+		if err := json.Unmarshal(ev.data, &p); err != nil {
+			t.Fatal(err)
+		}
+		if fmt.Sprint(p.RevisionID) != id {
+			t.Errorf("event for revision %d, want %s", p.RevisionID, id)
+		}
+		stages = append(stages, p.Stage)
+	}
+	// The rules engine has nothing to stream: it starts and finishes with no chunks in between.
+	if fmt.Sprint(stages) != "[started done]" {
+		t.Errorf("stages = %v, want [started done]", stages)
 	}
 }
