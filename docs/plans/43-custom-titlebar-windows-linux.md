@@ -1,6 +1,6 @@
 # 43. Custom titlebar & menu strip (Windows and Linux)
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Built, awaiting a check on real Windows and Linux windows (developed on macOS; the macOS menu and the model are covered by tests)
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Built, awaiting a check on real Windows and Linux windows (developed on macOS; the macOS menu, the model and the titlebar double-click are covered by tests)
 **Depends on:** nothing. macOS chrome stays untouched; this adds the missing menu strip on Windows and full chrome parity on Linux.
 
 ## Goal
@@ -46,7 +46,8 @@ Out:
 
 ### Phase 2 — Linux parity
 - [x] Frameless Linux window; extend `.win-controls` + toolbar padding to linux.
-- [ ] Titlebar double-click maximize (Win/Linux); drag-region behavior across common WMs.
+- [x] Titlebar double-click maximize (Win/Linux): the bridge toggles maximize on a titlebar double-click; behavioral tests cover Windows, Linux and macOS silence.
+- [ ] Drag-region behavior across common WMs (needs real hardware).
 
 ### Phase 3 — macOS parity + polish
 - [x] Add the Go menu to the macOS system menu bar; About dialog on Win/Linux.
