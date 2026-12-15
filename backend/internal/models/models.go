@@ -232,6 +232,18 @@ type Application struct {
 	PositionTitle         string  `json:"position_title"`
 }
 
+// ApplicationEvent is one entry of an application's activity log. Events are written server-side,
+// in the same transaction as the change they describe, and are append-only: a correction is a new
+// event. Bulk changes share a BatchID so the timeline can group them.
+type ApplicationEvent struct {
+	ID            int64  `json:"id"`
+	ApplicationID int64  `json:"application_id"`
+	Kind          string `json:"kind"` // created, status, notes, resume_attached, pdf_exported, next_step, archived, restored
+	Detail        string `json:"detail"`
+	BatchID       string `json:"batch_id,omitempty"`
+	CreatedAt     string `json:"created_at"`
+}
+
 // SavedSearch is a user-pinned search query with seen posting keys for "New" badges.
 type SavedSearch struct {
 	ID        int64    `json:"id"`

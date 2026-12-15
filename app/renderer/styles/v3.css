@@ -1769,6 +1769,19 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-icon:hover:not(:disabled) { background: var(--paper-2); color: var(--ink); }
 :root .v3 .tr3-icon.tr3-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--urgent) 14%, var(--paper)); color: var(--urgent-ink); }
 
+/* Activity timeline: the expandable row under an application, listing its events oldest first. */
+:root .v3 .tr3-timeline-row > td { padding: 6px 12px 12px 46px; background: var(--paper-2); }
+:root .v3 .tr3-timeline { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .tr3-timeline li { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+:root .v3 .tr3-ev-icon { width: 13px; height: 13px; flex: none; align-self: center; }
+:root .v3 .tr3-ev-kind { min-width: 88px; font-weight: 700; color: var(--ink); }
+:root .v3 .tr3-ev-detail { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+:root .v3 .tr3-ev-bulk { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size: 11px; font-weight: 650; }
+:root .v3 .tr3-ev-count { padding: 1px 6px; border-radius: 6px; background: var(--paper); font-size: 11px; font-weight: 650; color: var(--ink-2); }
+:root .v3 .tr3-ev-time { flex: none; font-size: 11.5px; }
+:root .v3 .tr3-timeline-loading, :root .v3 .tr3-timeline-error { font-size: 12.5px; color: var(--ink-2); }
+:root .v3 .tr3-icon.tr3-history-open { background: var(--paper-2); color: var(--ink); }
+
 :root .v3 .tr3-resume { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 :root .v3 .tr3-resume .tr3-mini { margin-left: 6px; }
 

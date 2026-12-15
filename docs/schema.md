@@ -29,6 +29,7 @@ erDiagram
     revisions ||--o{ suggestions : contains
     revisions |o--o{ tailored_resumes : produces
     tailored_resumes |o--o{ applications : "used in"
+    applications ||--o{ application_events : "logged in"
 
     profile {
         int id PK
@@ -107,6 +108,14 @@ erDiagram
         text date_applied
         text archived_at
     }
+    application_events {
+        int id PK
+        int application_id FK
+        text kind
+        text detail
+        text batch_id
+        text created_at
+    }
     settings {
         text key PK
         text value
@@ -119,6 +128,7 @@ erDiagram
 |-------|--------|------------------|
 | `experiences`, `education`, `resumes` | `profile` | CASCADE |
 | `applications` | `profile` | CASCADE |
+| `application_events` | `applications` | CASCADE |
 | `revisions`, `tailored_resumes` | `jobs` | CASCADE |
 | `applications` | `jobs` | **RESTRICT**: a job with an application cannot be deleted |
 | `suggestions` | `revisions` | CASCADE |

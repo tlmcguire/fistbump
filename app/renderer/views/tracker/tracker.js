@@ -60,6 +60,9 @@
 
       let rows = [];             //the applications shown, in table order
       const selected = new Set();
+      const expanded = new Set();      //applications whose activity timeline is open
+      const eventCache = new Map();    //application id -> its events, or an error string
+      const eventFetching = new Set(); //application ids whose events are loading
       const statuses = new Set(); //empty means every stage
       let scope = "";
       let sortKey = null;         //null keeps due steps first, then the latest update
@@ -652,6 +655,7 @@
         try {
           const updated = await api.applications.update(app.id, {[field]: value});
           Object.assign(app, updated);
+          eventCache.delete(app.id); //the open timeline re-fetches on the next draw
           say("");
           return updated;
         } catch (err) {
@@ -803,7 +807,7 @@
         const name = a.company_name || "Unknown company";
         const iconButton = (iconName, title, onclick, cls = "") => el("button", {type: "button", class: `tr3-icon ${cls}`.trim(), title, "aria-label": `${title}: ${name}`, onclick}, icon(iconName));
 
-        return el("tr", {class: [due ? "due" : "", a.archived_at ? "archived" : "", selected.has(a.id) ? "picked" : ""].join(" ").trim() || null, "data-id": String(a.id)},
+        const tr = el("tr", {class: [due ? "due" : "", a.archived_at ? "archived" : "", selected.has(a.id) ? "picked" : ""].join(" ").trim() || null, "data-id": String(a.id)},
           el("td", {class: "tr3-pick"}, pick),
           el("td", {class: "tr3-job"},
             el("span", {class: a.status === "Interviewing" || a.status === "Offered" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: name.trim().charAt(0).toUpperCase()}),
@@ -821,6 +825,10 @@
           el("td", {class: "tr3-resume"}, el("span", {text: resumeLabel(a)}), pdf),
           el("td", {class: "tr3-notes-cell"}, notes),
           el("td", {class: "tr3-actions"},
+            iconButton("clock", expanded.has(a.id) ? "Hide the activity history" : "Show the activity history", () => {
+              if (expanded.has(a.id)) expanded.delete(a.id); else expanded.add(a.id);
+              draw();
+            }, expanded.has(a.id) ? "tr3-history-open" : ""),
             packetControls(a),
             el("button", {type: "button", class: "tr3-mini", title: "Edit or print the interview prep sheet", onclick: () => openPrepSheet(a)}, "Prep"),
             el("button", {type: "button", class: "tr3-mini", title: "Open this job in Tailor for resume, cover letter, and Q&A", onclick: () => window.App.ensure("tailor").then(() => window.Tailor?.open?.(a.job_id))}, "Tailor"),
@@ -828,6 +836,7 @@
               try {
                 await api.applications.bulkArchive([a.id], !a.archived_at);
                 say(a.archived_at ? "Restored application." : "Archived application.");
+                eventCache.delete(a.id);
                 notifyAppsChanged();
                 load();
               } catch (err) {
@@ -849,6 +858,71 @@
                 say(err.message, true);
               }
             }, "tr3-danger")));
+        return expanded.has(a.id) ? [tr, timelineRow(a)] : [tr];
+      };
+
+      // --- the activity timeline: an expandable row of timestamped events per application ---
+      const EVENT_KINDS = {
+        created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
+        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+      };
+      const EVENT_ICONS = {
+        created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
+        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+      };
+
+      //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.
+      const ago = stamp => {
+        const text = String(stamp);
+        const then = new Date(text.includes("T") ? text : text.replace(" ", "T") + "Z");
+        if (Number.isNaN(then.getTime())) return text;
+        const secs = Math.round((Date.now() - then.getTime()) / 1000);
+        if (secs < 60) return "just now";
+        if (secs < 3600) return `${Math.floor(secs / 60)} min ago`;
+        if (secs < 86400) return `${Math.floor(secs / 3600)} hours ago`;
+        if (secs < 7 * 86400) return `${Math.floor(secs / 86400)} days ago`;
+        return then.toLocaleDateString();
+      };
+
+      const timelineRow = a => el("tr", {class: "tr3-timeline-row", "data-for": String(a.id)},
+        el("td", {colspan: Object.keys(SORTS).length + 4}, timelineBody(a)));
+
+      //Rapid edits of the same kind within a minute collapse into one line: the newest detail wins
+      //and a count pill shows how many events it stands for. Events arrive oldest first.
+      const collapse = events => {
+        const out = [];
+        for (const ev of events) {
+          const prev = out[out.length - 1];
+          const gap = prev ? new Date(String(ev.created_at).replace(" ", "T") + "Z") - new Date(String(prev.created_at).replace(" ", "T") + "Z") : 0;
+          if (prev && prev.kind === ev.kind && prev.batch_id === ev.batch_id && !Number.isNaN(gap) && gap <= 60000) {
+            prev.detail = ev.detail || prev.detail;
+            prev.count += 1;
+          } else out.push({...ev, count: 1});
+        }
+        return out;
+      };
+
+      const timelineBody = a => {
+        if (eventCache.has(a.id)) {
+          const events = eventCache.get(a.id);
+          if (typeof events === "string") return el("span", {class: "tr3-timeline-error", text: events});
+          if (!events.length) return el("span", {text: "No history yet."});
+          return el("ul", {class: "tr3-timeline"}, collapse(events).map(ev => el("li", {class: ev.batch_id ? "bulk" : ""},
+            icon(EVENT_ICONS[ev.kind] || "clock", "icon tr3-ev-icon"),
+            el("span", {class: "tr3-ev-kind", text: EVENT_KINDS[ev.kind] || ev.kind}),
+            ev.detail ? el("span", {class: "tr3-ev-detail", translate: "no", text: ev.detail}) : null,
+            ev.count > 1 ? el("span", {class: "tr3-ev-count", text: `+${ev.count - 1} more`}) : null,
+            ev.batch_id ? el("span", {class: "tr3-ev-bulk", text: "bulk"}) : null,
+            el("span", {class: "tr3-ev-time", text: ago(ev.created_at)}))));
+        }
+        if (!eventFetching.has(a.id)) {
+          eventFetching.add(a.id);
+          api.applications.events(a.id)
+            .then(events => eventCache.set(a.id, events))
+            .catch(err => eventCache.set(a.id, err.message || "Could not load the history."))
+            .finally(() => { eventFetching.delete(a.id); draw(); });
+        }
+        return el("span", {class: "tr3-timeline-loading", text: "Loading history…"});
       };
 
       const drawBulk = () => {

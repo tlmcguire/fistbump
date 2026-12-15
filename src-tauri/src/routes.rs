@@ -606,6 +606,10 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::GET, format!("/v1/applications/{id}"), None)),
             None => Err(bad("Invalid application id")),
         },
+        "applications:events" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/events"), None)),
+            None => Err(bad("Invalid application id")),
+        },
         "applications:update" => match (as_id(a0), as_object(a1)) {
             (Some(id), Some(p)) => Ok((
                 Method::PUT,
