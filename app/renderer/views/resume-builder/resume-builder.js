@@ -850,6 +850,7 @@
               el("small", {text: [v.target_position, `saved ${formatSaved(v.created_at)}`].filter(Boolean).join(" · ")})),
             el("div", {class: "entry-actions"},
               el("button", {type: "button", "aria-expanded": String(open), onclick: () => toggleVersion(v)}, open ? "Hide" : "Show"),
+              el("button", {type: "button", title: "Open this version in the resume editor", onclick: () => editVersion(v)}, "Edit"),
               el("button", {type: "button", onclick: () => openCompare(v),
                 disabled: versions.filter(x => x.id !== v.id).length === 0,
                 title: versions.filter(x => x.id !== v.id).length === 0 ? "Save another version to compare with" : ""}, "Compare"),
@@ -869,6 +870,17 @@
       if (!full || disposed) return;
       showing = {id: v.id, content: full.content};
       renderVersions();
+    }
+
+    // Edit brings a saved version back into the import editor: its text goes through
+    // the same parse-and-review flow as an imported resume, so changes happen in the
+    // main editor and land on the master resume through Apply. The saved version is
+    // never modified - saving a new version is what records the result.
+    async function editVersion(v) {
+      const full = await attempt(() => api().resumes.get(v.id));
+      if (!full || disposed) return;
+      const bytes = new TextEncoder().encode(full.content || "");
+      runImport(() => api().resume.importData(`${v.version_label}.md`, bytes), `version "${v.version_label}"`);
     }
 
     // Item 31: compare two saved versions with the Tailor's word-level diff. Read-only —
