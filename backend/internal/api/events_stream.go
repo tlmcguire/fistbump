@@ -32,9 +32,10 @@ const eventSubscriberBuffer = 32
 
 // eventHub fans events out to every subscribed connection.
 type eventHub struct {
-	mu     sync.Mutex
-	subs   map[*eventSubscriber]struct{}
-	closed bool
+	mu        sync.Mutex
+	subs      map[*eventSubscriber]struct{}
+	onPublish func(name string, data json.RawMessage)
+	closed    bool
 }
 
 func newEventHub() *eventHub {
@@ -79,6 +80,11 @@ func (h *eventHub) Publish(name string, data any) {
 		case s.ch <- pushedEvent{name: name, data: raw}:
 		default:
 		}
+	}
+	// Item 39: the webhook dispatcher (if wired) sees every published event.
+	// dispatch is non-blocking, so holding the lock here is safe.
+	if h.onPublish != nil {
+		h.onPublish(name, raw)
 	}
 }
 

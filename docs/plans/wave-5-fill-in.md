@@ -15,7 +15,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | 3 | 31 — Resume version-to-version diff | [31-resume-version-diff.md](31-resume-version-diff.md) | S | nothing | Done |
 | 4 | 32 — Native Anthropic & Gemini providers | [32-anthropic-gemini-providers.md](32-anthropic-gemini-providers.md) | M | nothing | Done |
 | 5 | 38 — Full JSON export | [38-json-export.md](38-json-export.md) | S | nothing | Done |
-| 6 | 39 — Webhook / script hooks | [39-webhook-hooks.md](39-webhook-hooks.md) | S | 14 (shipped, Wave 1) | Planned |
+| 6 | 39 — Webhook / script hooks | [39-webhook-hooks.md](39-webhook-hooks.md) | S | 14 (shipped, Wave 1) | Done |
 
 Status values: Planned → In progress → Done. An item is Done when its plan's acceptance criteria all pass and `go test ./...`, `npm test`, and e2e are green.
 
@@ -54,9 +54,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 6. Item 39 — Webhook / script hooks
 
-- [ ] **Phase 1 — Backend:** settings keys (`automation.webhook_url`, `automation.webhook_events`, `automation.webhook_allow_remote`); bus dispatcher with fire-and-forget, one retry, quiet failure logging; loopback-only by default with explicit remote acknowledgement; event whitelist.
-- [ ] **Phase 2 — Renderer:** settings webhook section — URL, event checkboxes, remote acknowledgement, send-test button, last-error line.
-- [ ] **Phase 3 — Docs & tests:** api.md with a curl example; unit tests for dispatch, retry-once, drop, and no payload leakage.
+- [x] **Phase 1 — Backend:** settings keys (`automation.webhook_url`, `automation.webhook_events`, `automation.webhook_allow_remote`, `automation.webhook_last_error`); bus dispatcher on a 16-slot queue — fire-and-forget, 5 s timeout, one retry, quiet failure logging; loopback-only by default with explicit remote acknowledgement (settings validation and dispatcher both enforce it); five-event whitelist with publishers for `saved-search-run`, `application-status`, `revision-done`, `model-download-done` (`follow-up-due` reserved); `POST /v1/automation/webhook/test` synchronous probe.
+- [x] **Phase 2 — Renderer:** Automations view webhook section — URL field, per-event checkboxes, remote acknowledgement, **Send test hook** button, last-error line (deviation: Automations view, not Settings — recorded in the plan).
+- [x] **Phase 3 — Docs & tests:** api.md automation-hooks section with payload example and event table; six Go tests (validation, dispatch shape + no leak, retry-once + logging, selection filter, remote acknowledgement, test route); e2e webhook.spec.js (real stage change → hook delivery over the bus, UI controls, remote refusal).
 
 ## Completion checklist
 
@@ -72,3 +72,5 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-15 — Item 31 done: resume version-to-version diff. `GET /v1/resumes/{id}/diff?compare=` reuses the diff package; the Master Resume version list gains a Compare dialog with the Tailor's word-level rendering. Tests: TestResumeVersionDiff, e2e resume-version-diff.spec.js. go 24 pkgs, npm 89/89, cargo --lib 18.
 - 2026-12-15 — Item 32 done: native Anthropic & Gemini providers. `ai.remote.provider` setting; the remote client speaks the Messages and generateContent APIs natively (key in headers, redacted errors, no embeddings — semantic search stays local). Settings gains a provider picker with per-provider hints. Tests: seven unit tests plus e2e ai-providers.spec.js against mock endpoints. go 24 pkgs, npm 89/89, cargo --lib 18.
 - 2026-12-15 — Item 38 done: full JSON export & import. `GET /v1/export/full` (schema_version 1, dependency order, secrets filtered) and `POST /v1/import/full` (dry-run preview, atomic commit, conflict skipping); Settings gains Export all / Import JSON… with a dry-run confirm dialog. Tests: three Go tests incl. a fresh-database round-trip, e2e full-export.spec.js. go 24 pkgs, npm 89/89, cargo --lib 18.
+
+- 2026-12-15 — Item 39 done: webhook / script hooks. The bus dispatcher POSTs {event, at, data} (ids only) to a configured local webhook, loopback-only by default, one retry, quiet failure logging; Automations view gains the webhook section with test button and last-error line. Tests: six Go tests, e2e webhook.spec.js. go 24 pkgs, npm 89/89, cargo --lib 18.

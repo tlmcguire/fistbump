@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -86,6 +87,40 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 	before, err := s.store.GetSettings(r.Context())
 	if err != nil {
 		return err
+	}
+	// Item 39: webhook URLs stay loopback-only unless the acknowledgement is on;
+	// the event list is limited to the whitelist.
+	if raw, ok := body["automation.webhook_url"]; ok {
+		var u string
+		json.Unmarshal(raw, &u)
+		if u != "" {
+			clean, err := validateWebhookURL(u)
+			if err != nil {
+				return validationError("automation.webhook_url", err.Error())
+			}
+			parsed, _ := url.Parse(clean)
+			if !webhookLoopback(parsed) {
+				allowRemote := before["automation.webhook_allow_remote"] == "on"
+				if rawAck, okAck := body["automation.webhook_allow_remote"]; okAck {
+					var ack string
+					json.Unmarshal(rawAck, &ack)
+					allowRemote = ack == "on"
+				}
+				if !allowRemote {
+					return validationError("automation.webhook_url", "remote webhook addresses need the acknowledgement (automation.webhook_allow_remote)")
+				}
+			}
+			body["automation.webhook_url"] = mustJSON(clean)
+		}
+	}
+	if raw, ok := body["automation.webhook_events"]; ok {
+		var list []string
+		json.Unmarshal(raw, &list)
+		for _, e := range list {
+			if !isWhitelistedEvent(e) {
+				return validationError("automation.webhook_events", "unknown hook event "+e)
+			}
+		}
 	}
 	if err := s.store.PutSettings(r.Context(), body); err != nil {
 		return settingError(err)

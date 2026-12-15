@@ -155,6 +155,10 @@ The queue pre-runs tailoring for new high-fit jobs in bulk, so drafts are waitin
 
 Notifications are off until you turn each kind on: **Follow-ups due and interviews coming up**, **New roles found by scheduled searches**, and **Model downloads finishing**. They are delivered by your system, and nothing leaves this computer.
 
+### Webhook (script hooks)
+
+Under **Webhook (script hooks)**, you can wire Fistbump into your own scripts. When a whitelisted event happens — a scheduled search ran, an application changed stage, a suggestion round finished, a model download finished — Fistbump POSTs one small JSON object, `{event, at, data}`, to the address you set, so a menu-bar script, a notes app, or a filter pipeline can react without polling. The payload carries event names and ids only: no resume text, no pay figures. Leave the address empty to keep hooks off. Addresses on this computer need nothing; an address anywhere else needs the acknowledgement ticked, and the last delivery error shows there when a hook fails. **Send test hook** delivers a test event right away so you can check the connection.
+
 ### Start at login
 
 Under **Settings → Desktop and shortcuts**, **Open Fistbump at login** keeps scheduled checks running before you arrive. It is off by default, and the registration lives in the system — a Launch Agent on macOS, the equivalent elsewhere — not in this app, so turning it off or removing Fistbump leaves nothing behind.

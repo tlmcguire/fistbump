@@ -119,6 +119,9 @@ type Server struct {
 	// base context is canceled at shutdown, so open streams exit cleanly.
 	events  *eventHub
 	busDone chan struct{}
+	// webhook is the outbound hook dispatcher (item 39): bus events in, one JSON
+	// POST per whitelisted event out, fire-and-forget with one retry.
+	webhook *webhookDispatcher
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -282,6 +285,7 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/models/{id}", s.modelDelete},
 		{"GET /v1/export/full", s.exportFull},
 		{"POST /v1/import/full", s.importFull},
+		{"POST /v1/automation/webhook/test", s.webhookTest},
 	}
 }
 
@@ -436,6 +440,11 @@ func New(cfg Config) *Server {
 	// stream ends and late subscribers are refused, so server.Shutdown returns.
 	s.events = newEventHub()
 	s.busDone = make(chan struct{})
+	// Item 39: the webhook dispatcher listens on the bus. dispatch never blocks
+	// the publisher, and the worker stops with the base context.
+	s.webhook = newWebhookDispatcher(base, s.webhookSettings, s.webhookRecordError)
+	s.webhook.start()
+	s.events.onPublish = s.webhook.dispatch
 	go func() {
 		<-base.Done()
 		s.events.closeAll()

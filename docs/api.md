@@ -444,8 +444,38 @@ The table stores values as text. The API converts them to JSON types.
 | `automation.auto_tailor` | string: `off`, `on`. When `on`, jobs a saved-search auto-save rule intake queue themselves for tailoring above `automation.auto_tailor_min_fit` (at most 10 rounds per check). Nothing is ever accepted or exported by the queue. | `"off"` | No |
 | `automation.auto_tailor_min_fit` | integer, 0–100. The fit floor for the auto-tailor queue. | `70` | No |
 | `automation.auto_tailor_engine` | string: `auto`, `local`, `remote`, `rules`. The engine the queued rounds run through; an engine that is not ready falls back to the next ready one, `rules` last. | `"auto"` | No |
+| `automation.webhook_url` | string. An http(s) webhook address. Loopback addresses (localhost, 127.x, ::1) are accepted alone; a remote address is `422` unless `automation.webhook_allow_remote` is `on` in the same or a previous request. | `""` | No |
+| `automation.webhook_events` | array of strings from the whitelist (`saved-search-run`, `application-status`, `follow-up-due`, `revision-done`, `model-download-done`); an unknown name is `422`. An empty list means every event fires. | `[]` | No |
+| `automation.webhook_allow_remote` | string: `off`, `on`. The explicit acknowledgement that a remote address sends event data off this computer. | `"off"` | No |
+| `automation.webhook_last_error` | string. Written by the hook dispatcher after a failed delivery (truncated to 300 characters) and cleared on the next success; shown in the Automations view. | `""` | No |
 
 Settings never hold secrets.
+
+## Automation hooks (`webhook.go`)
+
+| Route | Request | Response | DB |
+|-------|---------|----------|----|
+| `POST /v1/automation/webhook/test` | none; uses the stored `automation.webhook_url` | `{ "ok": true }`, or `{ "ok": false, "error": "..." }` when the hook does not answer. `422` when no address is set or a remote address lacks the acknowledgement. | Reads settings only; the delivery is synchronous so the caller gets the result. |
+
+The dispatcher listens on the event bus (item 14) and POSTs one JSON object per whitelisted event to the configured address:
+
+```json
+{ "event": "application-status", "at": "2026-12-15T09:30:00Z", "data": { "id": 3, "job_id": 7, "status": "Applied" } }
+```
+
+Delivery is fire-and-forget from a 16-slot queue: the publisher never blocks, and a full queue drops the event. Each attempt has a 5-second timeout, with one retry 250 ms later; a non-2xx answer is a failure. Failures are recorded in `automation.webhook_last_error` and cleared on the next success — the app keeps running either way. Payloads carry event names and ids only: never resume text, job text, or pay figures.
+
+The whitelist and its publishers:
+
+| Event | Fires when | Payload `data` |
+|-------|-----------|----------------|
+| `saved-search-run` | a scheduled search finishes | `id`, `name`, `new_count`, `changed_count`, `partial`, `error`, `at` |
+| `application-status` | an application's stage changes | `id`, `job_id`, `status` |
+| `revision-done` | a suggestion round completes | `id`, `job_id`, `engine`, `suggestions` (count) |
+| `model-download-done` | a model download finishes | `model_id` |
+| `follow-up-due` | reserved — no backend publisher yet | — |
+
+A loopback address needs nothing; a remote address is refused quietly by the dispatcher unless `automation.webhook_allow_remote` is `on`. Nothing is signed in v1 — keep the address local.
 
 ## Storage (`storage.go`)
 
@@ -505,6 +535,7 @@ Settings values keep the table's own storage shape: string settings are stored a
 | AI | 5 |
 | Models | 8 |
 | Settings | 2 |
+| Automation hooks | 1 |
 | Storage | 2 |
 | Full export & import | 2 |
 

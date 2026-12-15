@@ -317,6 +317,11 @@ func (s *Server) runRound(ctx context.Context, rev models.Revision, mode, langua
 	} else if err != nil {
 		return err
 	}
+	// Item 39: revision-done is a whitelisted webhook event. The payload carries
+	// ids, the engine and a count only — suggestion text stays behind the API.
+	s.events.Publish("revision-done", map[string]any{
+		"id": rev.ID, "job_id": rev.JobID, "engine": engine, "suggestions": len(suggestions),
+	})
 	return nil
 }
 

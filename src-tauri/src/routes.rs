@@ -482,6 +482,8 @@ pub fn route_for_channel(
             None => Err(bad("Invalid settings")),
         },
 
+        "automation:testWebhook" => Ok((Method::POST, "/v1/automation/webhook/test".into(), None)),
+
         "jobs:parse" => match as_non_empty_str(a0) {
             Some(raw_text) => Ok((
                 Method::POST,

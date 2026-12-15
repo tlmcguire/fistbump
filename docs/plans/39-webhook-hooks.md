@@ -1,6 +1,6 @@
 # 39. Webhook / script hooks
 
-**Wave:** 2 · **Phase:** J — Data & Resilience · **Effort:** S · **Status:** Planned
+**Wave:** 2 · **Phase:** J — Data & Resilience · **Effort:** S · **Status:** Done (Wave 5, branch `feat/wave5-fill-in`)
 **Depends on:** [14](14-saved-search-auto-refresh.md) — hooks fire from the event bus.
 
 ## Goal
@@ -29,26 +29,31 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Dispatcher + settings keys + URL validation (loopback default, explicit remote opt-in).
-- [ ] Event whitelist mapping from bus events; failure logging.
+- [x] Dispatcher + settings keys + URL validation (loopback default, explicit remote opt-in).
+- [x] Event whitelist mapping from bus events; failure logging.
 
 ### Phase 2 — Renderer
-- [ ] Settings webhook section: URL, event checkboxes, remote-acknowledgement toggle, test button, last-error line.
+- [x] Settings webhook section: URL, event checkboxes, remote-acknowledgement toggle, test button, last-error line.
 
 ### Phase 3 — Docs & tests
-- [ ] api.md/settings docs with a curl example; unit tests: dispatch, retry-once, drop, no-payload-leak.
+- [x] api.md/settings docs with a curl example; unit tests: dispatch, retry-once, drop, no-payload-leak.
 
 ## API / schema changes
 - Settings: `automation.webhook_url`, `automation.webhook_events`, `automation.webhook_allow_remote`.
 - No DB change (last hook error can live in settings or a small table).
 
 ## Acceptance criteria
-- [ ] With a local test server running, a saved-search run delivers exactly one JSON POST with the whitelisted event shape.
-- [ ] A dead hook URL retries once, then logs the error without affecting the app.
-- [ ] Remote URLs are blocked unless explicitly acknowledged; the acknowledgement is visible in Settings.
-- [ ] Hook payloads contain no resume text or pay figures.
-- [ ] `go test ./...` passes.
+- [x] With a local test server running, a saved-search run delivers exactly one JSON POST with the whitelisted event shape.
+- [x] A dead hook URL retries once, then logs the error without affecting the app.
+- [x] Remote URLs are blocked unless explicitly acknowledged; the acknowledgement is visible in Settings.
+- [x] Hook payloads contain no resume text or pay figures.
+- [x] `go test ./...` passes.
 
 ## Risks & notes
 - This is the most "foot-gun" feature in Wave 2: default-deny remote URLs, minimal payloads, and clear settings copy are mandatory.
 - Keep the whitelist small; every event added is a payload-shape commitment.
+**Notes:** the dispatcher hangs off the SSE bus (item 14) through a 16-slot queue: publishers never block, and a full queue drops the event. Delivery has a 5-second timeout and one retry 250 ms later; failures land in `automation.webhook_last_error` (shown in the Automations view) and clear on the next success. Payloads carry ids and names only — suggestion text, job text, and pay figures stay behind the API. The `test` event bypasses the whitelist by design: the test button is a synchronous probe, not a bus event.
+
+**Deviations:** the webhook controls live in the Automations view rather than Settings — that view already holds every other automation control (schedules, rules, auto-tailor, notifications), and the plan's Settings wording predates it; the acknowledgement is visible there as required. `follow-up-due` is whitelisted but has no backend publisher yet (follow-ups are computed client-side by the Calendar view) — the entry is the payload-shape commitment for when the backend emits it. `revision-done` and `model-download-done` are wired to `runRound` and the download manager.
+
+**Evidence:** Go — `TestWebhookURLValidation`, `TestWebhookDispatchesWhitelistedEvent` (payload shape, no leaks, non-whitelisted events never fire), `TestWebhookRetriesOnceThenLogs` (exactly two attempts, error recorded), `TestWebhookSelectionFiltersEvents`, `TestWebhookRemoteNeedsAcknowledgement`, `TestWebhookTestRoute`; e2e `webhook.spec.js` — a real stage change delivers `application-status` over the bus to a local hook server, the Automations controls and test button work, remote addresses are refused without the acknowledgement. go 24 packages, npm 89/89, cargo --lib 18, e2e green.

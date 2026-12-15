@@ -204,6 +204,9 @@
       get: () => call('settings:get'),
       put: (values) => call('settings:put', values),
     },
+    automation: {
+      testWebhook: () => call('automation:testWebhook'),
+    },
 
     storage: {
       report: () => call('storage:report'),
