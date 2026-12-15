@@ -37,7 +37,9 @@ Items 34 (application activity log), 37 (response-rate analytics), 35 (follow-up
 | 35 | [Follow-up & thank-you draft templates](35-follow-up-drafts.md) | S | Anytime, independent. |
 | 36 | [Tracker CSV import](36-tracker-csv-import.md) | M | Anytime, independent. |
 
-## Wave 5 — Fill-in
+## Wave 5 — Fill-in (shipped)
+
+Items 24 (cross-search dedupe awareness), 25 (company view drawer), 31 (resume version-to-version diff), 32 (native Anthropic & Gemini providers), 38 (full JSON export & import) and 39 (webhook / script hooks) shipped on `feat/wave5-fill-in`. Progress and evidence: [wave-5-fill-in.md](wave-5-fill-in.md).
 
 [24 cross-search dedupe](24-cross-search-dedupe.md) ("seen in another search"), [25 company view](25-company-view.md) (every opening at one company across boards), [31 resume version-to-version diff](31-resume-version-diff.md), [32 native Anthropic & Gemini providers](32-anthropic-gemini-providers.md), [38 full JSON export](38-json-export.md), [39 webhook / script hooks](39-webhook-hooks.md). Fill in as capacity allows.
 

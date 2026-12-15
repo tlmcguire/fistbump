@@ -60,10 +60,10 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ## Completion checklist
 
-- [ ] All six items Done; acceptance criteria of each plan pass.
-- [ ] `go test ./...`, `npm test`, `cargo test --lib`, and e2e green on the branch.
-- [ ] `docs/api.md`, `docs/schema.md` (item 24 adds a table), user guide updated.
-- [ ] `docs/planned-features.md` fill-in references updated; `docs/plans/wave-overview.md` status noted.
+- [x] All six items Done; acceptance criteria of each plan pass. (24: 6561808 + 5017697; 25: d589b0d; 31: 86e4aac; 32: bd6fccd; 38: 6094f6a; 39: 7fbf9d7 — each plan's acceptance criteria met, deviations recorded in the plans.)
+- [x] `go test ./...`, `npm test`, `cargo test --lib`, and e2e green on the branch. (go 24 packages ok, npm 89/89, cargo --lib 18 passed, e2e 114 passed — after item 39.)
+- [x] `docs/api.md`, `docs/schema.md` (item 24 adds a table), user guide updated. (api.md: seen-in/search-profile sections from items 24–32, export/import section, automation-hooks section; schema.md: `search_seen` table and the export document version note; user guide: company view, resume diff, provider picker, full export/import, webhook hooks.)
+- [x] `docs/planned-features.md` fill-in references updated; `docs/plans/wave-overview.md` status noted.
 
 ## Progress log
 
