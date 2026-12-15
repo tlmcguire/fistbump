@@ -956,6 +956,56 @@ window.Settings = {
       }
     });
 
+    // ---------- Full JSON export & import (item 38) ----------
+    $("full-export")?.addEventListener("click", async () => {
+      storageStatus("Exporting everything…");
+      try {
+        const doc = await api.storage.exportFull();
+        if (doc?.error) throw new Error(doc.error.message);
+        const stamp = new Date().toISOString().slice(0, 10);
+        const blob = new Blob([JSON.stringify(doc, null, 2)], {type: "application/json;charset=utf-8"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Fistbump-Export-${stamp}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const data = doc.data || {};
+        const rows = Object.keys(data).reduce((sum, key) => sum + (Array.isArray(data[key]) ? data[key].length : 0), 0);
+        storageStatus(`Exported ${rows} rows across ${Object.keys(data).length} sections.`);
+      } catch (err) {
+        storageStatus(err.message || "Could not export.");
+      }
+    });
+    $("full-import")?.addEventListener("click", () => $("full-import-file")?.click());
+    $("full-import-file")?.addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      storageStatus("Reading export…");
+      try {
+        const doc = JSON.parse(await file.text());
+        if (!doc || doc.schema_version !== 1 || !doc.data) {
+          throw new Error("That file is not a Fistbump full export (schema version 1).");
+        }
+        // Dry run first: counts, conflicts and invalid rows, nothing written.
+        const preview = await api.storage.importFull({dry_run: true, schema_version: doc.schema_version, data: doc.data});
+        if (preview?.error) throw new Error(preview.error.message);
+        const invalid = Object.values(preview.tables || {}).reduce((sum, t) => sum + (t.invalid?.length || 0), 0);
+        const summary = `${preview.importable} rows ready, ${preview.conflicts} already exist and will be skipped, ${invalid} invalid rows will be left out.`;
+        const ok = await window.UI.ask(`Import this export?\n\n${summary}\n\nNothing changes unless you confirm.`, {confirm: "Import", title: "Import full export"});
+        if (!ok) {
+          storageStatus("Import cancelled.");
+          return;
+        }
+        const result = await api.storage.importFull({dry_run: false, schema_version: doc.schema_version, data: doc.data});
+        if (result?.error) throw new Error(result.error.message);
+        storageStatus(`Imported ${result.imported} rows; ${result.skipped_conflicts} skipped as already present.`);
+      } catch (err) {
+        storageStatus(err.message || "Could not import.");
+      }
+    });
+
     // ---------- AI suggestions ----------
 
     const ai = window.FistBumpAPI.ai;
@@ -969,6 +1019,28 @@ window.Settings = {
       if (!s.local.installed) return "Not downloaded yet. Pick a model below and download it.";
       return s.local.running ? "Ready and running on this computer." : "Installed on this computer. It starts when you generate suggestions.";
     };
+    // Item 32: the three providers the remote client speaks natively. Each hint names the
+    // address and model shape; a hosted address needs a key, a loopback one does not.
+    const aiProviders = {
+      openai: {
+        hint: "Any OpenAI-compatible API — OpenAI itself, or Ollama or llama.cpp on this computer. An address on this computer needs no key.",
+        keyPlaceholder: "Optional. Leave empty for Ollama or another provider on this computer",
+      },
+      anthropic: {
+        hint: "Anthropic's Claude API. Address https://api.anthropic.com/v1, model like claude-sonnet-4-5. A key is required unless the address is this computer.",
+        address: "https://api.anthropic.com/v1",
+        keyPlaceholder: "Required unless the address is this computer",
+      },
+      gemini: {
+        hint: "Google's Gemini API. Address https://generativelanguage.googleapis.com/v1beta, model like gemini-2.5-pro. A key is required unless the address is this computer.",
+        address: "https://generativelanguage.googleapis.com/v1beta",
+        keyPlaceholder: "Required unless the address is this computer",
+      },
+    };
+    const applyProviderHint = provider => {
+      $("ai-provider-hint").textContent = (aiProviders[provider] || aiProviders.openai).hint;
+    };
+    let aiHasKey = false;
     const showAi = async () => {
       if (!api?.ai) return;
       try {
@@ -979,7 +1051,11 @@ window.Settings = {
         $("ai-base-url").value = s.remote.base_url || "";
         $("ai-model").value = s.remote.model || "";
         $("ai-key").value = "";
-        $("ai-key").placeholder = s.remote.has_key ? "A key is saved. Type to replace it." : "Optional. Leave empty for Ollama or another provider on this computer";
+        aiHasKey = s.remote.has_key;
+        const provider = s.remote.provider || "openai";
+        $("ai-provider").value = provider;
+        $("ai-key").placeholder = aiHasKey ? "A key is saved. Type to replace it." : aiProviders[provider].keyPlaceholder;
+        applyProviderHint(provider);
         $("ai-test-remote").disabled = !s.remote.configured;
         //"Remote provider only" cannot run until there is a provider to run on
         const remoteOnly = $("ai-mode").querySelector('option[value="remote"]');
@@ -1001,9 +1077,19 @@ window.Settings = {
         showAi();
       }
     });
+    // Switching provider only changes the hint and an empty address; a typed address is kept.
+    $("ai-provider").addEventListener("change", () => {
+      const provider = $("ai-provider").value;
+      applyProviderHint(provider);
+      const info = aiProviders[provider];
+      if (info && info.address && !$("ai-base-url").value.trim()) {
+        $("ai-base-url").value = info.address;
+      }
+      $("ai-key").placeholder = aiHasKey ? "A key is saved. Type to replace it." : info.keyPlaceholder;
+    });
     $("ai-save-remote").addEventListener("click", async () => {
       try {
-        const result = await ai.setRemote({base_url: $("ai-base-url").value, model: $("ai-model").value, api_key: $("ai-key").value});
+        const result = await ai.setRemote({base_url: $("ai-base-url").value, model: $("ai-model").value, api_key: $("ai-key").value, provider: $("ai-provider").value});
         aiStatus($("ai-key").value && !result.key_remembered
           ? "Saved for this session. This computer cannot store the key securely, so enter it again after restarting."
           : "Remote provider saved. Suggestions will use it when the mode allows.");

@@ -30,6 +30,16 @@ func (s *Server) savedScheduleGet(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return storeError(err, "Schedule")
 	}
+	// Item 24: the saved-search view counts sightings from the other searches only.
+	if len(schedule.LatestResult) > 0 && string(schedule.LatestResult) != "null" {
+		var result connectors.SearchResult
+		if err := json.Unmarshal(schedule.LatestResult, &result); err == nil {
+			s.enrichSeen(r.Context(), result.Postings, id)
+			if schedule.LatestResult, err = json.Marshal(result); err != nil {
+				return err
+			}
+		}
+	}
 	if connection, ok := r.Context().Value(agentConnectionKey{}).(store.AgentConnection); ok &&
 		!connection.Allows(store.AgentScopeFit) && len(schedule.LatestResult) > 0 && string(schedule.LatestResult) != "null" {
 		var result connectors.SearchResult
@@ -268,6 +278,14 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 		}
 		ids = append(ids, p.Identity)
 	}
+	// Item 24: record which postings this run saw so other searches can say "seen in
+	// N other searches" and this search's "new only" toggle has something to hide.
+	// Best-effort: a tracking failure never fails the search itself.
+	seenKeys := make([]string, 0, len(result.Postings))
+	for i := range result.Postings {
+		seenKeys = append(seenKeys, searchSeenKey(result.Postings[i]))
+	}
+	_ = s.store.RecordSearchSeen(ctx, search.ID, seenKeys, time.Now())
 	known, err := s.store.SearchObservedFacts(ctx, id, ids)
 	if err != nil {
 		return connectors.SearchResult{}, 0, err

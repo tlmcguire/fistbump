@@ -93,6 +93,18 @@ func (s *Store) SetSavedSearchRules(ctx context.Context, id int64, rulesJSON str
 	return s.GetSavedSearch(ctx, id)
 }
 
+// UpdateSavedSearch changes a saved search's name and criteria. Its seen postings, schedule and rule stay.
+func (s *Store) UpdateSavedSearch(ctx context.Context, id int64, name, queryJSON string) (models.SavedSearch, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE saved_searches SET name = ?, query_json = ? WHERE id = ?`, name, queryJSON, id)
+	if err != nil {
+		return models.SavedSearch{}, mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return models.SavedSearch{}, ErrNotFound
+	}
+	return s.GetSavedSearch(ctx, id)
+}
+
 func (s *Store) DeleteSavedSearch(ctx context.Context, id int64) error {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM saved_searches WHERE id = ?`, id)
 	if err != nil {

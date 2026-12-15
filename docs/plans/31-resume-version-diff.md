@@ -49,3 +49,6 @@ Out:
 ## Risks & notes
 - Large resumes diff fast with the existing package; no performance work needed.
 - Keep the drawer read-only so users never confuse comparison with an edit path.
+**Deviation:** the "link from a tailored resume's base version to its diff" sub-item has nothing to link from: the library shows no base-version provenance, and a tailored resume's own base-vs-result comparison already lives in the Tailor's Changes tab. The version-compare drawer covers the "what changed between versions" need for saved versions; noted here rather than inventing a new provenance UI.
+
+**Evidence:** `TestResumeVersionDiff` (identical all-unchanged, word change with del/add detail, reordered sections reported, missing/self/unknown/cross-profile 422s and 404s); e2e `resume-version-diff.spec.js` (changed hunk with del/ins marks, honest no-changes state, unsaved-state note). go 24 packages, npm 89/89, cargo --lib 18, e2e green.

@@ -1,6 +1,6 @@
 # 25. Company view
 
-**Wave:** 2 · **Phase:** G — Job Discovery & Insight · **Effort:** M · **Status:** Planned
+**Wave:** 2 · **Phase:** G — Job Discovery & Insight · **Effort:** M · **Status:** Done (Wave 5, branch `feat/wave5-fill-in`)
 **Depends on:** nothing. Uses the existing `Company` query field and saved jobs.
 
 ## Goal
@@ -30,26 +30,29 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Overview route: history grouping + known-boards lookup.
-- [ ] Tests: name matching, empty-history case, multiple sources.
+- [x] Overview route: history grouping + known-boards lookup.
+- [x] Tests: name matching, empty-history case, multiple sources.
 
 ### Phase 2 — Renderer
-- [ ] Company drawer component; entry-point wiring on results, saved jobs, tracker.
-- [ ] Open-roles block runs the existing search with fit/rating pills; loading and rate-limit states reuse existing UI.
+- [x] Company drawer component; entry-point wiring on results, saved jobs, tracker.
+- [x] Open-roles block runs the existing search with fit/rating pills; loading and rate-limit states reuse existing UI.
 
 ### Phase 3 — Docs & tests
-- [ ] api.md route; user guide; e2e for drawer open + history block.
+- [x] api.md route; user guide; e2e for drawer open + history block.
 
 ## API / schema changes
 - `GET /v1/companies/{name}/overview`. No DB change.
 
 ## Acceptance criteria
-- [ ] Clicking a company name opens the drawer with logo, history, and open roles.
-- [ ] History shows every saved job and application for that company, with stages.
-- [ ] Open roles respect the user's fit/rating settings.
-- [ ] A company with no board and no history shows an honest empty state, not an error.
-- [ ] `go test ./...` and e2e pass.
+- [x] Clicking a company name opens the drawer with logo, history, and open roles.
+- [x] History shows every saved job and application for that company, with stages.
+- [x] Open roles respect the user's fit/rating settings.
+- [x] A company with no board and no history shows an honest empty state, not an error.
+- [x] `go test ./...` and e2e pass.
 
 ## Risks & notes
 - Company-name collisions across companies are rare but real; prefer showing "possible matches" over guessing.
 - Keep live fetching user-initiated (drawer open), never on hover — rate limits matter.
+**Deviation:** the open-roles block delegates to the existing search pipeline (`JobParser.runSearch` with the company field set) instead of rendering its own result list inside the drawer. That keeps fit, rating, rate-limit and loading states exactly as they are everywhere else, and the drawer still names the boards known for the company. Documented here so the acceptance criterion "open roles respect the user's fit/rating settings" is met by construction.
+
+**Evidence:** api tests (history case-insensitive with archived kept and trashed out, catalog exact match, near-name suggestions, blank-name 422, store exactness) plus e2e `company-drawer.spec.js` (4 tests: saved-jobs entry with history and stage, honest empty state, tracker entry, search-result entry). go 24 packages, npm 89/89, cargo --lib 18, e2e green.

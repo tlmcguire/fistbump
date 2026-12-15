@@ -2,7 +2,7 @@
 This document plans the next wave of Fistbump improvements, aligned with [PRODUCT.md](../PRODUCT.md): **local-first by default**, **human-approved AI edits**, **fast deterministic analysis**, and **zero cloud lock-in**.
 Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the deterministic funnel, never a replacement; its design is recorded in [vector-search-plan.md](vector-search-plan.md).
 
-**Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Wave 1 (automation core) then shipped the rest of Phase E — items 14, 15, 16, 17, 18 and 40 — plus quick wins 20, 26 and 28, on `feat/wave1-automation-core`. Wave 3 (UX & AI feel) and Wave 4 (tracker CRM) shipped next, on `feat/wave3-ux-ai-feel` and `feat/wave4-tracker-crm`. Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
+**Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Wave 1 (automation core) then shipped the rest of Phase E — items 14, 15, 16, 17, 18 and 40 — plus quick wins 20, 26 and 28, on `feat/wave1-automation-core`. Wave 3 (UX & AI feel) and Wave 4 (tracker CRM) shipped next, on `feat/wave3-ux-ai-feel` and `feat/wave4-tracker-crm`. Wave 5's fill-in items — 24, 25, 31, 32, 38 and 39 — completed the sequence on `feat/wave5-fill-in`. Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
 ## Wave 2 — Automation, Scope, Insight & UX
 **Shared foundation:** the saved-search scheduler is in the app (interval runs, schedule CRUD, run history in `saved_search_runs`, tray background checks). Wave 1 added the push channel it was missing: an SSE event bus (14) so the renderer learns about runs and other background work without polling, consumed by notifications (15), the auto-tailor queue (16) and auto-save rules (17), and an Automations page (40) that gives scheduled searches, rules, queues and notification toggles a single home. Streaming AI output (30) is the main remaining consumer of the bus.
@@ -18,19 +18,16 @@ Skill-first search (23), posting currency handling (21) and the remaining ATS co
 ones already in the `ats` package) all shipped on `feat/wave2-search-scope`. Numbers are kept
 so plan files and cross-references stay valid.
 
-### Phase G — Job Discovery & Insight
-| # | Feature | Effort | Plan |
-|---|---------|--------|------|
-| 24 | Cross-search dedupe awareness ("seen in another search") | S | [plans/24-cross-search-dedupe.md](plans/24-cross-search-dedupe.md) |
-| 25 | Company view: every opening at one company across boards | M | [plans/25-company-view.md](plans/25-company-view.md) |
+### Phase G — Job Discovery & Insight (shipped in Wave 5)
+
+Cross-search dedupe awareness (24) and the company view (25) shipped on `feat/wave5-fill-in`. Numbers
+are kept stable; see [wave-overview](plans/wave-overview.md) and the wave tracker for the evidence.
 
 ### Phase H — UI/UX (Wave 3 shipped 29, 30, 31, 33; 43 built, awaits hardware check; 32 open)
 | # | Feature | Effort | Plan |
 |---|---------|--------|------|
 | 29 | First-run setup wizard | M | [plans/29-first-run-wizard.md](plans/29-first-run-wizard.md) |
 | 30 | Streaming AI output | M | [plans/30-streaming-ai.md](plans/30-streaming-ai.md) |
-| 31 | Resume version-to-version diff | S | [plans/31-resume-version-diff.md](plans/31-resume-version-diff.md) |
-| 32 | Native Anthropic & Gemini providers | M | [plans/32-anthropic-gemini-providers.md](plans/32-anthropic-gemini-providers.md) |
 | 33 | Hardware-aware model advice | S | [plans/33-hardware-model-advice.md](plans/33-hardware-model-advice.md) |
 | 43 | Custom titlebar & menu strip: File/Edit/View/Go/Window/Help on Windows and Linux (macOS keeps its system menu bar, gains Go for parity) | M | [plans/43-custom-titlebar-windows-linux.md](plans/43-custom-titlebar-windows-linux.md) |
 
@@ -40,11 +37,10 @@ Application activity log (34), follow-up & thank-you draft templates (35), track
 and response-rate analytics (37) all shipped on `feat/wave4-tracker-crm`. Numbers are kept stable;
 see [wave-overview](plans/wave-overview.md) and the wave tracker for the evidence.
 
-### Phase J — Data & Resilience
-| # | Feature | Effort | Plan |
-|---|---------|--------|------|
-| 38 | Full JSON export | S | [plans/38-json-export.md](plans/38-json-export.md) |
-| 39 | Webhook / script hooks | S | [plans/39-webhook-hooks.md](plans/39-webhook-hooks.md) |
+### Phase J — Data & Resilience (shipped in Wave 5)
+
+Full JSON export & import (38) and webhook / script hooks (39) shipped on `feat/wave5-fill-in`. Numbers
+are kept stable; see [wave-overview](plans/wave-overview.md) and the wave tracker for the evidence.
 
 ### Phase K — Market Intelligence (for later)
 | # | Feature | Effort | Plan |
@@ -53,7 +49,7 @@ see [wave-overview](plans/wave-overview.md) and the wave tracker for the evidenc
 | 42 | Adjacent-demand recommendations: fit-gated "you searched X, but Y is in demand and matches your resume" nudges, with frequency caps, mute, and evidence disclosure | M | [plans/42-adjacent-demand-recommendations.md](plans/42-adjacent-demand-recommendations.md) |
 
 ## Remaining Work After Wave 1
-Wave 1 shipped the whole of Phase E (14, 15, 16, 17, 18, 40) plus quick wins 20, 26 and 28. The phases F–K tables above are the catalog of what each remaining feature is; the authoritative order they land in is the [wave overview tracker](plans/wave-overview.md), which groups them into Wave 2 (search scope), Wave 3 (UX & AI feel), Wave 4 (tracker CRM), Wave 5 (fill-in), and 41 → 42 for later.
+Wave 1 shipped the whole of Phase E (14, 15, 16, 17, 18, 40) plus quick wins 20, 26 and 28. The phases F–K tables above are the catalog of what each remaining feature is; the authoritative order they land in is the [wave overview tracker](plans/wave-overview.md), which grouped them into Wave 2 (search scope), Wave 3 (UX & AI feel), Wave 4 (tracker CRM) and Wave 5 (fill-in) — all shipped — leaving 41 → 42 for later.
 
 ## Backlog — brainstorm (not yet planned)
 Ideas captured in a December 2026 brainstorm against v0.9.2 and Wave 1, plus a desktop-feel audit after the `feat/ui-v3` reconciliation. Not numbered and not planned yet: promoting one gives it the next item number (44+), a plan file under `plans/`, and its place in the [wave overview tracker](plans/wave-overview.md). All are subject to the same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. ★ = top pick by impact/effort. Item 43 (custom titlebar & menu strip) was promoted out of this audit and lives in Phase H.

@@ -44,6 +44,36 @@ func (s *Server) savedSearchCreate(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
+// savedSearchUpdate changes the name and criteria of a saved search, so the person can retarget an
+// automation without pinning a new one and losing its history.
+func (s *Server) savedSearchUpdate(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Name  string          `json:"name"`
+		Query json.RawMessage `json:"query"`
+	}
+	if err := decodeJSONLimit(w, r, &body, maxFetchBody); err != nil {
+		return err
+	}
+	name := strings.TrimSpace(body.Name)
+	if name == "" || len(name) > 120 {
+		return validationError("name", "Enter a name for this saved search (1–120 characters)")
+	}
+	var object map[string]any
+	if err := json.Unmarshal(body.Query, &object); err != nil || object == nil {
+		return validationError("query", "Saved search query must be a JSON object")
+	}
+	updated, err := s.store.UpdateSavedSearch(r.Context(), id, name, string(body.Query))
+	if err != nil {
+		return storeError(err, "Saved search")
+	}
+	writeJSON(w, http.StatusOK, updated)
+	return nil
+}
+
 func (s *Server) savedSearchMarkSeen(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {

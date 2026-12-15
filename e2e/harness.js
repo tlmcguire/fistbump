@@ -82,6 +82,9 @@ function routeRequest(channel, args) {
     'resume:importText': () => ['POST', '/v1/resume/import', { text: a0 }],
     'resume:preview': () => ['GET', '/v1/resume/preview'],
     'resume:audit': () => ['GET', `/v1/resume/audit${a0 ? `?style=${encodeURIComponent(a0)}` : ''}`],
+    'resume:importData': () => ['POST', '/v1/resume/import', {filename: a0, data_base64: typeof a1 === 'string' ? a1 : Buffer.from(Object.values(a1)).toString('base64')}],
+    'resume:importText': () => ['POST', '/v1/resume/import', {text: a0}],
+    'resume:importApply': () => ['POST', '/v1/resume/import/apply', a0],
     'experiences:create': () => ['POST', '/v1/resume/experiences', a0],
     'education:create': () => ['POST', '/v1/resume/education', a0],
     'experiences:update': () => ['PUT', `/v1/resume/experiences/${a0}`, a1],
@@ -90,7 +93,9 @@ function routeRequest(channel, args) {
     'resumes:list': () => ['GET', '/v1/resumes'],
     'resumes:get': () => ['GET', `/v1/resumes/${a0}`],
     'resumes:create': () => ['POST', '/v1/resumes', a0],
-    'resumes:diff': () => ['GET', `/v1/resumes/${a0}/diff?compare=${a1}`],
+    'resumes:update': () => ['PUT', `/v1/resumes/${a0}`, a1],
+    'resumes:delete': () => ['DELETE', `/v1/resumes/${a0}`],
+    'resumes:diff': () => ['GET', `/v1/resumes/${a0}/diff?compare=${encodeURIComponent(a1)}`],
     'agents:list': () => ['GET', '/v1/agent-connections'],
     'agents:create': () => ['POST', '/v1/agent-connections', a0],
     'agents:updateScopes': () => ['PUT', `/v1/agent-connections/${a0}`, {scopes: a1}],
@@ -99,10 +104,38 @@ function routeRequest(channel, args) {
     'agents:approvals': () => ['GET', '/v1/agent-approvals'],
     'agents:decide': () => ['POST', `/v1/agent-approvals/${a0}`, {decision: a1}],
     'settings:get': () => ['GET', '/v1/settings'],
+    'intelligence:get': () => ['GET', '/v1/intelligence'],
+    'intelligence:brief': () => ['GET', '/v1/intelligence/brief'],
+    'intelligence:forget': () => ['DELETE', '/v1/intelligence'],
+    'intelligence:setLearning': () => ['PUT', '/v1/intelligence/learning', { enabled: a0 }],
+    'intelligence:putSkill': () => ['PUT', '/v1/intelligence/skills', a0],
+    'intelligence:deleteSkill': () => ['DELETE', `/v1/intelligence/skills/${a0}`],
+    'intelligence:putPreference': () => ['PUT', '/v1/intelligence/preferences', a0],
+    'intelligence:deletePreference': () => ['DELETE', `/v1/intelligence/preferences/${a0}`],
+    'intelligence:feedback': () => ['POST', '/v1/intelligence/feedback', a0],
+    'intelligence:putMute': () => ['PUT', '/v1/intelligence/mutes', a0],
+    'intelligence:deleteMute': () => ['DELETE', `/v1/intelligence/mutes/${a0}`],
+    'intelligence:putWin': () => ['PUT', '/v1/intelligence/wins', a0],
+    'intelligence:deleteWin': () => ['DELETE', `/v1/intelligence/wins/${a0}`],
+    'intelligence:useWin': () => ['POST', `/v1/intelligence/wins/${a0}/use`],
+    'intelligence:dismissWin': () => ['POST', `/v1/intelligence/wins/${a0}/dismiss`],
+    'intelligence:putCareer': () => ['PUT', '/v1/intelligence/career', a0],
+    'intelligence:packet': () => ['GET', a0 ? `/v1/intelligence/packet?since=${a0}` : '/v1/intelligence/packet'],
+    'intelligence:explain': () => ['GET', `/v1/intelligence/explain/${a0}`],
+    'intelligence:stories': () => ['GET', `/v1/intelligence/stories/${a0}`],
+    'intelligence:exportBackup': () => ['POST', '/v1/intelligence/export', a0],
+    'intelligence:importBackup': () => ['POST', '/v1/intelligence/import', a0],
+    'automation:testWebhook': () => ['POST', '/v1/automation/webhook/test'],
     'settings:put': () => ['PUT', '/v1/settings', a0],
     'storage:report': () => ['GET', '/v1/storage'],
     'storage:cleanup': () => ['POST', '/v1/storage/cleanup', a0],
+    'export:full': () => ['GET', '/v1/export/full'],
+    'import:full': () => ['POST', '/v1/import/full', a0],
     'ai:status': () => ['GET', '/v1/ai/status'],
+    'ai:setMode': () => ['PUT', '/v1/ai/mode', {mode: a0}],
+    'ai:setRemote': () => ['PUT', '/v1/ai/remote', a0],
+    'ai:clearRemote': () => ['DELETE', '/v1/ai/remote'],
+    'ai:test': () => ['POST', '/v1/ai/test', {engine: a0}],
     'models:list': () => ['GET', '/v1/models'],
     'jobs:create': () => ['POST', '/v1/jobs', a0],
     'jobs:parse': () => ['POST', '/v1/jobs/parse', { raw_text: a0 }],
@@ -130,6 +163,7 @@ function routeRequest(channel, args) {
     'savedSearches:runSchedule': () => ['POST', `/v1/saved-searches/${a0}/schedule/run`],
     'savedSearches:history': () => ['GET', `/v1/saved-searches/${a0}/schedule/history`],
     'savedSearches:setSchedule': () => ['PUT', `/v1/saved-searches/${a0}/schedule`, {interval_hours: a1}],
+    'savedSearches:update': () => ['PUT', `/v1/saved-searches/${a0}`, a1],
     'savedSearches:rules': () => ['PUT', `/v1/saved-searches/${a0}/rules`, a1],
     'savedSearches:list': () => ['GET', '/v1/saved-searches'],
     'savedSearches:create': () => ['POST', '/v1/saved-searches', a0],
@@ -143,6 +177,7 @@ function routeRequest(channel, args) {
     'drafts:create': () => ['POST', `/v1/jobs/${a0}/drafts`, a1 || {}],
     'drafts:update': () => ['PUT', `/v1/jobs/${a0}/drafts/${a1}`, a2 || {}],
     'drafts:delete': () => ['DELETE', `/v1/jobs/${a0}/drafts/${a1}`],
+    'companies:overview': () => ['GET', `/v1/companies/${encodeURIComponent(a0 || '')}/overview`],
     'jobs:delete': () => ['DELETE', `/v1/jobs/${a0}`],
     'jobs:delete-preview': () => ['POST', '/v1/jobs/delete-preview', a0],
     'jobs:batch': () => ['POST', '/v1/jobs/batch', a0],
@@ -209,15 +244,16 @@ const CLIENT_SHIM = `
     connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
     catalog: group('catalog', { collections: 0 }),
     searchProfiles: group('searchProfiles', { list: 0, create: 0, update: 0, delete: 0 }),
-    savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, rules: 0, markSeen: 0, delete: 0 }),
+    savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, update: 0, rules: 0, markSeen: 0, delete: 0 }),
     resume: group('resume', { get: 0, putProfile: 0, preview: 0, audit: 0, createExperience: 'experiences:create', updateExperience: 'experiences:update', deleteExperience: 'experiences:delete', createEducation: 'education:create', updateEducation: 'education:update', deleteEducation: 'education:delete', importFile: 0, importData: 0, importText: 0, importApply: 0, export: 0, previewPdf: 0 }),
     resumes: group('resumes', { list: 0, get: 0, create: 0, update: 0, delete: 0, diff: 0 }),
     revisions: group('revisions', { create: 0, queue: 0, list: 0, get: 0, cancel: 0, delete: 0 }),
     suggestions: group('suggestions', { accept: 0, reject: 0, edit: 0 }),
     tailored: group('tailored', { create: 0, createBlank: 0, list: 0, library: 0, get: 0, update: 0, diff: 0, delete: 0, export: 0, previewPdf: 0 }),
-    ai: group('ai', { status: 0, setMode: 0, setRemote: 0, clearRemote: 0, test: 0 }),
+    ai: group('ai', { status: 0, setMode: 0, setRemote: 0, clearRemote: 0, test: 0, mockProvider: 'ai:mockProvider', mockRequests: 'ai:mockRequests' }),
     shell: group('shell', { showItem: 0 }),
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
+    companies: group('companies', { overview: 0 }),
     events: group('events', { list: 0, create: 0, update: 0, delete: 0 }),
     calendar: {
       feeds: async () => ({ count: window.__feeds ? 1 : 0 }),
@@ -233,7 +269,9 @@ const CLIENT_SHIM = `
       boards: async () => ({ version: 1, boards: [{ ats: 'greenhouse', token: 'stripe', company: 'Stripe' }] }),
     },
     settings: group('settings', { get: 0, put: 0 }),
-    storage: group('storage', { report: 0, cleanup: 0 }),
+    intelligence: group('intelligence', { get: 0, brief: 0, forget: 0, setLearning: 0, putSkill: 0, deleteSkill: 0, putPreference: 0, deletePreference: 0, feedback: 0, putMute: 0, deleteMute: 0, putWin: 0, deleteWin: 0, useWin: 0, dismissWin: 0, putCareer: 0, packet: 0, explain: 0, stories: 0, exportBackup: 0, importBackup: 0 }),
+    automation: group('automation', { testWebhook: 0 }),
+    storage: group('storage', { report: 0, cleanup: 0, exportFull: 'export:full', importFull: 'import:full' }),
     desktop: { setShortcut: async () => ({ ok: true }), setTray: async () => ({ ok: true }), notify: async (title, body) => { window.__notifications = window.__notifications || []; window.__notifications.push({ title, body }); return { ok: true }; }, requestPermission: async () => ({ state: 'Granted' }), autostart: async () => ({ enabled: localStorage.getItem('e2e-autostart') === 'on' }), setAutostart: async on => { localStorage.setItem('e2e-autostart', on ? 'on' : 'off'); return { enabled: Boolean(on) }; }, onFocusSearch: () => {}, onDeepLink: () => {}, setMenuState: async () => ({ ok: true }), onMenu: cb => { window.__menu = cb; } },
     app: { ...group('app', { info: 0, checkForUpdates: 'app:check-updates', showDataFolder: 'app:show-data-folder', openReleases: 'app:open-releases', downloadUpdate: 'app:download-update', cancelUpdate: 'app:cancel-update', openUpdate: 'app:open-update', installUpdate: 'app:install-update' }), onUpdateProgress: () => {}, onOpenSettings: () => {} },
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
@@ -250,6 +288,8 @@ async function startHarness(dataDir) {
   const apiBase = `http://${HOST}:${port}`;
   // The agent token a test:agentConnect call created, reused by test:catalogImport.
   let agentToken = '';
+  // Item 32: fake Anthropic/Gemini endpoints on loopback, started on demand by ai:mockProvider.
+  const mockProviders = {};
 
   const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/__rpc') {
@@ -308,6 +348,44 @@ async function startHarness(dataDir) {
         const buf = Buffer.from(await r.arrayBuffer());
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ data_base64: buf.toString('base64') }));
+        return;
+      }
+      // Item 32: a mock provider endpoint so e2e exercises the native Anthropic and Gemini
+      // adapters end to end. The mock speaks on loopback (the backend reaches it), answers
+      // both message shapes, and records every request for assertions.
+      if (channel === 'ai:mockProvider') {
+        const provider = args[0] === 'gemini' ? 'gemini' : 'anthropic';
+        let rec = mockProviders[provider];
+        if (!rec) {
+          const seen = [];
+          const srv = http.createServer(async (req, res) => {
+            let body = '';
+            for await (const chunk of req) body += chunk;
+            seen.push({
+              path: req.url,
+              'x-api-key': req.headers['x-api-key'] || null,
+              'x-goog-api-key': req.headers['x-goog-api-key'] || null,
+              'anthropic-version': req.headers['anthropic-version'] || null,
+              body: JSON.parse(body || '{}'),
+            });
+            const reply = req.url.endsWith('/messages')
+              ? { content: [{ type: 'text', text: 'pong from the mock' }] }
+              : { candidates: [{ content: { parts: [{ text: 'pong from the mock' }] } }] };
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify(reply));
+          });
+          await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve));
+          rec = { srv, seen, port: srv.address().port };
+          mockProviders[provider] = rec;
+        }
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ provider, base_url: `http://127.0.0.1:${rec.port}${provider === 'gemini' ? '/v1beta' : '/v1'}` }));
+        return;
+      }
+      if (channel === 'ai:mockRequests') {
+        const rec = mockProviders[args[0]];
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(rec ? rec.seen : []));
         return;
       }
       const route = routeRequest(channel, args);
@@ -393,6 +471,7 @@ async function startHarness(dataDir) {
       });
     },
     async close() {
+      for (const rec of Object.values(mockProviders)) await new Promise(resolve => rec.srv.close(resolve));
       await new Promise((resolve) => server.close(resolve));
       await stopBackend(child);
     },

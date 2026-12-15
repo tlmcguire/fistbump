@@ -531,6 +531,37 @@ func (s *Server) resumeGetOne(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// resumeDiff handles GET /v1/resumes/{id}/diff?compare={other_id}: a read-only,
+// word-level comparison of two saved resume versions with the same diff machinery
+// the Tailor uses. The version at {id} is the "before", the one named by compare
+// the "after". Only saved versions are compared; unsaved editor state is not here.
+func (s *Server) resumeDiff(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	otherID, err := strconv.ParseInt(r.URL.Query().Get("compare"), 10, 64)
+	if err != nil || otherID < 1 {
+		return validationError("compare", "Name the version to compare with (?compare=<id>).")
+	}
+	if otherID == id {
+		return validationError("compare", "Compare a version with another version, not with itself.")
+	}
+	before, err := s.store.GetResume(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	after, err := s.store.GetResume(r.Context(), otherID)
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	if before.ProfileID != after.ProfileID {
+		return validationError("compare", "That version belongs to another profile.")
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hunks": diff.Hunks(before.Content, after.Content)})
+	return nil
+}
+
 func (s *Server) resumeUpdate(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -623,42 +654,4 @@ func (s *Server) defaultKeywords(ctx context.Context) []string {
 		return nil
 	}
 	return []string{latest.JobTitle}
-}
-
-// resumeDiff handles GET /v1/resumes/{id}/diff?compare={other_id}: what changed from the other saved version to this one,
-// by section and by word, with the same comparison the Tailor uses. It is read-only. Two versions of different profiles
-// are rejected, and so is a missing or malformed compare id.
-func (s *Server) resumeDiff(w http.ResponseWriter, r *http.Request) error {
-	id, err := pathID(r)
-	if err != nil {
-		return err
-	}
-	otherID, err := strconv.ParseInt(r.URL.Query().Get("compare"), 10, 64)
-	if err != nil || otherID <= 0 {
-		return &apiError{Status: http.StatusUnprocessableEntity, Code: "invalid_compare", Message: "Name the version to compare with"}
-	}
-	after, err := s.store.GetResume(r.Context(), id)
-	if err != nil {
-		return storeError(err, "Resume")
-	}
-	before, err := s.store.GetResume(r.Context(), otherID)
-	if err != nil {
-		return storeError(err, "Resume")
-	}
-	if before.ProfileID != after.ProfileID {
-		return &apiError{Status: http.StatusUnprocessableEntity, Code: "profile_mismatch", Message: "Those versions belong to different profiles"}
-	}
-	hunks := diff.Hunks(before.Content, after.Content)
-	identical := true
-	for _, h := range hunks {
-		if h.Status != "unchanged" {
-			identical = false
-			break
-		}
-	}
-	brief := func(v models.ResumeVersion) map[string]any {
-		return map[string]any{"id": v.ID, "version_label": v.VersionLabel, "target_position": v.TargetPosition, "created_at": v.CreatedAt}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"from": brief(before), "to": brief(after), "hunks": hunks, "identical": identical})
-	return nil
 }

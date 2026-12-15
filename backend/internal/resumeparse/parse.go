@@ -294,8 +294,20 @@ func Parse(text string) Draft {
 	var acts []*activity
 	cur := secHeader
 	all := strings.Split(strings.ReplaceAll(text, "\r", ""), "\n")
+	// A markdown H1 before the first section heading is the name by convention; the word-count
+	// heuristic in parseHeader rejects single-word names, so the raw heading is kept for it.
+	h1 := ""
+	seenSection := false
 	for i := range all {
-		all[i] = markdownLine(strings.TrimSpace(all[i]))
+		line := markdownLine(strings.TrimSpace(all[i]))
+		if !seenSection {
+			if _, ok := headingOf(line); ok {
+				seenSection = true
+			} else if h1 == "" && strings.HasPrefix(strings.TrimSpace(all[i]), "# ") {
+				h1 = line
+			}
+		}
+		all[i] = line
 	}
 	for i, l := range all {
 		// A known heading always counts; a fuzzy one does not when dates follow it, since that is an
@@ -313,7 +325,7 @@ func Parse(text string) Draft {
 		}
 		blocks[cur] = append(blocks[cur], l)
 	}
-	parseHeader(&d, blocks[secHeader])
+	parseHeader(&d, blocks[secHeader], h1)
 	if s := joinParagraph(blocks[secSummary]); s != "" {
 		d.Profile.Summary = &s
 	}
@@ -446,7 +458,7 @@ func headerLinks(line string) []string {
 	return out
 }
 
-func parseHeader(d *Draft, lines []string) {
+func parseHeader(d *Draft, lines []string, h1 string) {
 	d.Profile.Links = []string{}
 	var leftover []string
 	defer func() {
@@ -484,6 +496,11 @@ func parseHeader(d *Draft, lines []string) {
 		if d.Profile.FullName == "" && looksLikeName(l) {
 			d.Profile.FullName = strings.TrimSpace(l)
 		}
+	}
+	// A single-word name (a mononym) fails the word-count heuristic; the markdown H1 that
+	// render wrote is the name by convention, so trust it when the heuristic found nothing.
+	if d.Profile.FullName == "" && h1 != "" {
+		d.Profile.FullName = h1
 	}
 	if d.Profile.FullName == "" { // name and contact details on one line: take the text before the first separator
 		for _, l := range lines {

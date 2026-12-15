@@ -209,11 +209,13 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 		return validationError("exported_pdf_path", "The desktop app records paths for files it exports")
 	}
 	var out models.Application
+	prevStatus := ""
 	err = s.store.WithTx(r.Context(), func(tx *store.Store) error {
 		a, err := tx.GetApplication(r.Context(), id)
 		if err != nil {
 			return err
 		}
+		prevStatus = a.Status
 		fields := map[string]any{
 			"status": &a.Status, "date_applied": &a.DateApplied, "next_step_date": &a.NextStepDate,
 			"notes": &a.Notes, "base_resume_id": &a.BaseResumeID, "tailored_resume_id": &a.TailoredResumeID,
@@ -243,6 +245,11 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 	})
 	if err != nil {
 		return storeError(err, "Application")
+	}
+	// Item 39: a stage change is a whitelisted webhook event. The payload is the
+	// application id and its stages only — no notes, no job text.
+	if prevStatus != out.Status {
+		s.events.Publish("application-status", map[string]any{"id": out.ID, "job_id": out.JobID, "status": out.Status})
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

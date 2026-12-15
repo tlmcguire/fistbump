@@ -26,6 +26,7 @@ type aiStatus struct {
 		BaseURL    string `json:"base_url"`
 		Model      string `json:"model"`
 		HasKey     bool   `json:"has_key"`
+		Provider   string `json:"provider"` // openai, anthropic or gemini
 	} `json:"remote"`
 }
 
@@ -77,6 +78,7 @@ func (s *Server) buildAIStatus(ctx context.Context) (aiStatus, error) {
 	st.Remote.BaseURL = c.BaseURL
 	st.Remote.Model = c.Model
 	st.Remote.HasKey = c.HasKey
+	st.Remote.Provider = c.Provider
 	return st, nil
 }
 
@@ -99,13 +101,15 @@ func (s *Server) aiModePut(w http.ResponseWriter, r *http.Request) error {
 	return s.aiStatusGet(w, r)
 }
 
-// aiRemotePut handles PUT /v1/ai/remote. The key is held in memory only: base URL and model go to
-// settings, the key goes nowhere but the Remote client. The Tauri host sends it again at every launch.
+// aiRemotePut handles PUT /v1/ai/remote. The key is held in memory only: base URL, model and
+// provider go to settings, the key goes nowhere but the Remote client. The Tauri host sends it
+// again at every launch.
 func (s *Server) aiRemotePut(w http.ResponseWriter, r *http.Request) error {
 	var body struct {
-		BaseURL string `json:"base_url"`
-		Model   string `json:"model"`
-		APIKey  string `json:"api_key"`
+		BaseURL  string `json:"base_url"`
+		Model    string `json:"model"`
+		APIKey   string `json:"api_key"`
+		Provider string `json:"provider"`
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		return err
@@ -118,15 +122,20 @@ func (s *Server) aiRemotePut(w http.ResponseWriter, r *http.Request) error {
 	if model == "" {
 		return validationError("model", "model is required")
 	}
+	provider, err := ai.ValidateProvider(body.Provider)
+	if err != nil {
+		return validationError("provider", err.Error())
+	}
 	if strings.ContainsAny(body.APIKey, "\r\n") {
 		return validationError("api_key", "api_key must be a single line")
 	}
-	if err := s.remote.Configure(clean, model, strings.TrimSpace(body.APIKey)); err != nil {
+	if err := s.remote.Configure(clean, model, strings.TrimSpace(body.APIKey), provider); err != nil {
 		return validationError("base_url", err.Error())
 	}
 	values := map[string]json.RawMessage{
 		"ai.remote.base_url": mustJSON(clean),
 		"ai.remote.model":    mustJSON(model),
+		"ai.remote.provider": mustJSON(provider),
 	}
 	if err := s.store.PutSettings(r.Context(), values); err != nil {
 		return err
@@ -140,6 +149,7 @@ func (s *Server) aiRemoteDelete(w http.ResponseWriter, r *http.Request) error {
 	values := map[string]json.RawMessage{
 		"ai.remote.base_url": mustJSON(""),
 		"ai.remote.model":    mustJSON(""),
+		"ai.remote.provider": mustJSON(""),
 	}
 	if err := s.store.PutSettings(r.Context(), values); err != nil {
 		return err

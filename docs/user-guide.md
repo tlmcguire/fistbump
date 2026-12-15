@@ -59,7 +59,7 @@ Home shows what needs you today, your next seven days (follow-ups, interviews an
 2. Fill in your details: name, email, phone, where you live, the kind of work you are looking for.
 3. Add each job you have had, with what you did and what came of it.
 4. Add your education. Under **Degree layout**, choose **One line per group** (the default) or **Separate lines**. Only degrees from the same known institution with compatible graduation dates and GPAs can share a line.
-5. Click **Save as version** if you want a copy to come back to. You can also start from a resume you already have: click **Import file** and choose a `.pdf`, `.docx`, `.odt`, `.md`, or `.txt` file, or click **Paste text** and paste the text of a resume.
+5. Click **Save as version** if you want a copy to come back to. You can also start from a resume you already have: click **Import file** and choose a `.pdf`, `.docx`, `.odt`, `.md`, or `.txt` file, or click **Paste text** and paste the text of a resume. Saved versions can be compared: choose **Compare** beside a version, pick another saved version, and the word-level changes show side by side — “what changed between the version I sent to Acme and my current master?”. Only saved versions are compared; unsaved edits in the editor are not included, and identical versions say so.
 
 Your master resume is the starting point for every tailored version. Education follows work experience by default. If you previously changed the order, choose **Restore default order** under **Custom sections & section order**.
 
@@ -96,7 +96,7 @@ Every listing opens the same way, whether it came from a search, a pasted link, 
 
 After a successful search, use the small bookmark inside the keyword field to save it. Select any entry in **Saved searches** under the search bar to run it again. The bar shows five saved searches by default. Use **Show all** to see the rest. **History** shows recent searches.
 
-Choose the schedule beside a saved search to check it while Fistbump is open. **Home → Search activity** shows the latest check. Open it for results, **Run now**, and recent check history. Under **Shortlist**, preview a rule against the latest results or choose to collect future matches by minimum listed pay, resume fit, work arrangement, or explicit clearance status. Remove or restore shortlist entries there.
+Choose the schedule beside a saved search to check it while Fistbump is open. **Home → Search activity** shows the latest check. Open it for results, **Run now**, and recent check history. A posting other saved searches have also seen carries a **Seen in N searches** note that names them and the day it was first spotted, in both the search results and saved jobs. Under **Shortlist**, preview a rule against the latest results or choose to collect future matches by minimum listed pay, resume fit, work arrangement, or explicit clearance status. Remove or restore shortlist entries there.
 
 **Profiles** in Find saves named sets of filters that you can load before searching. A saved search keeps its own filter snapshot. To search several feeds together, choose **Native and imported jobs** and select feeds under **Also search feeds**. The results show the coverage of each selected source.
 
@@ -104,7 +104,7 @@ Enable **Keep scheduled searches running after closing the window** under **Sett
 
 Use **Import alert** in Find, or drop a saved LinkedIn, Indeed, or Handshake `.eml` file on the app. Select the job links to keep, fill in any missing title and employer, and choose the private catalog or a collection. Duplicate links preserve the existing catalog record.
 
-Open a result and choose **Dismiss** or press **D** to hide it with a reason. Use **Undo** or **Show dismissed jobs on this page** to restore it. A result appears again if details such as pay or location change. Use **Add to comparison** on up to four results to compare pay, location, work arrangement, deadlines, and resume fit.
+Open a result and choose **Dismiss** or press **D** to hide it with a reason. Use **Undo** or **Show dismissed jobs on this page** to restore it. A result appears again if details such as pay or location change. Use **Add to comparison** on up to four results to compare pay, location, work arrangement, deadlines, and resume fit. Click a company name — in search results, saved jobs, or tracker rows — to open the company panel: its site and sources, the boards Fistbump knows for it, your own jobs and applications there with their stages, and a button that searches its open roles with your fit settings.
 
 
 **Paste a job** can fetch a direct Greenhouse, Lever, or Ashby job link. You can also paste your own copy of the posting text alongside the link. For other sites, paste the posting text and review or enter the job title, company, location, work mode, employment type, deadline, pay, and company website. Preview before saving or sharing. Use **Back to Search** or **Esc** to leave and return to your draft later.
@@ -157,6 +157,10 @@ The queue pre-runs tailoring for new high-fit jobs in bulk, so drafts are waitin
 
 Notifications are off until you turn each kind on: **Follow-ups due and interviews coming up**, **New roles found by scheduled searches**, and **Model downloads finishing**. They are delivered by your system, and nothing leaves this computer.
 
+### Webhook (script hooks)
+
+Under **Webhook (script hooks)**, you can wire Fistbump into your own scripts. When a whitelisted event happens — a scheduled search ran, an application changed stage, a suggestion round finished, a model download finished — Fistbump POSTs one small JSON object, `{event, at, data}`, to the address you set, so a menu-bar script, a notes app, or a filter pipeline can react without polling. The payload carries event names and ids only: no resume text, no pay figures. Leave the address empty to keep hooks off. Addresses on this computer need nothing; an address anywhere else needs the acknowledgement ticked, and the last delivery error shows there when a hook fails. **Send test hook** delivers a test event right away so you can check the connection.
+
 ### Start at login
 
 Under **Settings → Desktop and shortcuts**, **Open Fistbump at login** keeps scheduled checks running before you arrive. It is off by default, and the registration lives in the system — a Launch Agent on macOS, the equivalent elsewhere — not in this app, so turning it off or removing Fistbump leaves nothing behind.
@@ -190,7 +194,7 @@ Once a model is installed, choose **Local model only**, or leave it on **Automat
 
 ### Adding a remote provider
 
-This is optional and off until you set it up. In **Settings**, under **Remote provider (optional)**, enter the address of an OpenAI-compatible API, the model name, and the key, then click **Save provider**.
+This is optional and off until you set it up. In **Settings**, under **Remote provider (optional)**, choose the provider — an OpenAI-compatible API (OpenAI itself, or Ollama or llama.cpp on this computer), Anthropic (Claude), or Google (Gemini) — then enter the address, the model name, and the key, and click **Save provider**. Anthropic and Gemini are spoken natively: no translation proxy is needed, and their hints name the address and model shapes to use. Nothing is sent anywhere until a provider is saved.
 
 What it sends: when you ask for suggestions, Fistbump sends the text of your resume and the text of the job posting to that address, so the provider can write the suggestions. Nothing else is sent, and nothing is sent until you ask for suggestions.
 
@@ -215,7 +219,7 @@ In the app, **Settings**, then **Storage**, shows the folder path and a button t
 1. Quit Fistbump, so nothing is written while you copy.
 2. Copy the whole data folder somewhere safe, such as an external drive or a cloud folder.
 
-Copy the folder back into the same place to restore your resume, saved jobs, applications, and settings. Remote AI keys and private calendar addresses live separately in the system keychain.
+Copy the folder back into the same place to restore your resume, saved jobs, applications, and settings. Remote AI keys and private calendar addresses live separately in the system keychain. For a single portable file, Settings → **Full JSON export & import** writes one readable JSON document with everything Fistbump knows — profile, resumes, jobs, revisions, suggestions, tailored resumes, applications, drafts, saved searches, and settings — and **Import JSON…** previews a dry run (counts, conflicts, invalid rows) before restoring atomically. Rows that already exist are skipped, and API keys are never part of the file.
 
 ### Uninstalling completely
 

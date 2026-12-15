@@ -260,6 +260,10 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::DELETE, format!("/v1/resumes/{id}"), None)),
             None => Err(bad("Invalid resume id")),
         },
+        "resumes:diff" => match (as_id(a0), as_id(a1)) {
+            (Some(id), Some(other)) => Ok((Method::GET, format!("/v1/resumes/{id}/diff?compare={other}"), None)),
+            _ => Err(bad("Invalid resume id")),
+        },
 
         "revisions:create" => match as_object(a0).filter(|b| as_id(b.get("job_id")).is_some()) {
             Some(b) => Ok((Method::POST, "/v1/revisions".into(), Some(b.clone()))),
@@ -481,6 +485,93 @@ pub fn route_for_channel(
             Some(v) => Ok((Method::PUT, "/v1/settings".into(), Some(v.clone()))),
             None => Err(bad("Invalid settings")),
         },
+
+        "intelligence:get" => Ok((Method::GET, "/v1/intelligence".into(), None)),
+        "intelligence:brief" => Ok((Method::GET, "/v1/intelligence/brief".into(), None)),
+        "intelligence:forget" => Ok((Method::DELETE, "/v1/intelligence".into(), None)),
+        "intelligence:setLearning" => match a0.and_then(Value::as_bool) {
+            Some(enabled) => Ok((Method::PUT, "/v1/intelligence/learning".into(), Some(json!({ "enabled": enabled })))),
+            None => Err(bad("Choose whether learning is on.")),
+        },
+        "intelligence:putSkill" => match as_object(a0) {
+            Some(v) => Ok((Method::PUT, "/v1/intelligence/skills".into(), Some(v.clone()))),
+            None => Err(bad("Invalid skill")),
+        },
+        "intelligence:deleteSkill" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/intelligence/skills/{id}"), None)),
+            None => Err(bad("Invalid skill")),
+        },
+        "intelligence:putPreference" => match as_object(a0) {
+            Some(v) => Ok((Method::PUT, "/v1/intelligence/preferences".into(), Some(v.clone()))),
+            None => Err(bad("Invalid preference")),
+        },
+        "intelligence:deletePreference" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/intelligence/preferences/{id}"), None)),
+            None => Err(bad("Invalid preference")),
+        },
+        "intelligence:feedback" => match as_object(a0) {
+            Some(v) => Ok((Method::POST, "/v1/intelligence/feedback".into(), Some(v.clone()))),
+            None => Err(bad("Invalid feedback")),
+        },
+        "intelligence:putMute" => match as_object(a0) {
+            Some(v) => Ok((Method::PUT, "/v1/intelligence/mutes".into(), Some(v.clone()))),
+            None => Err(bad("Invalid mute")),
+        },
+        "intelligence:deleteMute" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/intelligence/mutes/{id}"), None)),
+            None => Err(bad("Invalid mute id")),
+        },
+        "intelligence:putWin" => match as_object(a0) {
+            Some(v) => Ok((Method::PUT, "/v1/intelligence/wins".into(), Some(v.clone()))),
+            None => Err(bad("Invalid win")),
+        },
+        "intelligence:deleteWin" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/intelligence/wins/{id}"), None)),
+            None => Err(bad("Invalid win id")),
+        },
+        "intelligence:useWin" => match as_id(a0) {
+            Some(id) => Ok((Method::POST, format!("/v1/intelligence/wins/{id}/use"), None)),
+            None => Err(bad("Invalid win id")),
+        },
+        "intelligence:dismissWin" => match as_id(a0) {
+            Some(id) => Ok((Method::POST, format!("/v1/intelligence/wins/{id}/dismiss"), None)),
+            None => Err(bad("Invalid win id")),
+        },
+        "intelligence:putCareer" => match as_object(a0) {
+            Some(v) => Ok((Method::PUT, "/v1/intelligence/career".into(), Some(v.clone()))),
+            None => Err(bad("Invalid career")),
+        },
+        "intelligence:packet" => match a0.and_then(Value::as_str) {
+            // only a plain date reaches the query string
+            Some(day) if day.len() == 10 && day.chars().all(|c| c.is_ascii_digit() || c == '-') => {
+                Ok((Method::GET, format!("/v1/intelligence/packet?since={day}"), None))
+            }
+            None => Ok((Method::GET, "/v1/intelligence/packet".into(), None)),
+            _ => Err(bad("Invalid date")),
+        },
+        "intelligence:explain" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/intelligence/explain/{id}"), None)),
+            None => Err(bad("Invalid job id")),
+        },
+        "intelligence:stories" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/intelligence/stories/{id}"), None)),
+            None => Err(bad("Invalid job id")),
+        },
+        "intelligence:exportBackup" => match as_object(a0) {
+            Some(v) => Ok((Method::POST, "/v1/intelligence/export".into(), Some(v.clone()))),
+            None => Err(bad("Invalid backup request")),
+        },
+        "intelligence:importBackup" => match as_object(a0) {
+            Some(v) => Ok((Method::POST, "/v1/intelligence/import".into(), Some(v.clone()))),
+            None => Err(bad("Invalid backup")),
+        },
+
+        "savedSearches:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/saved-searches/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid saved search")),
+        },
+
+        "automation:testWebhook" => Ok((Method::POST, "/v1/automation/webhook/test".into(), None)),
 
         "jobs:parse" => match as_non_empty_str(a0) {
             Some(raw_text) => Ok((
@@ -711,6 +802,11 @@ pub fn route_for_channel(
             None => Err(bad("Choose a source to test.")),
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
+        "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
+        "import:full" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/import/full".into(), Some(b.clone()))),
+            None => Err(bad("Invalid import document")),
+        },
 
         "searchProfiles:list" => Ok((Method::GET, "/v1/search-profiles".into(), None)),
         "searchProfiles:create" => match as_object(a0) {
@@ -837,6 +933,13 @@ pub fn route_for_channel(
                 None,
             )),
             _ => Err(bad("Invalid draft id")),
+        },
+
+        "companies:overview" => match a0.and_then(|v| v.as_str()).map(str::trim) {
+            Some(name) if !name.is_empty() && name.chars().count() <= 200 => {
+                Ok((Method::GET, format!("/v1/companies/{}/overview", seg(name)), None))
+            }
+            _ => Err(bad("Name the company to look up.")),
         },
 
         "events:list" => {

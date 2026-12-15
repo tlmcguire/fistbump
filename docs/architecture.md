@@ -158,6 +158,8 @@ A single module, `cmd/fistbump-core`, with everything under `internal/`. Every `
 
 If the configured provider is missing, unreachable, or out of resources, the request falls through to the next option. Skill-gap analysis never uses a provider.
 
+**Context from Intel.** A tailoring request carries `Request.Intel`: short labels for what the person is drawn to, avoids and is learning (see the Intel page). `BuildPrompt` adds only what bears on each part of the resume, so a small model gets a short prompt. Only the local engine reads it: `Remote.Suggest` clears the field before it builds any prompt, and a test checks that no remote request contains it. The `intelligence.learning` and `intelligence.tailor` settings turn it off.
+
 Models come from an embedded `catalog.json` (repo, file, revision, sha256, size, min RAM). `download.go` fetches from Hugging Face with resume, SHA-256 verification, and an atomic rename; `models.go` checks what is installed on disk.
 
 ## Core workflow
@@ -243,7 +245,7 @@ Bundled lists of company boards, grouped by industry, give users a starting poin
 }
 ```
 
-- **Website.** Optional. The company's home page, checked to load and to name the company in its title. Postings use it as `company_url`, the Company website button, reduced to the site's front page. Without it, the home page of the posting's own-site link is used when there is one (see [phase01.md](phase01.md)).
+- **Website.** Optional. The company's home page, checked to load and to name the company in its title. Postings use it as `company_url`, the Company website button, reduced to the site's front page. Without it, the home page of the posting's own-site link is used when there is one.
 - **Membership.** A company may appear in more than one category. Tokens are de-duplicated when categories are combined.
 - **Selection.** Categories are enabled in the connector settings view and stored as a JSON array in `connectors.greenhouse.categories` (default `[]`). `store/settings.go` returns the default when the key is absent, so no migration is needed.
 - **Coverage.** The lists are not exhaustive and cannot be. The medical category skews toward health-tech, digital health, and diagnostics companies. Large hospital systems, insurers, and medical device manufacturers mostly use other applicant tracking systems and are largely absent. Only employers that publish on Greenhouse have a board, and many large employers use other applicant tracking systems. The settings view and search results state that lists are curated starting points. Responses report `boards_searched` so coverage is visible.

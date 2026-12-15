@@ -886,7 +886,7 @@
             el("span", {class: "tr3-job-words"},
               el("button", {type: "button", class: "tr3-title", translate: "no", onclick: () => openJob(a.job_id)}, a.position_title || "Unknown position"),
               el("span", {class: "tr3-company"},
-                el("span", {translate: "no", text: name}),
+                window.CompanyDrawer?.companyName(name) || el("span", {translate: "no", text: name}),
                 el("button", {type: "button", class: "tr3-site", title: "Open the company's site", "aria-label": `Open ${name}'s site`, onclick: () => openSite(a.job_id)}, icon("external")),
                 a.archived_at ? el("span", {class: "tr3-archived", text: "Archived"}) : null))),
           el("td", {}, stage),

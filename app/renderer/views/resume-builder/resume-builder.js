@@ -856,7 +856,10 @@
               el("small", {text: [v.target_position, `saved ${formatSaved(v.created_at)}`].filter(Boolean).join(" · ")})),
             el("div", {class: "entry-actions"},
               el("button", {type: "button", "aria-expanded": String(open), onclick: () => toggleVersion(v)}, open ? "Hide" : "Show"),
-              el("button", {type: "button", onclick: () => window.VersionDiff.open(versions, v)}, "Compare…"),
+              el("button", {type: "button", title: "Open this version in the resume editor", onclick: () => editVersion(v)}, "Edit"),
+              el("button", {type: "button", onclick: () => openCompare(v),
+                disabled: versions.filter(x => x.id !== v.id).length === 0,
+                title: versions.filter(x => x.id !== v.id).length === 0 ? "Save another version to compare with" : ""}, "Compare"),
               el("button", {type: "button", onclick: () => { renaming = v.id; renderVersions(); }}, "Rename"),
               el("button", {type: "button", class: "danger", onclick: () => deleteVersion(v)}, "Delete"))),
           open ? el("pre", {class: "preview-text", text: showing.content}) : null);
@@ -873,6 +876,78 @@
       if (!full || disposed) return;
       showing = {id: v.id, content: full.content};
       renderVersions();
+    }
+
+    // Edit brings a saved version back into the import editor: its text goes through
+    // the same parse-and-review flow as an imported resume, so changes happen in the
+    // main editor and land on the master resume through Apply. The saved version is
+    // never modified - saving a new version is what records the result.
+    async function editVersion(v) {
+      const full = await attempt(() => api().resumes.get(v.id));
+      if (!full || disposed) return;
+      const bytes = new TextEncoder().encode(full.content || "");
+      runImport(() => api().resume.importData(`${v.version_label}.md`, bytes), `version "${v.version_label}"`);
+    }
+
+    // Item 31: compare two saved versions with the Tailor's word-level diff. Read-only —
+    // this never edits anything, and only saved versions can be compared, never the
+    // unsaved text in the editor.
+    function openCompare(v) {
+      const others = versions.filter(x => x.id !== v.id);
+      const dialog = el("dialog", {class: "ask compare-dialog", "aria-label": "Compare versions"});
+      const picker = el("select", {id: "compare-with", "aria-label": "Compare with version"},
+        others.map(x => el("option", {value: x.id, text: `${x.version_label} · saved ${formatSaved(x.created_at)}`})));
+      const showAll = el("input", {type: "checkbox", id: "compare-show-unchanged"});
+      const diffBox = el("div", {class: "compare-diff"});
+      const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
+      dialog.append(
+        el("h2", {text: "Compare versions"}),
+        el("p", {text: `This version: ${v.version_label} · saved ${formatSaved(v.created_at)}. Only saved versions can be compared — unsaved edits in the editor are not included.`}),
+        el("div", {class: "compare-picker"}, el("label", {for: "compare-with", text: "Compare with"}), picker),
+        el("label", {class: "check"}, showAll, "Show unchanged sections"),
+        diffBox,
+        el("div", {class: "ask-actions"}, close));
+      dialog.addEventListener("close", () => dialog.remove(), {once: true});
+      document.body.append(dialog);
+      dialog.showModal();
+
+      let hunks = [];
+      // The same two-column rendering the Tailor's Changes tab uses, without its controls.
+      const side = (h, which) => {
+        if (h.status === "changed") return window.WordDiff.render(h.words, which);
+        const text = window.WordDiff.plain(which === "before" ? h.before : h.after);
+        const tag = h.status === "added" ? "ins" : h.status === "removed" ? "del" : null;
+        return tag && text ? el(tag, {text}) : text;
+      };
+      const title = h => (h.heading || "").replace(/^#+\s*/, "") || h.section || "Header";
+      const draw = () => {
+        const shown = hunks.filter(h => h.status !== "unchanged" || showAll.checked);
+        if (!shown.length) {
+          diffBox.replaceChildren(el("div", {class: "stage-empty changes-empty"},
+            el("img", {class: "mascot", src: "views/graphics/mascots/34-no-changes.png", alt: "Pico, faced with two versions that are the same"}),
+            el("p", {text: !hunks.length ? "Choose a version to compare with."
+              : showAll.checked ? "No changes between these versions."
+              : "No changes between these versions. Tick “Show unchanged sections” to see the full text."})));
+          return;
+        }
+        diffBox.replaceChildren(...shown.map(h => el("div", {class: "compare-hunk"},
+          el("h4", {text: `${title(h)} · ${h.status}`}),
+          el("div", {class: "diff-cols"},
+            el("div", {class: "diff-col"}, side(h, "before")),
+            el("div", {class: "diff-col"}, side(h, "after"))))));
+      };
+      const load = async () => {
+        const otherId = Number(picker.value);
+        if (!otherId) { hunks = []; draw(); return; }
+        diffBox.replaceChildren(el("p", {class: "hint", text: "Comparing…"}));
+        const out = await attempt(() => api().resumes.diff(v.id, otherId));
+        if (!out || disposed || !dialog.open) return;
+        hunks = out.hunks || [];
+        draw();
+      };
+      picker.addEventListener("change", load);
+      showAll.addEventListener("change", draw);
+      load();
     }
  
     async function deleteVersion(v) {

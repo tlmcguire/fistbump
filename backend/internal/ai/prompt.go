@@ -50,6 +50,7 @@ func BuildPrompt(t Target, r Request) []Message {
 	if skills := matchedSkills(r.Analysis); len(skills) > 0 {
 		fmt.Fprintf(&b, "Skills the job wants that this resume shows: %s\n", strings.Join(skills, ", "))
 	}
+	b.WriteString(intelLines(t, r.Intel))
 	fmt.Fprintf(&b, "Part of the resume: %s\n", oneLine(t.Label))
 	b.WriteString(sectionRule(t))
 	fmt.Fprintf(&b, "\nWrite the \"reason\" in %s. Keep \"proposed\" in the language of the original text.", languageRule(r.Language))
@@ -185,3 +186,41 @@ func matchBullets(original, proposed string) string {
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// intelLines tells the model what the person cares about, as a hint for emphasis only. Each part
+// of the resume gets only what bears on it, which keeps the prompt short for a small model: the
+// skills line hears about skills, the summary and experience hear about taste.
+func intelLines(t Target, in *Intel) string {
+	if in.Empty() {
+		return ""
+	}
+	var b strings.Builder
+	list := func(label string, items []string, n int) {
+		if len(items) == 0 {
+			return
+		}
+		if len(items) > n {
+			items = items[:n]
+		}
+		clean := make([]string, len(items))
+		for i, v := range items {
+			clean[i] = oneLine(v)
+		}
+		fmt.Fprintf(&b, "%s: %s\n", label, strings.Join(clean, ", "))
+	}
+	switch t.Section {
+	case "skills":
+		list("Skills the person wants to use more", in.Likes, 8)
+		list("Skills the person is learning", in.Learning, 5)
+	case "summary":
+		list("What the person is drawn to", in.Likes, 6)
+		list("What the person avoids", in.Avoids, 4)
+		list("Notes from the person", in.Notes, 2)
+	default:
+		list("What the person is drawn to", in.Likes, 6)
+	}
+	if b.Len() == 0 {
+		return ""
+	}
+	return b.String() + "Use this only to choose what to emphasize. Never add a skill, fact or claim the original text does not show.\n"
+}

@@ -126,7 +126,7 @@ window.FistBumpAPI = {
   ]);
 
   //handles job management in phase 4
-  window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete"]);
+  window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
     "archive", "unarchive", "trash", "restore", "deletePreview", "batch"]);
@@ -153,6 +153,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.cost = wrap("cost", ["analyze", "compare"]);
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
   window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
+  window.FistBumpAPI.companies = wrap("companies", ["overview"]);
 
   //phase 7: the application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "create", "get", "update", "delete",

@@ -9,6 +9,7 @@ SQLite, accessed from Go through `modernc.org/sqlite` (pure Go, no cgo). The aut
 - **Timestamps** are UTC ISO 8601 text, `YYYY-MM-DDTHH:MM:SSZ`, set by SQLite defaults. Columns named `*_date` hold user-entered dates as text, and the backend validates their format.
 - **JSON columns** are `TEXT` holding a JSON array, guarded by `CHECK (json_valid(...))` and defaulting to `'[]'`. Used for values read and written with the row and never queried individually.
 - **Enums** are `TEXT` with a `CHECK (... IN (...))` constraint.
+- **Export document version.** `GET /v1/export/full` emits `schema_version: 1` — one JSON document with every user table in dependency order. `POST /v1/import/full` understands version 1 and answers `422` for anything else; future imports migrate forward from this version. API keys are never part of the document.
 - **No secrets.** API keys, private calendar addresses, and per-launch bearer tokens stay outside the database. See "API keys and secrets" in [architecture.md](architecture.md).
 - **Single user.** One `profile` row in practice. Tables reference `profile_id` so multiple profiles need no schema change.
 
@@ -361,6 +362,37 @@ Postings a saved search schedule's shortlist rule added, from `006_saved_searche
 Saved searches themselves live in `saved_searches` (`006_saved_searches.sql`), their schedules in `saved_search_schedules` (`018_saved_search_schedules.sql`), and their run rows in `saved_search_runs` (`021_saved_search_runs.sql`). Migration `033_auto_save_rules.sql` adds three columns in one transaction — `saved_searches.rules_json` (TEXT, default `{}`), `saved_search_runs.saved_count` (INTEGER, default 0), and `jobs.saved_by_rule` (INTEGER, default 0). `columnMigrations` registers all three, so if any one is missing the whole file re-runs.
 
 `rules_json` holds the search's auto-save rule `{ "auto_save": bool, "min_fit": int (0–100), "max_missing": int (0–50) }`; `{}` means no rule. When a run intake postings, it counts them in `saved_count`, and the jobs it created carry `saved_by_rule = 1` so the list badges and filters them. Intake reuses the connector dedupe (`source`, `board`, `external_id`), so a job is never intake twice.
+
+### `search_seen`
+
+Item 24, cross-search dedupe awareness, from `036_search_seen.sql`. One row per (saved search, posting key) a finished check has seen: every scheduled or on-demand run upserts the keys it found, keeping the first sighting's timestamp and moving `last_seen_at` on later ones. The search surfaces read it back to say "seen in N searches" and to hide postings a search already showed. The key is `source/board/external_id` — the shape saved searches already keep in `seen_keys_json` — or the posting's canonical identity when all three are absent.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `search_id` | INTEGER | NOT NULL, references `saved_searches(id)` with `ON DELETE CASCADE` |
+| `posting_key` | TEXT | NOT NULL; part of the primary key, and indexed on its own for the cross-search question |
+| `first_seen_at`, `last_seen_at` | TEXT | UTC stamps, second precision |
+
+Primary key: `(search_id, posting_key)`. Deleting a saved search cascades its rows away; the storage cleanup also runs a sweep that removes any orphan an older database may have left.
+
+### Personal intelligence (`intel_signals`, `intel_skills`, `intel_preferences`, `intel_mutes`, `intel_wins`, `intel_meta`)
+
+From `037_intelligence.sql`. What Fistbump learns about the person's taste and skills. The pure-Go SQLite driver has no whole-file encryption, so each row keeps its content in a `sealed` BLOB: AES-256-GCM, nonce first, written by `internal/secure`. Only ids, kinds and timestamps are readable. The `dedupe` and `key_hash` columns hold keyed HMAC hashes, never the words they stand for.
+
+The key is 32 random bytes. The Tauri host keeps it in the OS keychain (entry `data-key`) and passes it to `fistbump-core` in `FISTBUMP_DATA_KEY`, which the backend removes from its environment at once. When the host passes none (running the core by hand, or no keychain), a key file `intelligence.key` with mode 0600 in the data folder is used instead. If the key no longer opens the stored rows, the routes answer `409 intelligence_locked` and nothing is read or written until the data is forgotten.
+
+| Table | Readable columns | Sealed content |
+|-------|------------------|----------------|
+| `intel_signals` | `id`, `kind` (`saved`, `applied`, `interviewing`, `offered`, `rejected`, `trashed`, `like`, `dislike`), `dedupe` UNIQUE, `created_at` | job id, a snapshot of the job's traits (title, company, work mode, place, skills, pay), note |
+| `intel_skills` | `id`, `key_hash` UNIQUE, `status` (`learning`, `want`, `practiced`), `created_at`, `updated_at` | name, note, the day the person started on it, whether they use it at work |
+| `intel_preferences` | `id`, `key_hash` UNIQUE, `trait_kind` (`skill`, `company`, `mode`, `place`, `word`), `polarity` (1 or -1), `created_at` | value, note |
+| `intel_mutes` | `id`, `key_hash` UNIQUE, `created_at` | the kind and label of a learned trait the person told Intel to ignore (`038_intel_career.sql`) |
+| `intel_wins` | `id`, `occurred_on`, `state` (`new`, `used`, `dismissed`: what became of its resume bullet), `created_at` | title, result, tags (`038_intel_career.sql`) |
+| `intel_meta` | `key` | `check`: a sentinel that says whether the key still works. `career`: where the person landed, their yearly pay, the day of their last review, and whether to watch the market |
+
+A signal counts for less as it ages (half as much after 120 days, never below a quarter), so taste that moved is picked up. Muted traits are skipped when the model is built; what the person states outright is never muted. Forgetting clears every table above, including the career record. A backup (`POST /v1/intelligence/export`) opens every sealed row and seals the lot again under a key derived from a passphrase (PBKDF2-SHA256, 600,000 rounds, 16-byte salt first), so it restores on another machine; restoring replaces everything in one transaction.
+
+Signals are derived from `jobs` and `applications` when the Intelligence page opens and at startup (before job cleanup, so an old job's lesson outlives the job). A snapshot means deleting a job does not erase what it taught. The setting `intelligence.learning` (`on` or `off`) stops new derived signals; `DELETE /v1/intelligence` empties all four tables. The tables are not part of the full export, because the sealed rows only open under this computer's key.
 
 ## Garbage collection
 

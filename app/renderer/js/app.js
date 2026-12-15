@@ -33,7 +33,8 @@ const VIEWS = {
   resume: {
     container: "view-resume",
     mount: container => window.ResumeBuilder.mount(container),
-    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js"],
+    //The version-compare drawer renders word-level diffs with the same component the Tailor uses.
+    scripts: ["js/pdf-preview.js", "js/worddiff.js", "views/resume-builder/resume-builder.js"],
   },
 
   tailor: {
@@ -59,13 +60,13 @@ const VIEWS = {
     redraw: true,
   },
 
-  //the automation control room: scheduled searches, rules, queue and
-  //notifications, at #/automations. Drawn again each time it is shown.
-  automations: {
-    container: "view-automations",
-    mount: container => window.Automations.mount(container),
+  //Intelligence: what Fistbump has learned, the numbers behind the search, and the automations that run it, at
+  //#/intelligence/<overview|taste|automations>. Drawn again each time it is shown. #/automations opens its last tab.
+  intelligence: {
+    container: "view-intelligence",
+    mount: container => window.Intelligence.mount(container),
     redraw: true,
-    scripts: ["views/automations/automations.js"],
+    scripts: ["views/automations/automations.js", "views/intelligence/career.js", "views/intelligence/intelligence.js"],
   },
 
   //v3: every job in one list, at #/list. Drawn again each time it is shown.
@@ -178,6 +179,8 @@ function ensureSettings({refresh = true} = {}) {
 const jobsMounted = () => mounted.has("jobs");
 const routeName = () => {
   const name = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+  //Automations moved into Intelligence; the old address still works and is rewritten to the new one.
+  if (name === "automations") return "intelligence";
   return Object.hasOwn(VIEWS, name) ? name : "";
 };
 //Shows a view. Returns a promise that resolves when the view is mounted and ready (immediately when
@@ -217,7 +220,7 @@ function markCurrent() {
   //Find is the Search page; Paste and the other job places count as Jobs
   const finding = name === "jobs" && !settingsOpen && document.getElementById("tab-find").getAttribute("aria-selected") === "true";
   const marks = [["nav-home", name === "home"], ["nav-jobs", JOBS_AREA.has(name) && !settingsOpen && !finding], ["nav-search", finding], ["nav-resume", name === "resume"], ["nav-calendar", name === "calendar"],
-    ["nav-tracker", name === "tracker"], ["nav-automations", name === "automations"], ["nav-tailor", name === "tailor"], ["nav-list", name === "list"]];
+    ["nav-tracker", name === "tracker"], ["nav-intelligence", name === "intelligence"], ["nav-tailor", name === "tailor"], ["nav-list", name === "list"]];
   for (const [id, on] of marks) {
     const item = document.getElementById(id);
     if (on) item.setAttribute("aria-current", "page");
@@ -232,6 +235,7 @@ const settingsAddress = () => location.hash.match(/^#\/jobs\/settings(?:\/([a-z]
 
 //Runs on start and every hashchange
 function route() {
+  if (location.hash.replace(/^#\/?/, "").split(/[/?]/)[0] === "automations") history.replaceState(null, "", "#/intelligence/automations");
   const name = routeName();
   if (name) {
     const ready = show(name);
@@ -290,13 +294,22 @@ document.getElementById("nav-home").addEventListener("click", () => { location.h
 document.getElementById("nav-resume").addEventListener("click", () => { location.hash = "#/resume"; });
 document.getElementById("nav-tailor").addEventListener("click", () => { location.hash = "#/tailor"; });
 document.getElementById("nav-tracker").addEventListener("click", () => { location.hash = "#/tracker"; });
-document.getElementById("nav-automations").addEventListener("click", () => { location.hash = "#/automations"; });
+document.getElementById("nav-automations").addEventListener("click", () => { location.hash = "#/intelligence/automations"; });
+document.getElementById("nav-intelligence").addEventListener("click", () => { location.hash = "#/intelligence"; });
 document.getElementById("nav-calendar").addEventListener("click", () => { location.hash = "#/calendar"; });
 
 // What Home needs to open the other views: go("resume") shows a view at once, openTab("tab-find") a Jobs tab.
 // ensure(name) makes a view ready without navigating, for call sites that open it directly.
 window.App = {
   go(name) {
+    //"automations" is a tab of Intelligence now
+    if (name === "automations") {
+      if (!location.hash.startsWith("#/intelligence/automations")) location.hash = "#/intelligence/automations";
+      //already showing it: show() would return early, so ask the view to read its data again
+      const ready = show("intelligence");
+      if (current === "intelligence") mounted.get("intelligence")?.();
+      return ready;
+    }
     if (routeName() !== name) location.hash = `#/${name}`;
     show(name);
   },
@@ -316,7 +329,7 @@ window.App = {
 window.api?.app?.onOpenSettings?.(() => window.App.openTab("tab-settings"));
 
 // Keyboard: Cmd/Ctrl+1..5 go to Home, Jobs, Resume, Tracker and Tailor; "/" goes to the search box on the view.
-const SHORTCUTS = {1: "nav-home", 2: "nav-jobs", 3: "nav-resume", 4: "nav-tracker", 5: "nav-tailor", 6: "nav-calendar", 7: "nav-automations"};
+const SHORTCUTS = {1: "nav-home", 2: "nav-jobs", 3: "nav-resume", 4: "nav-tracker", 5: "nav-tailor", 6: "nav-calendar", 7: "nav-intelligence"};
 document.addEventListener("keydown", event => {
   if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
   const modifier = window.api?.platform === "darwin" ? event.metaKey : event.ctrlKey;
@@ -346,7 +359,7 @@ document.addEventListener("keydown", event => {
 {
   const mod = window.api?.platform === "darwin" ? "\u2318" : "Ctrl+";
   for (const [id, key, label] of [["nav-home", 1, "Home"], ["nav-jobs", 2, "Jobs"], ["nav-resume", 3, "Master resume"],
-    ["nav-tracker", 4, "Tracker"], ["nav-tailor", 5, "Tailor"], ["nav-calendar", 6, "Calendar"], ["nav-automations", 7, "Automations"]]) {
+    ["nav-tracker", 4, "Tracker"], ["nav-tailor", 5, "Tailor"], ["nav-calendar", 6, "Calendar"], ["nav-intelligence", 7, "Intel"]]) {
     const item = document.getElementById(id);
     item.title = label;
     item.dataset.shortcut = `${mod}${key}`;

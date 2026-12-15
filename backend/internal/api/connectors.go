@@ -178,6 +178,8 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 	if err != nil {
 		return err
 	}
+	// Item 24: a live search has no search of its own, so every sighting counts.
+	s.enrichSeen(r.Context(), result.Postings, 0)
 	writeJSON(w, http.StatusOK, result)
 	return nil
 }

@@ -67,6 +67,8 @@ struct Inner {
 pub struct BackendManager {
     bin_dir: PathBuf,
     data_dir: PathBuf,
+    /// Base64 key for the personal-intelligence tables, from the keychain. Passed in the environment.
+    data_key: Option<String>,
     http: reqwest::Client,
     inner: Mutex<Inner>,
     lifecycle: Mutex<()>,
@@ -80,7 +82,7 @@ pub struct RawResponse {
 }
 
 impl BackendManager {
-    pub fn new(bin_dir: PathBuf, data_dir: PathBuf) -> Arc<Self> {
+    pub fn new(bin_dir: PathBuf, data_dir: PathBuf, data_key: Option<String>) -> Arc<Self> {
         let http = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -91,6 +93,7 @@ impl BackendManager {
         Arc::new(Self {
             bin_dir,
             data_dir,
+            data_key,
             http,
             inner: Mutex::new(Inner {
                 state: BackendState::Stopped,
@@ -196,6 +199,10 @@ impl BackendManager {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
+
+        if let Some(key) = &self.data_key {
+            cmd.env("FISTBUMP_DATA_KEY", key);
+        }
 
         // The backend is a console-subsystem exe; without this flag Windows opens a
         // stray cmd window that outlives the app UI and can't be closed.

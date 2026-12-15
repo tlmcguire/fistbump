@@ -163,8 +163,42 @@ window.Automations = (() => {
         el("div", {},
           el("strong", {text: entry.name}),
           el("p", {class: "ink-2", text: querySummary(entry.query_json)}),
-          status, ruleEditor(entry), historyStrip(entry)),
+          status, criteriaEditor(entry), ruleEditor(entry), historyStrip(entry)),
         el("div", {class: "auto-schedule-controls"}, frequency, runNow));
+    };
+
+    // The criteria editor: retarget a search (its name, keywords and place) without pinning a new one, so its
+    // schedule, rule, history and seen postings all carry on. Other parts of the query (source, filters) are kept.
+    const criteriaEditor = entry => {
+      let query = {};
+      try { query = JSON.parse(entry.query_json || "{}") || {}; } catch { query = {}; }
+      const note = el("p", {class: "ink-2", role: "status"});
+      const name = el("input", {type: "text", id: `automations-name-${entry.id}`, maxlength: 120, value: entry.name, "aria-label": `Name of ${entry.name}`});
+      const keywords = el("input", {type: "text", id: `automations-keywords-${entry.id}`, value: Array.isArray(query.keywords) ? query.keywords.join(", ") : "",
+        placeholder: "data analyst, analytics engineer", "aria-label": `Keywords for ${entry.name}`});
+      const place = el("input", {type: "text", id: `automations-location-${entry.id}`, value: query.location || "", placeholder: "Remote, or a city",
+        "aria-label": `Location for ${entry.name}`});
+      const save = el("button", {type: "button", id: `automations-criteria-save-${entry.id}`}, "Save criteria");
+      save.addEventListener("click", async () => {
+        const words = keywords.value.split(",").map(w => w.trim()).filter(Boolean);
+        const next = {...query, keywords: words};
+        if (place.value.trim()) next.location = place.value.trim(); else delete next.location;
+        save.disabled = true;
+        try {
+          await api().request(() => window.api.savedSearches.update(entry.id, {name: name.value.trim(), query: next}));
+          note.textContent = "Criteria saved. The next check uses them.";
+          load();
+        } catch (error) {
+          note.textContent = error.message;
+        }
+        save.disabled = false;
+      });
+      return el("details", {class: "auto-rule"},
+        el("summary", {text: "Criteria"}),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Name"}), name),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Keywords"}), keywords),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Location"}), place),
+        el("div", {class: "ask-actions"}, save), note);
     };
 
     // The rule editor (item 17): turn intake on, set the fit floor and the gap ceiling.
@@ -260,6 +294,52 @@ window.Automations = (() => {
     tailorFit.addEventListener("change", () => {
       setSetting("automation.auto_tailor_min_fit", Number(tailorFit.value), tailorNote);
     });
+
+    // ---------- webhook / script hooks (item 39) ----------
+    //A local webhook receives one small JSON object per whitelisted event:
+    //{event, at, data} with ids only — never resume text or pay figures. Loopback
+    //addresses need nothing; a remote address needs the explicit acknowledgement.
+    const WEBHOOK_EVENTS = ["saved-search-run", "application-status", "follow-up-due", "revision-done", "model-download-done"];
+    const webhookUrl = el("input", {type: "url", id: "automations-webhook-url",
+      placeholder: "http://127.0.0.1:8787/hook", autocomplete: "off", "aria-label": "Webhook address"});
+    const webhookBoxes = WEBHOOK_EVENTS.map(name => el("input", {type: "checkbox",
+      id: `automations-webhook-${name}`, "data-event": name}));
+    const webhookRemote = el("input", {type: "checkbox", id: "automations-webhook-allow-remote"});
+    const webhookNote = el("p", {class: "ink-2", role: "status", hidden: true});
+    const webhookError = el("p", {class: "ink-2 webhook-error", hidden: true});
+    const webhookTestButton = el("button", {type: "button", id: "automations-webhook-test", text: "Send test hook"});
+    const webhook = el("section", {class: "paper auto-section", "aria-labelledby": "automations-webhook-h", id: "automations-webhook"},
+      el("h2", {id: "automations-webhook-h", text: "Webhook (script hooks)"}),
+      el("p", {text: "When a whitelisted event happens, Fistbump POSTs one small JSON object — {event, at, data} — to the address below, so your own scripts can react. The payload carries event names and ids only: no resume text, no pay figures. Leave the address empty to keep hooks off."}),
+      el("p", {class: "auto-rule-field"}, el("span", {text: "Address"}), webhookUrl),
+      el("div", {class: "auto-toggle-row"},
+        webhookBoxes.map((box, i) => el("label", {class: "auto-toggle"}, box, el("span", {text: WEBHOOK_EVENTS[i]})))),
+      el("p", {class: "ink-2", text: "An empty selection means every event fires."}),
+      el("label", {class: "auto-toggle"}, webhookRemote,
+        el("span", {text: "I understand a remote address sends event data off this computer"})),
+      el("div", {class: "setting-actions"}, webhookTestButton),
+      webhookNote, webhookError);
+    webhookUrl.addEventListener("change", () => {
+      setSetting("automation.webhook_url", webhookUrl.value.trim(), webhookNote);
+    });
+    webhookRemote.addEventListener("change", () => {
+      setSetting("automation.webhook_allow_remote", webhookRemote.checked ? "on" : "off", webhookNote);
+    });
+    const saveWebhookEvents = () => {
+      const selected = webhookBoxes.filter(box => box.checked).map(box => box.getAttribute("data-event"));
+      setSetting("automation.webhook_events", selected, webhookNote);
+    };
+    webhookBoxes.forEach(box => box.addEventListener("change", saveWebhookEvents));
+    webhookTestButton.addEventListener("click", async () => {
+      webhookNote.hidden = false;
+      webhookNote.textContent = "Sending a test hook…";
+      try {
+        const result = await api().request(() => window.api.automation.testWebhook());
+        webhookNote.textContent = result && result.ok ? "Test hook delivered." : (result && result.error) || "The webhook did not answer.";
+      } catch (error) {
+        webhookNote.textContent = error.message;
+      }
+    });
     tailorEngine.addEventListener("change", () => {
       setSetting("automation.auto_tailor_engine", tailorEngine.value, tailorNote);
     });
@@ -276,7 +356,7 @@ window.Automations = (() => {
       el("header", {class: "auto-header"},
         el("h1", {id: "automations-heading", text: "Automations"}),
         el("p", {class: "ink-2", text: "Everything here runs on its own. Fistbump tells you when something needs attention; you decide what happens next."})),
-      schedulesSection, rules, tailor, notifications);
+      schedulesSection, rules, tailor, notifications, webhook);
 
     const loadSettings = async () => {
       try {
@@ -289,6 +369,15 @@ window.Automations = (() => {
         tailorFit.value = String(Number.isFinite(fit) ? fit : 70);
         tailorFitOut.textContent = `${tailorFit.value}%`;
         tailorEngine.value = settings["automation.auto_tailor_engine"] || "auto";
+        webhookUrl.value = settings["automation.webhook_url"] || "";
+        webhookRemote.checked = settings["automation.webhook_allow_remote"] === "on";
+        const selectedEvents = settings["automation.webhook_events"] || [];
+        webhookBoxes.forEach(box => {
+          box.checked = selectedEvents.length === 0 || selectedEvents.includes(box.getAttribute("data-event"));
+        });
+        const lastError = settings["automation.webhook_last_error"];
+        webhookError.hidden = !lastError;
+        webhookError.textContent = lastError ? `Last hook error: ${lastError}` : "";
       } catch {
         // The toggles stay where they were; the rows still render.
       }

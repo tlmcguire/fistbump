@@ -1,0 +1,174 @@
+/* ==================== Intelligence (int3) ==================== */
+/* Paper cards on the night canvas, in the same two-tone as the rest of the app. The charts are plain SVG:
+   every colour comes from a theme token, so they follow Day, Night and Darker without a second palette. */
+
+.int3 { display: flex; flex-direction: column; }
+:root .v3 .int3-pane { display: flex; flex-direction: column; gap: 18px; }
+:root .v3 .int3-pane[hidden] { display: none; }
+:root .v3 .int3-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--urgent) 16%, var(--paper)); color: var(--urgent-ink); font-weight: 650; }
+:root .v3 .int3-note[hidden] { display: none; }
+
+/* Pico, the page mascot: the note-keeping robot from Home keeps the title company, and the line under it
+   gives his name a meaning — Personal Intel Companion, and "a little bit" in Spanish. */
+:root .v3 .int3-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+:root .v3 .int3-head-text { min-width: 0; }
+:root .v3 .int3-pico { width: 108px; height: 108px; margin: -8px -6px 0 0; }
+:root .v3 .int3-pico-line { margin: 2px 0 0; max-width: 82ch; font-size: 13.5px; line-height: 1.55; }
+
+/* An embedded Automations page keeps its own paper sections; it only needs the pane's rhythm. */
+:root .v3 .int3-embedded .auto-header { margin: 0 0 4px; padding: 0 4px; }
+:root .v3 .int3-embedded .auto-header h1 { color: var(--on-canvas); font-size: 24px; }
+:root .v3 .int3-embedded .auto-header p { color: var(--on-canvas-2); }
+:root .v3 .int3-embedded .auto-section { margin-bottom: 0; }
+
+:root .v3 .int3-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+:root .v3 .int3-kpi { display: flex; flex-direction: column; gap: 2px; padding: 16px 20px; }
+:root .v3 .int3-kpi-label { color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+:root .v3 .int3-kpi-num { font: 800 36px/1.1 var(--theme-font-display, var(--display)); letter-spacing: -0.02em; }
+:root .v3 .int3-kpi-sub { font-size: 12.5px; }
+
+:root .v3 .int3-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+:root .v3 .int3-stack { display: flex; flex-direction: column; gap: 18px; }
+:root .v3 .int3-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+:root .v3 .int3-card-head h2 { margin: 0; font-size: 17px; font-weight: 720; }
+:root .v3 .int3-card-head p { margin: 2px 0 0; font-size: 13px; }
+:root .v3 .int3-card h3 { margin: 0 0 6px; color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+:root .v3 .int3-empty { margin: 0; padding: 14px 0; font-size: 14px; }
+
+/* charts */
+:root .v3 .int3-chart { display: block; width: 100%; height: auto; }
+:root .v3 .int3-grid { stroke: var(--rule); stroke-dasharray: 3 4; }
+:root .v3 .int3-axis { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+:root .v3 .int3-bar.found { fill: color-mix(in srgb, var(--ink) 38%, var(--paper)); }
+:root .v3 .int3-bar.applied { fill: var(--mark); }
+:root .v3 .int3-legend { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink-2); font-size: 12.5px; }
+:root .v3 .int3-legend .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+:root .v3 .int3-legend .key.found { background: color-mix(in srgb, var(--ink) 38%, var(--paper)); }
+:root .v3 .int3-legend .key.applied { background: var(--mark); margin-left: 8px; }
+
+:root .v3 .int3-bars { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .int3-bar-row { display: grid; grid-template-columns: minmax(70px, 120px) minmax(60px, 1fr) auto auto; align-items: center; gap: 10px; font-size: 13.5px; }
+:root .v3 .int3-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+:root .v3 .int3-bar-track { height: 10px; border-radius: 5px; background: var(--paper-2); overflow: hidden; }
+:root .v3 .int3-bar-fill { display: block; height: 100%; border-radius: 5px; background: var(--ink); }
+:root .v3 .int3-bar-row.have .int3-bar-fill { background: var(--success); }
+:root .v3 .int3-bar-row.learning .int3-bar-fill { background: var(--mark); }
+:root .v3 .int3-bar-row.gap .int3-bar-fill { background: var(--urgent); }
+:root .v3 .int3-bar-num { min-width: 56px; text-align: right; color: var(--ink-2); font-size: 12.5px; }
+:root .v3 .int3-tag { min-width: 84px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; text-align: center; white-space: nowrap; }
+:root .v3 .int3-tag.have { background: color-mix(in srgb, var(--success) 20%, var(--paper)); color: var(--success-ink); }
+:root .v3 .int3-tag.learning { background: color-mix(in srgb, var(--mark) 26%, var(--paper)); color: var(--mark-ink); }
+:root .v3 .int3-tag.gap { background: color-mix(in srgb, var(--urgent) 14%, var(--paper)); color: var(--urgent-ink); }
+
+:root .v3 .int3-stacked { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; }
+:root .v3 .int3-stacked .seg, :root .v3 .int3-legend-list .dot { background: var(--ink); }
+:root .v3 .seg.s0, :root .v3 .dot.s0 { background: var(--ink); }
+:root .v3 .seg.s1, :root .v3 .dot.s1 { background: var(--mark); }
+:root .v3 .seg.s2, :root .v3 .dot.s2 { background: var(--success); }
+:root .v3 .seg.s3, :root .v3 .dot.s3 { background: var(--urgent); }
+:root .v3 .seg.s4, :root .v3 .dot.s4 { background: var(--ink-2); }
+:root .v3 .int3-legend-list { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13.5px; }
+:root .v3 .int3-legend-list .dot { display: inline-block; width: 10px; height: 10px; margin-right: 2px; border-radius: 3px; }
+
+/* best matches */
+:root .v3 .int3-matches { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+:root .v3 .int3-match { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 0; border-top: 1.5px dashed var(--rule); }
+:root .v3 .int3-match:first-child { border-top: 0; }
+:root .v3 .int3-score { display: flex; flex-direction: column; gap: 5px; }
+:root .v3 .int3-score b { font: 800 24px/1 var(--theme-font-display, var(--display)); }
+:root .v3 .int3-score-track { height: 6px; border-radius: 3px; background: var(--paper-2); overflow: hidden; }
+:root .v3 .int3-score-track span { display: block; height: 100%; border-radius: 3px; }
+:root .v3 .int3-score-track .good { background: var(--success); }
+:root .v3 .int3-score-track .low { background: var(--urgent); }
+:root .v3 .int3-match-main { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: left; font-weight: 500; min-width: 0; }
+:root .v3 .int3-match-main b { font-weight: 680; }
+:root .v3 .int3-match-main:hover:not(:disabled) b { text-decoration: underline; text-underline-offset: 3px; }
+:root .v3 .int3-reasons { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+:root .v3 .int3-why { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; }
+:root .v3 .int3-why.pos { background: color-mix(in srgb, var(--success) 18%, var(--paper)); color: var(--success-ink); }
+:root .v3 .int3-why.neg { background: color-mix(in srgb, var(--urgent) 13%, var(--paper)); color: var(--urgent-ink); }
+:root .v3 .int3-opinions { display: flex; gap: 6px; }
+:root .v3 .int3-opinion { min-height: 32px; padding: 0 12px; font-size: 13px; }
+:root .v3 .int3-opinion[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* taste and skills */
+:root .v3 .int3-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+:root .v3 .int3-affinities { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 22px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .int3-affinities li { display: grid; grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar"; gap: 1px 10px; align-items: center; }
+:root .v3 .int3-kind { grid-area: kind; color: var(--ink-2); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+:root .v3 .int3-affinities b { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; font-size: 14px; }
+:root .v3 .int3-affinities .int3-bar-track { grid-area: bar; height: 8px; }
+:root .v3 .int3-bar-fill.pos { background: var(--success); }
+:root .v3 .int3-bar-fill.neg { background: var(--urgent); }
+:root .v3 .int3-form { display: flex; flex-wrap: wrap; gap: 8px; }
+:root .v3 .int3-form :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-form.pref { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.2fr) auto auto; align-items: center; }
+:root .v3 .int3-form input[type="text"] { flex: 1 1 150px; min-width: 0; }
+:root .v3 .int3-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+:root .v3 .int3-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1.5px dashed var(--rule); }
+:root .v3 .int3-row:first-child { border-top: 0; }
+:root .v3 .int3-row-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+:root .v3 .int3-row-main span { font-size: 12.5px; }
+:root .v3 .int3-row select { min-height: 32px; padding: 0 8px; border-radius: 9px; font: 13px system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-pol { min-width: 58px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; text-align: center; }
+:root .v3 .int3-pol.pos { background: color-mix(in srgb, var(--success) 18%, var(--paper)); color: var(--success-ink); }
+:root .v3 .int3-pol.neg { background: color-mix(in srgb, var(--urgent) 13%, var(--paper)); color: var(--urgent-ink); }
+:root .v3 .int3-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+:root .v3 .int3-privacy { margin: 0; line-height: 1.5; }
+:root .v3 .int3-lock { color: var(--success-ink); }
+:root .v3 .int3-brief { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--paper-2); color: var(--ink); font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+:root .v3 .btn-danger { background: color-mix(in srgb, var(--urgent) 16%, var(--paper)); color: var(--urgent-ink); }
+:root .v3 .btn-danger:hover:not(:disabled) { background: var(--urgent); color: #fff; }
+
+@media (max-width: 1000px) {
+  :root .v3 .int3-grid2, :root .v3 .int3-two { grid-template-columns: minmax(0, 1fr); }
+  :root .v3 .int3-form.pref { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :root .v3 .int3-match { grid-template-columns: 52px minmax(0, 1fr); }
+  :root .v3 .int3-opinions { grid-column: 2; }
+}
+
+/* ---- Intel, part two: this week, career, evidence ---- */
+:root .v3 .int3-digest { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px 20px; }
+:root .v3 .int3-digest > div { display: flex; flex-direction: column; gap: 0; }
+:root .v3 .int3-digest b { font: 800 30px/1.1 var(--theme-font-display, var(--display)); }
+:root .v3 .int3-digest span { font-size: 13px; }
+:root .v3 .int3-line { fill: none; stroke: var(--mark); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+:root .v3 .int3-dot { fill: var(--paper); stroke: var(--mark); stroke-width: 2; }
+
+/* the match row grows a line of explanation under it */
+:root .v3 .int3-match { grid-template-areas: "score main opin" ". why why"; }
+:root .v3 .int3-match > .int3-score { grid-area: score; }
+:root .v3 .int3-match > .int3-match-main { grid-area: main; }
+:root .v3 .int3-match > .int3-opinions { grid-area: opin; align-items: center; }
+:root .v3 .int3-why-text { grid-area: why; margin: -4px 0 0; font-size: 13.5px; }
+:root .v3 .int3-why-text[hidden] { display: none; }
+:root .v3 .int3-explain { min-height: 32px; padding: 0 8px; font-size: 13px; }
+
+/* a learned trait shows what it rests on, and can be ignored */
+:root .v3 .int3-affinities li { grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar" "why ign"; }
+:root .v3 .int3-evidence { grid-area: why; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+:root .v3 .int3-ignore { grid-area: ign; justify-self: end; min-height: 24px; padding: 0 4px; font-size: 12px; }
+
+/* career */
+:root .v3 .int3-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
+:root .v3 .int3-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; }
+:root .v3 .int3-field.inline { flex-direction: row; align-items: center; gap: 8px; }
+:root .v3 .int3-field :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
+:root .v3 .int3-hint { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--paper-2); font-weight: 600; }
+:root .v3 .int3-verdict { margin: 0; font-size: 15px; line-height: 1.5; }
+:root .v3 .int3-leverage.fires { box-shadow: inset 4px 0 0 var(--success); }
+:root .v3 .int3-form.win { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) 150px minmax(0, 1fr) auto; align-items: center; }
+:root .v3 .int3-wins .int3-win { align-items: flex-start; }
+:root .v3 .int3-win.dismissed { opacity: 0.55; }
+:root .v3 .int3-win-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+:root .v3 .int3-bullet { display: block; margin-top: 4px; padding: 5px 9px; border-radius: 8px; background: var(--paper-2); font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+:root .v3 .int3-used { align-self: flex-start; margin-top: 4px; }
+:root .v3 .int3-timeline { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .int3-timeline li { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start; gap: 12px; }
+:root .v3 .int3-timeline b { padding-top: 3px; font-size: 13px; }
+
+@media (max-width: 1000px) {
+  :root .v3 .int3-form.win { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :root .v3 .int3-match { grid-template-areas: "score main" ". opin" ". why"; }
+}

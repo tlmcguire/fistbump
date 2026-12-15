@@ -61,7 +61,7 @@ test('the automations page lists scheduled searches, controls and placeholders',
   });
 
   await window.evaluate(() => { window.App.go("automations"); });
-  await expect(window.locator('#view-automations #automations-heading')).toHaveText('Automations');
+  await expect(window.locator('#view-intelligence #automations-heading')).toHaveText('Automations');
 
   // The scheduled search shows up with its frequency control and run button.
   const row = window.locator('.auto-schedule-row', { hasText: 'Automations page search' });
@@ -89,7 +89,7 @@ test('the automations page lists scheduled searches, controls and placeholders',
   await window.keyboard.press('Control+p');
   await window.keyboard.type('automations');
   await window.keyboard.press('Enter');
-  await expect(window.locator('#view-automations #automations-heading')).toBeVisible();
+  await expect(window.locator('#view-intelligence #automations-heading')).toBeVisible();
 });
 
 // Item 17: the rule gates intake on fit and gaps. Two new catalog postings are staged

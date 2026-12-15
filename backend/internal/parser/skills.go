@@ -11,7 +11,7 @@ import (
 )
 
 // techSkills maps a canonical skill to its other spellings. The dictionary is weighted toward tech
-// roles; widening it to other fields is planned after the MVP (build-findings 8.2).
+// roles; widening it to other fields is planned after the MVP.
 var techSkills = map[string][]string{
 	"go":                  {"golang", "go lang"},
 	"python":              {"python3"},

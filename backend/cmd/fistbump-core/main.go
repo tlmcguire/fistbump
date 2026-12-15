@@ -28,6 +28,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/db"
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/pdf"
+	"github.com/tlmcguire/fistbump/backend/internal/secure"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -80,6 +81,15 @@ func run() error {
 		return fmt.Errorf("creating data directory: %w", err)
 	}
 
+	// The host passes the data key from the OS keychain. It is read once and removed from the environment,
+	// as the token is, so child processes (llama-server) never inherit it.
+	dataKey, keySource, err := secure.LoadKey(os.Getenv("FISTBUMP_DATA_KEY"), *dataDir)
+	os.Unsetenv("FISTBUMP_DATA_KEY")
+	if err != nil {
+		return fmt.Errorf("loading the data key: %w", err)
+	}
+	slog.Info("startup: data key ready", "source", keySource)
+
 	conn, err := db.Open(filepath.Join(*dataDir, dbFile))
 	if err != nil {
 		return fmt.Errorf("opening database: %w", err)
@@ -88,6 +98,10 @@ func run() error {
 	slog.Info("startup: database open", "ms", time.Since(started).Milliseconds())
 
 	st := store.New(conn)
+	intelCipher, err := secure.New(dataKey)
+	if err != nil {
+		return fmt.Errorf("data key: %w", err)
+	}
 
 	// A round left queued or running by the last launch can never finish, so mark it failed.
 	if n, err := st.FailInterrupted(context.Background()); err != nil {
@@ -158,8 +172,9 @@ func run() error {
 	{
 		baseURL, _ := values["ai.remote.base_url"].(string)
 		model, _ := values["ai.remote.model"].(string)
+		provider, _ := values["ai.remote.provider"].(string)
 		if baseURL != "" {
-			if err := remote.Configure(baseURL, model, ""); err != nil {
+			if err := remote.Configure(baseURL, model, "", provider); err != nil {
 				slog.Warn("ignoring the saved remote provider", "error", err)
 			}
 		}
@@ -191,6 +206,8 @@ func run() error {
 	instance := hex.EncodeToString(nonce)
 	handler := api.New(api.Config{
 		AgentInstance: instance,
+		DataKey:       dataKey,
+		DataKeySource: keySource,
 
 		DB:          conn,
 		Greenhouse:  gh,
@@ -241,6 +258,12 @@ func run() error {
 		maintenanceStart := time.Now()
 		// Files from the earlier on-disk cache are not used.
 		os.RemoveAll(filepath.Join(*dataDir, "cache", "greenhouse"))
+		// What the person saved is learned from before the cleanup below can throw an old job away.
+		if values["intelligence.learning"] != "off" {
+			if _, err := store.NewIntel(st, intelCipher).Sync(context.Background()); err != nil {
+				slog.Warn("learning from saved jobs", "error", err)
+			}
+		}
 		retentionDays := settingDays(values["jobs.retention_days"], 30)
 		trashDays := settingDays(values["jobs.trash_days"], 7)
 		if n, err := st.OldJobs(context.Background(), retentionDays, false); err != nil {

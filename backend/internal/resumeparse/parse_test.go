@@ -129,6 +129,30 @@ func TestParseEmptyText(t *testing.T) {
 	}
 }
 
+// The renderer writes the name as a markdown H1; a single-word name fails the word-count
+// heuristic, so the H1 is the fallback that places it.
+func TestParseSingleWordNameFromMarkdownH1(t *testing.T) {
+	d := Parse("# Tyler\n\nCharleston, SC\n")
+	if d.Profile.FullName != "Tyler" {
+		t.Errorf("full name = %q, want %q", d.Profile.FullName, "Tyler")
+	}
+	if d.Profile.HomeLocation == nil || *d.Profile.HomeLocation != "Charleston, SC" {
+		t.Errorf("home location = %v, want Charleston, SC", d.Profile.HomeLocation)
+	}
+	for _, w := range d.Warnings {
+		if strings.Contains(w, "Could not find your name") || strings.Contains(w, "Could not place") {
+			t.Errorf("warnings %q should not report a missing or unplaced name", d.Warnings)
+		}
+	}
+}
+
+func TestParseSectionHeadingIsNotTheName(t *testing.T) {
+	d := Parse("## Summary\n\nAnalyst.\n")
+	if d.Profile.FullName != "" {
+		t.Errorf("full name = %q, want empty", d.Profile.FullName)
+	}
+}
+
 func TestParseSeveralJobsKeepTheirOrder(t *testing.T) {
 	d := Parse("Jane Doe\n\nEXPERIENCE\nSenior Developer, Initech\nMar 2021 - Present\nLed a team of four.\n\nDeveloper, Globex\nJun 2018 - Feb 2021\nShipped features.\n")
 	if len(d.Experiences) != 2 {

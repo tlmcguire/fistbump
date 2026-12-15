@@ -47,7 +47,7 @@ func sseServer(t *testing.T, lines ...string) *Remote {
 		}
 	})
 	r := NewRemote()
-	if err := r.Configure(s.URL+"/v1", "m", ""); err != nil {
+	if err := r.Configure(s.URL+"/v1", "m", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	return r
@@ -75,7 +75,7 @@ func TestChatStreamReassemblesChunks(t *testing.T) {
 func TestChatStreamWorksWhenProviderIgnoresStream(t *testing.T) {
 	s := newOpenAIServer(t, func(w http.ResponseWriter, body chatRequest, call int) { reply(w, `{"proposed": "plain"}`) })
 	r := NewRemote()
-	r.Configure(s.URL+"/v1", "m", "")
+	r.Configure(s.URL+"/v1", "m", "", "")
 	got, err := r.ChatStream(context.Background(), nil, 100, true, func(string) { t.Error("nothing streamed") })
 	if err != nil || got != `{"proposed": "plain"}` {
 		t.Errorf("got %q, %v", got, err)

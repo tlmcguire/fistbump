@@ -272,16 +272,17 @@ window.CalendarView = (() => {
         el("header", {class: "jl3-head drag", "data-tauri-drag-region": ""},
           el("h1", {class: "display-xl"}, "Your ", el("span", {class: "underlined"}, "calendar", ink("underline"))),
           summary),
-        el("div", {class: "jl3-tools"},
+        el("div", {class: "cal3-tools"},
           el("div", {class: "cal3-step"},
             el("button", {type: "button", class: "tr3-icon cal3-prev", title: "Earlier", "aria-label": "Earlier", onclick: () => step(-1)}, icon("chevron")),
             el("button", {type: "button", class: "tr3-mini", onclick: () => { anchor = new Date(); load(); }}, "Today"),
             el("button", {type: "button", class: "tr3-icon cal3-next", title: "Later", "aria-label": "Later", onclick: () => step(1)}, icon("chevron"))),
           rangeLabel,
-          viewSeg,
-          sync,
-          exportAll,
-          el("button", {type: "button", class: "btn btn-mark cal3-new", onclick: () => openPlan({}, {plans, onSaved: load})}, "Plan an interview")),
+          el("div", {class: "cal3-tools-end"},
+            sync,
+            exportAll,
+            viewSeg,
+            el("button", {type: "button", class: "btn btn-mark cal3-new", onclick: () => openPlan({}, {plans, onSaved: load})}, "Plan an interview"))),
         sheet)));
 
     const planChip = (p, extra = {}) => {
@@ -337,11 +338,35 @@ window.CalendarView = (() => {
           block.style.setProperty("height", `${height}px`);
           col.append(block);
         }
-        for (const p of plans.filter(p => spansDay(p, d, nextDay))) {
-          const {top, height} = place(new Date(p.starts_at), new Date(p.ends_at));
+        //Plans that overlap in time share the column side by side instead of covering each other.
+        const dayPlans = plans.filter(p => spansDay(p, d, nextDay)).map(p => {
+          const box = place(new Date(p.starts_at), new Date(p.ends_at));
+          return {p, top: box.top, bottom: box.top + box.height};
+        }).sort((a, b) => a.top - b.top || b.bottom - a.bottom);
+        const lanes = [];
+        let group = [];
+        let groupEnd = -1;
+        const closeGroup = () => { for (const item of group) item.lanes = lanes.length; group = []; lanes.length = 0; groupEnd = -1; };
+        for (const item of dayPlans) {
+          if (group.length && item.top >= groupEnd) closeGroup();
+          let lane = lanes.findIndex(end => end <= item.top);
+          if (lane < 0) { lane = lanes.length; lanes.push(0); }
+          lanes[lane] = item.bottom;
+          item.lane = lane;
+          group.push(item);
+          groupEnd = Math.max(groupEnd, item.bottom);
+        }
+        closeGroup();
+        for (const {p, top, bottom, lane, lanes: count} of dayPlans) {
+          const height = bottom - top;
           const chip = planChip(p);
           chip.style.setProperty("top", `${top}px`);
           chip.style.setProperty("height", `${height}px`);
+          if (count > 1) {
+            chip.style.setProperty("left", `calc(${lane} * 100% / ${count} + 3px)`);
+            chip.style.setProperty("right", `calc(${count - lane - 1} * 100% / ${count} + 3px)`);
+            chip.classList.add("lane");
+          }
           if (height < 44) chip.classList.add("short");
           col.append(chip);
         }

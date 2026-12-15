@@ -1,6 +1,8 @@
 package ai
 
 import (
+	"context"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -78,5 +80,56 @@ func TestParseReplyWithTextAroundTheJSON(t *testing.T) {
 				t.Errorf("reason = %q, want %q", reason, c.reason)
 			}
 		})
+	}
+}
+
+func intelRequest() Request {
+	r := promptRequest()
+	r.Intel = &Intel{Likes: []string{"Rust", "remote"}, Avoids: []string{"on-site"}, Learning: []string{"Kubernetes"}, Notes: []string{"I want to stay hands-on"}}
+	return r
+}
+
+func TestBuildPromptTellsTheModelWhatThePersonCaresAbout(t *testing.T) {
+	summary := BuildPrompt(Target{Section: "summary", Label: "Summary", Original: "Analyst."}, intelRequest())[1].Content
+	for _, want := range []string{"drawn to: Rust, remote", "avoids: on-site", "stay hands-on", "Never add a skill"} {
+		if !strings.Contains(summary, want) {
+			t.Errorf("summary prompt is missing %q:\n%s", want, summary)
+		}
+	}
+	skills := BuildPrompt(Target{Section: "skills", Label: "Skills", Original: "SQL, Python"}, intelRequest())[1].Content
+	if !strings.Contains(skills, "learning: Kubernetes") || strings.Contains(skills, "stay hands-on") {
+		t.Errorf("the skills line should hear about skills only:\n%s", skills)
+	}
+	exp := BuildPrompt(Target{Section: "experience", Label: "Analyst", Original: "- Wrote SQL"}, intelRequest())[1].Content
+	if strings.Contains(exp, "avoids") {
+		t.Errorf("an experience line needs the likes, not the dislikes:\n%s", exp)
+	}
+	plain := BuildPrompt(Target{Section: "summary", Label: "Summary", Original: "Analyst."}, promptRequest())[1].Content
+	if strings.Contains(plain, "drawn to") || strings.Contains(plain, "Never add a skill") {
+		t.Errorf("no intel, no intel lines:\n%s", plain)
+	}
+}
+
+// What was learned about the person must stay on the device: a remote provider never sees it.
+func TestRemoteNeverReceivesWhatWasLearned(t *testing.T) {
+	s := newOpenAIServer(t, func(w http.ResponseWriter, _ chatRequest, _ int) { reply(w, `{"proposed":"Analyst."}`) })
+	r := NewRemote()
+	r.Configure(s.URL+"/v1", "m", testKey, "")
+	req := intelRequest()
+	req.Targets = []Target{{Section: "summary", Label: "Summary", Original: "Analyst."}}
+	if _, err := r.Suggest(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.requests) == 0 {
+		t.Fatal("the provider was never called")
+	}
+	for _, rec := range s.requests {
+		for _, m := range rec.body.Messages {
+			for _, secret := range []string{"Rust", "Kubernetes", "on-site", "hands-on", "drawn to"} {
+				if strings.Contains(m.Content, secret) {
+					t.Fatalf("the remote prompt leaked %q:\n%s", secret, m.Content)
+				}
+			}
+		}
 	}
 }

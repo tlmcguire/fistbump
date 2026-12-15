@@ -186,6 +186,13 @@ func (s *Server) storageCleanup(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 	}
+	if !body.DryRun {
+		// Item 24: safety net for search_seen. Deleting a saved search cascades its
+		// rows away, but cleanup also sweeps any orphan an older database left behind.
+		if _, err := s.store.PurgeOrphanSearchSeen(r.Context()); err != nil {
+			return err
+		}
+	}
 	if !body.DryRun && removedAny {
 		// Emptied tables and deleted rows leave free pages in the file; VACUUM gives them back
 		// to the disk. It runs outside any transaction, because SQLite refuses it inside one.

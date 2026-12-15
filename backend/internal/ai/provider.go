@@ -39,9 +39,26 @@ type Request struct {
 	Resume string
 	// Language is the two-letter code the explanations are written in ("en" when empty).
 	Language string
+	// Intel is what Fistbump has learned about the person. Only the on-device model may read it:
+	// Remote.Suggest clears it, so it never leaves the machine.
 	// Progress, when set, receives the draft of each target as a model writes it (streaming engines only). It is
 	// presentation: the suggestions come from the finished, guard-checked reply, never from these previews.
 	Progress func(Progress)
+	Intel    *Intel
+}
+
+// Intel is the short, plain description of the person that the on-device model reads as context.
+// Every field is a list of short labels, never text from a job or the resume.
+type Intel struct {
+	Likes    []string // skills and kinds of role the person is drawn to
+	Avoids   []string // what the person steers clear of
+	Learning []string // skills being learned or wanted
+	Notes    []string // short notes the person wrote
+}
+
+// Empty reports that there is nothing to tell the model.
+func (i *Intel) Empty() bool {
+	return i == nil || len(i.Likes)+len(i.Avoids)+len(i.Learning)+len(i.Notes) == 0
 }
 
 // Draft is a proposed change before it is stored as a suggestion.

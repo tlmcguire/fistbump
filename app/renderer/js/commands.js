@@ -6,6 +6,7 @@ window.Commands = (() => {
     {id: "library", label: "Tailored resumes", words: "library tailored resumes pdf preview", icon: "file", go: a => { location.hash = "#/library"; }},
     {id: "resume", label: "Master resume", words: "master resume cv", icon: "pencil", go: a => a.go("resume")},
     {id: "tracker", label: "Tracker", words: "tracker applications pipeline status", icon: "list", go: a => a.go("tracker")},
+    {id: "intelligence", label: "Intel", words: "intel intelligence insights statistics stats charts learning taste skills preferences", icon: "settings", go: a => a.go("intelligence")},
     {id: "automations", label: "Automations", words: "automations scheduled searches rules queue notifications background", icon: "settings", go: a => a.go("automations")},
     {id: "calendar", label: "Calendar", words: "calendar interviews follow-ups week", icon: "clock", go: a => a.go("calendar")},
     {id: "find", label: "Find jobs", words: "find search browse boards", icon: "search", go: a => a.openTab("tab-find")},

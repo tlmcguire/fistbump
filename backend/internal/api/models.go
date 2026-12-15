@@ -138,6 +138,14 @@ func (s *Server) modelDownload(w http.ResponseWriter, r *http.Request) error {
 	case err != nil:
 		return err
 	}
+	// Item 39: model-download-done fires when the transfer ends; the payload is
+	// the model id only. The goroutine ends with the process either way.
+	go func(id string) {
+		s.downloads.Wait(id)
+		if st, ok := s.downloads.Status(id); ok && st.State == ai.DownloadDone {
+			s.events.Publish("model-download-done", map[string]any{"model_id": st.ModelID})
+		}
+	}(id)
 	writeJSON(w, http.StatusAccepted, map[string]string{"download_id": id})
 	return nil
 }

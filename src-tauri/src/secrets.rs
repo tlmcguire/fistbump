@@ -13,6 +13,9 @@ const REMOTE_KEY_USER: &str = "ai-remote-key";
 // The person's own USAJOBS and Adzuna keys, kept as one JSON object. They are sent to `fistbump-core` at launch and
 // stay in its memory only, the same way the remote AI key does.
 const SOURCE_KEYS_USER: &str = "job-source-keys";
+// The key that seals the personal-intelligence tables in the database. It is made on first use, kept
+// only in the keychain, and handed to `fistbump-core` in its environment at launch.
+const DATA_KEY_USER: &str = "data-key";
 
 #[derive(Deserialize, Serialize)]
 struct RemoteCredential {
@@ -75,9 +78,33 @@ impl SecretsStore {
         }
     }
 
-    fn entries(&self) -> [Result<keyring::Entry, keyring::Error>; 3] {
+    fn data_key_entry(&self) -> Result<keyring::Entry, keyring::Error> {
+        keyring::Entry::new(&self.service, DATA_KEY_USER)
+    }
+
+    /// The base64 data key from the OS keychain, made and saved the first time. `None` when the keychain
+    /// is unavailable, in which case the backend falls back to a key file in the data folder.
+    pub fn data_key(&self) -> Option<String> {
+        let entry = self.data_key_entry().ok()?;
+        match entry.get_password() {
+            Ok(existing) if !existing.is_empty() => Some(existing),
+            Err(keyring::Error::NoEntry) | Ok(_) => {
+                use base64::Engine as _;
+                use rand::RngCore as _;
+                let mut bytes = [0u8; 32];
+                rand::thread_rng().fill_bytes(&mut bytes);
+                let key = base64::engine::general_purpose::STANDARD.encode(bytes);
+                entry.set_password(&key).ok()?;
+                Some(key)
+            }
+            Err(_) => None,
+        }
+    }
+
+    fn entries(&self) -> [Result<keyring::Entry, keyring::Error>; 4] {
         [
             self.entry(),
+            self.data_key_entry(),
             self.source_entry(),
             crate::calendar::credential_entry(),
         ]

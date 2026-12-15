@@ -23,6 +23,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
 	"github.com/tlmcguire/fistbump/backend/internal/plugins"
+	"github.com/tlmcguire/fistbump/backend/internal/secure"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -56,6 +57,11 @@ type Config struct {
 
 	AgentInstance string // per-launch agent discovery value
 
+	// DataKey seals the personal-intelligence tables (32 bytes). Empty means a random key for this run
+	// only, which suits tests; the app always passes its stored key. DataKeySource names where it came from.
+	DataKey       []byte
+	DataKeySource string
+
 	// Engines write resume suggestions. Rules is filled in when left nil, so a zero Config works.
 	// Remote and Local are filled from the fields below when left nil.
 	Engines ai.Engines
@@ -80,6 +86,8 @@ type Server struct {
 	communityListings func(context.Context) ([]communityListing, error)
 	db                *sql.DB
 	store             *store.Store
+	intel             *store.Intel
+	dataKeySource     string
 	gh                jobFetcher
 	lever             jobFetcher
 	ashby             jobFetcher
@@ -119,6 +127,9 @@ type Server struct {
 	// base context is canceled at shutdown, so open streams exit cleanly.
 	events  *eventHub
 	busDone chan struct{}
+	// webhook is the outbound hook dispatcher (item 39): bus events in, one JSON
+	// POST per whitelisted event out, fire-and-forget with one retry.
+	webhook *webhookDispatcher
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -155,6 +166,27 @@ func (s *Server) routes() []route {
 		{"POST /v1/connectors/location-radius", s.locationRadius},
 		{"GET /v1/connectors/greenhouse/categories", s.categoryList},
 		{"GET /v1/connectors/greenhouse/logo", s.companyLogo},
+		{"GET /v1/intelligence", s.intelligenceGet},
+		{"DELETE /v1/intelligence", s.intelligenceForget},
+		{"GET /v1/intelligence/brief", s.intelligenceBrief},
+		{"PUT /v1/intelligence/learning", s.intelligenceLearningPut},
+		{"PUT /v1/intelligence/skills", s.intelligenceSkillPut},
+		{"DELETE /v1/intelligence/skills/{id}", s.intelligenceSkillDelete},
+		{"PUT /v1/intelligence/preferences", s.intelligencePreferencePut},
+		{"DELETE /v1/intelligence/preferences/{id}", s.intelligencePreferenceDelete},
+		{"POST /v1/intelligence/feedback", s.intelligenceFeedback},
+		{"PUT /v1/intelligence/mutes", s.intelligenceMutePut},
+		{"DELETE /v1/intelligence/mutes/{id}", s.intelligenceMuteDelete},
+		{"PUT /v1/intelligence/wins", s.intelligenceWinPut},
+		{"DELETE /v1/intelligence/wins/{id}", s.intelligenceWinDelete},
+		{"POST /v1/intelligence/wins/{id}/use", s.intelligenceWinUse},
+		{"POST /v1/intelligence/wins/{id}/dismiss", s.intelligenceWinDismiss},
+		{"PUT /v1/intelligence/career", s.intelligenceCareerPut},
+		{"GET /v1/intelligence/packet", s.intelligencePacket},
+		{"GET /v1/intelligence/explain/{id}", s.intelligenceExplain},
+		{"GET /v1/intelligence/stories/{id}", s.intelligenceStories},
+		{"POST /v1/intelligence/export", s.intelligenceExport},
+		{"POST /v1/intelligence/import", s.intelligenceImport},
 		{"GET /v1/storage", s.storage},
 		{"POST /v1/storage/cleanup", s.storageCleanup},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
@@ -174,6 +206,7 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/search-profiles/{id}", s.searchProfileDelete},
 		{"GET /v1/saved-searches", s.savedSearchList},
 		{"POST /v1/saved-searches", s.savedSearchCreate},
+		{"PUT /v1/saved-searches/{id}", s.savedSearchUpdate},
 		{"PUT /v1/saved-searches/{id}/rules", s.savedSearchRulesPut},
 		{"POST /v1/saved-searches/{id}/mark-seen", s.savedSearchMarkSeen},
 		{"DELETE /v1/saved-searches/{id}", s.savedSearchDelete},
@@ -195,8 +228,8 @@ func (s *Server) routes() []route {
 		{"GET /v1/resumes", s.resumeList},
 		{"POST /v1/resumes", s.resumeCreate},
 		{"GET /v1/resumes/{id}", s.resumeGetOne},
-		{"PUT /v1/resumes/{id}", s.resumeUpdate},
 		{"GET /v1/resumes/{id}/diff", s.resumeDiff},
+		{"PUT /v1/resumes/{id}", s.resumeUpdate},
 		{"DELETE /v1/resumes/{id}", s.resumeDelete},
 		{"GET /v1/plugins", s.pluginsInstalled},
 		{"GET /v1/plugins/catalog", s.pluginCatalog},
@@ -210,6 +243,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/jobs/parse", s.jobParse},
 		{"POST /v1/jobs", s.jobCreate},
 		{"GET /v1/jobs", s.jobList},
+		{"GET /v1/companies/{name}/overview", s.companyOverview},
 		{"POST /v1/jobs/delete-preview", s.jobDeletePreview},
 		{"POST /v1/jobs/batch", s.jobBatch},
 		{"GET /v1/jobs/{id}", s.jobGet},
@@ -279,6 +313,9 @@ func (s *Server) routes() []route {
 		{"GET /v1/models/downloads/{download_id}", s.downloadStatus},
 		{"DELETE /v1/models/downloads/{download_id}", s.downloadCancel},
 		{"DELETE /v1/models/{id}", s.modelDelete},
+		{"GET /v1/export/full", s.exportFull},
+		{"POST /v1/import/full", s.importFull},
+		{"POST /v1/automation/webhook/test", s.webhookTest},
 	}
 }
 
@@ -387,24 +424,35 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // New builds the router. Unbuilt routes return 501.
 func New(cfg Config) *Server {
 	s := &Server{
-		scheduleWake: make(chan struct{}, 1),
-		db:           cfg.DB,
-		store:        store.New(cfg.DB),
-		gh:           cfg.Greenhouse,
-		lever:        cfg.Lever,
-		ashby:        cfg.Ashby,
-		search:       cfg.Searcher,
-		logos:        cfg.Logos,
-		dataDir:      cfg.DataDir,
-		caches:       cfg.Caches,
-		token:        cfg.Token,
-		version:      cfg.Version,
-		parse:        parser.Parse,
-		analyze:      analyze.Run,
+		scheduleWake:  make(chan struct{}, 1),
+		db:            cfg.DB,
+		store:         store.New(cfg.DB),
+		dataKeySource: cfg.DataKeySource,
+		gh:            cfg.Greenhouse,
+		lever:         cfg.Lever,
+		ashby:         cfg.Ashby,
+		search:        cfg.Searcher,
+		logos:         cfg.Logos,
+		dataDir:       cfg.DataDir,
+		caches:        cfg.Caches,
+		token:         cfg.Token,
+		version:       cfg.Version,
+		parse:         parser.Parse,
+		analyze:       analyze.Run,
 
 		renderPDF:       cfg.PDF,
 		renderPDFStyled: cfg.PDFStyled,
 	}
+	cipher := secure.Ephemeral()
+	if len(cfg.DataKey) > 0 {
+		var err error
+		if cipher, err = secure.New(cfg.DataKey); err != nil {
+			panic("api.New: " + err.Error())
+		}
+	} else if s.dataKeySource == "" {
+		s.dataKeySource = "memory"
+	}
+	s.intel = store.NewIntel(s.store, cipher)
 	s.remote = cfg.Remote
 	if s.remote == nil {
 		s.remote = ai.NewRemote()
@@ -434,6 +482,11 @@ func New(cfg Config) *Server {
 	// stream ends and late subscribers are refused, so server.Shutdown returns.
 	s.events = newEventHub()
 	s.busDone = make(chan struct{})
+	// Item 39: the webhook dispatcher listens on the bus. dispatch never blocks
+	// the publisher, and the worker stops with the base context.
+	s.webhook = newWebhookDispatcher(base, s.webhookSettings, s.webhookRecordError)
+	s.webhook.start()
+	s.events.onPublish = s.webhook.dispatch
 	go func() {
 		<-base.Done()
 		s.events.closeAll()

@@ -137,6 +137,7 @@
       create: (body) => call('resumes:create', body),
       update: (id, body) => call('resumes:update', id, body),
       delete: (id) => call('resumes:delete', id),
+      diff: (id, compareId) => call('resumes:diff', id, compareId),
     },
 
     revisions: {
@@ -210,10 +211,38 @@
       get: () => call('settings:get'),
       put: (values) => call('settings:put', values),
     },
+    intelligence: {
+      get: () => call('intelligence:get'),
+      brief: () => call('intelligence:brief'),
+      forget: () => call('intelligence:forget'),
+      setLearning: (enabled) => call('intelligence:setLearning', enabled),
+      putSkill: (body) => call('intelligence:putSkill', body),
+      deleteSkill: (id) => call('intelligence:deleteSkill', id),
+      putPreference: (body) => call('intelligence:putPreference', body),
+      deletePreference: (id) => call('intelligence:deletePreference', id),
+      feedback: (body) => call('intelligence:feedback', body),
+      putMute: (body) => call('intelligence:putMute', body),
+      deleteMute: (id) => call('intelligence:deleteMute', id),
+      putWin: (body) => call('intelligence:putWin', body),
+      deleteWin: (id) => call('intelligence:deleteWin', id),
+      useWin: (id) => call('intelligence:useWin', id),
+      dismissWin: (id) => call('intelligence:dismissWin', id),
+      putCareer: (body) => call('intelligence:putCareer', body),
+      packet: (since) => call('intelligence:packet', since),
+      explain: (jobId) => call('intelligence:explain', jobId),
+      stories: (jobId) => call('intelligence:stories', jobId),
+      exportBackup: (body) => call('intelligence:exportBackup', body),
+      importBackup: (body) => call('intelligence:importBackup', body),
+    },
+    automation: {
+      testWebhook: () => call('automation:testWebhook'),
+    },
 
     storage: {
       report: () => call('storage:report'),
       cleanup: (payload) => call('storage:cleanup', payload),
+      exportFull: () => call('export:full'),
+      importFull: (doc) => call('import:full', doc),
     },
 
     app: {
@@ -355,6 +384,7 @@
       setSchedule: (id, hours) => call('savedSearches:setSchedule', id, hours),
       list: () => call('savedSearches:list'),
       create: (body) => call('savedSearches:create', body),
+      update: (id, body) => call('savedSearches:update', id, body),
       rules: (id, rule) => call('savedSearches:rules', id, rule),
       markSeen: (id, seenKeys) => call('savedSearches:markSeen', id, seenKeys),
       delete: (id) => call('savedSearches:delete', id),
@@ -365,6 +395,10 @@
       create: (jobId, body) => call('drafts:create', jobId, body),
       update: (jobId, did, body) => call('drafts:update', jobId, did, body),
       delete: (jobId, did) => call('drafts:delete', jobId, did),
+    },
+
+    companies: {
+      overview: name => call('companies:overview', name),
     },
   };
 

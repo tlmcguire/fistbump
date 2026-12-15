@@ -2,9 +2,9 @@ package api
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -292,39 +292,66 @@ func TestSearchKeywordDefault(t *testing.T) {
 	}
 }
 
+// Item 31: two saved resume versions compared with the Tailor's diff machinery.
 func TestResumeVersionDiff(t *testing.T) {
 	s := newResumeServer(t)
-	expect(t, call(t, s, "PUT", "/v1/resume/profile", `{"full_name":"Ada Test"}`), 200)
-	a := expect(t, call(t, s, "POST", "/v1/resumes", `{"version_label":"Sent to Acme","content":"# Ada Test\n\n## Summary\nData analyst with SQL.\n\n## Skills\nsql, excel"}`), 201)
-	b := expect(t, call(t, s, "POST", "/v1/resumes", `{"version_label":"Current","content":"# Ada Test\n\n## Summary\nData analyst with SQL and Python.\n\n## Skills\nsql, excel"}`), 201)
-	aid, bid := int64(a["id"].(float64)), int64(b["id"].(float64))
-	path := func(id, other int64) string { return fmt.Sprintf("/v1/resumes/%d/diff?compare=%d", id, other) }
+	putProfile(t, s)
 
-	out := expect(t, call(t, s, "GET", path(bid, aid), ""), 200)
-	if out["identical"] != false {
-		t.Errorf("different versions should not be identical: %v", out)
+	mk := func(label, content string) string {
+		t.Helper()
+		v := expect(t, call(t, s, "POST", "/v1/resumes", `{"version_label":"`+label+`","content":`+strconv.Quote(content)+`}`), 201)
+		return itoa(int(v["id"].(float64)))
 	}
-	if out["from"].(map[string]any)["version_label"] != "Sent to Acme" || out["to"].(map[string]any)["version_label"] != "Current" {
-		t.Errorf("from/to labels wrong: %v", out)
-	}
-	changed := 0
-	for _, h := range out["hunks"].([]any) {
-		if h.(map[string]any)["status"] == "changed" {
-			changed++
+	exp := "## Experience\n\n### Data Analyst, Acme\n\n- Built pipelines\n"
+	a := mk("Acme version", exp)
+	b := mk("Current", "## Experience\n\n### Data Analyst, Acme\n\n- Shipped pipelines\n")
+
+	// Identical versions: honest "no changes" — every hunk is unchanged.
+	dup := mk("Copy", exp)
+	out := expect(t, call(t, s, "GET", "/v1/resumes/"+a+"/diff?compare="+dup, ""), 200)
+	for _, raw := range out["hunks"].([]any) {
+		if raw.(map[string]any)["status"] != "unchanged" {
+			t.Errorf("identical versions should diff all unchanged: %v", out["hunks"])
+			break
 		}
 	}
-	if changed != 1 {
-		t.Errorf("want one changed section (summary), got %d: %v", changed, out["hunks"])
+
+	// A word change shows up as a changed hunk with word-level detail.
+	out = expect(t, call(t, s, "GET", "/v1/resumes/"+a+"/diff?compare="+b, ""), 200)
+	hunks, _ := out["hunks"].([]any)
+	if len(hunks) != 1 {
+		t.Fatalf("word change hunks = %v", out["hunks"])
+	}
+	h := hunks[0].(map[string]any)
+	if h["status"] != "changed" {
+		t.Errorf("status = %v, want changed", h["status"])
+	}
+	words, _ := h["words"].([]any)
+	var adds, dels int
+	for _, w := range words {
+		switch w.(map[string]any)["op"] {
+		case "add":
+			adds++
+		case "del":
+			dels++
+		}
+	}
+	if adds == 0 || dels == 0 {
+		t.Errorf("word change missing add/del detail: %v", words)
 	}
 
-	same := expect(t, call(t, s, "GET", path(aid, aid), ""), 200)
-	if same["identical"] != true {
-		t.Errorf("a version against itself is identical: %v", same)
+	// Reordered sections: the move is reported, not silently ignored.
+	eduFirst := mk("Edu first", "## Education\n\n### College\n\n- Degree\n\n"+exp)
+	expFirst := mk("Exp first", exp+"\n## Education\n\n### College\n\n- Degree\n")
+	out = expect(t, call(t, s, "GET", "/v1/resumes/"+eduFirst+"/diff?compare="+expFirst, ""), 200)
+	if len(out["hunks"].([]any)) == 0 {
+		t.Error("reordered sections should not diff empty")
 	}
-	if rec := call(t, s, "GET", fmt.Sprintf("/v1/resumes/%d/diff", aid), ""); rec.Code != 422 {
-		t.Errorf("missing compare = %d, want 422", rec.Code)
-	}
-	if rec := call(t, s, "GET", path(aid, 9999), ""); rec.Code != 404 {
-		t.Errorf("unknown version = %d, want 404", rec.Code)
-	}
+
+	// Validation: compare must name another existing version.
+	expectField(t, call(t, s, "GET", "/v1/resumes/"+a+"/diff", ""), "compare")
+	expectField(t, call(t, s, "GET", "/v1/resumes/"+a+"/diff?compare=abc", ""), "compare")
+	expectField(t, call(t, s, "GET", "/v1/resumes/"+a+"/diff?compare="+a, ""), "compare")
+	expect(t, call(t, s, "GET", "/v1/resumes/"+a+"/diff?compare=999999", ""), http.StatusNotFound)
+	expect(t, call(t, s, "GET", "/v1/resumes/999999/diff?compare="+b, ""), http.StatusNotFound)
 }
