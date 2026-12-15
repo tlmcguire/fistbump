@@ -1,6 +1,6 @@
 # 37. Response-rate analytics
 
-**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** S · **Status:** Planned
+**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** S · **Status:** Done (Wave 4, branch `feat/wave4-tracker-crm`)
 **Depends on:** [34](34-application-activity-log.md) makes the numbers richer (time-in-stage), but the base feature works on current application data.
 
 ## Goal
@@ -29,23 +29,23 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Timeline aggregation + role-type bucketing; unit tests with fixture dates (including sparse weeks).
+- [x] Timeline aggregation + role-type bucketing; unit tests with fixture dates (including sparse weeks).
 
 ### Phase 2 — Renderer
-- [ ] Inline SVG charts in the stats card; tooltips with exact numbers; accessible table fallback.
+- [x] Inline SVG charts in the stats card; tooltips with exact numbers; accessible table fallback.
 
 ### Phase 3 — Docs & tests
-- [ ] api.md stats extension; user guide; e2e for chart presence with seeded data.
+- [x] api.md stats extension; user guide; e2e for chart presence with seeded data.
 
 ## API / schema changes
 - `/v1/applications/stats` response gains `timeline` and `by_role`. No DB change (item 34's table is read when present).
 
 ## Acceptance criteria
-- [ ] Weekly buckets match hand-computed numbers on fixture data, including empty weeks.
-- [ ] Response rate only counts applications with a real applied date.
-- [ ] Role buckets are deterministic and documented (keyword list in api.md).
-- [ ] Charts render in all themes and pass the reduced-motion check.
-- [ ] `go test ./...` passes.
+- [x] Weekly buckets match hand-computed numbers on fixture data, including empty weeks.
+- [x] Response rate only counts applications with a real applied date.
+- [x] Role buckets are deterministic and documented (keyword list in api.md).
+- [x] Charts render in all themes and pass the reduced-motion check.
+- [x] `go test ./...` passes.
 
 ## Risks & notes
 - Small datasets make rates jittery; show counts alongside rates and a rolling average to avoid misleading spikes.

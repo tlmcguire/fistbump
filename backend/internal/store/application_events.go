@@ -50,6 +50,27 @@ func (s *Store) ListApplicationEvents(ctx context.Context, applicationID int64) 
 	return out, mapErr(rows.Err())
 }
 
+// AllApplicationEvents returns every event in the log, oldest first. The volume is tiny (the plan
+// keeps it to dozens per application), so the stats aggregation takes one pass instead of one
+// query per application.
+func (s *Store) AllApplicationEvents(ctx context.Context) ([]models.ApplicationEvent, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, application_id, kind, detail, batch_id, created_at
+  FROM application_events ORDER BY id`)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	defer rows.Close()
+	out := []models.ApplicationEvent{}
+	for rows.Next() {
+		var e models.ApplicationEvent
+		if err := rows.Scan(&e.ID, &e.ApplicationID, &e.Kind, &e.Detail, &e.BatchID, &e.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, mapErr(rows.Err())
+}
+
 // NewBatchID makes the identifier shared by every event one bulk operation writes, so the
 // timeline can group them ("bulk: moved to Applied (5 applications)").
 func NewBatchID() string {

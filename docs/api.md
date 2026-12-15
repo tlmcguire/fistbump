@@ -250,6 +250,7 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications` | `{ "job_id", "base_resume_id"?, "tailored_resume_id"?, "status"?, "date_applied"?, "next_step_date"?, "notes"? }`. `status` defaults to `Saved`. `profile_id` is set to the current profile. | `201` Application. `422` for an unknown job or resume id. `409` with `details.application_id` if the job is already tracked. | INSERT `applications` |
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
 | `POST /v1/applications/bulk-status` | `{ "ids": [1, 2], "status": "Rejected" }` (1 to 1000 ids) | `[Application]` updated | UPDATE `applications` |
@@ -258,6 +259,20 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications/bulk-archive` | `{ "ids": [1, 2], "archived": true }` (1 to 1000 ids). `false` restores. | `[Application]` updated | UPDATE `applications.archived_at` |
 
 One job has at most one application; the database enforces it with a unique index.
+
+`GET /v1/applications/stats` answers the tracker's analytics. `timeline` buckets applications by the
+week (Monday) of `date_applied`, oldest first, through the current week; weeks without applications
+are zero-filled, never skipped. Each bucket carries `applied`, `responded` (reached Interviewing or
+Offered — the current status or a logged move in the activity log), `response_rate`, and
+`rolling_rate`, the mean response rate of the last four weeks that have applications. `by_role`
+groups every application by a deterministic keyword bucket of the job title, checked in order:
+`engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
+(designer, design, ux, ui), `analyst` (analyst, analytics), otherwise `other`.
+`time_to_response` averages the days from `date_applied` to the first logged move into Interviewing
+or Offered; applications without a logged transition are excluded rather than guessed.
+`time_in_stage` averages how long applications spend in each stage, from the activity log;
+applications without a log fall back to `date_applied` and their current stage. Rates round to three
+decimals, days to one.
 
 Every mutation writes to an append-only activity log, `application_events`: `created` on insert;
 `status`, `notes`, `resume_attached`, `next_step` and `pdf_exported` on change, each describing the

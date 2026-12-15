@@ -1782,6 +1782,27 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-timeline-loading, :root .v3 .tr3-timeline-error { font-size: 12.5px; color: var(--ink-2); }
 :root .v3 .tr3-icon.tr3-history-open { background: var(--paper-2); color: var(--ink); }
 
+/* Item 37: response-rate charts. Static inline SVG — no animation at all, so reduced-motion is honored by construction. */
+:root .v3 .tr3-charts { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; margin-top: 10px; }
+:root .v3 .tr3-chart-block { min-width: 200px; }
+:root .v3 .tr3-chart-title { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.4px; }
+:root .v3 .tr3-chart { display: block; max-width: 100%; color: var(--accent); }
+:root .v3 .tr3-bar { fill: currentColor; opacity: 0.75; }
+:root .v3 .tr3-rate-line { stroke: currentColor; }
+:root .v3 .tr3-roll-line { stroke: var(--ink-2); opacity: 0.7; }
+:root .v3 .tr3-dot { fill: currentColor; }
+:root .v3 .tr3-chart-note { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--ink-2); }
+:root .v3 .tr3-roles { display: flex; flex-direction: column; gap: 5px; }
+:root .v3 .tr3-role-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+:root .v3 .tr3-role-name { min-width: 64px; font-weight: 650; }
+:root .v3 .tr3-role-bar { flex: 1; min-width: 60px; height: 8px; border-radius: 4px; background: var(--paper-2); overflow: hidden; }
+:root .v3 .tr3-role-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); opacity: 0.75; }
+:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--ink-2); }
+:root .v3 .tr3-chart-table { flex-basis: 100%; font-size: 12.5px; }
+:root .v3 .tr3-chart-table summary { cursor: pointer; color: var(--ink-2); }
+:root .v3 .tr3-chart-table table { border-collapse: collapse; margin-top: 8px; }
+:root .v3 .tr3-chart-table th, :root .v3 .tr3-chart-table td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--paper-2); }
+
 :root .v3 .tr3-resume { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 :root .v3 .tr3-resume .tr3-mini { margin-left: 6px; }
 

@@ -12,6 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -196,14 +197,33 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
+	// The timeline and time-in-stage math reads the activity log; one pass over it covers all
+	// applications. Volume is tiny, so this stays cheap.
+	allEvents, err := s.store.AllApplicationEvents(ctx)
+	if err != nil {
+		return storeError(err, "Application")
+	}
+	eventsByApp := map[int64][]models.ApplicationEvent{}
+	for _, ev := range allEvents {
+		eventsByApp[ev.ApplicationID] = append(eventsByApp[ev.ApplicationID], ev)
+	}
+
 	writeJSON(w, http.StatusOK, struct {
-		Total           int            `json:"total"`
-		ByStage         map[string]int `json:"by_stage"`
-		TopMissingSkill []skillGap     `json:"top_missing_skills"`
+		Total           int                `json:"total"`
+		ByStage         map[string]int     `json:"by_stage"`
+		TopMissingSkill []skillGap         `json:"top_missing_skills"`
+		Timeline        []weekBucket       `json:"timeline"`
+		ByRole          []roleBucket       `json:"by_role"`
+		TimeToResponse  responseSummary    `json:"time_to_response"`
+		TimeInStage     map[string]float64 `json:"time_in_stage"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
 		TopMissingSkill: gaps,
+		Timeline:        buildTimeline(apps, eventsByApp, time.Now().UTC()),
+		ByRole:          buildByRole(apps, eventsByApp),
+		TimeToResponse:  buildTimeToResponse(apps, eventsByApp),
+		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
 	})
 	return nil
 }
