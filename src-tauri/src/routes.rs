@@ -482,6 +482,39 @@ pub fn route_for_channel(
             None => Err(bad("Invalid settings")),
         },
 
+        "intelligence:get" => Ok((Method::GET, "/v1/intelligence".into(), None)),
+        "intelligence:brief" => Ok((Method::GET, "/v1/intelligence/brief".into(), None)),
+        "intelligence:forget" => Ok((Method::DELETE, "/v1/intelligence".into(), None)),
+        "intelligence:setLearning" => match a0.and_then(Value::as_bool) {
+            Some(enabled) => Ok((Method::PUT, "/v1/intelligence/learning".into(), Some(json!({ "enabled": enabled })))),
+            None => Err(bad("Choose whether learning is on.")),
+        },
+        "intelligence:putSkill" => match as_object(a0) {
+            Some(v) => Ok((Method::PUT, "/v1/intelligence/skills".into(), Some(v.clone()))),
+            None => Err(bad("Invalid skill")),
+        },
+        "intelligence:deleteSkill" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/intelligence/skills/{id}"), None)),
+            None => Err(bad("Invalid skill")),
+        },
+        "intelligence:putPreference" => match as_object(a0) {
+            Some(v) => Ok((Method::PUT, "/v1/intelligence/preferences".into(), Some(v.clone()))),
+            None => Err(bad("Invalid preference")),
+        },
+        "intelligence:deletePreference" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/intelligence/preferences/{id}"), None)),
+            None => Err(bad("Invalid preference")),
+        },
+        "intelligence:feedback" => match as_object(a0) {
+            Some(v) => Ok((Method::POST, "/v1/intelligence/feedback".into(), Some(v.clone()))),
+            None => Err(bad("Invalid feedback")),
+        },
+
+        "savedSearches:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/saved-searches/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid saved search")),
+        },
+
         "automation:testWebhook" => Ok((Method::POST, "/v1/automation/webhook/test".into(), None)),
 
         "jobs:parse" => match as_non_empty_str(a0) {

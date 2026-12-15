@@ -375,6 +375,21 @@ Item 24, cross-search dedupe awareness, from `036_search_seen.sql`. One row per 
 
 Primary key: `(search_id, posting_key)`. Deleting a saved search cascades its rows away; the storage cleanup also runs a sweep that removes any orphan an older database may have left.
 
+### Personal intelligence (`intel_signals`, `intel_skills`, `intel_preferences`, `intel_meta`)
+
+From `037_intelligence.sql`. What Fistbump learns about the person's taste and skills. The pure-Go SQLite driver has no whole-file encryption, so each row keeps its content in a `sealed` BLOB: AES-256-GCM, nonce first, written by `internal/secure`. Only ids, kinds and timestamps are readable. The `dedupe` and `key_hash` columns hold keyed HMAC hashes, never the words they stand for.
+
+The key is 32 random bytes. The Tauri host keeps it in the OS keychain (entry `data-key`) and passes it to `fistbump-core` in `FISTBUMP_DATA_KEY`, which the backend removes from its environment at once. When the host passes none (running the core by hand, or no keychain), a key file `intelligence.key` with mode 0600 in the data folder is used instead. If the key no longer opens the stored rows, the routes answer `409 intelligence_locked` and nothing is read or written until the data is forgotten.
+
+| Table | Readable columns | Sealed content |
+|-------|------------------|----------------|
+| `intel_signals` | `id`, `kind` (`saved`, `applied`, `interviewing`, `offered`, `rejected`, `trashed`, `like`, `dislike`), `dedupe` UNIQUE, `created_at` | job id, a snapshot of the job's traits (title, company, work mode, place, skills, pay), note |
+| `intel_skills` | `id`, `key_hash` UNIQUE, `status` (`learning`, `want`, `practiced`), `created_at`, `updated_at` | name, note |
+| `intel_preferences` | `id`, `key_hash` UNIQUE, `trait_kind` (`skill`, `company`, `mode`, `place`, `word`), `polarity` (1 or -1), `created_at` | value, note |
+| `intel_meta` | `key` | a sentinel that says whether the key still works |
+
+Signals are derived from `jobs` and `applications` when the Intelligence page opens and at startup (before job cleanup, so an old job's lesson outlives the job). A snapshot means deleting a job does not erase what it taught. The setting `intelligence.learning` (`on` or `off`) stops new derived signals; `DELETE /v1/intelligence` empties all four tables. The tables are not part of the full export, because the sealed rows only open under this computer's key.
+
 ## Garbage collection
 
 `store/gc.go` removes jobs that no row in `applications` references and that are either:

@@ -1,6 +1,6 @@
 # UI v3 Build Plan: "Paper on Night"
 
-Status: proposal, 2026-11-25. Supersedes the structure in `docs/ui-overhaul-plan.md` (sidebar and drawers), which predates the approved direction.
+Status: proposal, 2026-11-25. Supersedes the earlier sidebar-and-drawers overhaul plan, which predated the approved direction and has been removed.
 
 Approved mockups (open in a browser):
 - Home: `docs/mockups/home-v3.html`

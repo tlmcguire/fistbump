@@ -352,6 +352,26 @@ Shortlist routes (`GET /v1/saved-searches/{id}/shortlist`, `PUT .../shortlist/ru
 
 Every finished check — scheduled or run on demand — records the posting keys it saw in `search_seen` (item 24). The key is `source/board/external_id`, the shape saved searches already keep, or the posting's canonical identity when all three are absent. Search results, the latest result of a saved-search schedule (excluding that search's own sightings) and saved jobs then carry `seen_in_searches`, `seen_in_search_names` and `first_seen_at`, so a posting that turns up in more than one search says "seen in N searches" and names them. The tracking is read-mostly and best-effort: a failure to record or read sightings never fails a search. Deleting a saved search cascades its rows away, and storage cleanup sweeps any orphan left by an older database.
 
+## Personal intelligence (`intelligence.go`)
+
+What was learned about the person, sealed in the database (see [schema](schema.md)). All routes need the bearer token.
+
+| Route | Does |
+|-------|------|
+| `GET /v1/intelligence` | Learns from new jobs and applications (unless `intelligence.learning` is `off`), then returns `{learning, signals, stats, likes, dislikes, have, tracked, gaps, preferences, matches, brief, key_source}`. `stats` holds the totals, 12 weekly buckets, the funnel, work modes, sources, skill demand and automation counts. `matches` are untouched saved jobs ranked 0 to 100 against what was learned, each with its top reasons. |
+| `GET /v1/intelligence/brief` | `{brief}`: a short plain-text description of the person, for giving a model context. |
+| `PUT /v1/intelligence/learning` | `{enabled}` turns learning on or off. |
+| `PUT /v1/intelligence/skills` | `{name, status, note}` adds or updates a skill being learned. `status` is `learning`, `want` or `practiced`. |
+| `DELETE /v1/intelligence/skills/{id}` | Stops tracking a skill. |
+| `PUT /v1/intelligence/preferences` | `{kind, value, polarity, note}`: a stated like (1) or dislike (-1). It outweighs anything inferred. |
+| `DELETE /v1/intelligence/preferences/{id}` | Removes a stated preference. |
+| `POST /v1/intelligence/feedback` | `{job_id, polarity, note}`: a like or dislike about one job. Answering again replaces the earlier answer. |
+| `DELETE /v1/intelligence` | Forgets everything learned. Jobs, applications and the resume are untouched. |
+
+Any of them can answer `409 intelligence_locked` when the stored key no longer opens the rows.
+
+`PUT /v1/saved-searches/{id}` with `{name, query}` changes a saved search's name and criteria and keeps its schedule, rule, history and seen postings.
+
 ## Connectors (`connectors.go`)
 
 The only routes that can reach a job site. Job search is always available; there is no setting to turn it on or off. It never searches on its own: the UI calls `fetch` only when the user presses Search, never when job search opens. Requests carry only public board tokens and job ids; keywords and the resume stay on the computer. Imports write `source = 'greenhouse'`, `external_id` (the Greenhouse job id), `listing_url`, `company_name`, `position_title`, `location`, `raw_text`, then run the parser for `description`, the skill lists, and `requirements`.
@@ -441,6 +461,7 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
+| `intelligence.learning` | string: `off`, `on`. When `on`, the Intelligence page and startup learn from new jobs and applications. | `"on"` | No |
 | `automation.auto_tailor` | string: `off`, `on`. When `on`, jobs a saved-search auto-save rule intake queue themselves for tailoring above `automation.auto_tailor_min_fit` (at most 10 rounds per check). Nothing is ever accepted or exported by the queue. | `"off"` | No |
 | `automation.auto_tailor_min_fit` | integer, 0–100. The fit floor for the auto-tailor queue. | `70` | No |
 | `automation.auto_tailor_engine` | string: `auto`, `local`, `remote`, `rules`. The engine the queued rounds run through; an engine that is not ready falls back to the next ready one, `rules` last. | `"auto"` | No |

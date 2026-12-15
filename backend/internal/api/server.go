@@ -23,6 +23,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
 	"github.com/tlmcguire/fistbump/backend/internal/plugins"
+	"github.com/tlmcguire/fistbump/backend/internal/secure"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -56,6 +57,11 @@ type Config struct {
 
 	AgentInstance string // per-launch agent discovery value
 
+	// DataKey seals the personal-intelligence tables (32 bytes). Empty means a random key for this run
+	// only, which suits tests; the app always passes its stored key. DataKeySource names where it came from.
+	DataKey       []byte
+	DataKeySource string
+
 	// Engines write resume suggestions. Rules is filled in when left nil, so a zero Config works.
 	// Remote and Local are filled from the fields below when left nil.
 	Engines ai.Engines
@@ -80,6 +86,8 @@ type Server struct {
 	communityListings func(context.Context) ([]communityListing, error)
 	db                *sql.DB
 	store             *store.Store
+	intel             *store.Intel
+	dataKeySource     string
 	gh                jobFetcher
 	lever             jobFetcher
 	ashby             jobFetcher
@@ -158,6 +166,15 @@ func (s *Server) routes() []route {
 		{"POST /v1/connectors/location-radius", s.locationRadius},
 		{"GET /v1/connectors/greenhouse/categories", s.categoryList},
 		{"GET /v1/connectors/greenhouse/logo", s.companyLogo},
+		{"GET /v1/intelligence", s.intelligenceGet},
+		{"DELETE /v1/intelligence", s.intelligenceForget},
+		{"GET /v1/intelligence/brief", s.intelligenceBrief},
+		{"PUT /v1/intelligence/learning", s.intelligenceLearningPut},
+		{"PUT /v1/intelligence/skills", s.intelligenceSkillPut},
+		{"DELETE /v1/intelligence/skills/{id}", s.intelligenceSkillDelete},
+		{"PUT /v1/intelligence/preferences", s.intelligencePreferencePut},
+		{"DELETE /v1/intelligence/preferences/{id}", s.intelligencePreferenceDelete},
+		{"POST /v1/intelligence/feedback", s.intelligenceFeedback},
 		{"GET /v1/storage", s.storage},
 		{"POST /v1/storage/cleanup", s.storageCleanup},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
@@ -177,6 +194,7 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/search-profiles/{id}", s.searchProfileDelete},
 		{"GET /v1/saved-searches", s.savedSearchList},
 		{"POST /v1/saved-searches", s.savedSearchCreate},
+		{"PUT /v1/saved-searches/{id}", s.savedSearchUpdate},
 		{"PUT /v1/saved-searches/{id}/rules", s.savedSearchRulesPut},
 		{"POST /v1/saved-searches/{id}/mark-seen", s.savedSearchMarkSeen},
 		{"DELETE /v1/saved-searches/{id}", s.savedSearchDelete},
@@ -393,24 +411,35 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // New builds the router. Unbuilt routes return 501.
 func New(cfg Config) *Server {
 	s := &Server{
-		scheduleWake: make(chan struct{}, 1),
-		db:           cfg.DB,
-		store:        store.New(cfg.DB),
-		gh:           cfg.Greenhouse,
-		lever:        cfg.Lever,
-		ashby:        cfg.Ashby,
-		search:       cfg.Searcher,
-		logos:        cfg.Logos,
-		dataDir:      cfg.DataDir,
-		caches:       cfg.Caches,
-		token:        cfg.Token,
-		version:      cfg.Version,
-		parse:        parser.Parse,
-		analyze:      analyze.Run,
+		scheduleWake:  make(chan struct{}, 1),
+		db:            cfg.DB,
+		store:         store.New(cfg.DB),
+		dataKeySource: cfg.DataKeySource,
+		gh:            cfg.Greenhouse,
+		lever:         cfg.Lever,
+		ashby:         cfg.Ashby,
+		search:        cfg.Searcher,
+		logos:         cfg.Logos,
+		dataDir:       cfg.DataDir,
+		caches:        cfg.Caches,
+		token:         cfg.Token,
+		version:       cfg.Version,
+		parse:         parser.Parse,
+		analyze:       analyze.Run,
 
 		renderPDF:       cfg.PDF,
 		renderPDFStyled: cfg.PDFStyled,
 	}
+	cipher := secure.Ephemeral()
+	if len(cfg.DataKey) > 0 {
+		var err error
+		if cipher, err = secure.New(cfg.DataKey); err != nil {
+			panic("api.New: " + err.Error())
+		}
+	} else if s.dataKeySource == "" {
+		s.dataKeySource = "memory"
+	}
+	s.intel = store.NewIntel(s.store, cipher)
 	s.remote = cfg.Remote
 	if s.remote == nil {
 		s.remote = ai.NewRemote()

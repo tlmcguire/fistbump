@@ -66,7 +66,7 @@ test('a stage change delivers application-status to the local webhook', async ({
 
     // The Automations view carries the webhook controls and the test button.
     await window.evaluate(() => { window.App.go('automations'); });
-    await expect(window.locator('#view-automations #automations-webhook')).toBeVisible();
+    await expect(window.locator('#view-intelligence #automations-webhook')).toBeVisible();
     await expect(window.locator('#automations-webhook-url')).toHaveValue(url);
     await window.locator('#automations-webhook-test').click();
     await expect(window.locator('#automations-webhook')).toContainText('Test hook delivered.');

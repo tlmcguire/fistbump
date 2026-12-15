@@ -278,7 +278,7 @@ pub fn run() {
             #[cfg(desktop)]
             app.handle()
                 .plugin(tauri_plugin_window_state::Builder::default().build())?;
-            let backend = BackendManager::new(bin_dir, data_dir);
+            let backend = BackendManager::new(bin_dir, data_dir, secrets.data_key());
             let startup_error = Arc::new(Mutex::new(StartupError::default()));
 
             if let Ok(menu) = build_app_menu(app.handle()) {

@@ -163,8 +163,42 @@ window.Automations = (() => {
         el("div", {},
           el("strong", {text: entry.name}),
           el("p", {class: "ink-2", text: querySummary(entry.query_json)}),
-          status, ruleEditor(entry), historyStrip(entry)),
+          status, criteriaEditor(entry), ruleEditor(entry), historyStrip(entry)),
         el("div", {class: "auto-schedule-controls"}, frequency, runNow));
+    };
+
+    // The criteria editor: retarget a search (its name, keywords and place) without pinning a new one, so its
+    // schedule, rule, history and seen postings all carry on. Other parts of the query (source, filters) are kept.
+    const criteriaEditor = entry => {
+      let query = {};
+      try { query = JSON.parse(entry.query_json || "{}") || {}; } catch { query = {}; }
+      const note = el("p", {class: "ink-2", role: "status"});
+      const name = el("input", {type: "text", id: `automations-name-${entry.id}`, maxlength: 120, value: entry.name, "aria-label": `Name of ${entry.name}`});
+      const keywords = el("input", {type: "text", id: `automations-keywords-${entry.id}`, value: Array.isArray(query.keywords) ? query.keywords.join(", ") : "",
+        placeholder: "data analyst, analytics engineer", "aria-label": `Keywords for ${entry.name}`});
+      const place = el("input", {type: "text", id: `automations-location-${entry.id}`, value: query.location || "", placeholder: "Remote, or a city",
+        "aria-label": `Location for ${entry.name}`});
+      const save = el("button", {type: "button", id: `automations-criteria-save-${entry.id}`}, "Save criteria");
+      save.addEventListener("click", async () => {
+        const words = keywords.value.split(",").map(w => w.trim()).filter(Boolean);
+        const next = {...query, keywords: words};
+        if (place.value.trim()) next.location = place.value.trim(); else delete next.location;
+        save.disabled = true;
+        try {
+          await api().request(() => window.api.savedSearches.update(entry.id, {name: name.value.trim(), query: next}));
+          note.textContent = "Criteria saved. The next check uses them.";
+          load();
+        } catch (error) {
+          note.textContent = error.message;
+        }
+        save.disabled = false;
+      });
+      return el("details", {class: "auto-rule"},
+        el("summary", {text: "Criteria"}),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Name"}), name),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Keywords"}), keywords),
+        el("p", {class: "auto-rule-field"}, el("span", {text: "Location"}), place),
+        el("div", {class: "ask-actions"}, save), note);
     };
 
     // The rule editor (item 17): turn intake on, set the fit floor and the gap ceiling.
