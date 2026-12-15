@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -70,7 +71,8 @@ func TestLoadKey(t *testing.T) {
 	if !bytes.Equal(k1, k2) {
 		t.Fatal("the key file must be reused")
 	}
-	if info, _ := os.Stat(filepath.Join(dir, KeyFileName)); info.Mode().Perm() != 0o600 {
+	// Windows has no POSIX permission bits to assert on.
+	if info, _ := os.Stat(filepath.Join(dir, KeyFileName)); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("key file mode = %v", info.Mode().Perm())
 	}
 	if _, _, err := LoadKey("not base64!!", dir); err == nil {
