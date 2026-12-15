@@ -435,6 +435,9 @@ th[aria-sort="ascending"] .sort-button, th[aria-sort="descending"] .sort-button 
 .ai-remote { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
 .ai-remote label { color: var(--muted); font-size: 12px; font-weight: 550; }
 .ai-remote .setting-actions { grid-column: 2; }
+/* The hint spans both columns; otherwise it sits in the narrow label column and
+   shifts every following label/input pair off its column. */
+.ai-remote #ai-provider-hint { grid-column: 1 / -1; }
 .setting-status.error { color: var(--danger-text); }
 .icon-button-label { white-space: nowrap; }
 
