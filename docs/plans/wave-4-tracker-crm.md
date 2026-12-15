@@ -1,6 +1,6 @@
 # Wave 4 — Tracker CRM (progress tracker)
 
-**Wave:** 4 · **Phase:** I — Tracker & Applications · **Branch:** `feat/wave4-tracker-crm` · **Status:** In progress
+**Wave:** 4 · **Phase:** I — Tracker & Applications · **Branch:** `feat/wave4-tracker-crm` · **Status:** Complete
 
 **Goal:** turn the tracker from a list of current values into a record of the search. Item 34 gives every application an append-only activity log with a timeline in the tracker, item 37 builds response-rate analytics on top of it, item 35 adds follow-up and thank-you draft templates, and item 36 lets the tracker be filled from an existing spreadsheet via CSV import. Sequencing rationale lives in [wave-overview.md](wave-overview.md).
 
@@ -45,11 +45,11 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ## Wave completion
 
-- [ ] All four items Done; acceptance criteria of each plan pass.
-- [ ] `go test ./...`, `npm test`, `cargo test --lib`, and e2e green on the branch.
-- [ ] `docs/api.md`, `docs/schema.md`, user guide updated for new routes, tables, and flows.
-- [ ] `docs/planned-features.md` Phase I table updated: shipped items dropped, numbers kept stable.
-- [ ] `docs/plans/wave-overview.md` status noted.
+- [x] All four items Done; acceptance criteria of each plan pass.
+- [x] `go test ./...` (24 packages), `npm test` (89), `cargo test --lib` (18) and e2e (102) green on the branch.
+- [x] `docs/api.md` and user guide updated for the new routes and flows; `docs/schema.md` needed no change (no new tables).
+- [x] `docs/planned-features.md` Phase I table updated: shipped items dropped, numbers kept stable.
+- [x] `docs/plans/wave-overview.md` status noted (waves 3 and 4 marked shipped).
 
 ## Log
 - 2026-12-14 — Branch `feat/wave4-tracker-crm` created off `origin/main`. Tracker added; item 34 started.
