@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -90,6 +91,37 @@ func (s *Store) GetApplication(ctx context.Context, id int64) (models.Applicatio
 // application (the unique index enforces it), so this is a single indexed lookup.
 func (s *Store) GetApplicationForJob(ctx context.Context, jobID int64) (models.Application, error) {
 	return scanApplication(s.db.QueryRowContext(ctx, `SELECT `+appCols+appFrom+` WHERE a.job_id = ?`, jobID))
+}
+
+// JobIdentity is one existing job as the CSV import dedupe sees it: its identity fields plus the
+// date of its application, nil when the job is not tracked.
+type JobIdentity struct {
+	CompanyName   string
+	PositionTitle string
+	ListingURL    string
+	DateApplied   *string
+}
+
+// JobIdentities returns every job with its application's date_applied in one pass, so an import
+// can dedupe against what already exists without N lookups.
+func (s *Store) JobIdentities(ctx context.Context) ([]JobIdentity, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT j.company_name, j.position_title, j.listing_url, a.date_applied
+FROM jobs j LEFT JOIN applications a ON a.job_id = j.id`)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	defer rows.Close()
+	out := []JobIdentity{}
+	for rows.Next() {
+		var it JobIdentity
+		var url sql.NullString
+		if err := rows.Scan(&it.CompanyName, &it.PositionTitle, &url, &it.DateApplied); err != nil {
+			return nil, mapErr(err)
+		}
+		it.ListingURL = url.String
+		out = append(out, it)
+	}
+	return out, rows.Err()
 }
 
 // CreateApplication inserts an application for the current profile. Status defaults to Saved.

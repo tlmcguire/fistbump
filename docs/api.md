@@ -256,6 +256,7 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications` | `{ "job_id", "base_resume_id"?, "tailored_resume_id"?, "status"?, "date_applied"?, "next_step_date"?, "notes"? }`. `status` defaults to `Saved`. `profile_id` is set to the current profile. | `201` Application. `422` for an unknown job or resume id. `409` with `details.application_id` if the job is already tracked. | INSERT `applications` |
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
+| `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
 | `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
@@ -279,6 +280,15 @@ or Offered; applications without a logged transition are excluded rather than gu
 `time_in_stage` averages how long applications spend in each stage, from the activity log;
 applications without a log fall back to `date_applied` and their current stage. Rates round to three
 decimals, days to one.
+
+`POST /v1/applications/import` is the way in for an existing spreadsheet: a Fistbump CSV export
+re-imports cleanly, and unknown statuses default to `Saved` with a warning rather than failing the
+row. A row without a company or title, or with a date that is not `YYYY-MM-DD`, is invalid and is
+never written; duplicates — the same listing URL, or the same company, title and date as an
+existing application or an earlier row in the file — are skipped unless `include_duplicates` is
+set. Each imported row creates a minimal job stub with source `manual`: the jobs table's source
+constraint cannot be extended without an unsafe table rebuild, and nothing reads the source of a
+stub. The whole commit is one transaction, so a failure leaves the database untouched.
 
 Every mutation writes to an append-only activity log, `application_events`: `created` on insert;
 `status`, `notes`, `resume_attached`, `next_step` and `pdf_exported` on change, each describing the

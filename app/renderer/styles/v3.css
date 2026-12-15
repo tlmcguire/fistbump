@@ -1705,6 +1705,19 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .tr3 > .jl3-scroll > .jl3-grid > .resume-status:empty { display: none; }
 
 /* The sheet. */
+:root .v3 .tr3-import { margin: 10px 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--text) 4%, transparent); display: flex; flex-direction: column; gap: 10px; }
+:root .v3 .tr3-import-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+:root .v3 .tr3-import-scroll { max-height: 320px; overflow-y: auto; }
+:root .v3 .tr3-import-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+:root .v3 .tr3-import-table th { text-align: left; color: var(--muted); font-weight: 650; padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+:root .v3 .tr3-import-table td { padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 6%, transparent); overflow-wrap: anywhere; }
+:root .v3 .tr3-import-state { padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 650; }
+:root .v3 .tr3-import-state.ok { color: var(--success); }
+:root .v3 .tr3-import-state.duplicate { color: var(--mark); }
+:root .v3 .tr3-import-state.invalid { color: var(--urgent); }
+:root .v3 .tr3-import-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+:root .v3 .tr3-import-dup { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+
 :root .v3 .tr3-sheet { padding: 8px 22px 14px; }
 :root .v3 .tr3-bulk { padding: 10px 4px 6px; }
 :root .v3 .tr3-bulk[hidden] { display: none; }

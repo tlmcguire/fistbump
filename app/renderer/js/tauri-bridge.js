@@ -316,6 +316,7 @@
       archive: (id) => call('applications:archive', id),
       unarchive: (id) => call('applications:unarchive', id),
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
+      importCSV: body => call('applications:import', body),
     },
 
     plugins: {

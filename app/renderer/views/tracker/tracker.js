@@ -183,6 +183,75 @@
         say(`Exported ${rows.length} application${rows.length === 1 ? "" : "s"} to CSV.`);
       }}, "Export CSV");
 
+      // --- CSV import (item 36): every row is previewed with its state, then committed in one go ---
+      let importPanel = null; //null, or {fileName, csvText, preview, includeDuplicates, error}
+      const importHost = el("div", {class: "tr3-import-host"});
+      const importButton = el("button", {type: "button", class: "tr3-tool", title: "Bring applications in from a CSV or spreadsheet export", onclick: () => {
+        importPanel = importPanel ? null : {includeDuplicates: false};
+        refreshImportPanel();
+      }}, "Import CSV");
+      const refreshImportPanel = () => {
+        if (!importPanel) { importHost.replaceChildren(); return; }
+        const p = importPanel;
+        const previewRows = p.preview?.rows || [];
+        const counts = p.preview?.counts || {};
+        const ready = previewRows.filter(r => r.state === "ok" || (r.state === "duplicate" && p.includeDuplicates));
+        const fileInput = el("input", {type: "file", accept: ".csv,text/csv", "aria-label": "Choose a CSV to import"});
+        fileInput.addEventListener("change", async () => {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          p.preview = null;
+          p.error = "";
+          p.fileName = file.name;
+          try {
+            const text = await file.text();
+            p.csvText = text;
+            p.preview = await api.applications.importCSV({csv: text, dry_run: true});
+          } catch (err) {
+            p.error = err.message || "Could not read that file.";
+          }
+          refreshImportPanel();
+        });
+        const dupBox = el("input", {type: "checkbox", onchange: e => { p.includeDuplicates = e.target.checked; refreshImportPanel(); }});
+        dupBox.checked = p.includeDuplicates;
+        importHost.replaceChildren(
+          el("section", {class: "tr3-import", "aria-label": "CSV import"},
+            el("div", {class: "tr3-import-head"},
+              el("strong", {text: p.preview ? `Review ${p.fileName}` : "Import a CSV"}),
+              el("span", {class: "hint", text: p.error || (p.preview
+                ? `${counts.total} rows: ${counts.ok} ready, ${counts.duplicate} duplicate, ${counts.invalid} invalid`
+                : "Pick a CSV from a spreadsheet or a Fistbump export; every row is previewed before anything is written.") + (p.preview?.note ? ` ${p.preview.note}` : "")}),
+              el("button", {type: "button", class: "quiet", onclick: () => { importPanel = null; refreshImportPanel(); }}, "Cancel")),
+            p.preview ? null : fileInput,
+            p.preview ? el("div", {class: "tr3-import-scroll"},
+              el("table", {class: "tr3-import-table"},
+                el("thead", {}, el("tr", {}, ["Row", "Company", "Position", "Status", "Applied", "State", "Why"].map(h => el("th", {text: h})))),
+                el("tbody", {}, previewRows.map(r => el("tr", {},
+                  el("td", {text: String(r.index)}),
+                  el("td", {text: r.company || "—"}),
+                  el("td", {text: r.title || "—"}),
+                  el("td", {text: r.status || "—"}),
+                  el("td", {text: r.date_applied || "—"}),
+                  el("td", {}, el("span", {class: `tr3-import-state ${r.state}`, text: r.state})),
+                  el("td", {class: "hint", text: r.reason || (r.warnings || []).join("; ")})))))) : null,
+            el("div", {class: "tr3-import-actions"},
+              p.preview ? el("label", {class: "tr3-import-dup"}, dupBox, "Import duplicates anyway") : null,
+              p.preview ? el("button", {type: "button", class: "btn btn-primary", disabled: !ready.length,
+                onclick: async () => {
+                  try {
+                    const res = await api.applications.importCSV({csv: p.csvText, include_duplicates: p.includeDuplicates});
+                    say(`Imported ${res.imported} application${res.imported === 1 ? "" : "s"}` +
+                      (res.duplicates_skipped ? `, skipped ${res.duplicates_skipped} duplicate${res.duplicates_skipped === 1 ? "" : "s"}` : "") +
+                      (res.invalid_skipped ? `, ${res.invalid_skipped} invalid row${res.invalid_skipped === 1 ? "" : "s"} skipped` : "") + ".");
+                    importPanel = null;
+                    refreshImportPanel();
+                    await load();
+                  } catch (err) {
+                    say(err.message, true);
+                  }
+                }}, ready.length ? `Import ${ready.length} row${ready.length === 1 ? "" : "s"}` : "Nothing to import") : null)));
+      };
+
       const money = n => `${n < 0 ? "-" : ""}$${Math.abs(Math.round(n || 0)).toLocaleString()}`;
 
       // --- Side-by-side offer comparison dialog (Item 13) ---
@@ -648,7 +717,8 @@
             el("label", {class: "jl3-search"}, icon("search"), search),
             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
             el("button", {type: "button", class: "tr3-tool", title: "Interviews and follow-ups by week, with clashes flagged", onclick: () => window.App.go("calendar")}, "Calendar"),
-            compareButton, exportCsvButton),
+            compareButton, exportCsvButton, importButton),
+          importHost,
           status,
           sheet)));
 

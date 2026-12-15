@@ -584,6 +584,10 @@ pub fn route_for_channel(
             Ok((Method::GET, format!("/v1/applications{qs}"), None))
         }
         "applications:stats" => Ok((Method::GET, "/v1/applications/stats".into(), None)),
+        "applications:import" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/applications/import".into(), Some(b.clone()))),
+            None => Err(bad("Expected the CSV import body.")),
+        },
         "applications:create" => match as_object(a0).filter(|b| as_id(b.get("job_id")).is_some()) {
             Some(b) => Ok((Method::POST, "/v1/applications".into(), Some(b.clone()))),
             None => Err(bad("Choose a job first.")),

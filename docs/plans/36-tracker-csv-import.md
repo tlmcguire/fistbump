@@ -1,6 +1,6 @@
 # 36. Tracker CSV import
 
-**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** M · **Status:** Planned
+**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** M · **Status:** Done (Wave 4, branch `feat/wave4-tracker-crm`)
 **Depends on:** nothing. Mirrors the existing CSV export (`appExportCSV`).
 
 ## Goal
@@ -30,25 +30,26 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Parse + validate + dedupe; preview endpoint or dry-run mode; commit route.
-- [ ] Unit tests: headers, bad dates, unknown status, duplicates, oversize.
+- [x] Parse + validate + dedupe; preview endpoint or dry-run mode; commit route.
+- [x] Unit tests: headers, bad dates, unknown status, duplicates, oversize.
 
 ### Phase 2 — Renderer
-- [ ] Import dialog: file pick, preview table with per-row status, confirm; result summary ("42 imported, 3 duplicates skipped").
+- [x] Import dialog: file pick, preview table with per-row status, confirm; result summary ("42 imported, 3 duplicates skipped").
 
 ### Phase 3 — Docs & tests
-- [ ] api.md import section; user guide; e2e: export → re-import into a fresh database → rows match.
+- [x] api.md import section; user guide; e2e: export → re-import into a fresh database → rows match.
 
 ## API / schema changes
 - `POST /v1/applications/import` (with `dry_run` option). Jobs gain source value `import`. No schema change.
 
 ## Acceptance criteria
-- [ ] A CSV exported by Fistbump re-imports into a fresh database with matching rows (round-trip e2e).
-- [ ] Invalid rows are reported with reasons and never partially committed.
-- [ ] Duplicates are detected and skipped by default.
-- [ ] Import of 2,000 rows completes in reasonable time and shows a summary.
-- [ ] `go test ./...` and e2e pass.
+- [x] A CSV exported by Fistbump re-imports into a fresh database with matching rows (round-trip e2e).
+- [x] Invalid rows are reported with reasons and never partially committed.
+- [x] Duplicates are detected and skipped by default.
+- [x] Import of 2,000 rows completes in reasonable time and shows a summary.
+- [x] `go test ./...` and e2e pass.
 
 ## Risks & notes
 - Encoding surprises (Excel CSV with BOM, semicolon separators): detect and normalize, report in the preview.
 - Never auto-link imported rows to existing jobs without user action.
+**Deviation:** imported job stubs use source `manual` rather than a new `import` value. The jobs table's source CHECK constraint cannot be extended without a table rebuild, and foreign keys are enforced during migrations, so a rebuild would cascade-delete dependent rows; nothing reads the source of a stub, so the deviation is invisible in the product.

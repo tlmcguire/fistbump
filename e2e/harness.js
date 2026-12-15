@@ -151,6 +151,7 @@ function routeRequest(channel, args) {
     'applications:events': () => ['GET', `/v1/applications/${a0}/events`],
     'applications:stats': () => ['GET', `/v1/applications/stats${qs(a0, ['archived'])}`],
     'applications:bulkStatus': () => ['POST', '/v1/applications/bulk-status', { ids: a0, status: a1 }],
+    'applications:import': () => ['POST', '/v1/applications/import', a0],
     'revisions:create': () => ['POST', '/v1/revisions', a0],
     'revisions:queue': () => ['POST', '/v1/revisions/queue', a0],
     'revisions:list': () => ['GET', a0 ? `/v1/revisions?job_id=${a0}` : '/v1/revisions'],
@@ -233,7 +234,7 @@ const CLIENT_SHIM = `
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
     cost: group('cost', { analyze: 0 }),
     models: group('models', { list: 0, get: 0, download: 0, downloadStatus: 0, cancelDownload: 0, delete: 0 }),
-    applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, stats: 0 }),
+    applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, stats: 0, importCSV: 'applications:import' }),
   };
 })();
 `;
