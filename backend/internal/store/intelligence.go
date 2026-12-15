@@ -58,8 +58,10 @@ type signalBody struct {
 }
 
 type skillBody struct {
-	Name string `json:"name"`
-	Note string `json:"note,omitempty"`
+	Name   string `json:"name"`
+	Note   string `json:"note,omitempty"`
+	Since  string `json:"since,omitempty"`   // the day the person started on it, YYYY-MM-DD
+	AtWork bool   `json:"at_work,omitempty"` // used on the job, not only learned on the side
 }
 
 type prefBody struct {
@@ -247,6 +249,8 @@ type IntelSkill struct {
 	Name      string `json:"name"`
 	Status    string `json:"status"`
 	Note      string `json:"note"`
+	Since     string `json:"since"`
+	AtWork    bool   `json:"at_work"`
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
 }
@@ -256,11 +260,21 @@ var SkillStatuses = map[string]bool{"learning": true, "want": true, "practiced":
 
 // PutSkill adds a skill, or changes the status and note of one already there.
 func (in *Intel) PutSkill(ctx context.Context, name, status, note string) (IntelSkill, error) {
+	return in.PutSkillDated(ctx, name, status, note, "", false)
+}
+
+// PutSkillDated is PutSkill that also records when the person started on the skill and whether they use
+// it at work. A blank day means the day it was added.
+func (in *Intel) PutSkillDated(ctx context.Context, name, status, note, since string, atWork bool) (IntelSkill, error) {
 	name = strings.TrimSpace(name)
+	since = strings.TrimSpace(since)
+	if _, ok := parseDay(since); !ok {
+		since = ""
+	}
 	if err := in.CheckKey(ctx); err != nil {
 		return IntelSkill{}, err
 	}
-	sealed, err := in.seal(skillBody{Name: name, Note: strings.TrimSpace(note)})
+	sealed, err := in.seal(skillBody{Name: name, Note: strings.TrimSpace(note), Since: since, AtWork: atWork})
 	if err != nil {
 		return IntelSkill{}, err
 	}
@@ -305,7 +319,7 @@ func (in *Intel) Skills(ctx context.Context) ([]IntelSkill, error) {
 		if err := in.open(sealed, &body); err != nil {
 			return nil, err
 		}
-		sk.Name, sk.Note = body.Name, body.Note
+		sk.Name, sk.Note, sk.Since, sk.AtWork = body.Name, body.Note, body.Since, body.AtWork
 		out = append(out, sk)
 	}
 	return out, mapErr(rows.Err())
@@ -403,7 +417,7 @@ func (in *Intel) DeletePreference(ctx context.Context, id int64) error {
 // learned from are not touched, so a later sync would learn again; turn learning off to stop that.
 func (in *Intel) Forget(ctx context.Context) error {
 	return in.s.WithTx(ctx, func(tx *Store) error {
-		for _, t := range []string{"intel_signals", "intel_skills", "intel_preferences", "intel_meta"} {
+		for _, t := range []string{"intel_signals", "intel_skills", "intel_preferences", "intel_mutes", "intel_wins", "intel_meta"} {
 			if _, err := tx.db.ExecContext(ctx, `DELETE FROM `+t); err != nil {
 				return mapErr(err)
 			}
@@ -420,7 +434,26 @@ type Affinity struct {
 	Label  string  `json:"label"`
 	Weight float64 `json:"weight"`
 	Count  int     `json:"count"` // how many jobs or statements it comes from
-	key    string
+	// Evidence is how many signals of each kind back this trait ("saved": 3, "trashed": 1), so the person
+	// can see why Intel thinks what it thinks.
+	Evidence map[string]int `json:"evidence,omitempty"`
+	Last     string         `json:"last,omitempty"` // the day of the newest signal behind it
+	key      string
+	recent   float64 // weight from the last 45 days, to spot a change of taste
+	older    float64
+}
+
+// decayHalfLife is how many days it takes a signal to count half as much. Taste moves, so what the
+// person did last week says more than what they did last year; a floor keeps old signals from vanishing.
+const decayHalfLife = 120.0
+const decayFloor = 0.25
+const recentDays = 45.0
+
+func decay(ageDays float64) float64 {
+	if ageDays <= 0 {
+		return 1
+	}
+	return math.Max(decayFloor, math.Pow(0.5, ageDays/decayHalfLife))
 }
 
 var titleStop = map[string]bool{"the": true, "and": true, "for": true, "with": true, "at": true, "of": true, "in": true, "to": true, "a": true,
@@ -465,6 +498,7 @@ func affinityKey(kind, label string) string {
 type Model struct {
 	Affinities map[string]*Affinity
 	Signals    int
+	muted      map[string]bool
 	// scale is how much total pull moves a score most of the way to 0 or 100. It grows with how much has
 	// been learned, so a person with hundreds of signals does not see every job rated 100.
 	scale float64
@@ -474,14 +508,23 @@ type Model struct {
 // opened it returns ErrLocked.
 func (in *Intel) Build(ctx context.Context) (*Model, error) {
 	m := &Model{Affinities: map[string]*Affinity{}}
-	rows, err := in.s.db.QueryContext(ctx, `SELECT kind, sealed FROM intel_signals`)
+	mutes, err := in.Mutes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m.muted = map[string]bool{}
+	for _, mu := range mutes {
+		m.muted[affinityKey(mu.Kind, mu.Label)] = true
+	}
+	rows, err := in.s.db.QueryContext(ctx, `SELECT kind, created_at, sealed FROM intel_signals`)
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	clock := time.Now().UTC()
 	for rows.Next() {
-		var kind string
+		var kind, created string
 		var sealed []byte
-		if err := rows.Scan(&kind, &sealed); err != nil {
+		if err := rows.Scan(&kind, &created, &sealed); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -494,8 +537,13 @@ func (in *Intel) Build(ctx context.Context) (*Model, error) {
 		if body.Traits == nil {
 			continue
 		}
+		var age float64
+		day, hasDay := parseDay(created)
+		if hasDay {
+			age = clock.Sub(day).Hours() / 24
+		}
 		for _, t := range traitsOf(*body.Traits) {
-			m.add(t.kind, t.label, signalWeight[kind]*t.mult)
+			m.addSignal(t.kind, t.label, signalWeight[kind]*t.mult*decay(age), kind, day, age <= recentDays)
 		}
 	}
 	rows.Close()
@@ -526,6 +574,29 @@ func (in *Intel) Build(ctx context.Context) (*Model, error) {
 	}
 	m.scale = math.Max(12, pull*0.3)
 	return m, nil
+}
+
+// addSignal adds what one signal says about a trait, and notes the evidence. A muted trait is skipped.
+func (m *Model) addSignal(kind, label string, w float64, signal string, day time.Time, recent bool) {
+	if w == 0 || m.muted[affinityKey(kind, label)] {
+		return
+	}
+	m.add(kind, label, w)
+	a := m.Affinities[affinityKey(kind, label)]
+	if a.Evidence == nil {
+		a.Evidence = map[string]int{}
+	}
+	a.Evidence[signal]++
+	if !day.IsZero() {
+		if d := day.Format("2006-01-02"); d > a.Last {
+			a.Last = d
+		}
+	}
+	if recent {
+		a.recent += w
+	} else {
+		a.older += w
+	}
 }
 
 func (m *Model) add(kind, label string, w float64) {
@@ -651,6 +722,7 @@ type Stats struct {
 	Schedules    int           `json:"schedules"`
 	Checks       int           `json:"checks"`
 	CheckFinds   int           `json:"check_finds"`
+	PayTrend     []PayPoint    `json:"pay_trend"`
 }
 
 // Overview is everything the Intelligence page shows.
@@ -666,6 +738,16 @@ type Overview struct {
 	Preferences []IntelPreference `json:"preferences"`
 	Matches     []Match           `json:"matches"`
 	Brief       string            `json:"brief"`
+	Muted       []IntelMute       `json:"muted"`
+	Drift       Drift             `json:"drift"`
+	Passes      []Pass            `json:"passes"`
+	Timeline    []TimelineQuarter `json:"timeline"`
+	Health      Health            `json:"health"`
+	Digest      Digest            `json:"digest"`
+	Career      Career            `json:"career"`
+	Landing     *LandSuggestion   `json:"landing"`
+	Leverage    *Leverage         `json:"leverage"`
+	Wins        []IntelWin        `json:"wins"`
 }
 
 func weekStart(t time.Time) string {
@@ -874,6 +956,9 @@ func (in *Intel) Overview(ctx context.Context, learning bool) (Overview, error) 
 	ov := Overview{Learning: learning, Signals: model.Signals, Stats: st, Likes: nz(likes), Dislikes: nz(dislikes), Have: have,
 		Tracked: tracked, Gaps: gaps, Preferences: prefs, Matches: matches}
 	ov.Brief = in.briefFrom(model, have, tracked, prefs)
+	if err := in.extend(ctx, &ov, model, jobs, prefs); err != nil {
+		return Overview{}, err
+	}
 	return ov, nil
 }
 
@@ -1025,4 +1110,30 @@ func (in *Intel) briefFrom(m *Model, have []string, tracked []IntelSkill, prefs 
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// extend fills in the parts of the overview that look past the signals: the career record, the wins,
+// and the patterns in how the person searches.
+func (in *Intel) extend(ctx context.Context, ov *Overview, model *Model, jobs []jobRow, prefs []IntelPreference) error {
+	var err error
+	if ov.Muted, err = in.Mutes(ctx); err != nil {
+		return err
+	}
+	if ov.Wins, err = in.Wins(ctx); err != nil {
+		return err
+	}
+	if ov.Career, err = in.GetCareer(ctx); err != nil {
+		return err
+	}
+	if ov.Health, err = in.health(ctx, jobs); err != nil {
+		return err
+	}
+	ov.Drift = model.drift()
+	ov.Passes = passes(jobs, prefs, model.muted)
+	ov.Timeline = timeline(ov.Tracked)
+	ov.Stats.PayTrend = payTrend(jobs, ov.Stats.Weeks)
+	ov.Digest = in.digest(ctx, model, jobs, ov.Wins)
+	ov.Landing = in.suggestLanding(jobs)
+	ov.Leverage = in.leverage(model, jobs, ov.Career)
+	return nil
 }

@@ -517,6 +517,7 @@ func (r *Remote) Suggest(ctx context.Context, req Request) ([]Draft, error) {
 	if !r.Ready() {
 		return nil, ErrUnavailable
 	}
+	req.Intel = nil //what was learned about the person stays on the device
 	return suggestWith(ctx, r.Label, r.Chat, req)
 }
 

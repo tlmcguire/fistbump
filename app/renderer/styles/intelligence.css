@@ -119,3 +119,49 @@
   :root .v3 .int3-match { grid-template-columns: 52px minmax(0, 1fr); }
   :root .v3 .int3-opinions { grid-column: 2; }
 }
+
+/* ---- Intel, part two: this week, career, evidence ---- */
+:root .v3 .int3-digest { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px 20px; }
+:root .v3 .int3-digest > div { display: flex; flex-direction: column; gap: 0; }
+:root .v3 .int3-digest b { font: 800 30px/1.1 var(--theme-font-display, var(--display)); }
+:root .v3 .int3-digest span { font-size: 13px; }
+:root .v3 .int3-line { fill: none; stroke: var(--mark); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+:root .v3 .int3-dot { fill: var(--paper); stroke: var(--mark); stroke-width: 2; }
+
+/* the match row grows a line of explanation under it */
+:root .v3 .int3-match { grid-template-areas: "score main opin" ". why why"; }
+:root .v3 .int3-match > .int3-score { grid-area: score; }
+:root .v3 .int3-match > .int3-match-main { grid-area: main; }
+:root .v3 .int3-match > .int3-opinions { grid-area: opin; align-items: center; }
+:root .v3 .int3-why-text { grid-area: why; margin: -4px 0 0; font-size: 13.5px; }
+:root .v3 .int3-why-text[hidden] { display: none; }
+:root .v3 .int3-explain { min-height: 32px; padding: 0 8px; font-size: 13px; }
+
+/* a learned trait shows what it rests on, and can be ignored */
+:root .v3 .int3-affinities li { grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar" "why ign"; }
+:root .v3 .int3-evidence { grid-area: why; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+:root .v3 .int3-ignore { grid-area: ign; justify-self: end; min-height: 24px; padding: 0 4px; font-size: 12px; }
+
+/* career */
+:root .v3 .int3-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
+:root .v3 .int3-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; }
+:root .v3 .int3-field.inline { flex-direction: row; align-items: center; gap: 8px; }
+:root .v3 .int3-field :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
+:root .v3 .int3-hint { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--paper-2); font-weight: 600; }
+:root .v3 .int3-verdict { margin: 0; font-size: 15px; line-height: 1.5; }
+:root .v3 .int3-leverage.fires { box-shadow: inset 4px 0 0 var(--success); }
+:root .v3 .int3-form.win { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) 150px minmax(0, 1fr) auto; align-items: center; }
+:root .v3 .int3-wins .int3-win { align-items: flex-start; }
+:root .v3 .int3-win.dismissed { opacity: 0.55; }
+:root .v3 .int3-win-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+:root .v3 .int3-bullet { display: block; margin-top: 4px; padding: 5px 9px; border-radius: 8px; background: var(--paper-2); font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+:root .v3 .int3-used { align-self: flex-start; margin-top: 4px; }
+:root .v3 .int3-timeline { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .int3-timeline li { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start; gap: 12px; }
+:root .v3 .int3-timeline b { padding-top: 3px; font-size: 13px; }
+
+@media (max-width: 1000px) {
+  :root .v3 .int3-form.win { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :root .v3 .int3-match { grid-template-areas: "score main" ". opin" ". why"; }
+}

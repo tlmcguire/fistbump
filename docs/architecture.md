@@ -158,6 +158,8 @@ A single module, `cmd/fistbump-core`, with everything under `internal/`. Every `
 
 If the configured provider is missing, unreachable, or out of resources, the request falls through to the next option. Skill-gap analysis never uses a provider.
 
+**Context from Intel.** A tailoring request carries `Request.Intel`: short labels for what the person is drawn to, avoids and is learning (see the Intel page). `BuildPrompt` adds only what bears on each part of the resume, so a small model gets a short prompt. Only the local engine reads it: `Remote.Suggest` clears the field before it builds any prompt, and a test checks that no remote request contains it. The `intelligence.learning` and `intelligence.tailor` settings turn it off.
+
 Models come from an embedded `catalog.json` (repo, file, revision, sha256, size, min RAM). `download.go` fetches from Hugging Face with resume, SHA-256 verification, and an atomic rename; `models.go` checks what is installed on disk.
 
 ## Core workflow

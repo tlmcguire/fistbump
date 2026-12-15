@@ -358,7 +358,7 @@ What was learned about the person, sealed in the database (see [schema](schema.m
 
 | Route | Does |
 |-------|------|
-| `GET /v1/intelligence` | Learns from new jobs and applications (unless `intelligence.learning` is `off`), then returns `{learning, signals, stats, likes, dislikes, have, tracked, gaps, preferences, matches, brief, key_source}`. `stats` holds the totals, 12 weekly buckets, the funnel, work modes, sources, skill demand and automation counts. `matches` are untouched saved jobs ranked 0 to 100 against what was learned, each with its top reasons. |
+| `GET /v1/intelligence` | Learns from new jobs and applications (unless `intelligence.learning` is `off`), then returns `{learning, signals, stats, likes, dislikes, have, tracked, gaps, preferences, matches, brief, key_source, tailor, muted, drift, passes, timeline, health, digest, career, landing, leverage, wins}`. `stats` holds the totals, 12 weekly buckets, the funnel, work modes, sources, skill demand and automation counts. `matches` are untouched saved jobs ranked 0 to 100 against what was learned, each with its top reasons. |
 | `GET /v1/intelligence/brief` | `{brief}`: a short plain-text description of the person, for giving a model context. |
 | `PUT /v1/intelligence/learning` | `{enabled}` turns learning on or off. |
 | `PUT /v1/intelligence/skills` | `{name, status, note}` adds or updates a skill being learned. `status` is `learning`, `want` or `practiced`. |
@@ -366,6 +366,18 @@ What was learned about the person, sealed in the database (see [schema](schema.m
 | `PUT /v1/intelligence/preferences` | `{kind, value, polarity, note}`: a stated like (1) or dislike (-1). It outweighs anything inferred. |
 | `DELETE /v1/intelligence/preferences/{id}` | Removes a stated preference. |
 | `POST /v1/intelligence/feedback` | `{job_id, polarity, note}`: a like or dislike about one job. Answering again replaces the earlier answer. |
+| `PUT /v1/intelligence/mutes` | `{kind, label}`: Intel stops learning from that trait. What was stated outright still counts. |
+| `DELETE /v1/intelligence/mutes/{id}` | Lets Intel learn from the trait again. |
+| `PUT /v1/intelligence/wins` | `{id?, title, impact?, occurred_on?, tags?}` logs a win at work, or replaces the win with that `id`. |
+| `DELETE /v1/intelligence/wins/{id}` | Removes a win. |
+| `POST /v1/intelligence/wins/{id}/use` | Adds the win's bullet (`- Title: result`) to the end of the description of the current role on the master resume: the open role at the company in the career record, else the open role that started latest. `409` when no role is open. Does nothing if already used. |
+| `POST /v1/intelligence/wins/{id}/dismiss` | Marks the win's bullet as not wanted. |
+| `PUT /v1/intelligence/career` | `{landed, company, title, since, pay, last_review, watch, pause_searches?}` saves where the person landed and their yearly pay. `pause_searches: true` also sets `search.schedules_paused` to `on`; nothing is paused otherwise. |
+| `GET /v1/intelligence/packet` | Query `since` (a date; blank means the last review, else a year back). `{markdown}`: the wins, skills added and market pay since then. |
+| `GET /v1/intelligence/explain/{job_id}` | `{text, score, engine}`: one sentence on why the job rates as it does. A running on-device model may phrase it (`engine: "local"`), seeing only the trait labels; otherwise `rules`. |
+| `GET /v1/intelligence/stories/{job_id}` | `{stories}`: logged wins that share skills or title words with the job, best first. |
+| `POST /v1/intelligence/export` | `{passphrase}` (8 or more characters). `{data}`: the base64 of a backup sealed under the passphrase. |
+| `POST /v1/intelligence/import` | `{passphrase, data}` replaces everything Intel holds with the backup. `422` on a wrong passphrase or a file that is not a backup; nothing changes then. |
 | `DELETE /v1/intelligence` | Forgets everything learned. Jobs, applications and the resume are untouched. |
 
 Any of them can answer `409 intelligence_locked` when the stored key no longer opens the rows.
@@ -461,6 +473,7 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
+| `intelligence.tailor` | string: `off`, `on`. When `on` (and learning is on), the on-device model reads a short profile of the person when it tailors. A remote provider never does, whatever this says. | `"on"` | No |
 | `intelligence.learning` | string: `off`, `on`. When `on`, the Intelligence page and startup learn from new jobs and applications. | `"on"` | No |
 | `automation.auto_tailor` | string: `off`, `on`. When `on`, jobs a saved-search auto-save rule intake queue themselves for tailoring above `automation.auto_tailor_min_fit` (at most 10 rounds per check). Nothing is ever accepted or exported by the queue. | `"off"` | No |
 | `automation.auto_tailor_min_fit` | integer, 0–100. The fit floor for the auto-tailor queue. | `70` | No |

@@ -293,6 +293,7 @@ func (s *Server) runRound(ctx context.Context, rev models.Revision, mode, langua
 		Targets:  ai.BuildTargets(master),
 		Resume:   render.Master(master),
 		Language: language,
+		Intel:    s.tailorIntel(ctx),
 	})
 	if err != nil {
 		return err

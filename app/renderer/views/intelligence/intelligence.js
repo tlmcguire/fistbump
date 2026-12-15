@@ -1,13 +1,19 @@
-// The Intelligence page: what Fistbump has learned about the person, the numbers behind their search, and
-// the automations that run it. Three tabs at #/intelligence/<tab>: Overview (numbers, charts, best matches),
-// Taste & skills (what was learned, what the person says outright, skills they have and are learning), and
-// Automations (the existing control room, embedded). Everything learned is sealed in the database by the
+// The Intel page: what Fistbump has learned about the person, the numbers behind their search, and the
+// automations that run it. Four tabs at #/intelligence/<tab>: Overview (this week, numbers, charts, best matches),
+// Taste & skills (what was learned and why, what the person says outright, skills, backup), Career (what keeps
+// the app useful after the search: wins, pay check, review packet; see career.js) and Automations (the existing
+// control room, embedded). Everything learned is sealed in the database by the
 // backend; this view only shows it and sends the person's corrections back.
 window.Intelligence = (() => {
   const api = () => window.FistBumpAPI;
-  const TABS = [["overview", "Overview"], ["taste", "Taste & skills"], ["automations", "Automations"]];
+  const TABS = [["overview", "Overview"], ["taste", "Taste & skills"], ["career", "Career"], ["automations", "Automations"]];
   const KIND_LABEL = {skill: "Skill", company: "Company", mode: "Work mode", place: "Place", word: "Word in title"};
   const STATUS_LABEL = {learning: "Learning", want: "Want to learn", practiced: "Practiced"};
+  const EVIDENCE = {saved: "saved", applied: "applied", interviewing: "interviewed", offered: "offered", rejected: "rejected", trashed: "trashed", like: "liked", dislike: "disliked"};
+  const evidenceText = a => {
+    const parts = Object.entries(a.evidence || {}).map(([kind, n]) => `${EVIDENCE[kind] || kind} ${n}`);
+    return parts.length ? parts.join(" · ") : "what you told it";
+  };
   const SVG = "http://www.w3.org/2000/svg";
 
   const svg = (tag, attrs = {}, ...kids) => {
@@ -77,6 +83,8 @@ window.Intelligence = (() => {
     const card = (title, hint, ...body) => el("section", {class: "paper int3-card"},
       el("header", {class: "int3-card-head"}, el("h2", {text: title}), hint ? el("p", {class: "ink-2", text: hint}) : null), ...body);
     const empty = text => el("p", {class: "ink-2 int3-empty", text});
+    //what the Career tab (career.js) needs from this page
+    const ui = {el, card, empty, run, say, api, get data() { return data; }};
 
     // ---------- charts ----------
     const activityChart = weeks => {
@@ -103,6 +111,23 @@ window.Intelligence = (() => {
     };
     const hasActivity = weeks => weeks.some(w => w.found || w.applied);
 
+    //median pay of the postings that arrived each week; a week with none is left out of the line
+    const payChart = points => {
+      const W = 560, H = 170, left = 44, bottom = 24, top = 12, plotH = H - bottom - top;
+      const have = points.map((p, i) => ({...p, i})).filter(p => p.median > 0);
+      const lo = Math.min(...have.map(p => p.median)), hi = Math.max(...have.map(p => p.median));
+      const pad = Math.max(1000, (hi - lo) * 0.2), min = Math.max(0, lo - pad), max = hi + pad;
+      const step = (W - left - 8) / Math.max(1, points.length - 1);
+      const x = i => left + i * step, y = v => top + plotH - ((v - min) / (max - min)) * plotH;
+      const grid = [min, (min + max) / 2, max].map(v => [svg("line", {class: "int3-grid", x1: left, x2: W, y1: y(v), y2: y(v)}),
+        svg("text", {class: "int3-axis", x: left - 6, y: y(v) + 4, "text-anchor": "end"}, money(Math.round(v / 1000) * 1000))]);
+      const path = have.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)} ${y(p.median).toFixed(1)}`).join(" ");
+      return svg("svg", {class: "int3-chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Median pay listed by postings, by week"}, grid,
+        svg("path", {class: "int3-line", d: path}),
+        have.map(p => svg("circle", {class: "int3-dot", cx: x(p.i), cy: y(p.median), r: 3.5}, svg("title", {}, `${shortDay(p.start)}: ${money(p.median)} median from ${p.n} ${p.n === 1 ? "posting" : "postings"}`))),
+        points.map((p, i) => i % 3 === 0 ? svg("text", {class: "int3-axis", x: x(i), y: H - 6, "text-anchor": "middle"}, shortDay(p.start)) : null));
+    };
+
     const bars = (rows, {fill: fillClass = "", total = 0} = {}) => {
       const max = Math.max(1, ...rows.map(r => r.value));
       return el("ul", {class: "int3-bars"}, rows.map(row => el("li", {class: `int3-bar-row ${row.tone || ""}`.trim()},
@@ -121,6 +146,17 @@ window.Intelligence = (() => {
         onclick: () => run(() => window.api.intelligence.feedback({job_id: m.job_id, polarity: 1}))}, "More like this");
       const dislike = el("button", {type: "button", class: "btn int3-opinion", "aria-pressed": String(m.opinion === -1), title: "Teach Fistbump to show fewer like this",
         onclick: () => run(() => window.api.intelligence.feedback({job_id: m.job_id, polarity: -1}))}, "Not for me");
+      const why = el("p", {class: "int3-why-text ink-2", role: "status", hidden: true});
+      const explain = el("button", {type: "button", class: "btn btn-text int3-explain", onclick: async () => {
+        if (!why.hidden) { why.hidden = true; return; }
+        try {
+          const result = await api().request(() => window.api.intelligence.explain(m.job_id));
+          why.textContent = result.text;
+          why.hidden = false;
+        } catch (error) {
+          say(error.message);
+        }
+      }}, "Why?");
       return el("li", {class: "int3-match"},
         el("div", {class: "int3-score", title: `${m.score} of 100 against what has been learned`},
           el("b", {class: "num", text: String(m.score)}),
@@ -129,7 +165,8 @@ window.Intelligence = (() => {
           el("b", {translate: "no", text: m.title || "Untitled job"}),
           el("span", {class: "ink-2", translate: "no", text: m.company}),
           m.reasons.length ? el("span", {class: "int3-reasons"}, m.reasons.map(r => el("span", {class: r.startsWith("+") ? "int3-why pos" : "int3-why neg", text: r}))) : null),
-        el("div", {class: "int3-opinions"}, like, dislike));
+        el("div", {class: "int3-opinions"}, explain, like, dislike),
+        why);
     };
 
     function drawOverview() {
@@ -142,7 +179,19 @@ window.Intelligence = (() => {
       const checks = s.schedules
         ? `${s.schedules} scheduled ${s.schedules === 1 ? "search" : "searches"} · ${s.checks} ${s.checks === 1 ? "check" : "checks"} run · ${s.check_finds} new ${s.check_finds === 1 ? "posting" : "postings"} found`
         : "No scheduled searches yet.";
+      const d = data.digest, h = data.health;
+      const digest = d.new_jobs || d.applied || d.wins ? card("This week", `Since ${shortDay(d.since)}`,
+        el("div", {class: "int3-digest", id: "int3-digest"},
+          [[d.new_jobs, "new jobs"], [d.new_likely, "look like your type"], [d.applied, "applied"], [d.wins, "wins logged"]].map(([n, label]) =>
+            el("div", {}, el("b", {class: "num", text: String(n)}), el("span", {class: "ink-2", text: label})))),
+        d.top_job_id ? el("button", {type: "button", class: "btn", onclick: () => window.JobPage?.open(d.top_job_id)}, `Best new one: ${d.top_title} at ${d.top_company} (${d.top_score})`) : null) : null;
+      const trend = s.pay_trend.filter(p => p.median > 0);
+      const healthRows = rows => rows.filter(r => r.applied).map(r => ({label: r.name, value: Math.round(r.rate * 100), display: `${r.replied} of ${r.applied} · ${percent(r.rate)}`}));
+      const sourceRows = healthRows(h.sources), familyRows = healthRows(h.families);
+      const leverage = data.career.landed ? window.IntelCareer.leverageCard(ui, "int3-leverage-overview") : null;
       fill(panes.overview,
+        leverage,
+        digest,
         el("div", {class: "int3-kpis"},
           kpi("Saved jobs", String(s.jobs)),
           kpi("Applied", String(s.applied)),
@@ -166,6 +215,14 @@ window.Intelligence = (() => {
                 : empty("No work modes recorded yet.")),
             card("Your automations at work", checks,
               el("div", {class: "ask-actions"}, el("button", {type: "button", class: "btn", onclick: () => { location.hash = "#/intelligence/automations"; }}, "Manage automations"))))),
+        el("div", {class: "int3-grid2"},
+          card("What jobs pay lately", "Median salary listed by the postings that arrived each week.",
+            trend.length >= 2 ? [payChart(s.pay_trend), el("p", {class: "ink-2 int3-legend"}, "Weeks with no listed salary are skipped.")]
+              : empty("Needs postings that list a salary across at least two weeks.")),
+          card("What gets answered", h.replies ? `Replies take about ${Math.max(1, Math.round(h.reply_days))} ${Math.round(h.reply_days) <= 1 ? "day" : "days"} (from ${h.replies} ${h.replies === 1 ? "answer" : "answers"}). Share of applications that moved past Applied.`
+            : "Share of applications that moved past Applied. Reply times show once an application has an answer.",
+            sourceRows.length ? [el("h3", {text: "By source"}), bars(sourceRows, {fill: "pos"}), familyRows.length ? [el("h3", {text: "By kind of role"}), bars(familyRows, {fill: "pos"})] : null]
+              : empty("Apply to a few jobs and see which searches get answers."))),
         card("Best matches waiting for you", data.signals
           ? "Saved jobs you have not applied to, ranked by what has been learned about your taste."
           : "Ranked by what has been learned about your taste. Nothing is learned yet, so everything starts level.",
@@ -176,10 +233,14 @@ window.Intelligence = (() => {
     // ---------- Taste & skills ----------
     const affinityList = (list, tone, emptyText) => list.length ? el("ul", {class: "int3-affinities"}, list.map(a => {
       const max = Math.max(...list.map(x => Math.abs(x.weight)));
-      return el("li", {title: `Seen in ${a.count} ${a.count === 1 ? "place" : "places"}`},
+      const stated = !a.evidence || !Object.keys(a.evidence).length;
+      return el("li", {title: `Seen in ${a.count} ${a.count === 1 ? "place" : "places"}${a.last ? `, last ${shortDay(a.last)}` : ""}`},
         el("span", {class: "int3-kind", text: KIND_LABEL[a.kind] || a.kind}),
         el("b", {translate: "no", text: a.label}),
-        el("span", {class: "int3-bar-track"}, sized(el("span", {class: `int3-bar-fill ${tone}`}), "width", `${Math.max(6, (Math.abs(a.weight) / max) * 100)}%`)));
+        el("span", {class: "int3-bar-track"}, sized(el("span", {class: `int3-bar-fill ${tone}`}), "width", `${Math.max(6, (Math.abs(a.weight) / max) * 100)}%`)),
+        el("span", {class: "int3-evidence ink-2", text: `Based on: ${evidenceText(a)}`}),
+        stated ? null : el("button", {type: "button", class: "btn btn-text int3-ignore", "data-trait": a.label, title: "Stop learning from this. What you say directly still counts.",
+          "aria-label": `Ignore ${a.label}`, onclick: () => run(() => window.api.intelligence.putMute({kind: a.kind, label: a.label}))}, "Ignore"));
     })) : empty(emptyText);
 
     const addPreference = () => {
@@ -201,19 +262,24 @@ window.Intelligence = (() => {
     const skillForm = () => {
       const name = el("input", {type: "text", id: "int3-skill-name", maxlength: 80, placeholder: "A skill you are building", "aria-label": "Skill name", autocomplete: "off"});
       const status = el("select", {id: "int3-skill-status", "aria-label": "Status"}, Object.entries(STATUS_LABEL).map(([v, t]) => el("option", {value: v, text: t})));
+      const since = el("input", {type: "date", id: "int3-skill-since", "aria-label": "Started on", title: "When you started on it (optional)"});
+      const atWork = el("input", {type: "checkbox", id: "int3-skill-work"});
       const add = async () => {
         if (!name.value.trim()) { say("Name the skill first."); name.focus(); return; }
-        await run(() => window.api.intelligence.putSkill({name: name.value, status: status.value}), () => { name.value = ""; });
+        await run(() => window.api.intelligence.putSkill({name: name.value, status: status.value, since: since.value, at_work: atWork.checked}), () => { name.value = ""; since.value = ""; atWork.checked = false; });
       };
-      return el("form", {class: "int3-form", onsubmit: event => { event.preventDefault(); add(); }}, name, status, el("button", {type: "submit", class: "btn btn-mark", id: "int3-skill-add"}, "Add"));
+      return el("form", {class: "int3-form", onsubmit: event => { event.preventDefault(); add(); }}, name, status, since,
+        el("label", {class: "int3-check"}, atWork, el("span", {text: "Use it at work"})),
+        el("button", {type: "submit", class: "btn btn-mark", id: "int3-skill-add"}, "Add"));
     };
 
     const trackedRow = t => {
-      const status = el("select", {"aria-label": `Status of ${t.name}`, onchange: () => run(() => window.api.intelligence.putSkill({name: t.name, status: status.value, note: t.note}))},
+      const status = el("select", {"aria-label": `Status of ${t.name}`, onchange: () => run(() => window.api.intelligence.putSkill({name: t.name, status: status.value, note: t.note, since: t.since, at_work: t.at_work}))},
         Object.entries(STATUS_LABEL).map(([v, text]) => el("option", {value: v, text})));
       status.value = t.status;
       return el("li", {class: "int3-row"},
-        el("div", {class: "int3-row-main"}, el("b", {translate: "no", text: t.name}), t.note ? el("span", {class: "ink-2", text: t.note}) : null),
+        el("div", {class: "int3-row-main"}, el("b", {translate: "no", text: t.name}),
+          el("span", {class: "ink-2", text: [t.since ? `Since ${shortDay(t.since)}` : "", t.at_work ? "used at work" : "", t.note].filter(Boolean).join(" · ")})),
         status,
         el("button", {type: "button", class: "btn btn-text", "aria-label": `Stop tracking ${t.name}`, onclick: () => run(() => window.api.intelligence.deleteSkill(t.id))}, "Remove"));
     };
@@ -232,11 +298,30 @@ window.Intelligence = (() => {
       }}, "Forget everything");
       const learning = el("input", {type: "checkbox", id: "int3-learning", checked: data.learning,
         onchange: () => run(() => window.api.intelligence.setLearning(learning.checked))});
+      const tailor = el("input", {type: "checkbox", id: "int3-tailor", checked: data.tailor,
+        onchange: () => run(() => window.api.settings.put({"intelligence.tailor": tailor.checked ? "on" : "off"}))});
+      const dr = data.drift;
+      const drift = dr.rising.length || dr.fading.length ? card("Your taste may be shifting", "Compared with the months before, over the last 45 days.",
+        el("p", {id: "int3-drift", text: [dr.rising.length ? `You are leaning toward ${dr.rising.join(", ")}.` : "", dr.fading.length ? `You are moving away from ${dr.fading.join(", ")}.` : ""].filter(Boolean).join(" ")}),
+        el("p", {class: "ink-2", text: "Recent choices already count for more than old ones, so this updates by itself. Ignore a trait below if it is wrong."})) : null;
+      const passPhrase = p => `${p.kind === "mode" ? `${p.label} roles` : p.kind === "place" ? `jobs in ${p.label}` : `jobs asking for ${p.label}`}`;
+      const passes = data.passes.length ? card("You often pass on", "Traits you throw away far more than you keep. Say so outright if it is a rule.",
+        el("ul", {class: "int3-rows", id: "int3-passes"}, data.passes.map(p => el("li", {class: "int3-row"},
+          el("div", {class: "int3-row-main"}, el("b", {translate: "no", text: `${p.trashed} of ${p.total} ${passPhrase(p)}`}), el("span", {class: "ink-2", text: `You trashed ${percent(p.trashed / p.total)} of them`})),
+          el("button", {type: "button", class: "btn", onclick: () => run(() => window.api.intelligence.putPreference({kind: p.kind, value: p.label, polarity: -1}))}, "Make it a dislike"),
+          el("button", {type: "button", class: "btn btn-text", onclick: () => run(() => window.api.intelligence.putMute({kind: p.kind, label: p.label}))}, "Ignore"))))) : null;
+      const muted = data.muted.length ? card("Ignored on purpose", "Fistbump no longer learns from these. What you say directly still counts.",
+        el("ul", {class: "int3-rows", id: "int3-muted"}, data.muted.map(m => el("li", {class: "int3-row"},
+          el("div", {class: "int3-row-main"}, el("b", {translate: "no", text: m.label}), el("span", {class: "ink-2", text: KIND_LABEL[m.kind] || m.kind})),
+          el("button", {type: "button", class: "btn", onclick: () => run(() => window.api.intelligence.deleteMute(m.id))}, "Learn again"))))) : null;
       fill(panes.taste,
+        drift,
         card("What Fistbump has noticed", "From the jobs you save, apply to and throw away. Longer bars pull harder.",
           el("div", {class: "int3-two"},
             el("div", {}, el("h3", {text: "Pulls you toward"}), affinityList(data.likes, "pos", "Nothing yet. Save and apply to a few jobs.")),
             el("div", {}, el("h3", {text: "Pushes you away"}), affinityList(data.dislikes, "neg", "Nothing yet. Trash a job you do not want and it shows here.")))),
+        passes,
+        muted,
         card("Tell it directly", "Say what you like or dislike. It counts for more than anything Fistbump works out alone.",
           addPreference(),
           data.preferences.length ? el("ul", {class: "int3-rows"}, data.preferences.map(preferenceRow)) : null),
@@ -259,9 +344,45 @@ window.Intelligence = (() => {
               : "What was learned is encrypted in the database, with a key that lasts only while Fistbump is open."),
           el("label", {class: "auto-toggle"}, learning, el("span", {text: "Keep learning from what I save, apply to and discard"})),
           el("h3", {text: "Context for your on-device model"}),
-          el("p", {class: "ink-2", text: "A plain-text note built from this page. It is a preview: it is not sent to any model yet, and it never leaves this computer."}),
+          el("p", {class: "ink-2", text: "When your on-device model tailors your resume it reads a short version of this, so it knows what to emphasize. It never goes to a remote provider, even if you use one."}),
+          el("label", {class: "auto-toggle"}, tailor, el("span", {text: "Let my on-device model read this when it tailors"})),
           data.brief ? el("pre", {class: "int3-brief", id: "int3-brief", text: data.brief}) : empty("Nothing to say yet."),
-          el("div", {class: "ask-actions"}, forget)));
+          el("div", {class: "ask-actions"}, forget)),
+        backupCard());
+    }
+
+    // ---------- backup ----------
+    //A backup is sealed under a passphrase the person picks, so it opens on a new computer or after a keychain reset.
+    const toBase64 = bytes => { let text = ""; for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(text); };
+    const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    function backupCard() {
+      const pass = el("input", {type: "password", id: "int3-backup-pass", autocomplete: "off", placeholder: "Passphrase (8 or more characters)", "aria-label": "Backup passphrase", minlength: 8});
+      const file = el("input", {type: "file", id: "int3-backup-file", accept: ".backup,application/octet-stream", "aria-label": "Backup file", hidden: true});
+      const need = () => { if (pass.value.length < 8) { say("Choose a passphrase of at least 8 characters first."); pass.focus(); return false; } return true; };
+      const exportIt = async () => {
+        if (!need()) return;
+        try {
+          const result = await api().request(() => window.api.intelligence.exportBackup({passphrase: pass.value}));
+          const link = Object.assign(document.createElement("a"), {href: URL.createObjectURL(new Blob([fromBase64(result.data)], {type: "application/octet-stream"})), download: "fistbump-intel.backup"});
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          say("");
+        } catch (error) {
+          say(error.message);
+        }
+      };
+      file.addEventListener("change", async () => {
+        const picked = file.files?.[0];
+        file.value = "";
+        if (!picked || !need()) return;
+        if (!await window.UI.ask("Restore this backup? It replaces everything Intel holds now: what was learned, skills, preferences and wins. Your jobs and resume are not touched.", {confirm: "Restore", danger: true, title: "Restore a backup"})) return;
+        await run(async () => window.api.intelligence.importBackup({passphrase: pass.value, data: toBase64(new Uint8Array(await picked.arrayBuffer()))}));
+      });
+      return card("Back up and restore", "Save everything Intel holds in one file, sealed with a passphrase only you know. Use it to move to a new computer or to recover after a reset.",
+        el("div", {class: "int3-form"}, pass,
+          el("button", {type: "button", class: "btn", id: "int3-backup-export", onclick: exportIt}, "Save a backup"),
+          el("button", {type: "button", class: "btn", id: "int3-backup-import", onclick: () => file.click()}, "Restore from a backup"), file),
+        el("p", {class: "ink-2", text: "There is no way to recover a lost passphrase."}));
     }
 
     // ---------- Automations ----------
@@ -283,7 +404,7 @@ window.Intelligence = (() => {
           await run(() => window.api.intelligence.forget());
         }}, "Erase and start fresh")) : null,
       ];
-      for (const id of ["overview", "taste"]) fill(panes[id], card(locked ? "The intel data is locked" : "Something went wrong", null, ...body));
+      for (const id of ["overview", "taste", "career"]) fill(panes[id], card(locked ? "The intel data is locked" : "Something went wrong", null, ...body));
     }
 
     function drawSummary() {
@@ -304,7 +425,7 @@ window.Intelligence = (() => {
 
     function draw() {
       drawSummary();
-      if (data) { drawOverview(); drawTaste(); }
+      if (data) { drawOverview(); drawTaste(); fill(panes.career, ...window.IntelCareer.draw(ui)); }
       select(tab);
     }
 

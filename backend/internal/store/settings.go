@@ -40,6 +40,7 @@ var knownSettings = map[string]settingDef{
 	"automation.auto_tailor_min_fit":  {kind: kindInt, def: 70, min: 0},
 	"automation.auto_tailor_engine":   {kind: kindString, def: "auto", allowed: []string{"auto", "local", "remote", "rules"}},
 	"intelligence.learning":           {kind: kindString, def: "on", allowed: []string{"off", "on"}},
+	"intelligence.tailor":             {kind: kindString, def: "on", allowed: []string{"off", "on"}},
 	"search.semantic_boost":           {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	"search.embedding_model":          {kind: kindString, def: ""},
 	"discovery.alert_inbox":           {kind: kindString, def: "off", allowed: []string{"off", "on"}},

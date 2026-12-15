@@ -66,7 +66,7 @@ const VIEWS = {
     container: "view-intelligence",
     mount: container => window.Intelligence.mount(container),
     redraw: true,
-    scripts: ["views/automations/automations.js", "views/intelligence/intelligence.js"],
+    scripts: ["views/automations/automations.js", "views/intelligence/career.js", "views/intelligence/intelligence.js"],
   },
 
   //v3: every job in one list, at #/list. Drawn again each time it is shown.
