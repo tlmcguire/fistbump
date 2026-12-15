@@ -167,6 +167,12 @@ Saved resume documents used as the base for tailoring.
 | `POST /v1/jobs/{id}/unarchive` | none | Job with `archived_at` null. The job's application is restored too, if it is archived. | UPDATE `jobs.archived_at`, `applications.archived_at` |
 | `POST /v1/jobs/{id}/trash` | none | Job with `trashed_at` set. `409` with `details.application_id` if an application references the job. | UPDATE `jobs.trashed_at` |
 | `POST /v1/jobs/{id}/restore` | none | Job with `trashed_at` null. An archived job returns to the archived list. | UPDATE `jobs.trashed_at` |
+| `GET /v1/jobs/{id}/drafts` | none | `[Draft]`, most recently updated first | SELECT `application_drafts` |
+| `POST /v1/jobs/{id}/drafts` | `{ "kind", "prompt"?, "content"?, "base_content"?, "instruction"?, "mode"?: "deterministic"\|"ai", "generate"?: true, "tone"?: "brief"\|"warm"\|"formal" }`. `kind` is one of `cover_letter`, `qa`, `interview_prep`, `questions`, `thank_you`, `follow_up`, `withdrawal`. `prompt` defaults per kind ("Cover letter", "Interview prep", "Thank-you note", "Follow-up", "Withdrawal"); Q&A needs one. `tone` shapes the short emails and defaults to `brief`. With `instruction` the draft is refined from `base_content` (or the existing `content`) instead of regenerated. | Draft plus `engine` (`rules`, `local`, or `remote`) when it was generated. `questions` with `mode: "ai"` returns `{ "questions": [...] }` instead. `422` for an unknown kind or tone, a missing Q&A prompt, or a short-email draft over 150 words. `503` when AI mode has no ready model. | INSERT `application_drafts` |
+| `PUT /v1/jobs/{id}/drafts/{did}` | Any subset of `prompt`, `content`. Empty content is `422`. | Draft | UPDATE `application_drafts` |
+| `DELETE /v1/jobs/{id}/drafts/{did}` | none | `204` | DELETE `application_drafts` |
+
+The three short-email kinds — `thank_you`, `follow_up`, `withdrawal` — are capped at 150 words: output over the cap is rejected, never silently trimmed. They reuse the resume-fact grounding and guard pipeline of cover letters; personal statements come only from the master resume. Follow-up timing language ("about N weeks since I applied") is built only from the job's tracked application's real `date_applied`; with no application, no elapsed-time claim is made.
 
 Pasted and manual jobs always create a new row. Only connector imports upsert, on `(source, external_id)`.
 
@@ -250,6 +256,9 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `GET /v1/applications` | Query: `status`, `q` (company or title substring), `archived` (omit to exclude archived applications, `include`, or `only`) | `[Application]`, each with `company_name` and `position_title` from the job | SELECT `applications` JOIN `jobs` |
 | `POST /v1/applications` | `{ "job_id", "base_resume_id"?, "tailored_resume_id"?, "status"?, "date_applied"?, "next_step_date"?, "notes"? }`. `status` defaults to `Saved`. `profile_id` is set to the current profile. | `201` Application. `422` for an unknown job or resume id. `409` with `details.application_id` if the job is already tracked. | INSERT `applications` |
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
+| `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
+| `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
 | `POST /v1/applications/bulk-status` | `{ "ids": [1, 2], "status": "Rejected" }` (1 to 1000 ids) | `[Application]` updated | UPDATE `applications` |
@@ -258,6 +267,47 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications/bulk-archive` | `{ "ids": [1, 2], "archived": true }` (1 to 1000 ids). `false` restores. | `[Application]` updated | UPDATE `applications.archived_at` |
 
 One job has at most one application; the database enforces it with a unique index.
+
+`GET /v1/applications/stats` answers the tracker's analytics. `timeline` buckets applications by the
+week (Monday) of `date_applied`, oldest first, through the current week; weeks without applications
+are zero-filled, never skipped. Each bucket carries `applied`, `responded` (reached Interviewing or
+Offered — the current status or a logged move in the activity log), `response_rate`, and
+`rolling_rate`, the mean response rate of the last four weeks that have applications. `by_role`
+groups every application by a deterministic keyword bucket of the job title, checked in order:
+`engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
+(designer, design, ux, ui), `analyst` (analyst, analytics), otherwise `other`.
+`time_to_response` averages the days from `date_applied` to the first logged move into Interviewing
+or Offered; applications without a logged transition are excluded rather than guessed.
+`time_in_stage` averages how long applications spend in each stage, from the activity log;
+applications without a log fall back to `date_applied` and their current stage. Rates round to three
+decimals, days to one.
+
+`POST /v1/applications/import` is the way in for an existing spreadsheet: a Fistbump CSV export
+re-imports cleanly, and unknown statuses default to `Saved` with a warning rather than failing the
+row. A row without a company or title, or with a date that is not `YYYY-MM-DD`, is invalid and is
+never written; duplicates — the same listing URL, or the same company, title and date as an
+existing application or an earlier row in the file — are skipped unless `include_duplicates` is
+set. Each imported row creates a minimal job stub with source `manual`: the jobs table's source
+constraint cannot be extended without an unsafe table rebuild, and nothing reads the source of a
+stub. The whole commit is one transaction, so a failure leaves the database untouched.
+
+Every mutation writes to an append-only activity log, `application_events`: `created` on insert;
+`status`, `notes`, `resume_attached`, `next_step` and `pdf_exported` on change, each describing the
+move (old → new) in `detail`; `archived` and `restored` on archive changes. Bulk operations write one
+event per affected application, all sharing a `batch_id` so the timeline can group them. Events are
+written server-side inside the same transaction as the change, so the log cannot drift from what
+actually happened; no route edits or deletes them, and they cascade with the application.
+
+```jsonc
+// GET /v1/applications/3/events
+// 200
+[
+  { "id": 1, "application_id": 3, "kind": "created", "detail": "Saved", "created_at": "2026-10-01T09:00:00Z" },
+  { "id": 2, "application_id": 3, "kind": "status", "detail": "Saved → Applied", "created_at": "2026-10-02T09:00:00Z" },
+  { "id": 3, "application_id": 3, "kind": "notes", "detail": "Referral from a friend", "created_at": "2026-10-02T09:05:00Z" },
+  { "id": 4, "application_id": 3, "kind": "status", "detail": "moved to Applied", "batch_id": "bulk-1728000000000000000", "created_at": "2026-10-03T09:00:00Z" }
+]
+```
 
 ```jsonc
 // POST /v1/applications   { "job_id": 7 }   (job already tracked)

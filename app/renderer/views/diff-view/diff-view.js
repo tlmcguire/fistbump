@@ -57,6 +57,15 @@
         draftGenMode = m === "ai" ? "ai" : "deterministic";
         try { localStorage.setItem(DRAFT_MODE_KEY, draftGenMode); } catch {}
       };
+      // Tone for the short-email drafts (thank-you, follow-up, withdrawal): brief, warm, formal.
+      const DRAFT_TONE_KEY = "fistbump.draft-tone";
+      let draftTone = (() => {
+        try { const t = localStorage.getItem(DRAFT_TONE_KEY); return t === "warm" || t === "formal" ? t : "brief"; } catch { return "brief"; }
+      })();
+      const setDraftTone = t => {
+        draftTone = t === "warm" || t === "formal" ? t : "brief";
+        try { localStorage.setItem(DRAFT_TONE_KEY, draftTone); } catch {}
+      };
       let lastBridgeSnapshot = null; // {jobId, targetId, previousContent, createdNew}
       let syncBridgeUndo = null;     // refreshes the sidebar keyword-bridge Undo/Remove button
       let problem = null;     //what went wrong, when a round could not be written
@@ -820,6 +829,7 @@
           return `${base}\n\n[${cleanDot(instruction)}]`;
         };
 
+        const EMAIL_KINDS = ["thank_you", "follow_up", "withdrawal"];
         //Streaming (item 30): while an AI draft is written, its text so far shows under the status line, marked as a preview.
         //The saved draft is the finished reply the request returns; this is removed when it arrives.
         const livePreview = (kind, statusEl) => {
@@ -840,14 +850,18 @@
 
         const createDraftSmart = async (kind, prompt, {blank = false, baseContent = "", instruction = "", statusEl = null} = {}) => {
           const isAI = !blank && draftGenMode === "ai";
+          const emailTone = EMAIL_KINDS.includes(kind) ? {tone: draftTone} : {};
           const payload = blank
             ? {kind, prompt, content: "Write your answer here…", generate: false}
             : instruction
-              ? {kind, prompt, base_content: baseContent, instruction, mode: draftGenMode, generate: true}
-              : {kind, prompt, mode: draftGenMode, generate: true};
+              ? {kind, prompt, base_content: baseContent, instruction, mode: draftGenMode, generate: true, ...emailTone}
+              : {kind, prompt, mode: draftGenMode, generate: true, ...emailTone};
           const label = instruction ? (isAI ? "Iterating with AI" : "Iterating")
             : kind === "cover_letter" ? (isAI ? "Writing cover letter with AI" : "Writing cover letter")
             : kind === "interview_prep" ? (isAI ? "Building interview prep with AI" : "Building interview prep")
+            : kind === "thank_you" ? (isAI ? "Writing thank-you with AI" : "Writing thank-you")
+            : kind === "follow_up" ? (isAI ? "Writing follow-up with AI" : "Writing follow-up")
+            : kind === "withdrawal" ? (isAI ? "Writing withdrawal note with AI" : "Writing withdrawal note")
             : (isAI ? "Drafting answer with AI" : "Drafting answer");
           const run = () => api.drafts.create(jobId, payload);
           const stopPreview = isAI ? livePreview(kind, statusEl) : () => {};
@@ -1041,6 +1055,23 @@
         });
         const modeToggle = el("div", {class: "draft-mode-toggle", role: "group", "aria-label": "Generation mode"}, modeBtns.map(([, b]) => b));
 
+        // Tone for the short-email drafts (thank-you, follow-up, withdrawal). Few controls on
+        // purpose; the choice persists and is sent only with email-kind drafts.
+        const toneBtns = [["brief", "Brief", "Short and direct (default)"], ["warm", "Warm", "Friendly and personable"], ["formal", "Formal", "Polished and businesslike"]].map(([val, label, tip]) => {
+          const btn = el("button", {
+            type: "button",
+            class: "draft-mode-btn",
+            "aria-pressed": String(draftTone === val),
+            title: tip,
+            onclick: () => {
+              setDraftTone(val);
+              toneBtns.forEach(([v, b]) => b.setAttribute("aria-pressed", String(draftTone === v)));
+            },
+          }, label);
+          return [val, btn];
+        });
+        const toneToggle = el("div", {class: "draft-mode-toggle", role: "group", "aria-label": "Email tone for short-email drafts"}, toneBtns.map(([, b]) => b));
+
         const generateKitBtn = el("button", {
           type: "button",
           class: "primary",
@@ -1064,6 +1095,10 @@
           generateKitBtn,
           el("button", {type: "button", onclick: () => gen("cover_letter", "Cover letter")}, "+ Cover letter"),
           el("button", {type: "button", onclick: () => gen("interview_prep", "Interview prep")}, "+ Interview prep"),
+          el("button", {type: "button", title: "Short post-interview thank-you email", onclick: () => gen("thank_you", "Thank-you note")}, "+ Thank-you"),
+          el("button", {type: "button", title: "Short follow-up email after silence", onclick: () => gen("follow_up", "Follow-up")}, "+ Follow-up"),
+          el("button", {type: "button", title: "Short withdrawal note", onclick: () => gen("withdrawal", "Withdrawal")}, "+ Withdrawal"),
+          toneToggle,
           el("button", {type: "button", onclick: loadLikelyQuestions}, "Likely questions"),
           exportAllBtn,
           el("button", {type: "button", class: "quiet", onclick: () => { showDrafts = false; drawBody(); }}, "Back to resume"));
@@ -1072,7 +1107,7 @@
           el("button", {type: "button", onclick: () => submitCustom(false)}, "Draft answer"),
           el("button", {type: "button", class: "quiet", onclick: () => submitCustom(true)}, "Add blank"));
 
-        const KIND_LABEL = {cover_letter: "Cover letter", qa: "Q&A", interview_prep: "Interview prep"};
+        const KIND_LABEL = {cover_letter: "Cover letter", qa: "Q&A", interview_prep: "Interview prep", thank_you: "Thank-you", follow_up: "Follow-up", withdrawal: "Withdrawal"};
         const badgeForGroup = g => g.kind === "qa" && String(g.prompt || "").trim().toLowerCase() === "interview prep"
           ? "Interview prep"
           : (KIND_LABEL[g.kind] || "Q&A");
@@ -1092,7 +1127,8 @@
           const activeIdx = group.versions.indexOf(active);
           selectedDraftByGroup.set(key, active.id);
 
-          const area = el("textarea", {rows: (group.kind === "interview_prep" || badgeForGroup(group) === "Interview prep") ? 10 : 7, value: active.content});
+          const isEmailKind = ["thank_you", "follow_up", "withdrawal"].includes(group.kind);
+          const area = el("textarea", {rows: (group.kind === "interview_prep" || badgeForGroup(group) === "Interview prep") ? 10 : isEmailKind ? 6 : 7, value: active.content});
           area.value = active.content;
           area.addEventListener("focus", () => {
             if (area.value.trim() === "Write your answer here…") area.select();
@@ -1100,7 +1136,8 @@
           const wc = el("span", {class: "hint"});
           const syncWC = () => {
             const n = area.value.trim() ? area.value.trim().split(/\s+/).length : 0;
-            wc.textContent = `${n} word${n === 1 ? "" : "s"}`;
+            // Short emails are capped at 150 words; show the cap so the writer can see it.
+            wc.textContent = isEmailKind ? `${n}/150 words` : `${n} word${n === 1 ? "" : "s"}`;
           };
           syncWC();
           const copyStatus = el("span", {class: "hint"});
@@ -1191,7 +1228,8 @@
 
           const iterateRow = el("div", {class: "draft-iterate"},
             el("div", {class: "draft-iterate-chips"},
-              ITERATE_CHIPS.map(([label, inst]) => el("button", {
+              // Letter chips that push toward length would fight the short-email word cap.
+              ITERATE_CHIPS.filter(([label]) => !isEmailKind || (label !== "More detailed" && label !== "Impact")).map(([label, inst]) => el("button", {
                 type: "button",
                 class: "quiet draft-chip",
                 onclick: () => runIterate(inst),

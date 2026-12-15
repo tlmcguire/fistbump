@@ -176,6 +176,24 @@ func (s *Server) appGet(w http.ResponseWriter, r *http.Request) error {
 	return s.writeApplicationByID(w, r.Context(), id)
 }
 
+// appEvents handles GET /v1/applications/{id}/events: the application's activity log, oldest
+// first. The log is append-only and records what changed, when, and which bulk batch moved it.
+func (s *Server) appEvents(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	if _, err := s.store.GetApplication(r.Context(), id); err != nil {
+		return storeError(err, "Application")
+	}
+	events, err := s.store.ListApplicationEvents(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Application events")
+	}
+	writeJSON(w, http.StatusOK, events)
+	return nil
+}
+
 // appUpdate handles PUT /v1/applications/{id}: any subset of the writable fields. A null clears
 // an optional field. Setting Applied with no date fills today's.
 func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {

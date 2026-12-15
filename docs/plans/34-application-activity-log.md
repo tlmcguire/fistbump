@@ -1,6 +1,6 @@
 # 34. Application activity log
 
-**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** M · **Status:** Planned
+**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** M · **Status:** Done (Wave 4, branch `feat/wave4-tracker-crm`)
 **Depends on:** nothing. Adds a table beside `applications`; the tracker UI grows a timeline.
 
 ## Goal
@@ -29,28 +29,28 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Migration + store functions (append, list by application).
-- [ ] Wire events into create/update/bulk-status/archive/resume-attach/export routes.
-- [ ] `GET /v1/applications/{id}/events`; api.md, schema.md.
+- [x] Migration + store functions (append, list by application).
+- [x] Wire events into create/update/bulk-status/archive/resume-attach/export routes.
+- [x] `GET /v1/applications/{id}/events`; api.md, schema.md.
 
 ### Phase 2 — Renderer
-- [ ] Timeline component in the tracker detail drawer; relative dates; kind icons.
-- [ ] Notes editor shows "add note" as an event-append action.
+- [x] Timeline component in the tracker; relative dates; kind icons. (Shipped as an expandable row under each application — the tracker table has no detail drawer.)
+- [x] Notes editor shows "add note" as an event-append action.
 
 ### Phase 3 — Tests & docs
-- [ ] Unit: every mutation writes exactly the right event; bulk tagging.
-- [ ] E2E: change stage twice, add note → timeline shows both in order.
+- [x] Unit: every mutation writes exactly the right event; bulk tagging.
+- [x] E2E: change stage twice, add note → timeline shows both in order.
 
 ## API / schema changes
 - New table `application_events` (migration; schema.md).
 - `GET /v1/applications/{id}/events`.
 
 ## Acceptance criteria
-- [ ] Every status change, note, resume attach, export and archive writes an event with server time.
-- [ ] Bulk changes produce per-application events grouped by batch.
-- [ ] The timeline renders in order with human-readable lines and relative dates.
-- [ ] Events are append-only; no route deletes or edits them.
-- [ ] `go test ./...` and e2e pass.
+- [x] Every status change, note, resume attach, export and archive writes an event with server time.
+- [x] Bulk changes produce per-application events grouped by batch.
+- [x] The timeline renders in order with human-readable lines and relative dates.
+- [x] Events are append-only; no route deletes or edits them.
+- [x] `go test ./...` and e2e pass.
 
 ## Risks & notes
 - Keep event writes in the same transaction as the change so history can never miss an update.

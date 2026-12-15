@@ -41,6 +41,7 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 		Instruction string `json:"instruction"`
 		Mode        string `json:"mode"`
 		Generate    bool   `json:"generate"`
+		Tone        string `json:"tone"`
 	}
 	if err := decodeJSONLimit(w, r, &body, maxFetchBody); err != nil {
 		return err
@@ -86,8 +87,13 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 		})
 		return nil
 	}
-	if kind != "cover_letter" && kind != "qa" && kind != "interview_prep" {
-		return validationError("kind", "kind must be cover_letter, qa, interview_prep, or questions")
+	isEmailKind := kind == "thank_you" || kind == "follow_up" || kind == "withdrawal"
+	if kind != "cover_letter" && kind != "qa" && kind != "interview_prep" && !isEmailKind {
+		return validationError("kind", "kind must be cover_letter, qa, interview_prep, questions, thank_you, follow_up, or withdrawal")
+	}
+	tone := strings.ToLower(strings.TrimSpace(body.Tone))
+	if tone != "" && tone != "brief" && tone != "warm" && tone != "formal" {
+		return validationError("tone", "tone must be brief, warm, or formal")
 	}
 	prompt := strings.TrimSpace(body.Prompt)
 	if prompt == "" {
@@ -96,6 +102,12 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 			prompt = "Cover letter"
 		case "interview_prep":
 			prompt = "Interview prep"
+		case "thank_you":
+			prompt = "Thank-you note"
+		case "follow_up":
+			prompt = "Follow-up"
+		case "withdrawal":
+			prompt = "Withdrawal"
 		default:
 			return validationError("prompt", "Enter a question or prompt")
 		}
@@ -104,6 +116,14 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 	instruction := strings.TrimSpace(body.Instruction)
 	baseContent := strings.TrimSpace(body.BaseContent)
 	usedEngine := ""
+	// Follow-up timing language comes only from the application's real date_applied, never
+	// invented; the lookup is best-effort (a job may have no application).
+	var appForJob *models.Application
+	if kind == "follow_up" {
+		if a, err := s.store.GetApplicationForJob(r.Context(), jobID); err == nil {
+			appForJob = &a
+		}
+	}
 	if instruction != "" || content == "" || body.Generate {
 		job, err := s.store.GetJob(r.Context(), jobID)
 		if err != nil {
@@ -121,7 +141,7 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 				}
 				content, usedEngine, aiErr = s.iterateDraftTextAI(r.Context(), job, master, kind, prompt, baseContent, instruction)
 			} else {
-				content, usedEngine, aiErr = s.generateDraftTextAI(r.Context(), job, master, kind, prompt)
+				content, usedEngine, aiErr = s.generateDraftTextAI(r.Context(), job, master, kind, prompt, tone, appForJob)
 			}
 			if aiErr != nil {
 				if errors.Is(aiErr, ai.ErrUnavailable) {
@@ -134,12 +154,16 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 			if baseContent == "" {
 				baseContent = content
 			}
-			content = s.iterateDraftText(job, master, kind, prompt, baseContent, instruction)
+			content = s.iterateDraftText(job, master, kind, prompt, baseContent, instruction, tone, appForJob)
 			usedEngine = ai.EngineRules
 		} else {
-			content = s.generateDraftText(job, master, kind, prompt)
+			content = s.generateDraftText(job, master, kind, prompt, tone, appForJob)
 			usedEngine = ai.EngineRules
 		}
+	}
+	// These are short emails: generated output over the cap is rejected, not silently trimmed.
+	if usedEngine != "" && isEmailKind && len(strings.Fields(content)) > 150 {
+		return validationError("content", "Short-email drafts must stay under 150 words — trim the draft and try again")
 	}
 	created, err := s.store.CreateDraft(r.Context(), jobID, kind, prompt, content)
 	if err != nil {
@@ -204,7 +228,7 @@ func (s *Server) draftDelete(w http.ResponseWriter, r *http.Request) error {
 }
 
 // generateDraftText writes a resume-grounded cover letter or Q&A answer using only verified resume facts.
-func (s *Server) generateDraftText(job models.Job, master models.Master, kind, prompt string) string {
+func (s *Server) generateDraftText(job models.Job, master models.Master, kind, prompt, tone string, app *models.Application) string {
 	name := "Candidate"
 	if master.Profile != nil && strings.TrimSpace(master.Profile.FullName) != "" {
 		name = strings.TrimSpace(master.Profile.FullName)
@@ -308,6 +332,11 @@ func (s *Server) generateDraftText(job models.Job, master models.Master, kind, p
 		return strings.TrimSpace(b.String())
 	}
 
+	// The short emails: thank-you, follow-up, withdrawal. Grounded, capped, no invented claims.
+	if kind == "thank_you" || kind == "follow_up" || kind == "withdrawal" {
+		return generateEmailDraft(kind, tone, app, matched, name, company, role)
+	}
+
 	// Q&A prompt response
 	var b strings.Builder
 	low := strings.ToLower(prompt)
@@ -351,12 +380,89 @@ func (s *Server) generateDraftText(job models.Job, master models.Master, kind, p
 	return b.String()
 }
 
+// generateEmailDraft writes one of the short emails: a post-interview thank-you, a follow-up
+// after silence, or a withdrawal note. Every personal statement comes from the master resume
+// (matched skills, the candidate's name); the only timing language comes from the application's
+// real date_applied. Tone is brief (default), warm, or formal — few controls on purpose.
+func generateEmailDraft(kind, tone string, app *models.Application, matched []string, name, company, role string) string {
+	warm := tone == "warm"
+	formal := tone == "formal"
+	salutation := "Dear"
+	who := company + " team"
+	if formal {
+		who = company + " Hiring Team"
+	}
+	signoff := "Best regards,"
+	if warm {
+		salutation = "Hi"
+	} else if formal {
+		signoff = "Sincerely,"
+	}
+	skills := ""
+	if len(matched) > 0 {
+		skills = " My hands-on experience with " + strings.Join(matched[:min(4, len(matched))], ", ") + " maps directly onto what this role needs."
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "Subject: %s\n\n", emailSubject(kind, role))
+	fmt.Fprintf(&b, "%s %s,\n\n", salutation, who)
+
+	switch kind {
+	case "thank_you":
+		switch {
+		case formal:
+			fmt.Fprintf(&b, "Thank you for the time you spent with me discussing the %s role.\n\n", role)
+		case warm:
+			fmt.Fprintf(&b, "Thank you so much for taking the time to talk with me about the %s role — I really enjoyed the conversation.\n\n", role)
+		default:
+			fmt.Fprintf(&b, "Thank you for taking the time to talk with me about the %s role.\n\n", role)
+		}
+		fmt.Fprintf(&b, "I came away more interested in the role and in what %s is building.%s\n\n", company, skills)
+		fmt.Fprintf(&b, "Thank you again for your time.\n\n%s\n%s", signoff, name)
+	case "follow_up":
+		timing := ""
+		if app != nil && app.DateApplied != nil {
+			if day, err := time.Parse("2006-01-02", *app.DateApplied); err == nil {
+				days := int(time.Since(day).Hours() / 24)
+				switch {
+				case days >= 14:
+					timing = fmt.Sprintf("It has been about %d weeks since I applied for the %s role, and I wanted to follow up and restate my interest.", days/7, role)
+				case days >= 1:
+					timing = fmt.Sprintf("It has been about %d days since I applied for the %s role, and I wanted to check in and restate my interest.", days, role)
+				}
+			}
+		}
+		if timing == "" {
+			timing = fmt.Sprintf("I wanted to follow up on my application for the %s role and restate my interest.", role)
+		}
+		fmt.Fprintf(&b, "%s\n\n", timing)
+		fmt.Fprintf(&b, "I remain confident that my background fits what you are looking for.%s\n\n", skills)
+		fmt.Fprintf(&b, "Please let me know if you need anything further from me.\n\n%s\n%s", signoff, name)
+	default: // withdrawal
+		fmt.Fprintf(&b, "Thank you for your time and consideration throughout the process.\n\n")
+		fmt.Fprintf(&b, "I am writing to withdraw my application for the %s role.\n\n", role)
+		fmt.Fprintf(&b, "I have enjoyed learning about %s and would welcome staying in touch.\n\n%s\n%s", company, signoff, name)
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func emailSubject(kind, role string) string {
+	switch kind {
+	case "thank_you":
+		return "Thank you — " + role
+	case "follow_up":
+		return "Following up — " + role + " application"
+	default:
+		return "Withdrawing — " + role + " application"
+	}
+}
+
 // iterateDraftText refines an existing cover letter or Q&A draft according to the user's instruction
 // while staying grounded in verified master resume facts.
-func (s *Server) iterateDraftText(job models.Job, master models.Master, kind, prompt, baseContent, instruction string) string {
+func (s *Server) iterateDraftText(job models.Job, master models.Master, kind, prompt, baseContent, instruction, tone string, app *models.Application) string {
 	base := strings.TrimSpace(baseContent)
 	if base == "" {
-		base = s.generateDraftText(job, master, kind, prompt)
+		base = s.generateDraftText(job, master, kind, prompt, tone, app)
 	}
 	low := strings.ToLower(instruction)
 	company := strings.TrimSpace(job.CompanyName)
@@ -626,16 +732,32 @@ func (s *Server) generateQuestionsAI(ctx context.Context, job models.Job, master
 	return out, engine, nil
 }
 
-func (s *Server) generateDraftTextAI(ctx context.Context, job models.Job, master models.Master, kind, prompt string) (string, string, error) {
+func (s *Server) generateDraftTextAI(ctx context.Context, job models.Job, master models.Master, kind, prompt, tone string, app *models.Application) (string, string, error) {
 	mode, _ := s.aiMode(ctx)
+	toneName := tone
+	if toneName == "" {
+		toneName = "brief"
+	}
 	var task string
 	switch kind {
 	case "cover_letter":
 		task = "Write a concise, genuine, well-structured cover letter (3–4 short paragraphs) tailored to this role."
 	case "interview_prep":
 		task = "Write a practical Markdown interview prep sheet with these sections: # Interview Prep, ## 60-Second Pitch, ## Core Strengths to Highlight, ## Gaps to Address Honestly, ## Practice Questions (STAR), and ## Questions to Ask the Interviewer."
+	case "thank_you":
+		task = fmt.Sprintf("Write a short post-interview thank-you email (under 150 words, %s tone) for this role. Ground every personal statement in the candidate's master resume; make no new claims about them.", toneName)
+	case "follow_up":
+		task = fmt.Sprintf("Write a short follow-up email (under 150 words, %s tone) restating interest in this role. Ground every personal statement in the candidate's master resume; make no new claims about them.", toneName)
+	case "withdrawal":
+		task = fmt.Sprintf("Write a short, gracious withdrawal note (under 150 words, %s tone) for this role. Do not invent a reason beyond withdrawing from consideration.", toneName)
 	default:
 		task = fmt.Sprintf("Write a clear, natural first-person answer to this application question: %q", prompt)
+	}
+	contextBlock := s.draftContextBlock(job, master)
+	// Follow-up timing may only reference the application's real facts.
+	if kind == "follow_up" && app != nil && app.DateApplied != nil {
+		contextBlock += fmt.Sprintf("\nApplication context: applied on %s, current stage %s. Reference the elapsed time honestly and nothing beyond these facts.",
+			*app.DateApplied, app.Status)
 	}
 	msgs := []ai.Message{
 		{
@@ -647,7 +769,7 @@ func (s *Server) generateDraftTextAI(ctx context.Context, job models.Job, master
 		},
 		{
 			Role:    "user",
-			Content: task + "\n\n" + s.draftContextBlock(job, master),
+			Content: task + "\n\n" + contextBlock,
 		},
 	}
 	reply, engine, err := s.rounds.engines.ChatStream(ctx, mode, msgs, 1200, false, s.draftProgress(job.ID, kind))

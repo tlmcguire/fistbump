@@ -127,13 +127,15 @@ The comparison is deliberately forgiving, because a resume is not a list of ever
 4. When you have decided on all of them, click **Build tailored resume**.
 5. The **Changes** tab shows the differences against your base resume, and the **PDF preview** tab shows the PDF exactly as it will be saved.
 
+The **Cover letter & Q&A** panel writes application materials grounded in your master resume: a cover letter, an interview prep sheet, and answers to likely questions. It also drafts three short emails — a post-interview thank-you, a follow-up after silence, and a withdrawal note — with a tone choice (brief, warm, or formal). A follow-up only mentions elapsed time when the job is tracked in the Tracker, and then only from the real application date. Every draft can be edited, snapshotted as a new version, copied, and exported as `.txt` or `.md`.
+
 ### 5. Export the PDF
 
 Click **Export PDF**. The file is saved to your Documents folder, and a link appears to show you where it went. If the PDF cannot be made, Fistbump offers to save Markdown instead.
 
 ### 6. Track the application
 
-On the job's page, change its **Stage** (Applied, Interviewing, and so on), set a follow-up date, and keep notes; it then appears in Home's next seven days. The full **Tracker** table, with CSV export and offer comparison, is linked from the bottom of **Jobs** and from each job's page. Every application is a row with the company, the position, a status, the date you applied, and the next step. Change a status from the dropdown and it saves straight away. You can archive an application to hide it while keeping it, or move a job to the Trash.
+On the job's page, change its **Stage** (Applied, Interviewing, and so on), set a follow-up date, and keep notes; it then appears in Home's next seven days. The full **Tracker** table, with CSV export and offer comparison, is linked from the bottom of **Jobs** and from each job's page. **Import CSV** brings an existing list in: pick the file and every row is previewed as ready, duplicate or invalid with the reason before anything is written, and duplicates are skipped unless you tick "import duplicates anyway". Every application is a row with the company, the position, a status, the date you applied, and the next step. Change a status from the dropdown and it saves straight away. You can archive an application to hide it while keeping it, or move a job to the Trash. The clock button on a row opens its activity history — when it was created, how the stage moved, notes as they were added, and which resume was attached — each with a relative time; changes made in bulk are marked as such. Above the table, small charts show how the search is performing: applications per week, response rate per week (applications that reached Interviewing or Offered), a breakdown by role type, and the average days from applying to a first response; **View as table** lists the same numbers.
 
 ## Automations
 

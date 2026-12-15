@@ -1,6 +1,6 @@
 # 35. Follow-up & thank-you draft templates
 
-**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** S · **Status:** Planned
+**Wave:** 2 · **Phase:** I — Tracker & Applications · **Effort:** S · **Status:** Done (Wave 4, branch `feat/wave4-tracker-crm`)
 **Depends on:** the drafts machinery (`backend/internal/api/drafts.go`, kinds cover_letter/qa/interview_prep). Item 16 optional.
 
 ## Goal
@@ -29,24 +29,24 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Kind validation + prompt templates + guard constraints; unit tests per kind.
+- [x] Kind validation + prompt templates + guard constraints; unit tests per kind.
 
 ### Phase 2 — Renderer
-- [ ] Kit kind selector; per-kind card layout (shorter, email-shaped); copy/export wiring.
+- [x] Kit kind selector; per-kind card layout (shorter, email-shaped); copy/export wiring.
 
 ### Phase 3 — Tests & docs
-- [ ] E2E: generate a thank-you for a tracked job; copy works; engine badge honest.
-- [ ] api.md kind list; user guide Kit section.
+- [x] E2E: generate a thank-you for a tracked job; copy works; engine badge honest.
+- [x] api.md kind list; user guide Kit section.
 
 ## API / schema changes
 - Draft kind list extended (no schema change; drafts store kind as text).
 
 ## Acceptance criteria
-- [ ] All three kinds generate with the configured engine and pass the same guard checks as cover letters.
-- [ ] Drafts stay short (word caps enforced in prompts and validated after generation).
-- [ ] No fabricated claims: grounding tests prove resume facts are the only personal content.
-- [ ] Copy and export work per kind; engine badge is truthful.
-- [ ] `go test ./...` and e2e pass.
+- [x] All three kinds generate with the configured engine and pass the same guard checks as cover letters.
+- [x] Drafts stay short (word caps enforced in prompts and validated after generation).
+- [x] No fabricated claims: grounding tests prove resume facts are the only personal content.
+- [x] Copy and export work per kind; engine badge is truthful.
+- [x] `go test ./...` and e2e pass.
 
 ## Risks & notes
 - Keep tone controls few (brief/warm/formal) — option sprawl hurts more than it helps.

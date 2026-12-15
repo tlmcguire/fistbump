@@ -24,7 +24,9 @@ Item 23 (skill-first search), item 21 (posting currency handling) and item 19 (t
 | 30 | [Streaming AI output](30-streaming-ai.md) | M | Perceived speed on the core loop. Note: doesn't strictly need Wave 1's SSE bus — SSE-from-llama-server is independent. **Shipped.** |
 | 43 | [Custom titlebar & menu strip](43-custom-titlebar-windows-linux.md) | M | User-requested; can start anytime. Windows is already frameless with Mica + controls (only the menu strip is missing); Linux needs frameless parity; macOS gains only the Go menu. **Built; titlebar double-click added; awaiting a check on real Windows and Linux windows.** |
 
-## Wave 4 — Tracker CRM
+## Wave 4 — Tracker CRM (shipped)
+
+Items 34 (application activity log), 37 (response-rate analytics), 35 (follow-up & thank-you drafts) and 36 (tracker CSV import) shipped on `feat/wave4-tracker-crm`. Progress and evidence: [wave-4-tracker-crm.md](wave-4-tracker-crm.md).
 
 | # | Feature | Effort | Sequencing |
 |---|---------|--------|------------|

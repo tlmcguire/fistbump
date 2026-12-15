@@ -60,6 +60,9 @@
 
       let rows = [];             //the applications shown, in table order
       const selected = new Set();
+      const expanded = new Set();      //applications whose activity timeline is open
+      const eventCache = new Map();    //application id -> its events, or an error string
+      const eventFetching = new Set(); //application ids whose events are loading
       const statuses = new Set(); //empty means every stage
       let scope = "";
       let sortKey = null;         //null keeps due steps first, then the latest update
@@ -67,6 +70,7 @@
       let tailoredNames = new Map(); //tailored resume id -> label
       let versionNames = new Map();  //saved resume id -> label
       let topSkillGaps = [];
+      let statsData = null;        //latest /v1/applications/stats payload, for the charts
       let loadSeq = 0;
 
       const status = el("p", {class: "resume-status", role: "status"});
@@ -178,6 +182,75 @@
         downloadBlob("Fistbump-Applications.csv", [header, ...lines].join("\r\n") + "\r\n", "text/csv;charset=utf-8");
         say(`Exported ${rows.length} application${rows.length === 1 ? "" : "s"} to CSV.`);
       }}, "Export CSV");
+
+      // --- CSV import (item 36): every row is previewed with its state, then committed in one go ---
+      let importPanel = null; //null, or {fileName, csvText, preview, includeDuplicates, error}
+      const importHost = el("div", {class: "tr3-import-host"});
+      const importButton = el("button", {type: "button", class: "tr3-tool", title: "Bring applications in from a CSV or spreadsheet export", onclick: () => {
+        importPanel = importPanel ? null : {includeDuplicates: false};
+        refreshImportPanel();
+      }}, "Import CSV");
+      const refreshImportPanel = () => {
+        if (!importPanel) { importHost.replaceChildren(); return; }
+        const p = importPanel;
+        const previewRows = p.preview?.rows || [];
+        const counts = p.preview?.counts || {};
+        const ready = previewRows.filter(r => r.state === "ok" || (r.state === "duplicate" && p.includeDuplicates));
+        const fileInput = el("input", {type: "file", accept: ".csv,text/csv", "aria-label": "Choose a CSV to import"});
+        fileInput.addEventListener("change", async () => {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          p.preview = null;
+          p.error = "";
+          p.fileName = file.name;
+          try {
+            const text = await file.text();
+            p.csvText = text;
+            p.preview = await api.applications.importCSV({csv: text, dry_run: true});
+          } catch (err) {
+            p.error = err.message || "Could not read that file.";
+          }
+          refreshImportPanel();
+        });
+        const dupBox = el("input", {type: "checkbox", onchange: e => { p.includeDuplicates = e.target.checked; refreshImportPanel(); }});
+        dupBox.checked = p.includeDuplicates;
+        importHost.replaceChildren(
+          el("section", {class: "tr3-import", "aria-label": "CSV import"},
+            el("div", {class: "tr3-import-head"},
+              el("strong", {text: p.preview ? `Review ${p.fileName}` : "Import a CSV"}),
+              el("span", {class: "hint", text: p.error || (p.preview
+                ? `${counts.total} rows: ${counts.ok} ready, ${counts.duplicate} duplicate, ${counts.invalid} invalid`
+                : "Pick a CSV from a spreadsheet or a Fistbump export; every row is previewed before anything is written.") + (p.preview?.note ? ` ${p.preview.note}` : "")}),
+              el("button", {type: "button", class: "quiet", onclick: () => { importPanel = null; refreshImportPanel(); }}, "Cancel")),
+            p.preview ? null : fileInput,
+            p.preview ? el("div", {class: "tr3-import-scroll"},
+              el("table", {class: "tr3-import-table"},
+                el("thead", {}, el("tr", {}, ["Row", "Company", "Position", "Status", "Applied", "State", "Why"].map(h => el("th", {text: h})))),
+                el("tbody", {}, previewRows.map(r => el("tr", {},
+                  el("td", {text: String(r.index)}),
+                  el("td", {text: r.company || "—"}),
+                  el("td", {text: r.title || "—"}),
+                  el("td", {text: r.status || "—"}),
+                  el("td", {text: r.date_applied || "—"}),
+                  el("td", {}, el("span", {class: `tr3-import-state ${r.state}`, text: r.state})),
+                  el("td", {class: "hint", text: r.reason || (r.warnings || []).join("; ")})))))) : null,
+            el("div", {class: "tr3-import-actions"},
+              p.preview ? el("label", {class: "tr3-import-dup"}, dupBox, "Import duplicates anyway") : null,
+              p.preview ? el("button", {type: "button", class: "btn btn-primary", disabled: !ready.length,
+                onclick: async () => {
+                  try {
+                    const res = await api.applications.importCSV({csv: p.csvText, include_duplicates: p.includeDuplicates});
+                    say(`Imported ${res.imported} application${res.imported === 1 ? "" : "s"}` +
+                      (res.duplicates_skipped ? `, skipped ${res.duplicates_skipped} duplicate${res.duplicates_skipped === 1 ? "" : "s"}` : "") +
+                      (res.invalid_skipped ? `, ${res.invalid_skipped} invalid row${res.invalid_skipped === 1 ? "" : "s"} skipped` : "") + ".");
+                    importPanel = null;
+                    refreshImportPanel();
+                    await load();
+                  } catch (err) {
+                    say(err.message, true);
+                  }
+                }}, ready.length ? `Import ${ready.length} row${ready.length === 1 ? "" : "s"}` : "Nothing to import") : null)));
+      };
 
       const money = n => `${n < 0 ? "-" : ""}$${Math.abs(Math.round(n || 0)).toLocaleString()}`;
 
@@ -624,6 +697,7 @@
       const compareButton = el("button", {type: "button", class: "tr3-tool", title: "Compare 2\u20133 tracked offers side by side", onclick: openCompareOffers}, "Compare offers");
       const summary = el("p", {class: "jl3-sum", role: "status"});
       const gapsLine = el("p", {class: "tr3-gaps", hidden: true});
+      const statsCharts = el("section", {class: "tr3-charts", hidden: true, "aria-label": "Search analytics"});
       const dueStrip = el("section", {class: "paper tr3-due", "aria-label": "Needs you today", hidden: true});
       const table = el("div", {class: "tr3-table-wrap"});
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
@@ -635,7 +709,7 @@
         el("div", {class: "jl3-grid"},
           el("header", {class: "jl3-head tr3-head drag", "data-tauri-drag-region": ""},
             el("h1", {class: "display-xl"}, "Your ", el("span", {class: "underlined"}, "applications", ink("underline"))),
-            summary, gapsLine),
+            summary, gapsLine, statsCharts),
           dueStrip,
           el("div", {class: "jl3-tools"},
             el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "Show"}, scopeButtons),
@@ -643,7 +717,8 @@
             el("label", {class: "jl3-search"}, icon("search"), search),
             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
             el("button", {type: "button", class: "tr3-tool", title: "Interviews and follow-ups by week, with clashes flagged", onclick: () => window.App.go("calendar")}, "Calendar"),
-            compareButton, exportCsvButton),
+            compareButton, exportCsvButton, importButton),
+          importHost,
           status,
           sheet)));
 
@@ -652,6 +727,7 @@
         try {
           const updated = await api.applications.update(app.id, {[field]: value});
           Object.assign(app, updated);
+          eventCache.delete(app.id); //the open timeline re-fetches on the next draw
           say("");
           return updated;
         } catch (err) {
@@ -803,7 +879,7 @@
         const name = a.company_name || "Unknown company";
         const iconButton = (iconName, title, onclick, cls = "") => el("button", {type: "button", class: `tr3-icon ${cls}`.trim(), title, "aria-label": `${title}: ${name}`, onclick}, icon(iconName));
 
-        return el("tr", {class: [due ? "due" : "", a.archived_at ? "archived" : "", selected.has(a.id) ? "picked" : ""].join(" ").trim() || null, "data-id": String(a.id)},
+        const tr = el("tr", {class: [due ? "due" : "", a.archived_at ? "archived" : "", selected.has(a.id) ? "picked" : ""].join(" ").trim() || null, "data-id": String(a.id)},
           el("td", {class: "tr3-pick"}, pick),
           el("td", {class: "tr3-job"},
             el("span", {class: a.status === "Interviewing" || a.status === "Offered" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: name.trim().charAt(0).toUpperCase()}),
@@ -821,6 +897,10 @@
           el("td", {class: "tr3-resume"}, el("span", {text: resumeLabel(a)}), pdf),
           el("td", {class: "tr3-notes-cell"}, notes),
           el("td", {class: "tr3-actions"},
+            iconButton("clock", expanded.has(a.id) ? "Hide the activity history" : "Show the activity history", () => {
+              if (expanded.has(a.id)) expanded.delete(a.id); else expanded.add(a.id);
+              draw();
+            }, expanded.has(a.id) ? "tr3-history-open" : ""),
             packetControls(a),
             el("button", {type: "button", class: "tr3-mini", title: "Edit or print the interview prep sheet", onclick: () => openPrepSheet(a)}, "Prep"),
             el("button", {type: "button", class: "tr3-mini", title: "Open this job in Tailor for resume, cover letter, and Q&A", onclick: () => window.App.ensure("tailor").then(() => window.Tailor?.open?.(a.job_id))}, "Tailor"),
@@ -828,6 +908,7 @@
               try {
                 await api.applications.bulkArchive([a.id], !a.archived_at);
                 say(a.archived_at ? "Restored application." : "Archived application.");
+                eventCache.delete(a.id);
                 notifyAppsChanged();
                 load();
               } catch (err) {
@@ -849,6 +930,71 @@
                 say(err.message, true);
               }
             }, "tr3-danger")));
+        return expanded.has(a.id) ? [tr, timelineRow(a)] : [tr];
+      };
+
+      // --- the activity timeline: an expandable row of timestamped events per application ---
+      const EVENT_KINDS = {
+        created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
+        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+      };
+      const EVENT_ICONS = {
+        created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
+        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+      };
+
+      //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.
+      const ago = stamp => {
+        const text = String(stamp);
+        const then = new Date(text.includes("T") ? text : text.replace(" ", "T") + "Z");
+        if (Number.isNaN(then.getTime())) return text;
+        const secs = Math.round((Date.now() - then.getTime()) / 1000);
+        if (secs < 60) return "just now";
+        if (secs < 3600) return `${Math.floor(secs / 60)} min ago`;
+        if (secs < 86400) return `${Math.floor(secs / 3600)} hours ago`;
+        if (secs < 7 * 86400) return `${Math.floor(secs / 86400)} days ago`;
+        return then.toLocaleDateString();
+      };
+
+      const timelineRow = a => el("tr", {class: "tr3-timeline-row", "data-for": String(a.id)},
+        el("td", {colspan: Object.keys(SORTS).length + 4}, timelineBody(a)));
+
+      //Rapid edits of the same kind within a minute collapse into one line: the newest detail wins
+      //and a count pill shows how many events it stands for. Events arrive oldest first.
+      const collapse = events => {
+        const out = [];
+        for (const ev of events) {
+          const prev = out[out.length - 1];
+          const gap = prev ? new Date(String(ev.created_at).replace(" ", "T") + "Z") - new Date(String(prev.created_at).replace(" ", "T") + "Z") : 0;
+          if (prev && prev.kind === ev.kind && prev.batch_id === ev.batch_id && !Number.isNaN(gap) && gap <= 60000) {
+            prev.detail = ev.detail || prev.detail;
+            prev.count += 1;
+          } else out.push({...ev, count: 1});
+        }
+        return out;
+      };
+
+      const timelineBody = a => {
+        if (eventCache.has(a.id)) {
+          const events = eventCache.get(a.id);
+          if (typeof events === "string") return el("span", {class: "tr3-timeline-error", text: events});
+          if (!events.length) return el("span", {text: "No history yet."});
+          return el("ul", {class: "tr3-timeline"}, collapse(events).map(ev => el("li", {class: ev.batch_id ? "bulk" : ""},
+            icon(EVENT_ICONS[ev.kind] || "clock", "icon tr3-ev-icon"),
+            el("span", {class: "tr3-ev-kind", text: EVENT_KINDS[ev.kind] || ev.kind}),
+            ev.detail ? el("span", {class: "tr3-ev-detail", translate: "no", text: ev.detail}) : null,
+            ev.count > 1 ? el("span", {class: "tr3-ev-count", text: `+${ev.count - 1} more`}) : null,
+            ev.batch_id ? el("span", {class: "tr3-ev-bulk", text: "bulk"}) : null,
+            el("span", {class: "tr3-ev-time", text: ago(ev.created_at)}))));
+        }
+        if (!eventFetching.has(a.id)) {
+          eventFetching.add(a.id);
+          api.applications.events(a.id)
+            .then(events => eventCache.set(a.id, events))
+            .catch(err => eventCache.set(a.id, err.message || "Could not load the history."))
+            .finally(() => { eventFetching.delete(a.id); draw(); });
+        }
+        return el("span", {class: "tr3-timeline-loading", text: "Loading history…"});
       };
 
       const drawBulk = () => {
@@ -885,6 +1031,114 @@
               el("span", {class: "tr3-due-flag", text: a.next_step_date < today ? "Overdue" : "Today"}))))));
       };
 
+      // --- item 37: response-rate analytics charts, inline SVG, no chart library ---
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const svg = (tag, attrs = {}, ...children) => {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [key, value] of Object.entries(attrs)) {
+          if (value === undefined || value === null || value === false) continue;
+          if (key === "text") node.textContent = value;
+          else node.setAttribute(key, value === true ? "" : value);
+        }
+        for (const child of children.flat(Infinity)) {
+          if (child === null || child === undefined || child === false) continue;
+          node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+        }
+        return node;
+      };
+
+      const pct = rate => `${Math.round(rate * 100)}%`;
+
+      //one bar per week; the tallest bar sets the scale, empty weeks still draw a baseline tick
+      const weekBars = buckets => {
+        const step = 24, pad = 8, height = 70, base = height - 16;
+        const width = Math.max(120, buckets.length * step + pad * 2);
+        const max = Math.max(1, ...buckets.map(b => b.applied));
+        return svg("svg", {viewBox: `0 0 ${width} ${height}`, class: "tr3-chart", role: "img",
+          "aria-label": `Applications per week for ${buckets.length} weeks`},
+          buckets.map((b, i) => {
+            const h = Math.round((b.applied / max) * (base - 14));
+            const x = pad + i * step;
+            return svg("rect", {
+              x, y: b.applied > 0 ? base - h : base - 2,
+              width: 14, height: b.applied > 0 ? h : 2, rx: 3, class: "tr3-bar",
+            }, svg("title", {text: `Week of ${b.week}: ${b.applied} applied, ${b.responded} responded`}));
+          }));
+      };
+
+      //solid line is the weekly response rate, dashed line the rolling four-week average
+      const rateLine = buckets => {
+        const step = 24, pad = 8, height = 70, top = 12, base = height - 16;
+        const width = Math.max(120, buckets.length * step + pad * 2);
+        const pts = buckets.map((b, i) => ({
+          x: pad + i * step + 7,
+          y: base - b.response_rate * (base - top),
+        }));
+        const path = key => buckets.map((b, i) => {
+          const y = key === "roll" && b.rolling_rate != null ? base - b.rolling_rate * (base - top) : pts[i].y;
+          return `${i ? "L" : "M"}${pts[i].x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        return svg("svg", {viewBox: `0 0 ${width} ${height}`, class: "tr3-chart", role: "img",
+          "aria-label": "Response rate per week"},
+          svg("path", {d: path("roll"), class: "tr3-roll-line", fill: "none", "stroke-width": "1.5", "stroke-dasharray": "4 3"}),
+          svg("path", {d: path("rate"), class: "tr3-rate-line", fill: "none", "stroke-width": "2"}),
+          buckets.map((b, i) => svg("circle", {cx: pts[i].x, cy: pts[i].y, r: 3, class: "tr3-dot"},
+            svg("title", {text: `Week of ${b.week}: ${b.responded} of ${b.applied} responded`
+              + (b.rolling_rate != null ? `, 4-week average ${pct(b.rolling_rate)}` : "")}))));
+      };
+
+      //bar length is the response rate; the label carries the counts so small numbers never mislead
+      const roleList = roles => {
+        const max = Math.max(1, ...roles.map(r => r.applications));
+        return el("div", {class: "tr3-roles"}, roles.map(r => el("div", {class: "tr3-role-row"},
+          el("span", {class: "tr3-role-name", text: r.role}),
+          el("span", {class: "tr3-role-bar"},
+            el("span", {class: "tr3-role-fill", style: `width: ${Math.round((r.applications / max) * 100)}%`})),
+          el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))))
+      };
+
+      //the accessible fallback: the same numbers as a real table
+      const headerRow = labels => el("tr", {}, labels.map(label => el("th", {text: label})));
+      const chartTable = (buckets, roles) => el("details", {class: "tr3-chart-table"},
+        el("summary", {text: "View as table"}),
+        el("table", {},
+          el("thead", {}, headerRow(["Week", "Applied", "Responded", "Rate"])),
+          el("tbody", {}, buckets.map(b => el("tr", {},
+            el("td", {text: b.week}),
+            el("td", {text: String(b.applied)}),
+            el("td", {text: String(b.responded)}),
+            el("td", {text: pct(b.response_rate)}))))),
+        roles.length ? el("table", {},
+          el("thead", {}, headerRow(["Role", "Applications", "Responded", "Rate"])),
+          el("tbody", {}, roles.map(r => el("tr", {},
+            el("td", {text: r.role}),
+            el("td", {text: String(r.applications)}),
+            el("td", {text: String(r.responded)}),
+            el("td", {text: pct(r.response_rate)}))))) : null);
+
+      const drawCharts = () => {
+        const timeline = statsData?.timeline || [];
+        const roles = statsData?.by_role || [];
+        if (!rows.length || !timeline.length) {
+          statsCharts.hidden = true;
+          statsCharts.replaceChildren();
+          return;
+        }
+        const ttr = statsData.time_to_response || {avg_days: 0, count: 0};
+        statsCharts.hidden = false;
+        statsCharts.replaceChildren(
+          el("div", {class: "tr3-chart-block"},
+            el("h2", {class: "tr3-chart-title", text: "Applications per week"}), weekBars(timeline)),
+          el("div", {class: "tr3-chart-block"},
+            el("h2", {class: "tr3-chart-title", text: "Response rate per week"}), rateLine(timeline)),
+          roles.length ? el("div", {class: "tr3-chart-block"},
+            el("h2", {class: "tr3-chart-title", text: "By role"}), roleList(roles)) : null,
+          el("p", {class: "tr3-chart-note", text: ttr.count
+            ? `Average ${ttr.avg_days} days from applying to first response`
+            : "First-response timing needs stage moves recorded in the history"}),
+          chartTable(timeline, roles));
+      };
+
       const drawStats = () => {
         const countStage = name => rows.filter(a => a.status === name).length;
         const today = localToday();
@@ -901,6 +1155,7 @@
         gapsLine.hidden = !rows.length; //keeps its room once there are rows, so the page does not move when it fills
         gapsLine.replaceChildren(el("span", {text: "Skills these jobs ask for that your resume lacks:"}), " ",
           ...gaps.map(g => el("span", {class: "tag", translate: "no", text: `${g.skill} ${g.count}`})));
+        drawCharts();
       };
 
       const draw = () => {
@@ -996,16 +1251,18 @@
           await loadNames(list);
           if (mine !== loadSeq) return;
           rows = list;
-          if (!rows.length) topSkillGaps = [];
+          if (!rows.length) { topSkillGaps = []; statsData = null; }
           for (const id of [...selected]) if (!rows.some(a => a.id === id)) selected.delete(id);
           draw();
           if (rows.length && window.api?.applications?.stats) {
             api.applications.stats().then(st => {
               if (mine !== loadSeq) return;
+              statsData = st || null;
               topSkillGaps = (st?.top_missing_skills || []).slice(0, 4);
               drawStats();
             }).catch(() => {
               if (mine !== loadSeq) return;
+              statsData = null;
               topSkillGaps = [];
               drawStats();
             });
@@ -1019,6 +1276,7 @@
       const onDataChange = event => {
         if (event?.detail?.source === "tracker") return;
         topSkillGaps = [];
+        statsData = null;
         versionNames.clear();
         tailoredNames.clear();
         if (!container.hidden) {

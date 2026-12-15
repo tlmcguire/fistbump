@@ -318,12 +318,14 @@
       stats: () => call('applications:stats'),
       create: (body) => call('applications:create', body),
       get: (id) => call('applications:get', id),
+      events: (id) => call('applications:events', id),
       update: (id, patch) => call('applications:update', id, patch),
       delete: (id) => call('applications:delete', id),
       bulkStatus: (ids, status) => call('applications:bulkStatus', ids, status),
       archive: (id) => call('applications:archive', id),
       unarchive: (id) => call('applications:unarchive', id),
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
+      importCSV: body => call('applications:import', body),
     },
 
     plugins: {

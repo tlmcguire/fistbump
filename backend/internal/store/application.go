@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -86,6 +87,43 @@ func (s *Store) GetApplication(ctx context.Context, id int64) (models.Applicatio
 	return scanApplication(s.db.QueryRowContext(ctx, `SELECT `+appCols+appFrom+` WHERE a.id = ?`, id))
 }
 
+// GetApplicationForJob returns the application for a job, or ErrNotFound. One job has at most one
+// application (the unique index enforces it), so this is a single indexed lookup.
+func (s *Store) GetApplicationForJob(ctx context.Context, jobID int64) (models.Application, error) {
+	return scanApplication(s.db.QueryRowContext(ctx, `SELECT `+appCols+appFrom+` WHERE a.job_id = ?`, jobID))
+}
+
+// JobIdentity is one existing job as the CSV import dedupe sees it: its identity fields plus the
+// date of its application, nil when the job is not tracked.
+type JobIdentity struct {
+	CompanyName   string
+	PositionTitle string
+	ListingURL    string
+	DateApplied   *string
+}
+
+// JobIdentities returns every job with its application's date_applied in one pass, so an import
+// can dedupe against what already exists without N lookups.
+func (s *Store) JobIdentities(ctx context.Context) ([]JobIdentity, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT j.company_name, j.position_title, j.listing_url, a.date_applied
+FROM jobs j LEFT JOIN applications a ON a.job_id = j.id`)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	defer rows.Close()
+	out := []JobIdentity{}
+	for rows.Next() {
+		var it JobIdentity
+		var url sql.NullString
+		if err := rows.Scan(&it.CompanyName, &it.PositionTitle, &url, &it.DateApplied); err != nil {
+			return nil, mapErr(err)
+		}
+		it.ListingURL = url.String
+		out = append(out, it)
+	}
+	return out, rows.Err()
+}
+
 // CreateApplication inserts an application for the current profile. Status defaults to Saved.
 // With no profile it returns ErrConflict; when the job already has an application it returns an
 // *AppConflictError (which also matches ErrConflict).
@@ -101,35 +139,61 @@ func (s *Store) CreateApplication(ctx context.Context, a models.Application) (mo
 		a.Status = "Saved"
 	}
 	ts := now()
-	res, err := s.db.ExecContext(ctx, `INSERT INTO applications (job_id, profile_id, base_resume_id, tailored_resume_id,
+	var id int64
+	err = s.WithTx(ctx, func(tx *Store) error {
+		res, err := tx.db.ExecContext(ctx, `INSERT INTO applications (job_id, profile_id, base_resume_id, tailored_resume_id,
   status, date_applied, next_step_date, exported_pdf_path, notes, created_at, updated_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, a.JobID, p.ID, a.BaseResumeID, a.TailoredResumeID, a.Status,
-		a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes, ts, ts)
+			a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes, ts, ts)
+		if err != nil {
+			return mapErr(err)
+		}
+		id, _ = res.LastInsertId()
+		return tx.AddApplicationEvent(ctx, id, AppEventCreated, a.Status, "")
+	})
 	if err != nil {
-		err = mapErr(err)
 		if errors.Is(err, ErrConflict) {
-			if id, lookErr := s.JobApplicationID(ctx, a.JobID); lookErr == nil {
-				return a, &AppConflictError{ApplicationID: id}
+			if appID, lookErr := s.JobApplicationID(ctx, a.JobID); lookErr == nil {
+				return a, &AppConflictError{ApplicationID: appID}
 			}
 		}
 		return a, err
 	}
-	id, _ := res.LastInsertId()
 	return s.GetApplication(ctx, id)
 }
 
-// UpdateApplication writes every writable field of a to application id and sets updated_at. The
-// job, profile, archive flag and timestamps stay. The api layer merges a partial PUT onto the
-// stored row before calling this.
+// UpdateApplication writes every writable field of a to application id and sets updated_at, then
+// logs every change as an application event in the same transaction. The job, profile, archive
+// flag and timestamps stay. The api layer merges a partial PUT onto the stored row before calling
+// this.
 func (s *Store) UpdateApplication(ctx context.Context, id int64, a models.Application) (models.Application, error) {
-	res, err := s.db.ExecContext(ctx, `UPDATE applications SET base_resume_id = ?, tailored_resume_id = ?, status = ?,
-  date_applied = ?, next_step_date = ?, exported_pdf_path = ?, notes = ?, updated_at = ? WHERE id = ?`,
-		a.BaseResumeID, a.TailoredResumeID, a.Status, a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes, now(), id)
+	old, err := s.GetApplication(ctx, id)
 	if err != nil {
-		return a, mapErr(err)
+		return a, err
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return a, ErrNotFound
+	err = s.WithTx(ctx, func(tx *Store) error {
+		res, err := tx.db.ExecContext(ctx, `UPDATE applications SET base_resume_id = ?, tailored_resume_id = ?, status = ?,
+  date_applied = ?, next_step_date = ?, exported_pdf_path = ?, notes = ?, updated_at = ? WHERE id = ?`,
+			a.BaseResumeID, a.TailoredResumeID, a.Status, a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes, now(), id)
+		if err != nil {
+			return mapErr(err)
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		events, err := tx.applicationDiffEvents(ctx, old, a)
+		if err != nil {
+			return err
+		}
+		for _, ev := range events {
+			if err := tx.AddApplicationEvent(ctx, id, ev.kind, ev.detail, ""); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return a, err
 	}
 	return s.GetApplication(ctx, id)
 }
@@ -174,12 +238,26 @@ func (s *Store) setArchived(ctx context.Context, id int64, archived bool) error 
 
 // ArchiveApplication hides an application from the default list. Its status does not change.
 func (s *Store) ArchiveApplication(ctx context.Context, id int64) error {
-	return s.setArchived(ctx, id, true)
+	return s.withArchiveEvent(ctx, id, true)
 }
 
 // UnarchiveApplication returns an archived application to the default list.
 func (s *Store) UnarchiveApplication(ctx context.Context, id int64) error {
-	return s.setArchived(ctx, id, false)
+	return s.withArchiveEvent(ctx, id, false)
+}
+
+// withArchiveEvent stamps or clears the archive flag and logs the change in one transaction.
+func (s *Store) withArchiveEvent(ctx context.Context, id int64, archived bool) error {
+	return s.WithTx(ctx, func(tx *Store) error {
+		if err := tx.setArchived(ctx, id, archived); err != nil {
+			return err
+		}
+		kind := AppEventArchived
+		if !archived {
+			kind = AppEventRestored
+		}
+		return tx.AddApplicationEvent(ctx, id, kind, "", "")
+	})
 }
 
 // bulk runs fn for each id in one transaction and returns the updated rows in ids order. Any
@@ -208,12 +286,30 @@ func (s *Store) bulk(ctx context.Context, ids []int64, fn func(tx *Store, id int
 	return out, nil
 }
 
-// BulkStatus sets one status on many applications, all or nothing.
+// BulkStatus sets one status on many applications, all or nothing. Every application gets a
+// status event sharing one batch id, so the timeline can group them.
 func (s *Store) BulkStatus(ctx context.Context, ids []int64, status string) ([]models.Application, error) {
-	return s.bulk(ctx, ids, func(tx *Store, id int64) error { return tx.setStatus(ctx, id, status) })
+	batch := NewBatchID()
+	return s.bulk(ctx, ids, func(tx *Store, id int64) error {
+		if err := tx.setStatus(ctx, id, status); err != nil {
+			return err
+		}
+		return tx.AddApplicationEvent(ctx, id, AppEventStatus, "moved to "+status, batch)
+	})
 }
 
-// BulkArchive archives (archived true) or restores many applications, all or nothing.
+// BulkArchive archives (archived true) or restores many applications, all or nothing. Every
+// application gets an archive event sharing one batch id.
 func (s *Store) BulkArchive(ctx context.Context, ids []int64, archived bool) ([]models.Application, error) {
-	return s.bulk(ctx, ids, func(tx *Store, id int64) error { return tx.setArchived(ctx, id, archived) })
+	batch := NewBatchID()
+	kind := AppEventArchived
+	if !archived {
+		kind = AppEventRestored
+	}
+	return s.bulk(ctx, ids, func(tx *Store, id int64) error {
+		if err := tx.setArchived(ctx, id, archived); err != nil {
+			return err
+		}
+		return tx.AddApplicationEvent(ctx, id, kind, "", batch)
+	})
 }

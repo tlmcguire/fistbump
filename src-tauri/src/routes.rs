@@ -588,6 +588,10 @@ pub fn route_for_channel(
             Ok((Method::GET, format!("/v1/applications{qs}"), None))
         }
         "applications:stats" => Ok((Method::GET, "/v1/applications/stats".into(), None)),
+        "applications:import" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/applications/import".into(), Some(b.clone()))),
+            None => Err(bad("Expected the CSV import body.")),
+        },
         "applications:create" => match as_object(a0).filter(|b| as_id(b.get("job_id")).is_some()) {
             Some(b) => Ok((Method::POST, "/v1/applications".into(), Some(b.clone()))),
             None => Err(bad("Choose a job first.")),
@@ -608,6 +612,10 @@ pub fn route_for_channel(
         },
         "applications:get" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/applications/{id}"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "applications:events" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/events"), None)),
             None => Err(bad("Invalid application id")),
         },
         "applications:update" => match (as_id(a0), as_object(a1)) {
