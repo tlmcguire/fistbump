@@ -6,23 +6,15 @@ A local-first job application assistant. It stores a master resume (`.pdf`, `.do
 
 Fistbump uses Tauri v2, a Go backend, and SQLite.
 
-## What’s new in v0.9.2
+## What’s new in v0.10.0
 
-- **Faster startup.** The window opens immediately while the backend warms up in the background, view code loads on demand instead of at boot, and startup cleanup runs after the port is announced. Launch check: window shown in 691 ms vs backend ready at 1042 ms; the backend announces its port in 15 ms on a 17 MB database (was 160–500 ms).
-- **Theme grid alignment.** Settings theme swatch rows stay aligned with mixed label lengths.
-
-## What’s new in v0.9.1
-
-- **Semantic search.** An opt-in local embedding model matches results by meaning, folds duplicate listings together, and shows a "% similar" signal with the matched words. The toggle lives in Settings → Job search and stays greyed out until you download a model; when several models are downloaded, you pick the writing and embedding model in use.
-- **Refreshed board discovery.** The public ATS board discovery data is refreshed.
-
-## What’s new in v0.9.0
-
-- **Plugins.** Install, update, toggle, and remove plugins from a reviewed [catalog](plugin-catalog/README.md). Plugins add command palette shortcuts and search presets.
-- **Search profiles and wider search.** Save named filters, use advanced title queries such as `"security engineer" OR analyst -senior`, search up to 600 candidates per source, and add public web results without an API key.
-- **Scheduled searches.** Home shows what changed, with run history, Run now, a tray runner, and auto-shortlist rules you can preview.
-- **Connected agents.** Review MCP proposals from an inbox on Home, edit each agent's permissions, and approve grouped imports one listing at a time.
-- **Command palette.** Press Cmd or Ctrl + P to jump anywhere, run a saved search, or open approvals.
+- **Intel page, kept by Pico.** A home for what Fistbump has learned about you: taste and skills with the evidence behind them, a career record once a job lands, and sealed encrypted backups. Pico — the Personal Intel Companion — watches over it.
+- **Resume versions you can compare and edit.** Saved versions diff word by word in a read-only dialog, and Edit brings a saved version back into the import editor without touching the snapshot.
+- **Tracker CRM.** An activity log per application, reply drafts, CSV import, and analytics showing which searches get answered.
+- **Streaming AI and a friendlier setup.** Revisions stream in as they are written, the model advises on choices, a wizard walks first-run setup, and a custom titlebar gives the app a desktop feel.
+- **Bring-your-own provider.** Anthropic, Gemini and OpenAI-compatible providers can be configured in Settings with a connection check per provider; the on-device model stays the default.
+- **Dedupe awareness and company pages.** Near-duplicate listings fold together with a similarity signal, and every company gets its own page.
+- **JSON export/import and webhooks.** One JSON file carries everything for a backup or a move, and webhooks let automations react to new jobs and logged wins.
 
 See the [release notes](docs/release-notes.md) for the full list.
 
