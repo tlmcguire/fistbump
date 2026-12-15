@@ -50,8 +50,8 @@ The plan predates the `ats` package. Verified current state:
 - [x] All three items Done; acceptance criteria of each plan pass.
 - [x] `go test ./...`, `npm test`, and e2e green on the branch. (24 Go packages, 0 failures; 89 renderer tests; 93 e2e specs, all passing. `cargo test --lib` still green at 18.)
 - [x] `docs/api.md`, `docs/schema.md`, user guide updated for new query fields, posting fields, and sources. (api.md gained the skills query fields, the pay-currency posting fields and the iCIMS source; the user guide the skills search, currency handling and the new source. schema.md needs no change: Wave 2 adds no database tables or columns — the currency fields are response-only by design.)
-- [ ] `docs/planned-features.md` Phase F table updated: shipped items dropped, numbers kept stable.
-- [ ] `docs/plans/wave-overview.md` status noted.
+- [x] `docs/planned-features.md` Phase F updated: the heading carries the shipped-in-Wave-2 marker; the item numbers stay in the table.
+- [x] `docs/plans/wave-overview.md` status noted: the Wave 2 heading carries the shipped marker.
 
 ## Log
 - 2026-12-14 — Branch `feat/wave2-search-scope` created off the Wave 1 branch. Tracker added; item 23 started.
