@@ -120,10 +120,6 @@
           "website": "https://www.dataiku.com/"
         },
         {
-          "token": "etchedai",
-          "company": "Etched"
-        },
-        {
           "token": "feedzai",
           "company": "Feedzai",
           "website": "https://www.feedzai.com/"
@@ -4819,10 +4815,6 @@
           "token": "asteralabs",
           "company": "Astera Labs",
           "website": "https://www.asteralabs.com/"
-        },
-        {
-          "token": "etchedai",
-          "company": "Etched"
         },
         {
           "token": "graphcore",
