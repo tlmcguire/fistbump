@@ -329,6 +329,8 @@ window.Settings = {
     bind("pref-reduce-motion", "reduceMotion");
     bind("pref-sound-cues", "soundCues", ...checked);
     $("pref-sound-cues")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("done"); }); //a sample, so the choice is heard
+    bind("pref-sound-cues-fine", "soundCuesFine", ...checked);
+    $("pref-sound-cues-fine")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("tick"); });
     bind("pref-high-contrast", "highContrast", ...checked);
     bind("pref-underline-links", "underlineLinks", ...checked);
     bind("pref-page-size", "pageSize", control => Number(control.value));
@@ -571,7 +573,7 @@ window.Settings = {
         const rm = document.createElement("button");
         rm.type = "button";
         rm.className = "filter-chip-x";
-        rm.textContent = "×";
+        rm.append(window.UI.icon("x"));
         rm.setAttribute("aria-label", `Remove ${entry}`);
         rm.addEventListener("click", async () => {
           const next = customBoards.filter(x => x !== entry);
@@ -790,7 +792,9 @@ window.Settings = {
       }
       $("cache-size").textContent = `Using ${formatBytes(report.cache_bytes)}.`;
       $("db-size").textContent = `Using ${formatBytes(report.db_bytes)}.`;
-      $("models-size").textContent = report.models_bytes ? `Using ${formatBytes(report.models_bytes)}.` : "";
+      const modelsSize = report.models_bytes ? `Using ${formatBytes(report.models_bytes)}.` : "";
+      $("models-size").textContent = modelsSize;
+      $("models-size-2").textContent = modelsSize;
       $("partial-size").textContent = report.partial_downloads_bytes ? `Using ${formatBytes(report.partial_downloads_bytes)}.` : "";
       $("total-size").textContent = `Using ${formatBytes(report.total_bytes)}.`;
       $("data-dir").textContent = report.data_dir;
@@ -1101,6 +1105,19 @@ window.Settings = {
       else if (model.installed) state.textContent = "Downloaded on this computer.";
       else state.textContent = "Not downloaded yet.";
       info.append(name, meta, state);
+      //The model that suits this computer's memory, with the reason. It informs; it never replaces a choice.
+      if (model.recommended) {
+        const badge = document.createElement("span");
+        badge.className = "model-badge";
+        badge.textContent = "Recommended for this computer";
+        name.append(" ", badge);
+        const why = document.createElement("p");
+        why.className = "model-reason";
+        //one sentence per element, so each is translated whole
+        why.append(Object.assign(document.createElement("span"), {textContent: model.reason || ""}));
+        if (model.reason_note) why.append(" ", Object.assign(document.createElement("span"), {textContent: model.reason_note}));
+        info.append(why);
+      }
 
       const actions = document.createElement("div");
       actions.className = "setting-actions";
@@ -1146,6 +1163,7 @@ window.Settings = {
       return row;
     };
 
+    let autoPicked = false;
     const showModels = async () => {
       if (!models || !modelList) return;
       let list = [];
@@ -1157,6 +1175,13 @@ window.Settings = {
       }
       modelList.replaceChildren(...list.map(modelRow));
       applySemanticAvailability(list);
+      //Nothing chosen yet and the recommended model is already on this computer: use it, so local writing works at once.
+      const writing = list.filter(m => m.role !== "embedding");
+      const pick = writing.find(m => m.recommended && m.installed);
+      if (pick && !writing.some(m => m.selected) && !autoPicked) {
+        autoPicked = true;
+        useModel(pick);
+      }
     };
 
     //The download runs in the backend, so the page only asks how far it has come.

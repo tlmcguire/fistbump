@@ -22,7 +22,7 @@ window.Commands = (() => {
     //split the typed words the same way the labels are split, so "full-time" finds "full-time"
     const words = String(query || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     if (!words.length) return [];
-    return [...ALL, ...extra].filter(c => words.every(w => starts(`${c.label} ${c.words}`, w))).slice(0, limit);
+    return [...ALL, ...(window.Fistbump?.commands.all() || []), ...extra].filter(c => words.every(w => starts(`${c.label} ${c.words}`, w))).slice(0, limit);
   };
   const mount = () => {
     const {el} = window.DomHelpers;

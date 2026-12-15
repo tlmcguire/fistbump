@@ -857,6 +857,11 @@ pub async fn ipc_call(
         "calendar:busy" => crate::calendar::busy().await,
         "calendar:open-ics" => crate::calendar::open_ics(&app, a0, args.get(1)),
         "relay:similar" | "relay:report" | "relay:share-boards" | "relay:boards" | "relay:share-listing" | "relay:listings" | "relay:plugin-install" => crate::relay::call(channel.as_str(), a0).await,
+        "app:menuModel" => crate::menus::menu_model(),
+        "app:menuInvoke" => match a0.and_then(|v| v.as_str()) {
+            Some(id) => crate::menus::invoke(&app, id),
+            None => bad("The menu item must be a string"),
+        },
         "app:setMenuState" => match a0 {
             Some(v) if v.is_object() => crate::menus::set_menu_state(&app, v),
             _ => bad("The menu state must be an object"),

@@ -1,6 +1,6 @@
 # 33. Hardware-aware model advice
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Planned
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Shipped (macOS reads total memory only, so its free-memory advice is off; Windows and Linux read free memory)
 **Depends on:** nothing. Uses the existing per-platform memory readers (`backend/internal/ai/mem_darwin.go`, `mem_linux.go`, `mem_windows.go`).
 
 ## Goal
@@ -28,25 +28,25 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Recommendation function + tests (4/8/16/32/64 GB cases, low-free-RAM case).
-- [ ] Expose via `/v1/ai/status` or a small `/v1/models/recommendation` field.
+- [x] Recommendation function + tests (4/8/16/32/64 GB cases, low-free-RAM case).
+- [x] Expose via `/v1/ai/status` or a small `/v1/models/recommendation` field.
 
 ### Phase 2 — Renderer
-- [ ] Badge + explanation line in the model picker; auto-select on first local-mode enable when nothing chosen.
-- [ ] Settings copy in Pico's voice; no speed promises.
+- [x] Badge + explanation line in the model picker; auto-select on first local-mode enable when nothing chosen.
+- [x] Settings copy in Pico's voice; no speed promises.
 
 ### Phase 3 — Docs & tests
-- [ ] api.md; user guide; e2e for badge presence with a fake memory reading.
+- [x] api.md; user guide; e2e for badge presence with a fake memory reading.
 
 ## API / schema changes
 - `/v1/models` rows gain `recommended` + `reason`; or `/v1/ai/status` gains `recommended_model`. No DB change.
 
 ## Acceptance criteria
-- [ ] On an 8 GB machine the recommendation is a small model; on 32 GB it can be larger — table tests prove the mapping.
-- [ ] With low free RAM, the recommendation downshifts or explains why not to download now.
-- [ ] A user-chosen model is never overridden by the recommendation.
-- [ ] Explanation text names RAM and the model; no speed claims.
-- [ ] `go test ./...` passes.
+- [x] On an 8 GB machine the recommendation is a small model; on 32 GB it can be larger — table tests prove the mapping.
+- [x] With low free RAM, the recommendation downshifts or explains why not to download now.
+- [x] A user-chosen model is never overridden by the recommendation.
+- [x] Explanation text names RAM and the model; no speed claims.
+- [x] `go test ./...` passes.
 
 ## Risks & notes
 - Free-RAM readings are noisy; recommend on totals with a free-RAM sanity check, not instantaneous values.

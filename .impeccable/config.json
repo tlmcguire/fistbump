@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(0.34, 1.4, 0.64, 1)",
+        "createdAt": "2026-12-14T20:56:31.685Z",
+        "reason": "intentional 1.4 overshoot on transient surfaces; the UI handoff asks for slight overshoot on menus, toasts and switches, and reduce-motion gates it"
+      }
+    ]
+  }
+}
