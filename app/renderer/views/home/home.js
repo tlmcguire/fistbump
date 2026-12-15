@@ -526,7 +526,7 @@
         scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
         activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
         week: el("section", {class: "paper home3-week", "aria-labelledby": "home-week-h"}),
-        pipe: el("section", {class: "paper home3-pipe", "aria-labelledby": "home-pipe-h"}),
+        pipe: el("section", {class: "home3-pipe", "aria-labelledby": "home-pipe-h"}),
         matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
       };
       scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, parts.activity,
@@ -573,22 +573,14 @@
         el("span", {class: "home3-step-label", text: x.label}))));
     }
 
-    //A step finished since the last visit is Pico's moment. The first visit only records where you are.
-    const MOMENTS = {
-      0: {pose: "14-writing.png", title: "Your resume is ready", text: "Every version you tailor will start from it."},
-      1: {pose: "07-results-found.png", title: "A job to aim at", text: "Now we can see what it asks for and what you already have."},
-      2: {pose: "17-tailoring-in-progress.png", title: "Tailored", text: "Your resume now speaks to that job, and you approved every word."},
-      3: {pose: "20-pdf-exported.png", title: "Application sent", text: "That is the hard part. I’ll keep track of what comes next."},
-      4: {pose: "home/03-youve-got-this.png", title: "An interview", text: "They want to meet you. The tracker has practice questions for it."},
-    };
+    //A step finished since the last visit is Pico's moment (UI.moment). The first visit only records where you are.
     function celebrate(state) {
       const {doneCount} = journey(state);
       let seen = null;
       try { seen = JSON.parse(localStorage.getItem("fistbump.journey")); } catch {}
       try { localStorage.setItem("fistbump.journey", JSON.stringify(doneCount)); } catch {}
       if (!Number.isInteger(seen) || doneCount <= seen) return;
-      const m = MOMENTS[doneCount - 1];
-      if (m) window.UI?.milestone?.(`journey-${doneCount - 1}`, m);
+      window.UI?.moment?.(doneCount - 1);
     }
 
     // ----- Greeting and Up next -----
@@ -662,7 +654,7 @@
     function upNext({kicker, title, detail, action, onclick, urgent = false, own = false}) {
       return el("div", {class: "paper home3-next"},
         el("div", {class: "home3-next-text"},
-          el("span", {class: urgent ? "home3-kicker urgent" : "home3-kicker", text: kicker}),
+          urgent ? el("span", {class: "home3-kicker urgent", text: kicker}) : null, //only a deadline earns a label above the heading
           el("h2", {class: "display-l", translate: own ? "no" : undefined, text: title}), //a job's name is not translated
           detail ? el("p", {class: "ink-2", text: detail}) : null),
         el("button", {type: "button", class: "btn btn-primary", text: action, onclick}));

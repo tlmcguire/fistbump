@@ -162,7 +162,12 @@ window.FistBumpAPI = {
     const plain = window.FistBumpAPI.applications[name];
     window.FistBumpAPI.applications[name] = async (...args) => {
       const app = await plain(...args);
-      if (args.some(a => a && typeof a === "object" && "status" in a)) window.Sound?.cue(app?.status === "Offered" ? "offer" : app?.status === "Applied" ? "sent" : "");
+      if (args.some(a => a && typeof a === "object" && "status" in a)) {
+        window.Sound?.cue(app?.status === "Offered" ? "offer" : app?.status === "Applied" ? "sent" : "");
+        if (app?.status === "Offered") window.UI?.moment?.("offer");
+        else if (app?.status === "Applied") window.UI?.moment?.(3);
+        else if (app?.status === "Interviewing") window.UI?.moment?.(4);
+      }
       return app;
     };
   }

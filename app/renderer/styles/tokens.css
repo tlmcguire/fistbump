@@ -126,6 +126,7 @@
   --c-1e2131: #1e2131;
   --c-2b2f42: #2b2f42;
   --c-151a4a: #151a4a;
+  --font-voice: "Pico Hand", var(--theme-font-display, var(--display)); /* Pico's own lettering: its bubbles and moments, never controls or data. Falls back to the display face until the font file is installed. */
   --on-mark: var(--c-151a4a); /* text on the --mark fill: dark in every theme, since --mark is always light */
   --c-8cc2ff: #8cc2ff;
   --mint-0: rgba(143, 227, 176, 0);

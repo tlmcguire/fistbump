@@ -901,4 +901,6 @@ window.I18n.add("es", {
   "That is the hard part. I’ll keep track of what comes next.": "Esa es la parte difícil. Yo sigo lo que venga después.",
   "An interview": "Una entrevista",
   "They want to meet you. The tracker has practice questions for it.": "Quieren conocerte. El seguimiento tiene preguntas de práctica.",
+  "An offer": "Una oferta",
+  "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
 });

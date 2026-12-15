@@ -486,6 +486,7 @@
     };
 
     //v3: how ready the master resume is, with each missing piece one click from its field
+    let readyPct = null; //the last readiness shown, so a resume finished here can be told from one that arrived finished
     const readySection = el("section", {class: "resume-section paper paper-adapt rs3-ready", "aria-labelledby": "resume-ready-h"});
     const drawReady = async () => {
       const m = await api().resume.get().catch(() => null);
@@ -502,6 +503,9 @@
       }
       const total = done.length + gaps.length;
       const pct = total ? Math.round((done.length / total) * 100) : 0;
+      //finishing the resume while you are here is Pico's moment; arriving at one that was already complete is not
+      if (readyPct !== null && readyPct < 100 && pct === 100) window.UI?.moment?.(0);
+      readyPct = pct;
       fill(readySection,
         el("div", {class: "paper-head"}, el("h2", {id: "resume-ready-h", text: "Ready to tailor?"})),
         el("div", {class: "rs3-big"}, window.UI.stat(el("b", {class: "num", text: p ? `${pct}%` : "0%"}), p ? pct : 0, "resume:ready", "%"), el("span", {text: "complete"})),
@@ -527,7 +531,9 @@
         versionForm,
         versionsList));
  
-    container.replaceChildren(toolbar, el("div", {class: "content resume-content"}, editor, side));
+    //The cards join the page once they are filled, so they do not grow and push each other down as their content arrives.
+    const content = el("div", {class: "content resume-content"}, editor, side);
+    container.replaceChildren(toolbar);
  
     // --- Preview ---
  
@@ -1209,7 +1215,7 @@
       renderEntries();
       renderCustomSections();
       refreshPreview();
-      await loadVersions();
+      try { await loadVersions(); } finally { if (!disposed) container.append(content); }
     })();
 
     // Home opens this view at something to fill in or look at: {field} in the profile, {kind, id, field}

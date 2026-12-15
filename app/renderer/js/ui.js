@@ -55,7 +55,7 @@ window.UI = (() => {
 
   //Asks a question in a dialog and gives true or false. Esc, backdrop click, and Cancel give false.
   //{confirm, cancel, danger, title}; cancel: null makes it a notice with one button.
-  const ask = (message, {confirm = "OK", cancel = "Cancel", danger = false, title = null} = {}) => new Promise(resolve => {
+  const ask = (message, {confirm = "OK", cancel = "Cancel", danger = false, title = null, pose = null} = {}) => new Promise(resolve => {
     const previous = document.activeElement;
     const dialog = make("dialog", {class: "ask", "aria-label": title || "Confirm"});
     let done = false;
@@ -78,6 +78,7 @@ window.UI = (() => {
     const yes = make("button", {type: "button", class: danger ? "danger-solid" : "primary", text: confirm, onclick: () => finish(true)});
     const no = cancel === null ? null : make("button", {type: "button", text: cancel, onclick: () => finish(false)});
     dialog.append(...[
+      pose ? pico(pose, "ask-pico") : null,
       title ? make("h2", {text: title}) : null,
       make("p", {text: message}),
       make("div", {class: "ask-actions"}, no, yes),
@@ -89,7 +90,8 @@ window.UI = (() => {
     (danger && no ? no : yes).focus();
   });
 
-  const alert = (message, title = null) => ask(message, {cancel: null, title});
+  //An alert is nearly always bad news, so Pico stands in it with the "something went wrong" pose; a plain notice passes {pose: null}.
+  const alert = (message, title = null, {pose = "29-something-went-wrong.png"} = {}) => ask(message, {cancel: null, title, pose});
 
   //A button for something that cannot be undone asks to be pressed again within a few seconds.
   const confirmFirst = (button, label, action) => {
@@ -258,6 +260,17 @@ window.UI = (() => {
     return true;
   };
 
+  //The steps between a blank profile and an interview each get one moment, shown once, ever, wherever the step is finished.
+  const MOMENTS = {
+    0: {pose: "14-writing.png", title: "Your resume is ready", text: "Every version you tailor will start from it."},
+    1: {pose: "07-results-found.png", title: "A job to aim at", text: "Now we can see what it asks for and what you already have."},
+    2: {pose: "17-tailoring-in-progress.png", title: "Tailored", text: "Your resume now speaks to that job, and you approved every word."},
+    3: {pose: "20-pdf-exported.png", title: "Application sent", text: "That is the hard part. I’ll keep track of what comes next."},
+    4: {pose: "home/03-youve-got-this.png", title: "An interview", text: "They want to meet you. The tracker has practice questions for it."},
+    offer: {pose: "fun-screen/06-achievement.png", title: "An offer", text: "You earned this one. Take your time deciding."},
+  };
+  const moment = key => MOMENTS[key] ? milestone(`journey-${key}`, MOMENTS[key]) : false;
+
   //A quiet notice with an Undo, for an action that can be taken back: it does the thing at once and leaves a few seconds
   //to change one's mind, instead of asking first. undoable("Moved to Trash", {undo: async () => ...}). One shows at a time;
   //a new one replaces it. If undo fails, the failure is said in the notice instead.
@@ -292,5 +305,5 @@ window.UI = (() => {
     return {dismiss};
   };
 
-  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, undoable};
+  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, moment, undoable};
 })();

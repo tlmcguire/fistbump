@@ -186,6 +186,7 @@
         const groups = [];
         if (!entries.length) {
           groups.push(el("div", {class: "jl3-empty"},
+            window.UI.pico("33-empty-tracker.png", "jl3-empty-pico"),
             el("b", {text: "No jobs yet"}),
             el("p", {class: "ink-2", text: "Search the job boards, paste a link, or paste a posting into the bar below. Every job you save shows up here."}),
             el("button", {type: "button", class: "btn btn-primary", text: "Find jobs", onclick: () => window.Omnibox?.focus()})));

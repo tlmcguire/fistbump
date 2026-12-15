@@ -893,4 +893,6 @@ window.I18n.add("de", {
   "That is the hard part. I’ll keep track of what comes next.": "Das ist der schwere Teil. Ich behalte im Blick, was als Nächstes kommt.",
   "An interview": "Ein Gespräch",
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
+  "An offer": "Ein Angebot",
+  "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
 });
