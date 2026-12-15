@@ -14,7 +14,6 @@ test('Home draws the journey, Pico names the next step, and a finished step gets
   await expect(thread.locator('li.done')).toHaveCount(1);
   await expect(thread.locator('li.now')).toContainText('Job saved');
   await expect(window.locator('.home3-scene')).toContainText('save it');
-  await window.screenshot({ path: '/private/tmp/claude-501/s/333666081316/scratchpad/journey-1.png' });
   // the first visit only records where you are; saving a job is the moment
   await expect(window.locator('.milestone')).toHaveCount(0);
   await window.evaluate(() => window.api.jobs.create({ source: 'pasted', position_title: 'Analyst', company_name: 'Acme', raw_text: 'Role\n\nRequirements:\n- SQL' }));
@@ -22,5 +21,4 @@ test('Home draws the journey, Pico names the next step, and a finished step gets
   await window.evaluate(() => window.App.go('home'));
   await expect(window.locator('.milestone')).toContainText('A job to aim at');
   await expect(window.getByRole('list', { name: 'Your progress' }).locator('li.now')).toContainText('Tailored');
-  await window.screenshot({ path: '/private/tmp/claude-501/s/333666081316/scratchpad/journey-2.png' });
 });
