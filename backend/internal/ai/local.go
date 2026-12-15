@@ -369,7 +369,7 @@ func launchServer(ctx context.Context, binary string, env []string, m Model, dat
 	}
 	client := NewRemote()
 	client.Label = EngineLocal
-	if err := client.Configure(base+"/v1", m.ID, key); err != nil {
+	if err := client.Configure(base+"/v1", m.ID, key, ProviderOpenAI); err != nil {
 		stopProcess(cmd, exited, stopTimeout)
 		return nil, nil, nil, err
 	}

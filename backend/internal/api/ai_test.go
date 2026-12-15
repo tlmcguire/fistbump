@@ -92,6 +92,37 @@ func TestRemoteValidation(t *testing.T) {
 	expectField(t, call(t, s, "PUT", "/v1/settings", `{"ai.remote.base_url":"http://api.example.com/v1"}`), "ai.remote.base_url")
 }
 
+func TestRemoteProviderSelection(t *testing.T) {
+	s, _, _ := newAIServer(t)
+
+	// The provider is chosen with the base URL and model; the default stays openai.
+	rec := call(t, s, "PUT", "/v1/ai/remote", `{"base_url":"https://api.anthropic.com/v1","model":"claude-sonnet-4-5","api_key":"k","provider":"anthropic"}`)
+	expect(t, rec, 200)
+	st := status(t, s)
+	if st.Remote.Provider != "anthropic" || st.Remote.BaseURL != "https://api.anthropic.com/v1" {
+		t.Errorf("after anthropic: %+v", st.Remote)
+	}
+	if body := call(t, s, "GET", "/v1/settings", "").Body.String(); !strings.Contains(body, `"anthropic"`) {
+		t.Errorf("provider not persisted: %s", body)
+	}
+
+	// An unknown provider is a validation error, not an internal one.
+	expectField(t, call(t, s, "PUT", "/v1/ai/remote", `{"base_url":"https://api.example.com/v1","model":"m","provider":"claude"}`), "provider")
+
+	// The generic settings route validates the provider the same way.
+	expect(t, call(t, s, "PUT", "/v1/settings", `{"ai.remote.provider":"gemini"}`), 200)
+	if status(t, s).Remote.Provider != "gemini" {
+		t.Errorf("settings route did not switch the provider")
+	}
+	expectField(t, call(t, s, "PUT", "/v1/settings", `{"ai.remote.provider":"mistral"}`), "ai.remote.provider")
+
+	// Clearing goes back to the default.
+	expect(t, call(t, s, "DELETE", "/v1/ai/remote", ""), 204)
+	if p := status(t, s).Remote.Provider; p != "openai" {
+		t.Errorf("after clear provider = %q, want openai", p)
+	}
+}
+
 func TestHostedProviderWithoutKeyIsSkipped(t *testing.T) {
 	s, _, _ := newAIServer(t)
 	expect(t, call(t, s, "PUT", "/v1/ai/remote", `{"base_url":"https://api.example.com/v1","model":"m"}`), 200)

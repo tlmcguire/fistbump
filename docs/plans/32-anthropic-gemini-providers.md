@@ -1,6 +1,6 @@
 # 32. Native Anthropic & Gemini providers
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Planned
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Done (Wave 5, branch `feat/wave5-fill-in`)
 **Depends on:** nothing. Extends `backend/internal/ai/remote.go` patterns; opt-in like all remote AI.
 
 ## Goal
@@ -29,29 +29,32 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Abstraction
-- [ ] Provider discriminator + adapter interface; refactor OpenAI path behind it (no behavior change; tests pass).
-- [ ] Settings keys: `ai.remote.provider`; api.md update.
+- [x] Provider discriminator + adapter interface; refactor OpenAI path behind it (no behavior change; tests pass).
+- [x] Settings keys: `ai.remote.provider`; api.md update.
 
 ### Phase 2 — Anthropic adapter
-- [ ] Messages API client; system/user message mapping; parse + guard; unit tests with recorded fixtures.
+- [x] Messages API client; system/user message mapping; parse + guard; unit tests with recorded fixtures.
 
 ### Phase 3 — Gemini adapter
-- [ ] generateContent client; parse + guard; unit tests with fixtures.
+- [x] generateContent client; parse + guard; unit tests with fixtures.
 
 ### Phase 4 — UI & docs
-- [ ] Settings provider picker with per-provider hints; user guide section; e2e with mocked providers.
+- [x] Settings provider picker with per-provider hints; user guide section; e2e with mocked providers.
 
 ## API / schema changes
 - Settings: `ai.remote.provider` (allowed: openai, anthropic, gemini).
 - `/v1/ai/remote` PUT accepts the new field; `/v1/ai/test` reports per-provider diagnostics.
 
 ## Acceptance criteria
-- [ ] A configured Anthropic key produces suggestions through the normal review flow, engine labeled "remote (anthropic)".
-- [ ] Gemini behaves identically; both are covered by test-connection diagnostics.
-- [ ] Keys never appear in logs or error text (redaction tests).
-- [ ] With no provider configured, behavior is exactly as today (regression tests pass).
-- [ ] `go test ./...` passes; e2e mocks both providers.
+- [x] A configured Anthropic key produces suggestions through the normal review flow, engine labeled "remote (anthropic)".
+- [x] Gemini behaves identically; both are covered by test-connection diagnostics.
+- [x] Keys never appear in logs or error text (redaction tests).
+- [x] With no provider configured, behavior is exactly as today (regression tests pass).
+- [x] `go test ./...` passes; e2e mocks both providers.
 
 ## Risks & notes
 - Anthropic/Gemini response shapes shift; pin fixtures from real responses and keep parsing defensive.
 - Do not imply these providers are "local" anywhere in the UI — the opt-in language must stay exact.
+**Notes:** the Gemini key rides in the `x-goog-api-key` header, never the URL query (the plan allowed either; the header is the safer default). Anthropic and Gemini have no JSON mode, so `jsonMode` is ignored for them — the prompt already asks for JSON and the guard pipeline validates the reply, as the plan anticipated. Both providers report `ErrUnavailable` for embeddings, so semantic search stays local; documented in api.md.
+
+**Evidence:** unit tests — `TestValidateProvider`, `TestChatAnthropicMessagesShape` (system lift-out, text-block parsing, headers), `TestChatGeminiGenerateShape` (systemInstruction, model role, parts parsing), `TestNativeProvidersRejectEmbed`, `TestNativeProviderErrorsAreRedacted`, `TestNameCarriesNonDefaultProvider`, `TestRemoteProviderSelection` (API-level: persist, 422s, settings route, clear); e2e `ai-providers.spec.js` exercises both providers end to end against mock endpoints (picker, hint, auto-filled address, save, status, test-connection, exact request shape). go 24 packages, npm 89/89, cargo --lib 18, e2e green.

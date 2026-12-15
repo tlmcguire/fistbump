@@ -158,8 +158,9 @@ func run() error {
 	{
 		baseURL, _ := values["ai.remote.base_url"].(string)
 		model, _ := values["ai.remote.model"].(string)
+		provider, _ := values["ai.remote.provider"].(string)
 		if baseURL != "" {
-			if err := remote.Configure(baseURL, model, ""); err != nil {
+			if err := remote.Configure(baseURL, model, "", provider); err != nil {
 				slog.Warn("ignoring the saved remote provider", "error", err)
 			}
 		}

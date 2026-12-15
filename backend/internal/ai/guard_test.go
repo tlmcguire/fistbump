@@ -226,7 +226,7 @@ func TestModelThatSkipsGetsRulesGapFillWithLabels(t *testing.T) {
 		}
 		reply(w, `{"proposed": "- Cleaned and joined order data with SQL\n- Automated a monthly report with Python\n- Built weekly sales dashboards in Tableau for the regional team"}`)
 	})
-	remote.Configure(s.URL+"/v1", "m", "")
+	remote.Configure(s.URL+"/v1", "m", "", "")
 	drafts, engine, err := Engines{Remote: remote, Rules: Rules{}}.Run(context.Background(), "auto", r)
 	if err != nil {
 		t.Fatal(err)

@@ -713,6 +713,13 @@
                                         <p>Turning this on sends your resume text and the job posting to the address you enter. It is off until you save one, and the key stays on this computer, encrypted.</p>
                                     </div>
                                     <div class="ai-remote">
+                                        <label for="ai-provider">Provider</label>
+                                        <select id="ai-provider">
+                                            <option value="openai">OpenAI-compatible</option>
+                                            <option value="anthropic">Anthropic (Claude)</option>
+                                            <option value="gemini">Google (Gemini)</option>
+                                        </select>
+                                        <p id="ai-provider-hint" class="hint"></p>
                                         <label for="ai-base-url">Address</label>
                                         <input id="ai-base-url" type="url" placeholder="https://api.example.com/v1" autocomplete="off">
                                         <label for="ai-model">Model</label>

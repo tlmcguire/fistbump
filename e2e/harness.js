@@ -103,6 +103,10 @@ function routeRequest(channel, args) {
     'storage:report': () => ['GET', '/v1/storage'],
     'storage:cleanup': () => ['POST', '/v1/storage/cleanup', a0],
     'ai:status': () => ['GET', '/v1/ai/status'],
+    'ai:setMode': () => ['PUT', '/v1/ai/mode', {mode: a0}],
+    'ai:setRemote': () => ['PUT', '/v1/ai/remote', a0],
+    'ai:clearRemote': () => ['DELETE', '/v1/ai/remote'],
+    'ai:test': () => ['POST', '/v1/ai/test', {engine: a0}],
     'models:list': () => ['GET', '/v1/models'],
     'jobs:create': () => ['POST', '/v1/jobs', a0],
     'jobs:parse': () => ['POST', '/v1/jobs/parse', { raw_text: a0 }],
@@ -216,7 +220,7 @@ const CLIENT_SHIM = `
     revisions: group('revisions', { create: 0, queue: 0, list: 0, get: 0, cancel: 0, delete: 0 }),
     suggestions: group('suggestions', { accept: 0, reject: 0, edit: 0 }),
     tailored: group('tailored', { create: 0, createBlank: 0, list: 0, library: 0, get: 0, update: 0, diff: 0, delete: 0, export: 0, previewPdf: 0 }),
-    ai: group('ai', { status: 0, setMode: 0, setRemote: 0, clearRemote: 0, test: 0 }),
+    ai: group('ai', { status: 0, setMode: 0, setRemote: 0, clearRemote: 0, test: 0, mockProvider: 'ai:mockProvider', mockRequests: 'ai:mockRequests' }),
     shell: group('shell', { showItem: 0 }),
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
@@ -252,6 +256,8 @@ async function startHarness(dataDir) {
   const apiBase = `http://${HOST}:${port}`;
   // The agent token a test:agentConnect call created, reused by test:catalogImport.
   let agentToken = '';
+  // Item 32: fake Anthropic/Gemini endpoints on loopback, started on demand by ai:mockProvider.
+  const mockProviders = {};
 
   const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/__rpc') {
@@ -310,6 +316,44 @@ async function startHarness(dataDir) {
         const buf = Buffer.from(await r.arrayBuffer());
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ data_base64: buf.toString('base64') }));
+        return;
+      }
+      // Item 32: a mock provider endpoint so e2e exercises the native Anthropic and Gemini
+      // adapters end to end. The mock speaks on loopback (the backend reaches it), answers
+      // both message shapes, and records every request for assertions.
+      if (channel === 'ai:mockProvider') {
+        const provider = args[0] === 'gemini' ? 'gemini' : 'anthropic';
+        let rec = mockProviders[provider];
+        if (!rec) {
+          const seen = [];
+          const srv = http.createServer(async (req, res) => {
+            let body = '';
+            for await (const chunk of req) body += chunk;
+            seen.push({
+              path: req.url,
+              'x-api-key': req.headers['x-api-key'] || null,
+              'x-goog-api-key': req.headers['x-goog-api-key'] || null,
+              'anthropic-version': req.headers['anthropic-version'] || null,
+              body: JSON.parse(body || '{}'),
+            });
+            const reply = req.url.endsWith('/messages')
+              ? { content: [{ type: 'text', text: 'pong from the mock' }] }
+              : { candidates: [{ content: { parts: [{ text: 'pong from the mock' }] } }] };
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify(reply));
+          });
+          await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve));
+          rec = { srv, seen, port: srv.address().port };
+          mockProviders[provider] = rec;
+        }
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ provider, base_url: `http://127.0.0.1:${rec.port}${provider === 'gemini' ? '/v1beta' : '/v1'}` }));
+        return;
+      }
+      if (channel === 'ai:mockRequests') {
+        const rec = mockProviders[args[0]];
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(rec ? rec.seen : []));
         return;
       }
       const route = routeRequest(channel, args);
@@ -395,6 +439,7 @@ async function startHarness(dataDir) {
       });
     },
     async close() {
+      for (const rec of Object.values(mockProviders)) await new Promise(resolve => rec.srv.close(resolve));
       await new Promise((resolve) => server.close(resolve));
       await stopBackend(child);
     },

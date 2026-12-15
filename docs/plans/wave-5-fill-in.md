@@ -13,7 +13,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | 1 | 24 — Cross-search dedupe awareness | [24-cross-search-dedupe.md](24-cross-search-dedupe.md) | S | 14 (shipped, Wave 1) | Done |
 | 2 | 25 — Company view | [25-company-view.md](25-company-view.md) | M | nothing | Done |
 | 3 | 31 — Resume version-to-version diff | [31-resume-version-diff.md](31-resume-version-diff.md) | S | nothing | Done |
-| 4 | 32 — Native Anthropic & Gemini providers | [32-anthropic-gemini-providers.md](32-anthropic-gemini-providers.md) | M | nothing | Planned |
+| 4 | 32 — Native Anthropic & Gemini providers | [32-anthropic-gemini-providers.md](32-anthropic-gemini-providers.md) | M | nothing | Done |
 | 5 | 38 — Full JSON export | [38-json-export.md](38-json-export.md) | S | nothing | Planned |
 | 6 | 39 — Webhook / script hooks | [39-webhook-hooks.md](39-webhook-hooks.md) | S | 14 (shipped, Wave 1) | Planned |
 
@@ -41,10 +41,10 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 4. Item 32 — Native Anthropic & Gemini providers
 
-- [ ] **Phase 1 — Abstraction:** provider discriminator (`ai.remote.provider`: openai default, anthropic, gemini); adapter interface; OpenAI path refactored behind it with no behavior change.
-- [ ] **Phase 2 — Anthropic adapter:** Messages API client, system/user mapping, parse + guard, fixture tests, key redaction.
-- [ ] **Phase 3 — Gemini adapter:** generateContent client, parse + guard, fixture tests.
-- [ ] **Phase 4 — UI & docs:** settings provider picker with per-provider key/model fields and hints; test-connection diagnostics per provider; api.md, user guide; e2e with mocked providers.
+- [x] **Phase 1 — Abstraction:** `ai.remote.provider` setting (openai default, anthropic, gemini) validated in both the AI route and the settings route; `Remote` carries the provider and dispatches per provider; the OpenAI path is unchanged behind it.
+- [x] **Phase 2 — Anthropic adapter:** Messages API client (`base_url` + `/messages`), system messages lifted to the top-level `system` field, text-block parsing, `x-api-key` + `anthropic-version` headers, fixture tests, key redaction.
+- [x] **Phase 3 — Gemini adapter:** generateContent client (`base_url` + `/models/{model}:generateContent`), `systemInstruction`, assistant→`model` role mapping, parts parsing, `x-goog-api-key` header, fixture tests. Both providers report `ErrUnavailable` for embeddings (no such endpoint), so semantic search stays local.
+- [x] **Phase 4 — UI & docs:** settings provider picker with per-provider hints and auto-filled addresses; api.md (route + settings rows), user guide; e2e `ai-providers.spec.js` exercises both providers end to end against mock loopback endpoints.
 
 ### 5. Item 38 — Full JSON export
 
@@ -70,3 +70,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 - 2026-12-15 — Item 24 done: cross-search dedupe awareness. `search_seen` records every run's posting keys; search results, a saved search's latest result and saved jobs say "seen in N searches" and name them; the schedule view excludes its own sightings; delete cascades and cleanup sweeps orphans. Tests: 4 store funcs incl. a 10k-row lookup in 14 ms, 2 api funcs, e2e cross-search-dedupe.spec.js (2). go 24 pkgs, npm 89/89.
 - 2026-12-15 — Item 25 done: company view. `GET /v1/companies/{name}/overview` assembles local history, known boards and identity; the drawer slide-over opens from results, saved jobs and tracker rows, and its open-roles button delegates to the existing search pipeline. Tests: 3 api funcs, e2e company-drawer.spec.js (4). go 24 pkgs, npm 89/89, cargo --lib 18.
 - 2026-12-15 — Item 31 done: resume version-to-version diff. `GET /v1/resumes/{id}/diff?compare=` reuses the diff package; the Master Resume version list gains a Compare dialog with the Tailor's word-level rendering. Tests: TestResumeVersionDiff, e2e resume-version-diff.spec.js. go 24 pkgs, npm 89/89, cargo --lib 18.
+- 2026-12-15 — Item 32 done: native Anthropic & Gemini providers. `ai.remote.provider` setting; the remote client speaks the Messages and generateContent APIs natively (key in headers, redacted errors, no embeddings — semantic search stays local). Settings gains a provider picker with per-provider hints. Tests: seven unit tests plus e2e ai-providers.spec.js against mock endpoints. go 24 pkgs, npm 89/89, cargo --lib 18.

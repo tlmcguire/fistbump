@@ -378,7 +378,7 @@ Errors: `400` for malformed JSON, `422` for a bad query, `502` with the upstream
 |-------|---------|----------|----|
 | `GET /v1/ai/status` | none | `{ "mode": "auto", "active_engine": "local", "local": { "model": "", "installed": true, "running": false, "available": true }, "remote": { "configured": true, "needs_key": false, "base_url": "", "model": "", "has_key": true } }`. `needs_key` is true for a hosted provider (not loopback) with no key in memory; such a provider is skipped in `auto` mode and a forced `remote` returns `503`. `local.available` is false when `llama-server` is not bundled next to the backend. `active_engine` is `""` when the mode has no engine that can run. | Reads `settings` |
 | `PUT /v1/ai/mode` | `{ "mode": "auto" }`. One of `auto`, `local`, `remote`, `rules`. | Same as status | UPSERT `settings` (`ai.mode`) |
-| `PUT /v1/ai/remote` | `{ "base_url": "https://api.example.com/v1", "model": "name", "api_key": "..." }`. `api_key` is optional (omit for keyless Ollama). `base_url` must be HTTPS unless the host is loopback. | Same as status. The key is never echoed back. | UPSERT `settings` (`ai.remote.base_url`, `ai.remote.model`). **The key is held in memory only and never written to the DB.** |
+| `PUT /v1/ai/remote` | `{ "base_url": "https://api.example.com/v1", "model": "name", "api_key": "...", "provider"?: "openai" }`. `api_key` is optional (omit for keyless Ollama). `base_url` must be HTTPS unless the host is loopback. `provider` is `openai` (default), `anthropic` or `gemini`; the client then speaks that provider's native API — Anthropic Messages (`base_url` like `https://api.anthropic.com/v1`) or Gemini generateContent (`base_url` like `https://generativelanguage.googleapis.com/v1beta`). Anthropic and Gemini have no embeddings endpoint, so semantic features stay local with those providers. `422` on an unknown provider. | Same as status, including `remote.provider`. The key is never echoed back. | UPSERT `settings` (`ai.remote.base_url`, `ai.remote.model`, `ai.remote.provider`). **The key is held in memory only and never written to the DB.** |
 | `DELETE /v1/ai/remote` | none | `204` | Clears the remote settings and drops the in-memory key |
 | `POST /v1/ai/test` | `{ "engine": "local" }` or `"remote"` | `{ "ok": true, "latency_ms": 840, "sample": "pong", "error": null }`. Failures return `ok: false` with `error`, still `200`. | None |
 
@@ -434,6 +434,7 @@ The table stores values as text. The API converts them to JSON types.
 | `ai.idle_minutes` | integer, at least 1 | `5` | Yes |
 | `ai.remote.base_url` | string | `""` | No |
 | `ai.remote.model` | string | `""` | No |
+| `ai.remote.provider` | string: `openai`, `anthropic`, `gemini` (empty means `openai`) | `""` | No |
 | `jobs.retention_days` | integer, at least 1 | `30` | Yes |
 | `jobs.trash_days` | integer, at least 1 | `7` | Yes |
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |

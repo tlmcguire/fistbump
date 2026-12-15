@@ -24,9 +24,31 @@ type Message struct {
 
 // RemoteConfig is what the status route may show. It never holds the key.
 type RemoteConfig struct {
-	BaseURL string
-	Model   string
-	HasKey  bool
+	BaseURL  string
+	Model    string
+	HasKey   bool
+	Provider string // openai (default), anthropic or gemini
+}
+
+// The providers the remote client can speak. openai is the OpenAI-compatible
+// /chat/completions shape (a hosted provider, Ollama, or the local llama-server);
+// anthropic and gemini are their native Messages and generateContent APIs.
+const (
+	ProviderOpenAI    = "openai"
+	ProviderAnthropic = "anthropic"
+	ProviderGemini    = "gemini"
+)
+
+// ValidateProvider normalizes a provider name: empty means openai, anything else
+// must be one of the three.
+func ValidateProvider(p string) (string, error) {
+	switch strings.TrimSpace(p) {
+	case "":
+		return ProviderOpenAI, nil
+	case ProviderOpenAI, ProviderAnthropic, ProviderGemini:
+		return strings.TrimSpace(p), nil
+	}
+	return "", errors.New("provider must be openai, anthropic or gemini")
 }
 
 // Configured reports whether a base URL and model are set.
@@ -38,17 +60,20 @@ func (c RemoteConfig) NeedsKey() bool {
 	return c.Configured() && !c.HasKey && !isLoopbackURL(c.BaseURL)
 }
 
-// Remote is a client for any OpenAI-compatible chat API: a hosted provider, Ollama, or the
-// local llama-server. The key is held in memory only and never logged or returned.
+// Remote is a client for one remote AI provider: an OpenAI-compatible chat API
+// (a hosted provider, Ollama, or the local llama-server), Anthropic's Messages API,
+// or Gemini's generateContent API. The key is held in memory only and never logged
+// or returned.
 type Remote struct {
 	// Label is the engine name on drafts: EngineRemote, or EngineLocal when Local drives it.
 	Label string
 
-	mu      sync.Mutex
-	baseURL string
-	model   string
-	key     string
-	client  *http.Client
+	mu       sync.Mutex
+	baseURL  string
+	model    string
+	key      string
+	provider string
+	client   *http.Client
 }
 
 const (
@@ -59,7 +84,7 @@ const (
 
 // NewRemote returns an unconfigured client.
 func NewRemote() *Remote {
-	r := &Remote{Label: EngineRemote}
+	r := &Remote{Label: EngineRemote, provider: ProviderOpenAI}
 	r.client = &http.Client{
 		Timeout: chatTimeout,
 		// Follow a redirect only to the same host, so the key never goes anywhere else.
@@ -107,8 +132,12 @@ func isLoopbackURL(raw string) bool {
 
 // Configure sets the provider. An empty key keeps the current one only when the host is
 // unchanged, so a key is never sent to a host it was not given for.
-func (r *Remote) Configure(baseURL, model, key string) error {
+func (r *Remote) Configure(baseURL, model, key, provider string) error {
 	clean, err := ValidateBaseURL(baseURL)
+	if err != nil {
+		return err
+	}
+	prov, err := ValidateProvider(provider)
 	if err != nil {
 		return err
 	}
@@ -117,7 +146,7 @@ func (r *Remote) Configure(baseURL, model, key string) error {
 	if key == "" && sameHost(r.baseURL, clean) {
 		key = r.key
 	}
-	r.baseURL, r.model, r.key = clean, strings.TrimSpace(model), key
+	r.baseURL, r.model, r.key, r.provider = clean, strings.TrimSpace(model), key, prov
 	return nil
 }
 
@@ -130,7 +159,7 @@ func sameHost(a, b string) bool {
 // Clear forgets the provider and drops the key.
 func (r *Remote) Clear() {
 	r.mu.Lock()
-	r.baseURL, r.model, r.key = "", "", ""
+	r.baseURL, r.model, r.key, r.provider = "", "", "", ProviderOpenAI
 	r.mu.Unlock()
 }
 
@@ -138,10 +167,24 @@ func (r *Remote) Clear() {
 func (r *Remote) Config() RemoteConfig {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return RemoteConfig{BaseURL: r.baseURL, Model: r.model, HasKey: r.key != ""}
+	provider := r.provider
+	if provider == "" {
+		provider = ProviderOpenAI
+	}
+	return RemoteConfig{BaseURL: r.baseURL, Model: r.model, HasKey: r.key != "", Provider: provider}
 }
 
-func (r *Remote) Name() string { return r.Label }
+// Name is the engine name with the provider when it is not the default: drafts and
+// status read "remote (anthropic)" instead of a bare "remote".
+func (r *Remote) Name() string {
+	r.mu.Lock()
+	provider := r.provider
+	r.mu.Unlock()
+	if provider == "" || provider == ProviderOpenAI {
+		return r.Label
+	}
+	return r.Label + " (" + provider + ")"
+}
 
 // Ready reports a configured provider that has a key, or needs none.
 func (r *Remote) Ready() bool {
@@ -164,17 +207,28 @@ type chatRequest struct {
 // Chat sends one chat completion and returns the reply text. With jsonMode it asks for a JSON
 // object, and retries once without that if the server rejects it: 400 from most providers, 422, or 501
 // from Ollama ("structured output is unavailable") for models that cannot do it. The prompt asks for JSON
-// anyway, and ParseReply reads it out of a plain reply.
+// anyway, and ParseReply reads it out of a plain reply. Anthropic and Gemini have no JSON mode:
+// the prompt already asks for JSON and the guard pipeline validates what comes back.
 func (r *Remote) Chat(ctx context.Context, msgs []Message, maxTokens int, jsonMode bool) (string, error) {
 	r.mu.Lock()
-	baseURL, model, key := r.baseURL, r.model, r.key
+	baseURL, model, key, provider := r.baseURL, r.model, r.key, r.provider
 	r.mu.Unlock()
 	if baseURL == "" || model == "" {
 		return "", ErrUnavailable
 	}
-	reply, status, err := r.post(ctx, baseURL, model, key, msgs, maxTokens, jsonMode)
-	if jsonMode && (status == http.StatusBadRequest || status == http.StatusUnprocessableEntity || status == http.StatusNotImplemented) {
-		reply, _, err = r.post(ctx, baseURL, model, key, msgs, maxTokens, false)
+	var reply string
+	var status int
+	var err error
+	switch provider {
+	case ProviderAnthropic:
+		reply, status, err = r.postAnthropic(ctx, baseURL, model, key, msgs, maxTokens)
+	case ProviderGemini:
+		reply, status, err = r.postGemini(ctx, baseURL, model, key, msgs, maxTokens)
+	default:
+		reply, status, err = r.post(ctx, baseURL, model, key, msgs, maxTokens, jsonMode)
+		if jsonMode && (status == http.StatusBadRequest || status == http.StatusUnprocessableEntity || status == http.StatusNotImplemented) {
+			reply, _, err = r.post(ctx, baseURL, model, key, msgs, maxTokens, false)
+		}
 	}
 	if err == nil && strings.TrimSpace(reply) == "" {
 		return "", errors.New("the model sent an empty reply (a model that thinks first may need more room or a non-thinking mode)")
@@ -225,6 +279,144 @@ func (r *Remote) post(ctx context.Context, baseURL, model, key string, msgs []Me
 	return out.Choices[0].Message.Content, resp.StatusCode, nil
 }
 
+// postAnthropic speaks Anthropic's Messages API: the system messages become one top-level
+// system string, user and assistant messages map straight across, and the reply is the
+// concatenation of the response's text blocks. Errors come back with the same
+// error.message shape the OpenAI path already reads. The base URL is the versioned API
+// root (https://api.anthropic.com/v1); the resource path is appended to it.
+func (r *Remote) postAnthropic(ctx context.Context, baseURL, model, key string, msgs []Message, maxTokens int) (string, int, error) {
+	var system strings.Builder
+	chat := []Message{}
+	for _, m := range msgs {
+		switch m.Role {
+		case "system":
+			if system.Len() > 0 {
+				system.WriteString("\n")
+			}
+			system.WriteString(m.Content)
+		default:
+			chat = append(chat, m)
+		}
+	}
+	body := map[string]any{"model": model, "max_tokens": maxTokens, "messages": chat}
+	if system.Len() > 0 {
+		body["system"] = system.String()
+	}
+	b, err := json.Marshal(body)
+	if err != nil {
+		return "", 0, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+"/messages", bytes.NewReader(b))
+	if err != nil {
+		return "", 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("anthropic-version", "2023-06-01")
+	if key != "" {
+		req.Header.Set("x-api-key", key)
+	}
+	return r.send(ctx, req, key, func(data []byte) (string, error) {
+		var out struct {
+			Content []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"content"`
+		}
+		if err := json.Unmarshal(data, &out); err != nil {
+			return "", errors.New("provider sent a reply that is not a Messages response")
+		}
+		var text strings.Builder
+		for _, block := range out.Content {
+			if block.Type == "text" {
+				text.WriteString(block.Text)
+			}
+		}
+		return text.String(), nil
+	})
+}
+
+// postGemini speaks Gemini's generateContent API: system messages become a systemInstruction,
+// assistant messages become the "model" role, and the reply is the concatenation of the
+// candidate's text parts. The key rides in a header, never in the URL. The base URL is the
+// versioned API root (https://generativelanguage.googleapis.com/v1beta); the resource path
+// is appended to it.
+func (r *Remote) postGemini(ctx context.Context, baseURL, model, key string, msgs []Message, maxTokens int) (string, int, error) {
+	var system strings.Builder
+	contents := []map[string]any{}
+	for _, m := range msgs {
+		role := "user"
+		switch m.Role {
+		case "system":
+			if system.Len() > 0 {
+				system.WriteString("\n")
+			}
+			system.WriteString(m.Content)
+			continue
+		case "assistant":
+			role = "model"
+		}
+		contents = append(contents, map[string]any{"role": role, "parts": []map[string]string{{"text": m.Content}}})
+	}
+	body := map[string]any{"contents": contents, "generationConfig": map[string]any{"maxOutputTokens": maxTokens, "temperature": 0.2}}
+	if system.Len() > 0 {
+		body["systemInstruction"] = map[string]any{"parts": []map[string]string{{"text": system.String()}}}
+	}
+	b, err := json.Marshal(body)
+	if err != nil {
+		return "", 0, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		baseURL+"/models/"+url.PathEscape(model)+":generateContent", bytes.NewReader(b))
+	if err != nil {
+		return "", 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if key != "" {
+		req.Header.Set("x-goog-api-key", key)
+	}
+	return r.send(ctx, req, key, func(data []byte) (string, error) {
+		var out struct {
+			Candidates []struct {
+				Content struct {
+					Parts []struct {
+						Text string `json:"text"`
+					} `json:"parts"`
+				} `json:"content"`
+			} `json:"candidates"`
+		}
+		if err := json.Unmarshal(data, &out); err != nil || len(out.Candidates) == 0 {
+			return "", errors.New("provider sent a reply that is not a generateContent response")
+		}
+		var text strings.Builder
+		for _, part := range out.Candidates[0].Content.Parts {
+			text.WriteString(part.Text)
+		}
+		return text.String(), nil
+	})
+}
+
+// send performs the request both native adapters share: redacted errors, a bounded body,
+// and the provider-specific parse of a 200 reply.
+func (r *Remote) send(ctx context.Context, req *http.Request, key string, parse func([]byte) (string, error)) (string, int, error) {
+	resp, err := r.client.Do(req)
+	if err != nil {
+		return "", 0, redact(err.Error(), key)
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxReply))
+	if err != nil {
+		return "", resp.StatusCode, redact(err.Error(), key)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", resp.StatusCode, redact(fmt.Sprintf("provider answered %s: %s", resp.Status, upstreamMessage(data)), key)
+	}
+	text, err := parse(data)
+	if err != nil {
+		return "", resp.StatusCode, err
+	}
+	return text, resp.StatusCode, nil
+}
+
 // upstreamMessage pulls error.message from an OpenAI-style error body, or uses the raw text.
 func upstreamMessage(data []byte) string {
 	var e struct {
@@ -256,12 +448,16 @@ type embedRequest struct {
 
 // Embed sends the texts to the provider's /embeddings endpoint and returns one vector per text,
 // in input order. It serves the local llama-server (OpenAI-compatible /v1/embeddings) and any
-// hosted provider that offers the same endpoint.
+// hosted provider that offers the same endpoint. Anthropic and Gemini do not speak that
+// endpoint, so they report unavailable instead of guessing.
 func (r *Remote) Embed(ctx context.Context, texts []string) ([][]float32, error) {
 	r.mu.Lock()
-	baseURL, model, key := r.baseURL, r.model, r.key
+	baseURL, model, key, provider := r.baseURL, r.model, r.key, r.provider
 	r.mu.Unlock()
 	if baseURL == "" || model == "" {
+		return nil, ErrUnavailable
+	}
+	if provider == ProviderAnthropic || provider == ProviderGemini {
 		return nil, ErrUnavailable
 	}
 	if len(texts) == 0 {

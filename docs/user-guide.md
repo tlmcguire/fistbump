@@ -188,7 +188,7 @@ Once a model is installed, choose **Local model only**, or leave it on **Automat
 
 ### Adding a remote provider
 
-This is optional and off until you set it up. In **Settings**, under **Remote provider (optional)**, enter the address of an OpenAI-compatible API, the model name, and the key, then click **Save provider**.
+This is optional and off until you set it up. In **Settings**, under **Remote provider (optional)**, choose the provider — an OpenAI-compatible API (OpenAI itself, or Ollama or llama.cpp on this computer), Anthropic (Claude), or Google (Gemini) — then enter the address, the model name, and the key, and click **Save provider**. Anthropic and Gemini are spoken natively: no translation proxy is needed, and their hints name the address and model shapes to use. Nothing is sent anywhere until a provider is saved.
 
 What it sends: when you ask for suggestions, Fistbump sends the text of your resume and the text of the job posting to that address, so the provider can write the suggestions. Nothing else is sent, and nothing is sent until you ask for suggestions.
 

@@ -73,6 +73,15 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 		}
 		baseURL = &u
 	}
+	if raw, ok := body["ai.remote.provider"]; ok {
+		var p string
+		json.Unmarshal(raw, &p)
+		prov, err := ai.ValidateProvider(p)
+		if err != nil {
+			return validationError("ai.remote.provider", err.Error())
+		}
+		body["ai.remote.provider"] = mustJSON(prov)
+	}
 
 	before, err := s.store.GetSettings(r.Context())
 	if err != nil {
@@ -87,16 +96,18 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 		s.local.Stop()
 	}
 	// Keep the remote client in step with its settings. Configure drops the key if the host changed.
-	if _, ok := body["ai.remote.model"]; ok || baseURL != nil {
+	_, providerChanged := body["ai.remote.provider"]
+	if _, ok := body["ai.remote.model"]; ok || baseURL != nil || providerChanged {
 		after, err := s.store.GetSettings(r.Context())
 		if err != nil {
 			return err
 		}
 		u, _ := after["ai.remote.base_url"].(string)
 		m, _ := after["ai.remote.model"].(string)
+		p, _ := after["ai.remote.provider"].(string)
 		if u == "" {
 			s.remote.Clear()
-		} else if err := s.remote.Configure(u, m, ""); err != nil {
+		} else if err := s.remote.Configure(u, m, "", p); err != nil {
 			return validationError("ai.remote.base_url", err.Error())
 		}
 	}
