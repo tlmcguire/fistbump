@@ -102,7 +102,7 @@ Enable **Keep scheduled searches running after closing the window** under **Sett
 
 Use **Import alert** in Find, or drop a saved LinkedIn, Indeed, or Handshake `.eml` file on the app. Select the job links to keep, fill in any missing title and employer, and choose the private catalog or a collection. Duplicate links preserve the existing catalog record.
 
-Open a result and choose **Dismiss** or press **D** to hide it with a reason. Use **Undo** or **Show dismissed jobs on this page** to restore it. A result appears again if details such as pay or location change. Use **Add to comparison** on up to four results to compare pay, location, work arrangement, deadlines, and resume fit.
+Open a result and choose **Dismiss** or press **D** to hide it with a reason. Use **Undo** or **Show dismissed jobs on this page** to restore it. A result appears again if details such as pay or location change. Use **Add to comparison** on up to four results to compare pay, location, work arrangement, deadlines, and resume fit. Click a company name — in search results, saved jobs, or tracker rows — to open the company panel: its site and sources, the boards Fistbump knows for it, your own jobs and applications there with their stages, and a button that searches its open roles with your fit settings.
 
 
 **Paste a job** can fetch a direct Greenhouse, Lever, or Ashby job link. You can also paste your own copy of the posting text alongside the link. For other sites, paste the posting text and review or enter the job title, company, location, work mode, employment type, deadline, pay, and company website. Preview before saving or sharing. Use **Back to Search** or **Esc** to leave and return to your draft later.

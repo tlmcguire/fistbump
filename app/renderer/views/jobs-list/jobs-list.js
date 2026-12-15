@@ -259,7 +259,7 @@
           el("button", {type: "button", class: "jl3-card-open", onclick: () => window.JobPage.open(job.id), "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
-              el("span", {class: "ink-2", translate: "no", text: job.company_name || ""}),
+              window.CompanyDrawer?.companyName(job.company_name, {class: "ink-2"}) || el("span", {class: "ink-2", translate: "no", text: job.company_name || ""}),
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`})),
           el("div", {class: "jl3-card-foot"},
@@ -296,7 +296,12 @@
           el("button", {type: "button", class: "jl3-open", onclick: open, "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
-              el("span", {class: "ink-2", translate: "no", text: [job.company_name, window.Places?.summary(job.location).short || job.location, job.work_mode].filter(Boolean).join(" · ")}),
+              el("span", {class: "ink-2", translate: "no"},
+                window.CompanyDrawer?.companyName(job.company_name),
+                (() => {
+                  const rest = [window.Places?.summary(job.location).short || job.location, job.work_mode].filter(Boolean).join(" · ");
+                  return job.company_name && rest ? ` · ${rest}` : rest;
+                })()),
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-stage", text: STAGE_LABEL[e.stage]}),
             el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`}),

@@ -903,7 +903,7 @@ window.JobParser = {
             if (meta.textContent) meta.append(" \u00b7 ");
             meta.append(text);
           };
-          addMeta(result.company_name);
+          addMeta(window.CompanyDrawer?.companyName(result.company_name) || result.company_name || "");
           addMeta(window.Places.summary(result.location).short);
           //the work mode, unless the location already says it ("Remote", "Hybrid - Boston")
           addMeta(!String(result.location || "").toLowerCase().includes(String(result.work_mode || "").toLowerCase()) && result.work_mode);

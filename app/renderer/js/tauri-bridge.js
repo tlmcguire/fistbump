@@ -357,6 +357,10 @@
       update: (jobId, did, body) => call('drafts:update', jobId, did, body),
       delete: (jobId, did) => call('drafts:delete', jobId, did),
     },
+
+    companies: {
+      overview: name => call('companies:overview', name),
+    },
   };
 
   // Native-style Windows titlebar buttons for frameless Mica windows.

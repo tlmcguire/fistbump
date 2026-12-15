@@ -209,6 +209,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/jobs/parse", s.jobParse},
 		{"POST /v1/jobs", s.jobCreate},
 		{"GET /v1/jobs", s.jobList},
+		{"GET /v1/companies/{name}/overview", s.companyOverview},
 		{"POST /v1/jobs/delete-preview", s.jobDeletePreview},
 		{"POST /v1/jobs/batch", s.jobBatch},
 		{"GET /v1/jobs/{id}", s.jobGet},

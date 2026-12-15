@@ -11,7 +11,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 | Order | Item | Plan | Effort | Depends on | Status |
 |-------|------|------|--------|------------|--------|
 | 1 | 24 — Cross-search dedupe awareness | [24-cross-search-dedupe.md](24-cross-search-dedupe.md) | S | 14 (shipped, Wave 1) | Done |
-| 2 | 25 — Company view | [25-company-view.md](25-company-view.md) | M | nothing | Planned |
+| 2 | 25 — Company view | [25-company-view.md](25-company-view.md) | M | nothing | Done |
 | 3 | 31 — Resume version-to-version diff | [31-resume-version-diff.md](31-resume-version-diff.md) | S | nothing | Planned |
 | 4 | 32 — Native Anthropic & Gemini providers | [32-anthropic-gemini-providers.md](32-anthropic-gemini-providers.md) | M | nothing | Planned |
 | 5 | 38 — Full JSON export | [38-json-export.md](38-json-export.md) | S | nothing | Planned |
@@ -29,9 +29,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 2. Item 25 — Company view
 
-- [ ] **Phase 1 — Backend:** `GET /v1/companies/{name}/overview` — history grouping (saved jobs + applications by company name, case-insensitive) and known boards; name matching with possible matches; tests.
-- [ ] **Phase 2 — Renderer:** company drawer (slide-over, keyboard accessible, Esc closes) with open roles (live search with fit/rating pills), your history, and identity (logo, site, sources); entry points on results, saved jobs, tracker.
-- [ ] **Phase 3 — Docs & tests:** api.md route; user guide; e2e for drawer open + history block.
+- [x] **Phase 1 — Backend:** `GET /v1/companies/{name}/overview` — history grouping (saved jobs + applications by exact case-insensitive name, trashed out, archived kept), known boards from the public catalog + watchlist + the user's own saved-job boards, site and sources, `possible_matches` for near names; tests.
+- [x] **Phase 2 — Renderer:** company drawer (slide-over dialog, Esc closes) with identity (logo tile, site link, sources), open roles (delegates to the existing search pipeline with the company set, so fit/rating/rate-limit states are the app's own), known boards, and the user's history with stages; entry points on search results, saved jobs (card and row) and tracker rows.
+- [x] **Phase 3 — Docs & tests:** api.md Companies section; user guide; e2e `company-drawer.spec.js` (drawer open + history block, honest empty state, tracker and result entry points).
 
 ### 3. Item 31 — Resume version-to-version diff
 
@@ -68,3 +68,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 ## Progress log
 
 - 2026-12-15 — Item 24 done: cross-search dedupe awareness. `search_seen` records every run's posting keys; search results, a saved search's latest result and saved jobs say "seen in N searches" and name them; the schedule view excludes its own sightings; delete cascades and cleanup sweeps orphans. Tests: 4 store funcs incl. a 10k-row lookup in 14 ms, 2 api funcs, e2e cross-search-dedupe.spec.js (2). go 24 pkgs, npm 89/89.
+- 2026-12-15 — Item 25 done: company view. `GET /v1/companies/{name}/overview` assembles local history, known boards and identity; the drawer slide-over opens from results, saved jobs and tracker rows, and its open-roles button delegates to the existing search pipeline. Tests: 3 api funcs, e2e company-drawer.spec.js (4). go 24 pkgs, npm 89/89, cargo --lib 18.

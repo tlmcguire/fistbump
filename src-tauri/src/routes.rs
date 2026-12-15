@@ -835,6 +835,13 @@ pub fn route_for_channel(
             _ => Err(bad("Invalid draft id")),
         },
 
+        "companies:overview" => match a0.and_then(|v| v.as_str()).map(str::trim) {
+            Some(name) if !name.is_empty() && name.chars().count() <= 200 => {
+                Ok((Method::GET, format!("/v1/companies/{}/overview", seg(name)), None))
+            }
+            _ => Err(bad("Name the company to look up.")),
+        },
+
         "events:list" => {
             let qs = build_query(a0, &["from", "to"]);
             Ok((Method::GET, format!("/v1/events{qs}"), None))

@@ -35,7 +35,8 @@ test('a euro posting shows its figures as listed with the USD conversion and the
 
   const card = window.locator('#result-list .result').first();
   await expect(card.locator('.result-open')).toContainText('€90,000-€100,000 ≈ $97k-$108k');
-  await expect(card.locator('span[title]')).toHaveAttribute('title', /rates of \d{4}-\d{2}-\d{2}/);
+  // The pay note is the titled span about the conversion; the company link carries its own title too.
+  await expect(card.locator('span[title]', { hasText: '€' })).toHaveAttribute('title', /rates of \d{4}-\d{2}-\d{2}/);
 });
 
 test('a pay whose currency could not be determined is shown as listed', async ({ window }) => {
@@ -45,7 +46,7 @@ test('a pay whose currency could not be determined is shown as listed', async ({
 
   const card = window.locator('#result-list .result').first();
   await expect(card.locator('.result-open')).toContainText('$90,000-$110,000 (currency unknown)');
-  await expect(card.locator('span[title]')).toHaveAttribute('title', /could not be determined/);
+  await expect(card.locator('span[title]', { hasText: 'currency unknown' })).toHaveAttribute('title', /could not be determined/);
 });
 
 test('the pay filter chip states that pay is converted', async ({ window }) => {
