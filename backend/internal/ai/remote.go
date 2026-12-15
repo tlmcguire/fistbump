@@ -198,6 +198,8 @@ type chatRequest struct {
 	MaxTokens      int       `json:"max_tokens,omitempty"`
 	Temperature    float64   `json:"temperature"`
 	ResponseFormat any       `json:"response_format,omitempty"`
+	// Stream asks for the reply as server-sent chunks (stream.go).
+	Stream bool `json:"stream,omitempty"`
 	// ReasoningEffort "none" turns off a thinking model's chain of thought. Without it, a small thinking model
 	// (qwen3.5 on Ollama, for one) spends its whole token budget thinking and sends an empty reply. Only sent
 	// to a provider on this computer: a hosted one may not know the field, and a 400 for it is retried without.
@@ -518,7 +520,7 @@ func (r *Remote) Suggest(ctx context.Context, req Request) ([]Draft, error) {
 		return nil, ErrUnavailable
 	}
 	req.Intel = nil //what was learned about the person stays on the device
-	return suggestWith(ctx, r.Label, r.Chat, req)
+	return suggestStreaming(ctx, r.Label, r.Chat, r.ChatStream, req)
 }
 
 type chatFunc func(ctx context.Context, msgs []Message, maxTokens int, jsonMode bool) (string, error)
@@ -527,6 +529,12 @@ type chatFunc func(ctx context.Context, msgs []Message, maxTokens int, jsonMode 
 // reply that fails is dropped, and the rules engine fills that item later. If every call fails,
 // the last error is returned so auto mode can try the next engine.
 func suggestWith(ctx context.Context, engine string, chat chatFunc, req Request) ([]Draft, error) {
+	return suggestStreaming(ctx, engine, chat, nil, req)
+}
+
+// suggestStreaming is suggestWith that, when the request wants progress and a streaming call is available, reads each
+// reply as it is written and reports the draft so far. What is stored is unchanged: the whole reply, parsed and checked.
+func suggestStreaming(ctx context.Context, engine string, chat chatFunc, stream streamFunc, req Request) ([]Draft, error) {
 	var out []Draft
 	var lastErr error
 	calls, failures := 0, 0
@@ -538,7 +546,17 @@ func suggestWith(ctx context.Context, engine string, chat chatFunc, req Request)
 			continue // nothing to rewrite, and a model asked to write from nothing would invent
 		}
 		calls++
-		reply, err := chat(ctx, BuildPrompt(t, req), maxTokensFor(t), true)
+		var reply string
+		var err error
+		if stream != nil && req.Progress != nil {
+			reply, err = stream(ctx, BuildPrompt(t, req), maxTokensFor(t), true, func(acc string) {
+				if p := ProposedPreview(acc); p != "" {
+					req.Progress(Progress{Section: t.Section, TargetID: t.TargetID, Label: t.Label, Preview: p})
+				}
+			})
+		} else {
+			reply, err = chat(ctx, BuildPrompt(t, req), maxTokensFor(t), true)
+		}
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, ctx.Err()

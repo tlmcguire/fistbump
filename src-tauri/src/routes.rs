@@ -240,6 +240,10 @@ pub fn route_for_channel(
         },
 
         "resumes:list" => Ok((Method::GET, "/v1/resumes".into(), None)),
+        "resumes:diff" => match (as_id(a0), as_id(a1)) {
+            (Some(id), Some(other)) => Ok((Method::GET, format!("/v1/resumes/{id}/diff?compare={other}"), None)),
+            _ => Err(bad("Invalid resume id")),
+        },
         "resumes:get" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/resumes/{id}"), None)),
             None => Err(bad("Invalid resume id")),

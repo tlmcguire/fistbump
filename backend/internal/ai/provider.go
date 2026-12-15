@@ -41,7 +41,10 @@ type Request struct {
 	Language string
 	// Intel is what Fistbump has learned about the person. Only the on-device model may read it:
 	// Remote.Suggest clears it, so it never leaves the machine.
-	Intel *Intel
+	// Progress, when set, receives the draft of each target as a model writes it (streaming engines only). It is
+	// presentation: the suggestions come from the finished, guard-checked reply, never from these previews.
+	Progress func(Progress)
+	Intel    *Intel
 }
 
 // Intel is the short, plain description of the person that the on-device model reads as context.

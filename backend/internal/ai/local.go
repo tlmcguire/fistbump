@@ -126,7 +126,7 @@ func (l *Local) Suggest(ctx context.Context, r Request) ([]Draft, error) {
 	if !l.Ready() {
 		return nil, ErrUnavailable
 	}
-	return suggestWith(ctx, EngineLocal, l.Chat, r)
+	return suggestStreaming(ctx, EngineLocal, l.Chat, l.ChatStream, r)
 }
 
 // Chat sends one chat completion to the local server, starting it first if needed.

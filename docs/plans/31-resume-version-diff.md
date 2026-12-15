@@ -1,6 +1,6 @@
 # 31. Resume version-to-version diff
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Done (Wave 5, branch `feat/wave5-fill-in`)
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Shipped (saved versions only; the tailored-resume provenance link is not added, since the Tailor already shows its own diff)
 **Depends on:** nothing. Reuses the `diff` package (`backend/internal/diff`) and saved resumes.
 
 ## Goal

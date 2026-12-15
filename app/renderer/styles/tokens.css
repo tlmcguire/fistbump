@@ -1,0 +1,209 @@
+/* Design tokens: the one place the scale lives. Every other stylesheet reads these; DESIGN.md documents them.
+   A plugin or a user theme changes the look by overriding a token on :root, never by editing a stylesheet
+   (see js/extensions.js, Fistbump.tokens). Colours that belong to a theme are in themes.css. */
+:root {
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radii */
+  --radius-hair: 2px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-tag: 8px;
+  --radius-segment: 9px;
+  --radius-note: 14px;
+  --radius-lg: 16px;
+  --radius-bubble: 22px;
+  --radius-pill: 999px;
+
+  /* Type ramp: sizes the interface uses beyond the body text */
+  --fs-micro: 11px;
+  --fs-lede: 16px;
+  --fs-lead: 18px;
+  --fs-h3: 20px;
+  --fs-h2: 28px;
+  --fs-h1: 34px;
+  --fs-title-min: 24px;
+  --fs-title-max: 32px;
+
+  /* Neutrals: pure black and white, and the shades of them used for shadows, scrims and highlights */
+  --black: #000;
+  --white: #fff;
+  --black-12: rgba(0, 0, 0, 0.12);
+  --black-15: rgba(0, 0, 0, 0.15);
+  --black-16: rgba(0, 0, 0, 0.16);
+  --black-18: rgba(0, 0, 0, 0.18);
+  --black-20: rgba(0, 0, 0, 0.20);
+  --black-22: rgba(0, 0, 0, 0.22);
+  --black-25: rgba(0, 0, 0, 0.25);
+  --black-28: rgba(0, 0, 0, 0.28);
+  --black-30: rgba(0, 0, 0, 0.30);
+  --black-35: rgba(0, 0, 0, 0.35);
+  --black-38: rgba(0, 0, 0, 0.38);
+  --black-40: rgba(0, 0, 0, 0.40);
+  --black-45: rgba(0, 0, 0, 0.45);
+  --black-50: rgba(0, 0, 0, 0.50);
+  --black-55: rgba(0, 0, 0, 0.55);
+  --black-60: rgba(0, 0, 0, 0.60);
+  --black-70: rgba(0, 0, 0, 0.70);
+  --white-6: rgba(255, 255, 255, 0.06);
+  --white-10: rgba(255, 255, 255, 0.10);
+  --white-12: rgba(255, 255, 255, 0.12);
+  --white-30: rgba(255, 255, 255, 0.30);
+  --white-35: rgba(255, 255, 255, 0.35);
+  --white-50: rgba(255, 255, 255, 0.50);
+
+  /* Spacing and layout: the page gutter follows the window, so a narrow or zoomed window keeps its proportions */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --page-gutter: clamp(16px, 3.4vw, 44px);
+
+  /* Motion */
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* focus ring: one thickness everywhere, so it reads the same in every theme and on every surface */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --ease-overshoot: cubic-bezier(0.34, 1.4, 0.64, 1); /* a small overshoot for switches and other transient surfaces */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 320ms;
+
+  /* Colours the views use that are not part of a theme: tints and one-off hues, named once here */
+  --gold-22: rgba(206, 166, 21, 0.22);
+  --f2f5fb-70: rgba(242, 245, 251, 0.7);
+  --navy-88: rgba(8, 27, 68, 0.88);
+  --gold-lt-12: rgba(226, 185, 42, 0.12);
+  --gold-lt-28: rgba(226, 185, 42, 0.28);
+  --c-e4e9f5: #e4e9f5;
+  --coral-hot-22: rgba(255, 120, 110, 0.22);
+  --gold-lt-34: rgba(226, 185, 42, 0.34);
+  --gold-14: rgba(206, 166, 21, 0.14);
+  --f2f5fb-78: rgba(242, 245, 251, 0.78);
+  --navy-42: rgba(8, 27, 68, 0.42);
+  --navy-62: rgba(8, 27, 68, 0.62);
+  --c-c42b1c: #c42b1c;
+  --deeper-90: rgba(3, 10, 30, 0.9);
+  --deeper-40: rgba(3, 10, 30, 0.4);
+  --c-153678: #153678;
+  --c-0f2c66: #0f2c66;
+  --c-0c275d: #0c275d;
+  --f2f5fb-82: rgba(242, 245, 251, 0.82);
+  --deeper-55: rgba(3, 10, 30, 0.55);
+  --c-111851: #111851;
+  --c-b8146b: #b8146b;
+  --c-0a2e16: #0a2e16;
+  --c-0f1d4a: #0f1d4a;
+  --c-1b48a1: #1b48a1;
+  --c-3a1670: #3a1670;
+  --c-2c2546: #2c2546;
+  --c-1f3a29: #1f3a29;
+  --c-1f1d16: #1f1d16;
+  --c-073152: #073152;
+  --c-1d1554: #1d1554;
+  --c-0c1f38: #0c1f38;
+  --c-4a1231: #4a1231;
+  --c-0a2b1e: #0a2b1e;
+  --c-3a2354: #3a2354;
+  --c-113026: #113026;
+  --c-083344: #083344;
+  --c-111c4e: #111c4e;
+  --c-4c1740: #4c1740;
+  --c-122b36: #122b36;
+  --c-2a1748: #2a1748;
+  --c-4a1828: #4a1828;
+  --c-0a291c: #0a291c;
+  --ink-deep-45: rgba(20, 24, 60, 0.45);
+  --ink-deep-14: rgba(20, 24, 60, 0.14);
+  --c-fbf8f1: #fbf8f1;
+  --c-e4ecf4: #e4ecf4;
+  --c-f5e3e6: #f5e3e6;
+  --c-e2efe6: #e2efe6;
+  --c-2b2d33: #2b2d33;
+  --c-3a3d45: #3a3d45;
+  --c-1e2131: #1e2131;
+  --c-2b2f42: #2b2f42;
+  --c-151a4a: #151a4a;
+  --font-voice: "Pico Hand", var(--theme-font-display, var(--display)); /* Pico's own lettering: its bubbles and moments, never controls or data. Falls back to the display face until the font file is installed. */
+  --on-mark: var(--c-151a4a); /* text on the --mark fill: dark in every theme, since --mark is always light */
+  --c-8cc2ff: #8cc2ff;
+  --mint-0: rgba(143, 227, 176, 0);
+  --mint-22: rgba(143, 227, 176, 0.22);
+  --gold-55: rgba(206, 166, 21, 0.55);
+  --gold-0: rgba(206, 166, 21, 0);
+  --periwinkle-20: rgba(185, 208, 255, 0.2);
+  --gold-28: rgba(206, 166, 21, 0.28);
+  --c-ffd3e6: #ffd3e6;
+  --c-b8f28a: #b8f28a;
+  --c-39ff88: #39ff88;
+  --c-5fd8ff: #5fd8ff;
+  --c-ff8ae0: #ff8ae0;
+  --c-c4a1ff: #c4a1ff;
+  --c-bfe39a: #bfe39a;
+  --c-e2bd5c: #e2bd5c;
+  --c-63e6d3: #63e6d3;
+  --c-ff84e2: #ff84e2;
+  --c-a9d9ff: #a9d9ff;
+  --c-ffa8c6: #ffa8c6;
+  --c-93e6ab: #93e6ab;
+  --c-ffbbd6: #ffbbd6;
+  --c-d0ec8f: #d0ec8f;
+  --c-84e6f2: #84e6f2;
+  --c-ffa494: #ffa494;
+  --c-ffc283: #ffc283;
+  --c-ecc970: #ecc970;
+  --c-ffa95c: #ffa95c;
+  --c-f4b53f: #f4b53f;
+  --c-ff9b9b: #ff9b9b;
+  --c-172136: #172136;
+  --c-38121f: #38121f;
+  --c-fff8ea: #fff8ea;
+  --c-ff9474: #ff9474;
+  --c-6fdcac: #6fdcac;
+  --c-bea6ff: #bea6ff;
+  --c-ff9cc2: #ff9cc2;
+  --c-3f7fd6: #3f7fd6;
+  --ink-deep-35: rgba(20, 24, 60, 0.35);
+  --ink-deep-10: rgba(20, 24, 60, 0.1);
+  --c-1c1c1c: #1c1c1c;
+  --c-14275a: #14275a;
+  --ink-blue-28: rgba(20, 39, 90, 0.28);
+  --c-f2b01e: #f2b01e;
+  --ink-blue-14: rgba(20, 39, 90, 0.14);
+  --c-cc2f26: #cc2f26;
+  --mint-14: rgba(143, 227, 176, 0.14);
+  --mint-40: rgba(143, 227, 176, 0.4);
+  --gold-45: rgba(206, 166, 21, 0.45);
+  --c-f2d36b: #f2d36b;
+  --coral-12: rgba(255, 157, 138, 0.12);
+  --coral-42: rgba(255, 157, 138, 0.42);
+  --deep-55: rgba(4, 12, 32, 0.55);
+  --mint-35: rgba(143, 227, 176, 0.35);
+  --blush-30: rgba(255, 180, 171, 0.3);
+  --green-28: rgba(46, 160, 67, 0.28);
+  --red-24: rgba(248, 81, 73, 0.24);
+  --deep-60: rgba(4, 12, 32, 0.6);
+  --c-2b2f39: #2b2f39;
+  --deep-70: rgba(4, 12, 32, 0.7);
+  --c-9fb3d9: #9fb3d9;
+  --c-b9d0ff: #b9d0ff;
+  --c-e8c9ff: #e8c9ff;
+  --c-8fe3b0: #8fe3b0;
+  --c-c9a8a3: #c9a8a3;
+  --f2f5fb-50: rgba(242, 245, 251, 0.5);
+  --red-deep-55: rgba(179, 38, 30, 0.55);
+  --blue-deep-12: rgba(10, 37, 92, 0.12);
+  --blue-deep-32: rgba(10, 37, 92, 0.32);
+  --c-1c3f86: #1c3f86;
+  --deep-45: rgba(4, 12, 32, 0.45);
+  --deep-35: rgba(4, 12, 32, 0.35);
+  --mint-45: rgba(143, 227, 176, 0.45);
+  --mint-10: rgba(143, 227, 176, 0.1);
+  --gold-50: rgba(206, 166, 21, 0.5);
+  --gold-12: rgba(206, 166, 21, 0.12);
+  --c-111827: #111827;
+  --c-ff786e: #ff786e;
+  --c-f3ecdd: #f3ecdd;
+}

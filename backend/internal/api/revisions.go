@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -286,6 +287,7 @@ func (s *Server) runRound(ctx context.Context, rev models.Revision, mode, langua
 		return err
 	}
 
+	s.events.Publish("revision-progress", revisionProgress{RevisionID: rev.ID, Stage: "started"})
 	drafts, engine, err := s.rounds.engines.Run(ctx, mode, ai.Request{
 		Job:      job,
 		Analysis: s.analyze(job, master),
@@ -294,8 +296,12 @@ func (s *Server) runRound(ctx context.Context, rev models.Revision, mode, langua
 		Resume:   render.Master(master),
 		Language: language,
 		Intel:    s.tailorIntel(ctx),
+		Progress: s.progressPublisher(rev.ID),
 	})
 	if err != nil {
+		if ctx.Err() == nil {
+			s.events.Publish("revision-progress", revisionProgress{RevisionID: rev.ID, Stage: "failed"})
+		}
 		return err
 	}
 
@@ -323,6 +329,7 @@ func (s *Server) runRound(ctx context.Context, rev models.Revision, mode, langua
 	s.events.Publish("revision-done", map[string]any{
 		"id": rev.ID, "job_id": rev.JobID, "engine": engine, "suggestions": len(suggestions),
 	})
+	s.events.Publish("revision-progress", revisionProgress{RevisionID: rev.ID, Stage: "done", Engine: engine})
 	return nil
 }
 
@@ -443,4 +450,42 @@ func (s *Server) decideSuggestion(w http.ResponseWriter, r *http.Request, state 
 	}
 	writeJSON(w, http.StatusOK, sg)
 	return nil
+}
+
+// revisionProgress is the payload of the revision-progress event. Stage is started, chunk, done or failed.
+// A chunk carries a preview of one draft as a model writes it: presentation only. It has not passed the guard and is
+// not a suggestion; the page shows it as a draft with no way to accept it. done carries the engine that wrote the round.
+type revisionProgress struct {
+	RevisionID int64  `json:"revision_id"`
+	Stage      string `json:"stage"`
+	Section    string `json:"section,omitempty"`
+	TargetID   *int64 `json:"target_id,omitempty"`
+	Label      string `json:"label,omitempty"`
+	Preview    string `json:"preview,omitempty"`
+	Engine     string `json:"engine,omitempty"`
+}
+
+// progressInterval keeps chunk events from flooding the bus: a fast local model can write dozens of chunks a second.
+const progressInterval = 200 * time.Millisecond
+
+// progressPublisher returns the callback that turns a model's draft-so-far into throttled chunk events. The first
+// preview of each target goes out at once, so the first visible text is not held back by the throttle.
+func (s *Server) progressPublisher(revisionID int64) func(ai.Progress) {
+	var mu sync.Mutex
+	last := map[string]time.Time{}
+	return func(p ai.Progress) {
+		key := p.Section
+		if p.TargetID != nil {
+			key += "#" + strconv.FormatInt(*p.TargetID, 10)
+		}
+		mu.Lock()
+		now := time.Now()
+		if t, ok := last[key]; ok && now.Sub(t) < progressInterval {
+			mu.Unlock()
+			return
+		}
+		last[key] = now
+		mu.Unlock()
+		s.events.Publish("revision-progress", revisionProgress{RevisionID: revisionID, Stage: "chunk", Section: p.Section, TargetID: p.TargetID, Label: p.Label, Preview: p.Preview})
+	}
 }

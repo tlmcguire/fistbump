@@ -47,6 +47,11 @@ type Chatter interface {
 	Chat(ctx context.Context, msgs []Message, maxTokens int, jsonMode bool) (string, error)
 }
 
+// StreamChatter is a Chatter that can also report the reply as it is written (Local and Remote).
+type StreamChatter interface {
+	ChatStream(ctx context.Context, msgs []Message, maxTokens int, jsonMode bool, onText func(acc string)) (string, error)
+}
+
 // Embedder is implemented by providers that turn text into vectors for semantic search.
 type Embedder interface {
 	Embed(ctx context.Context, texts []string) ([][]float32, error)
@@ -70,6 +75,12 @@ func (e Engines) Embed(ctx context.Context, texts []string) ([][]float32, error)
 // Chat sends a chat completion to the first ready AI model (Local or Remote) allowed by mode.
 // Unlike Run, it never falls back to the rules provider; callers handle deterministic fallback explicitly.
 func (e Engines) Chat(ctx context.Context, mode string, msgs []Message, maxTokens int, jsonMode bool) (string, string, error) {
+	return e.ChatStream(ctx, mode, msgs, maxTokens, jsonMode, nil)
+}
+
+// ChatStream is Chat that, when onText is set and the engine can stream, reports the text accumulated so far as it is
+// written. The returned reply is the whole text either way. onText is presentation: it is never the stored result.
+func (e Engines) ChatStream(ctx context.Context, mode string, msgs []Message, maxTokens int, jsonMode bool, onText func(acc string)) (string, string, error) {
 	if mode == "" || mode == EngineRules {
 		mode = "auto"
 	}
@@ -88,7 +99,13 @@ func (e Engines) Chat(ctx context.Context, mode string, msgs []Message, maxToken
 			return "", "", err
 		}
 		tried++
-		reply, err := chatter.Chat(ctx, msgs, maxTokens, jsonMode)
+		var reply string
+		var err error
+		if sc, ok := chatter.(StreamChatter); ok && onText != nil {
+			reply, err = sc.ChatStream(ctx, msgs, maxTokens, jsonMode, onText)
+		} else {
+			reply, err = chatter.Chat(ctx, msgs, maxTokens, jsonMode)
+		}
 		if err != nil {
 			lastErr = err
 			slog.Warn("ai chat failed", "engine", name, "error", err)

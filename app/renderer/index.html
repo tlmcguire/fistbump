@@ -5,6 +5,7 @@
         <title>Fistbump</title>
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; worker-src 'self' blob:; frame-src blob:; object-src blob:">
         <link rel="stylesheet" href="styles/reset.css">
+        <link rel="stylesheet" href="styles/tokens.css" />
         <link rel="stylesheet" href="styles/base.css" />
         <link rel="stylesheet" href="styles/views.css" />
         <link rel="stylesheet" href="styles/finish.css" />
@@ -12,6 +13,8 @@
         <link rel="stylesheet" href="styles/motion.css" />
         <link rel="stylesheet" href="styles/v3.css" />
         <link rel="stylesheet" href="styles/intelligence.css" />
+        <!--Preferences run before the first paint (they are tiny), so the bar, theme and motion settings are in place from the start and nothing jumps when the rest of the page arrives.-->
+        <script src="js/prefs.js"></script>
         <link rel="stylesheet" href="styles/modes.css" />
     </head>
     <body spellcheck="false">
@@ -530,6 +533,13 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-sound-cues-fine">Sounds for small actions</label>
+                                        <p>A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.</p>
+                                    </div>
+                                    <input id="pref-sound-cues-fine" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-high-contrast">Increase contrast</label>
                                         <p>Brighter secondary text and stronger outlines.</p>
                                     </div>
@@ -829,7 +839,7 @@
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Local models</span>
-                                        <p>Models you downloaded to write suggestions on this computer. <span id="models-size" class="size"></span></p>
+                                        <p>Models you downloaded to write suggestions on this computer. <span id="models-size-2" class="size"></span></p>
                                     </div>
                                 </div>
                                 <div class="setting">
@@ -928,6 +938,13 @@
                         <section class="settings-group paper-adapt" aria-labelledby="set-desktop">
                             <h2 id="set-desktop">Desktop</h2>
                             <div class="settings-card">
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="replay-setup">Setup</label>
+                                        <p>Walk through the first-run steps again: resume, goals and a first search.</p>
+                                    </div>
+                                    <button id="replay-setup" type="button">Replay setup</button>
+                                </div>
                                 <div class="setting">
                                     <div class="setting-text">
                                         <label for="pref-global-shortcut">Shortcut from any app</label>
@@ -1152,7 +1169,7 @@
                     <!--Detail pane: the open listing, or a placeholder, its loading message or its error.-->
                     <section id="detail-pane" class="pane detail-pane paper paper-adapt" aria-label="Job listing">
                         <div id="detail-empty" class="detail-state state-message">
-                            <img id="detail-mascot" class="mascot" alt="" hidden>
+                            <img id="detail-mascot" class="mascot" alt="" hidden src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
                             <p id="detail-empty-message"></p>
                         </div>
 
@@ -1230,7 +1247,6 @@
         </div>
 
         <script src="js/tauri-bridge.js" defer></script>
-        <script src="js/prefs.js" defer></script>
         <script src="js/i18n.js" defer></script>
         <script src="js/locales/es.js" defer></script>
         <script src="js/locales/fr.js" defer></script>
@@ -1263,6 +1279,7 @@
         <script src="js/sound.js" defer></script>
         <script src="js/templates.js" defer></script>
         <script src="js/hints.js" defer></script>
+        <script src="js/extensions.js" defer></script>
         <script src="js/commands.js" defer></script>
         <script src="js/omnibox.js" defer></script>
         <script src="js/report.js" defer></script>
@@ -1273,6 +1290,10 @@
         <script src="views/settings/plugins.js" defer></script>
         <script src="js/app.js" defer></script>
         <script src="js/desktop.js" defer></script>
+        <script src="js/menustrip.js" defer></script>
+        <script src="js/context-menu.js" defer></script>
+        <script src="js/wizard.js" defer></script>
+        <script src="js/version-diff.js" defer></script>
         <!--The other views load on first use (js/app.js VIEWS scripts): job-parser, resume-builder,
             diff-view, tracker, library, settings, worddiff and pdf-preview are not needed for the first paint.-->
     </body>

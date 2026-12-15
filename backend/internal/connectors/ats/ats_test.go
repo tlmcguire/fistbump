@@ -239,3 +239,18 @@ func TestParseLink(t *testing.T) {
 		t.Error("an unrelated link is not one of these")
 	}
 }
+
+func TestICIMSStaysOnItsCareerSite(t *testing.T) {
+	if got := icimsSameSite("https://careers-acme.icims.com/jobs/search", "/jobs/search?pr=1"); got != "https://careers-acme.icims.com/jobs/search?pr=1" {
+		t.Errorf("a relative next link should resolve on the same site, got %q", got)
+	}
+	for _, bad := range []string{"https://evil.example/jobs", "http://careers-acme.icims.com/jobs", "http://127.0.0.1:9/x", "//evil.example/x"} {
+		if got := icimsSameSite("https://careers-acme.icims.com/jobs/search", bad); got != "" {
+			t.Errorf("%q must not be followed, got %q", bad, got)
+		}
+	}
+	page := `<div class="iCIMS_JobCardItem"><a href="https://evil.example/jobs/9/x/job"><h3><span>Bad</span></h3></a></div>`
+	if postings, _ := parseICIMSPage(page, "careers-acme"); len(postings) != 0 {
+		t.Errorf("a card linking off-site should be skipped, got %d", len(postings))
+	}
+}

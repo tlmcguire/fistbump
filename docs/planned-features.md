@@ -23,7 +23,7 @@ so plan files and cross-references stay valid.
 Cross-search dedupe awareness (24) and the company view (25) shipped on `feat/wave5-fill-in`. Numbers
 are kept stable; see [wave-overview](plans/wave-overview.md) and the wave tracker for the evidence.
 
-### Phase H — UI/UX
+### Phase H — UI/UX (Wave 3 shipped 29, 30, 31, 33; 43 built, awaits hardware check; 32 open)
 | # | Feature | Effort | Plan |
 |---|---------|--------|------|
 | 29 | First-run setup wizard | M | [plans/29-first-run-wizard.md](plans/29-first-run-wizard.md) |

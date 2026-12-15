@@ -678,12 +678,29 @@ func (c *Client) listICIMS(ctx context.Context, token string) ([]connectors.Post
 		}
 		postings, next := parseICIMSPage(string(body), token)
 		out = append(out, postings...)
-		if next == "" {
+		if next = icimsSameSite(endpoint, next); next == "" {
 			break
 		}
 		endpoint = next
 	}
 	return out, nil
+}
+
+// icimsSameSite resolves an address the page gave (a rel="next" link may be relative) against the page it came from,
+// and returns it only when it stays on the same https career site. A page cannot send the reader to another host.
+func icimsSameSite(from, ref string) string {
+	if ref == "" {
+		return ""
+	}
+	base, err := url.Parse(from)
+	if err != nil {
+		return ""
+	}
+	u, err := base.Parse(ref)
+	if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, base.Host) {
+		return ""
+	}
+	return u.String()
 }
 
 // parseICIMSPage reads one page of the job list: the cards, plus the next page's address when
@@ -694,9 +711,13 @@ func parseICIMSPage(page, token string) (postings []connectors.Posting, next str
 		if link == nil {
 			continue
 		}
+		// a listing links to its own career site and nowhere else
+		if icimsSameSite("https://"+token+".icims.com/", html.UnescapeString(link[1])) == "" {
+			continue
+		}
 		title, facility, snippet, loc := "", "", "", ""
 		if m := icimsCardTitle.FindStringSubmatch(card); m != nil {
-			title = strings.TrimSpace(html.UnescapeString(m[1]))
+			title = htmlText(m[1])
 		}
 		if m := icimsFacility.FindStringSubmatch(card); m != nil {
 			facility = strings.TrimSpace(html.UnescapeString(m[1]))

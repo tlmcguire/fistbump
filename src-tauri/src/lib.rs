@@ -160,7 +160,12 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
 
     #[cfg(target_os = "linux")]
     {
+        // Frameless like Windows, so the custom titlebar and menu strip are the only chrome. A window manager
+        // that mishandles frameless windows can be given its own frame back with FISTBUMP_LINUX_DECORATIONS=1.
         builder = builder.background_color(Color(11, 36, 87, 255));
+        if std::env::var_os("FISTBUMP_LINUX_DECORATIONS").is_none() {
+            builder = builder.decorations(false);
+        }
     }
 
     let window = builder.build()?;

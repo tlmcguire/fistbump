@@ -553,3 +553,4 @@ No em dashes. Plain wording.
 - [periodic-external-calls.md](periodic-external-calls.md): inventory of all scheduled external network calls
 - [api.md](api.md): every route, request/response shape, error shape, and the stdout rule
 - [schema.md](schema.md): tables and relationships
+- [planned-features.md](planned-features.md): the plans for what comes after the MVP

@@ -31,3 +31,13 @@ func TotalRAM() uint64 {
 	}
 	return s.TotalPhys
 }
+
+// FreeRAM returns the memory available right now in bytes, or 0 if it cannot be read.
+func FreeRAM() uint64 {
+	var s memoryStatusEx
+	s.Length = uint32(unsafe.Sizeof(s))
+	if r, _, _ := globalMemoryStatusEx.Call(uintptr(unsafe.Pointer(&s))); r == 0 {
+		return 0
+	}
+	return s.AvailPhys
+}

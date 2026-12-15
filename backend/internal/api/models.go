@@ -23,6 +23,11 @@ type modelEntry struct {
 	FitsThisMachine bool   `json:"fits_this_machine"`
 	Selected        bool   `json:"selected"`
 	Downloading     bool   `json:"downloading"`
+	// Recommended marks the writing model that suits this computer's memory; Reason says why, in plain words.
+	// Selecting is still the person's choice: a chosen model is never replaced by the recommendation.
+	Recommended bool   `json:"recommended,omitempty"`
+	Reason      string `json:"reason,omitempty"`
+	ReasonNote  string `json:"reason_note,omitempty"`
 }
 
 func (s *Server) selectedModel(r *http.Request) (string, error) {
@@ -61,6 +66,14 @@ func (s *Server) activeEmbeddingModel(r *http.Request) string {
 // entry describes one catalog model. A writing model is selected when the settings name it;
 // an embedding model is selected when it is the active embedding model.
 func (s *Server) entry(m ai.Model, selected, activeEmbed string) modelEntry {
+	e := s.baseEntry(m, selected, activeEmbed)
+	if rec, ok := ai.Recommend(ai.TotalRAM(), ai.FreeRAM(), ai.Catalog()); ok && rec.ModelID == m.ID {
+		e.Recommended, e.Reason, e.ReasonNote = true, rec.Reason, rec.Note
+	}
+	return e
+}
+
+func (s *Server) baseEntry(m ai.Model, selected, activeEmbed string) modelEntry {
 	used := m.ID == selected && !m.IsEmbedding()
 	if m.IsEmbedding() {
 		used = m.ID == activeEmbed
