@@ -189,6 +189,16 @@ colors:
   theme-12: "#349434"
   c-f3ecdd: "#f3ecdd"
 typography:
+  pico-voice:
+    fontFamily: "Pico Hand, Bricolage Grotesque, system-ui, sans-serif"
+    fontSize: "19px"
+    fontWeight: 400
+    lineHeight: 1.3
+  document-export:
+    fontFamily: "Georgia, serif"
+    fontSize: "11pt"
+    fontWeight: 400
+    lineHeight: 1.4
   display-xl:
     fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "48px"
@@ -405,6 +415,8 @@ Accents come from Pico's art:
 Stage is never shown by hue alone. A stage is a word, and color only reinforces it.
 
 ## Typography
+
+Pico Hand (Patrick Hand, self-hosted, about 25 KB) is Pico's own lettering, used only for what Pico says: its Home bubbles and its milestone titles. Never controls, data or long text. It falls back to the display face (`--font-voice`). A drafted cover letter exported as a Word document is set in Georgia, because that file is a letter, not app UI (`document-export`).
 
 Bricolage Grotesque (self-hosted, variable) is the display voice: the greeting, titles, panel titles, big numbers and tile letters. Body text, meta text and controls use the platform UI font. Numbers that change or line up use `font-variant-numeric: tabular-nums` (`.num`).
 

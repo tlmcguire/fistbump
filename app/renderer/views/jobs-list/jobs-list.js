@@ -230,7 +230,7 @@
             pagination,
             el("div", {class: "jl3-foot ruled-top"},
               el("span", {class: "ink-2", text: "Archived jobs, the Trash and jobs that did not move forward are under Closed."}),
-              el("span", {}, el("a", {href: "#/tracker", text: "Tracker table, export and offer comparison"}))))));
+              el("span", {}, el("a", {href: "#/tracker", class: "link-solo", text: "Tracker table, export and offer comparison"}))))));
       }
 
       // ---------- Board: one column per stage, moved with buttons, never by dragging ----------

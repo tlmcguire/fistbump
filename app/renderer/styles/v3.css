@@ -38,14 +38,15 @@
   --radius-paper: 20px;
   --radius-control: 12px;
   --radius-tile: 10px;
-  --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 36px -18px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.2);
-  --shadow-control: 0 10px 20px -10px rgba(0, 0, 0, 0.55);
+  --shadow-a: 1; /* how strong shadows read; day mode and dark themes set their own, so depth follows the mode instead of one fixed black */
+  --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 36px -18px rgb(0 0 0 / calc(0.65 * var(--shadow-a))), 0 2px 6px rgb(0 0 0 / calc(0.2 * var(--shadow-a)));
+  --shadow-control: 0 10px 20px -10px rgb(0 0 0 / calc(0.55 * var(--shadow-a)));
   /* Things you can pick up: a card rises toward you on hover and sinks under a press; a key on the dark toolbar is raised until pressed. */
   --lift-rise: -3px;
-  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 22px 34px -16px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.18);
-  --shadow-press: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 5px 10px -6px rgba(0, 0, 0, 0.55);
-  --key-raised: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 rgba(0, 0, 0, 0.32);
-  --key-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.42);
+  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 22px 34px -16px rgb(0 0 0 / calc(0.6 * var(--shadow-a))), 0 4px 10px rgb(0 0 0 / calc(0.18 * var(--shadow-a)));
+  --shadow-press: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 5px 10px -6px rgb(0 0 0 / calc(0.55 * var(--shadow-a)));
+  --key-raised: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 rgb(0 0 0 / calc(0.32 * var(--shadow-a)));
+  --key-pressed: inset 0 2px 5px rgb(0 0 0 / calc(0.42 * var(--shadow-a)));
   --ease-settle: cubic-bezier(0.2, 0.9, 0.2, 1);
   /* Display sizes scale with the window between a floor and a ceiling, instead of jumping at breakpoints. */
   --type-greet: clamp(34px, 2.2vw + 18px, 48px);
@@ -1069,7 +1070,7 @@
 :root .v3 .jl3-list { padding: 6px 22px 14px; }
 :root .v3 .jl3-group-head { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 6px 6px; }
 :root .v3 .jl3-group-head h2 { font-size: 15px; font-weight: 720; margin-right: auto; }
-:root .v3 .jl3-check { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--ink); cursor: pointer; }
+:root .v3 .jl3-check { width: 25px; height: 25px; /* the smallest comfortable target (WCAG 2.5.8) */ margin: 0; flex: none; accent-color: var(--ink); cursor: pointer; }
 :root .v3 .jl3-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
 :root .v3 .jl3-bulk b { margin-right: 6px; }
 :root .v3 .jl3-bulk .btn { min-height: 30px; padding: 5px 10px; font-size: 13px; }
@@ -1118,7 +1119,7 @@
 /* A checkbox drawn in ink: an outline until it is checked. */
 :root .v3 .jl3-check { appearance: none; -webkit-appearance: none; border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: var(--radius-xs); background: var(--paper); display: grid; place-items: center; }
 :root .v3 .jl3-check:checked, :root .v3 .jl3-check:indeterminate { background: var(--ink); border-color: var(--ink); }
-:root .v3 .jl3-check:checked::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: 2px solid var(--paper); border-top: 0; border-right: 0; transform: rotate(-45deg); }
+:root .v3 .jl3-check:checked::after { content: ""; width: 12px; height: 7px; margin-top: -2px; border: 2px solid var(--paper); border-top: 0; border-right: 0; transform: rotate(-45deg); }
 :root .v3 .jl3-check:indeterminate::after { content: ""; width: 9px; height: 2px; background: var(--paper); border-radius: var(--radius-hair); }
 
 /* ==================== Paper adapter ==================== */
@@ -1272,7 +1273,7 @@ img.plugin-preview.loaded { opacity: 1; }
   scroll-margin-top: 16px;
 }
 :root .v3.settings-pane .settings-group h2 { margin: 0 0 8px; color: var(--ink); font: 720 17px var(--theme-font-display, var(--display)); text-transform: none; letter-spacing: -0.01em; }
-:root .v3.settings-pane .settings-card { background: none; border: 0; border-radius: 0; overflow: visible; }
+:root .v3.settings-pane .settings-card { background-color: transparent; background-image: none; border-width: 0; border-style: none; border-radius: 0; overflow: visible; padding-inline: 0; }
 :root .v3.settings-pane .setting { min-height: 0; padding: 11px 0; border-top: 1.5px dashed var(--rule); }
 :root .v3.settings-pane .setting + .setting { border-top: 1.5px dashed var(--rule); }
 :root .v3.settings-pane .setting-text label, :root .v3.settings-pane .setting-label { color: var(--ink); font-weight: 650; font-size: 14px; }
@@ -2186,7 +2187,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root.day .omnibox-panel,
 :root.day .app .suggestions,
 :root.day .v3.find3 .history.paper {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent), 0 24px 48px -18px var(--ink-deep-35), 0 3px 10px var(--ink-deep-10);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent), 0 24px 48px -18px var(--black-35), 0 3px 10px var(--black-14, rgba(0, 0, 0, 0.14));
 }
 /* The suggestions are whiter than the paper beneath them, so the top sheet always reads as on top. */
 .omnibox-panel { background: color-mix(in oklab, var(--paper) 55%, var(--white)); }
@@ -2311,7 +2312,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .cal3-allday-cell { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-left: 1px solid var(--rule); }
 :root .v3 .cal3-follow { display: block; width: 100%; height: auto; min-height: 0; padding: 3px 7px; border: 0; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--mark) 22%, var(--paper)); color: var(--mark-ink); font-size: 12px; font-weight: 650; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .v3 .cal3-follow:hover:not(:disabled) { background: color-mix(in srgb, var(--mark) 34%, var(--paper)); color: var(--ink); }
-:root .v3 .cal3-busy-day { padding: 2px 7px; border-radius: var(--radius-sm); background: repeating-linear-gradient(135deg, var(--paper-2) 0 5px, transparent 5px 10px); color: var(--ink-2); font-size: 11.5px; font-weight: 650; }
+:root .v3 .cal3-busy-day { padding: 2px 7px; border-radius: var(--radius-sm); background: var(--paper-2); outline: 1.5px dashed var(--rule); outline-offset: -1.5px; color: var(--ink-2); font-size: 11.5px; font-weight: 650; }
 :root .v3 .cal3-scrollbox { max-height: calc(100vh - 250px); min-height: 400px; overflow-y: auto; }
 :root .v3 .cal3-week-body { position: relative; isolation: isolate; }
 :root .v3 .cal3-gutter { display: grid; grid-auto-rows: var(--row); }
@@ -2323,7 +2324,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .cal3-slot:hover:not(:disabled) { background: color-mix(in srgb, var(--mark) 14%, transparent); }
 :root .v3 .cal3-slot:focus-visible { outline: 2px solid var(--mark-deep); outline-offset: -2px; }
 :root .v3 .cal3-busy { position: absolute; left: 3px; right: 3px; z-index: 1; display: flex; align-items: flex-start; padding: 4px 6px; border-radius: var(--radius-tag); pointer-events: none;
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 10%, transparent) 0 6px, transparent 6px 12px); color: var(--ink-2); font-size: var(--fs-micro); font-weight: 650; }
+  background: color-mix(in srgb, var(--ink) 8%, transparent); outline: 1.5px dashed var(--rule); outline-offset: -1.5px; color: var(--ink-2); font-size: var(--fs-micro); font-weight: 650; }
 :root .v3 .cal3-plan { position: absolute; left: 4px; right: 4px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; height: auto; min-height: 0; padding: 5px 8px; overflow: hidden;
   border: 0; border-radius: var(--radius-tile); background: var(--mark); color: var(--ink); text-align: left; font-weight: 500; box-shadow: 0 6px 12px -8px var(--black-45); }
 :root .v3 .cal3-plan b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 720; }
@@ -2519,7 +2520,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 /* Undo notice: an action that can be taken back happens at once and leaves a few seconds to undo it */
 .undo-toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:12px;
   max-width:min(520px,calc(100vw - 32px));padding:10px 12px 10px 16px;border-radius: var(--radius-tile);background:var(--c-14275a);color:var(--white);
-  box-shadow:0 6px 24px var(--ink-blue-28);font-size:14px;line-height:1.35}
+  box-shadow:0 10px 24px -8px var(--black-45);font-size:14px;line-height:1.35}
 .undo-toast .undo-button{color:var(--c-f2b01e);font-weight:600;padding:4px 10px;border:0;background:transparent;border-radius: var(--radius-sm);cursor:pointer}
 .undo-toast .undo-button:hover,.undo-toast .undo-button:focus-visible{background:var(--white-12)}
 
@@ -2778,7 +2779,10 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 @media (max-width: 1100px) { :root .v3 .home3-pipe, :root .v3 .home3-matches { grid-column: 1 / -1; } }
 
 /* Pico's voice */
-:root .v3 .home3-scene .bubble h2, :root .v3 .home3-bubble-line, :root .v3 .milestone-body b { font-family: var(--font-voice); }
+:root .v3 .home3-scene .bubble h2, :root .v3 .home3-bubble-line, :root .v3 .milestone-body b { font-family: var(--font-voice); font-weight: 400; letter-spacing: 0; }
+:root .v3 .home3-bubble-line { font-size: 18px; line-height: 1.25; }
+:root .v3 .home3-scene .bubble h2 { font-size: 22px; }
+:root .v3 .milestone-body b { font-size: 18px; }
 
 /* Pico in an alert and in an empty list */
 .ask-pico { display: block; width: 84px; height: auto; margin: 0 auto var(--space-2); }
@@ -2786,4 +2790,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 
 /* The panes that are paper cards in this skin drop the plain skin's divider, so no one-sided border rides on a rounded card. */
-:root .v3 :is(.results-pane, .resume-editor, .tailor-main) { border-right: 0; }
+:root .v3 :is(.results-pane, .resume-editor, .tailor-main) { border-right-width: 0; border-right-style: none; }
+
+/* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
+:root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
