@@ -125,6 +125,9 @@ dialog.compare-dialog { width: min(880px, calc(100vw - 48px)); max-height: 86vh;
 .compare-picker { display: flex; align-items: center; gap: 8px; }
 .compare-picker label { font-size: 13px; color: var(--muted); }
 .compare-picker select { flex: 1; min-width: 0; }
+/* The view toggle reads as one line with its label: checkbox centred, no stray margins. */
+.compare-dialog label.check { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
+.compare-dialog label.check input { flex: none; margin: 0; }
 .compare-diff { display: flex; flex-direction: column; gap: 12px; }
 .compare-hunk { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .compare-hunk h4 { margin: 0 0 6px; font-size: 12px; color: var(--muted); text-transform: none; }
