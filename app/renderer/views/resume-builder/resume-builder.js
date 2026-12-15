@@ -894,7 +894,7 @@
     // unsaved text in the editor.
     function openCompare(v) {
       const others = versions.filter(x => x.id !== v.id);
-      const dialog = el("dialog", {class: "ask compare-dialog", "aria-label": "Compare resume versions"});
+      const dialog = el("dialog", {class: "ask compare-dialog", "aria-label": "Compare versions"});
       const picker = el("select", {id: "compare-with", "aria-label": "Compare with version"},
         others.map(x => el("option", {value: x.id, text: `${x.version_label} · saved ${formatSaved(x.created_at)}`})));
       const showAll = el("input", {type: "checkbox", id: "compare-show-unchanged"});
@@ -924,6 +924,7 @@
         const shown = hunks.filter(h => h.status !== "unchanged" || showAll.checked);
         if (!shown.length) {
           diffBox.replaceChildren(el("div", {class: "stage-empty changes-empty"},
+            el("img", {class: "mascot", src: "views/graphics/mascots/34-no-changes.png", alt: "Pico, faced with two versions that are the same"}),
             el("p", {text: !hunks.length ? "Choose a version to compare with."
               : showAll.checked ? "No changes between these versions."
               : "No changes between these versions. Tick “Show unchanged sections” to see the full text."})));
