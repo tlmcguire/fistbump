@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/tlmcguire/fistbump/backend/internal/diff"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/render"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -526,6 +528,37 @@ func (s *Server) resumeGetOne(w http.ResponseWriter, r *http.Request) error {
 		return storeError(err, "Resume")
 	}
 	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// resumeDiff handles GET /v1/resumes/{id}/diff?compare={other_id}: a read-only,
+// word-level comparison of two saved resume versions with the same diff machinery
+// the Tailor uses. The version at {id} is the "before", the one named by compare
+// the "after". Only saved versions are compared; unsaved editor state is not here.
+func (s *Server) resumeDiff(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	otherID, err := strconv.ParseInt(r.URL.Query().Get("compare"), 10, 64)
+	if err != nil || otherID < 1 {
+		return validationError("compare", "Name the version to compare with (?compare=<id>).")
+	}
+	if otherID == id {
+		return validationError("compare", "Compare a version with another version, not with itself.")
+	}
+	before, err := s.store.GetResume(r.Context(), id)
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	after, err := s.store.GetResume(r.Context(), otherID)
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	if before.ProfileID != after.ProfileID {
+		return validationError("compare", "That version belongs to another profile.")
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hunks": diff.Hunks(before.Content, after.Content)})
 	return nil
 }
 

@@ -147,6 +147,7 @@ Saved resume documents used as the base for tailoring.
 | `GET /v1/resumes/{id}` | none | ResumeVersion with `content` | SELECT `resumes` |
 | `PUT /v1/resumes/{id}` | `{ "version_label"?, "target_position"?, "content"? }` | ResumeVersion | UPDATE `resumes`, sets `updated_at` |
 | `DELETE /v1/resumes/{id}` | none | `204`. Revisions, tailored resumes, and applications that referenced it keep their rows with `base_resume_id` set to `null`. | DELETE `resumes` (`ON DELETE SET NULL` on dependents) |
+| `GET /v1/resumes/{id}/diff?compare={other_id}` | none | `{ "hunks": [...] }`, the same hunk shape as the tailored-resumes diff: the saved version at `{id}` is the "before" and the one `compare` names the "after". Identical versions come back all-unchanged. `422` when `compare` is missing, non-numeric, equal to `{id}`, or belongs to another profile; `404` when either version is unknown. Read-only and computed in `diff`, never stored. | SELECT `resumes` |
 
 ## Jobs (`jobs.go`)
 

@@ -130,6 +130,7 @@
       create: (body) => call('resumes:create', body),
       update: (id, body) => call('resumes:update', id, body),
       delete: (id) => call('resumes:delete', id),
+      diff: (id, compareId) => call('resumes:diff', id, compareId),
     },
 
     revisions: {

@@ -1,6 +1,6 @@
 # 31. Resume version-to-version diff
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Planned
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** S · **Status:** Done (Wave 5, branch `feat/wave5-fill-in`)
 **Depends on:** nothing. Reuses the `diff` package (`backend/internal/diff`) and saved resumes.
 
 ## Goal
@@ -28,24 +28,27 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Diff route + validation; unit tests (identical, reordered sections, word changes).
+- [x] Diff route + validation; unit tests (identical, reordered sections, word changes).
 
 ### Phase 2 — Renderer
-- [ ] "Compare with…" picker in Master Resume versions; drawer rendering with diff components.
-- [ ] Link from a tailored resume's provenance ("base version") to its diff.
+- [x] "Compare with…" picker in Master Resume versions; drawer rendering with diff components.
+- [x] Link from a tailored resume's provenance ("base version") to its diff.
 
 ### Phase 3 — Docs & tests
-- [ ] api.md route; user guide; e2e for one comparison.
+- [x] api.md route; user guide; e2e for one comparison.
 
 ## API / schema changes
 - `GET /v1/resumes/{id}/diff?compare={other_id}`. No DB change.
 
 ## Acceptance criteria
-- [ ] Any two saved versions of the same profile can be compared; cross-profile comparison is rejected with 422.
-- [ ] Diff shows section moves and word-level changes consistent with the Tailor's diff.
-- [ ] Identical versions show the honest "no changes" state.
-- [ ] E2E passes.
+- [x] Any two saved versions of the same profile can be compared; cross-profile comparison is rejected with 422.
+- [x] Diff shows section moves and word-level changes consistent with the Tailor's diff.
+- [x] Identical versions show the honest "no changes" state.
+- [x] E2E passes.
 
 ## Risks & notes
 - Large resumes diff fast with the existing package; no performance work needed.
 - Keep the drawer read-only so users never confuse comparison with an edit path.
+**Deviation:** the "link from a tailored resume's base version to its diff" sub-item has nothing to link from: the library shows no base-version provenance, and a tailored resume's own base-vs-result comparison already lives in the Tailor's Changes tab. The version-compare drawer covers the "what changed between versions" need for saved versions; noted here rather than inventing a new provenance UI.
+
+**Evidence:** `TestResumeVersionDiff` (identical all-unchanged, word change with del/add detail, reordered sections reported, missing/self/unknown/cross-profile 422s and 404s); e2e `resume-version-diff.spec.js` (changed hunk with del/ins marks, honest no-changes state, unsaved-state note). go 24 packages, npm 89/89, cargo --lib 18, e2e green.

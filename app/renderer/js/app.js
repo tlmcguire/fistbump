@@ -33,7 +33,8 @@ const VIEWS = {
   resume: {
     container: "view-resume",
     mount: container => window.ResumeBuilder.mount(container),
-    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js"],
+    //The version-compare drawer renders word-level diffs with the same component the Tailor uses.
+    scripts: ["js/pdf-preview.js", "js/worddiff.js", "views/resume-builder/resume-builder.js"],
   },
 
   tailor: {

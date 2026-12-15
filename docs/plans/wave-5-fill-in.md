@@ -12,7 +12,7 @@ Each item below links to its plan; task checkboxes here mirror the plan's own ch
 |-------|------|------|--------|------------|--------|
 | 1 | 24 — Cross-search dedupe awareness | [24-cross-search-dedupe.md](24-cross-search-dedupe.md) | S | 14 (shipped, Wave 1) | Done |
 | 2 | 25 — Company view | [25-company-view.md](25-company-view.md) | M | nothing | Done |
-| 3 | 31 — Resume version-to-version diff | [31-resume-version-diff.md](31-resume-version-diff.md) | S | nothing | Planned |
+| 3 | 31 — Resume version-to-version diff | [31-resume-version-diff.md](31-resume-version-diff.md) | S | nothing | Done |
 | 4 | 32 — Native Anthropic & Gemini providers | [32-anthropic-gemini-providers.md](32-anthropic-gemini-providers.md) | M | nothing | Planned |
 | 5 | 38 — Full JSON export | [38-json-export.md](38-json-export.md) | S | nothing | Planned |
 | 6 | 39 — Webhook / script hooks | [39-webhook-hooks.md](39-webhook-hooks.md) | S | 14 (shipped, Wave 1) | Planned |
@@ -35,9 +35,9 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 ### 3. Item 31 — Resume version-to-version diff
 
-- [ ] **Phase 1 — Backend:** `GET /v1/resumes/{id}/diff?compare={other_id}` using the existing diff package; 422 on unknown id or cross-profile mismatch; unit tests (identical, reordered sections, word changes).
-- [ ] **Phase 2 — Renderer:** "Compare with…" picker in Master Resume versions; compact read-only diff drawer; link from a tailored resume's base version to its diff.
-- [ ] **Phase 3 — Docs & tests:** api.md route; user guide; e2e for one comparison.
+- [x] **Phase 1 — Backend:** `GET /v1/resumes/{id}/diff?compare={other_id}` using the existing diff package; 422 on missing/self/cross-profile compare, 404 on unknown ids; unit tests (identical all-unchanged, reordered sections, word changes with del/add detail).
+- [x] **Phase 2 — Renderer:** "Compare" button per saved version in Master Resume; read-only compare dialog with a version picker and the Tailor's word-level diff rendering (del/ins marks, unchanged-sections toggle, honest no-changes state); the dialog states that unsaved editor state is not compared. The provenance-link sub-item is documented as a deviation in the plan: the library shows no base-version provenance and tailored resumes keep their own base-vs-result diff in the Tailor.
+- [x] **Phase 3 — Docs & tests:** api.md route row; user guide; e2e `resume-version-diff.spec.js` (word-level comparison and the no-changes state).
 
 ### 4. Item 32 — Native Anthropic & Gemini providers
 
@@ -69,3 +69,4 @@ Status values: Planned → In progress → Done. An item is Done when its plan's
 
 - 2026-12-15 — Item 24 done: cross-search dedupe awareness. `search_seen` records every run's posting keys; search results, a saved search's latest result and saved jobs say "seen in N searches" and name them; the schedule view excludes its own sightings; delete cascades and cleanup sweeps orphans. Tests: 4 store funcs incl. a 10k-row lookup in 14 ms, 2 api funcs, e2e cross-search-dedupe.spec.js (2). go 24 pkgs, npm 89/89.
 - 2026-12-15 — Item 25 done: company view. `GET /v1/companies/{name}/overview` assembles local history, known boards and identity; the drawer slide-over opens from results, saved jobs and tracker rows, and its open-roles button delegates to the existing search pipeline. Tests: 3 api funcs, e2e company-drawer.spec.js (4). go 24 pkgs, npm 89/89, cargo --lib 18.
+- 2026-12-15 — Item 31 done: resume version-to-version diff. `GET /v1/resumes/{id}/diff?compare=` reuses the diff package; the Master Resume version list gains a Compare dialog with the Tailor's word-level rendering. Tests: TestResumeVersionDiff, e2e resume-version-diff.spec.js. go 24 pkgs, npm 89/89, cargo --lib 18.

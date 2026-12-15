@@ -195,6 +195,7 @@ func (s *Server) routes() []route {
 		{"GET /v1/resumes", s.resumeList},
 		{"POST /v1/resumes", s.resumeCreate},
 		{"GET /v1/resumes/{id}", s.resumeGetOne},
+		{"GET /v1/resumes/{id}/diff", s.resumeDiff},
 		{"PUT /v1/resumes/{id}", s.resumeUpdate},
 		{"DELETE /v1/resumes/{id}", s.resumeDelete},
 		{"GET /v1/plugins", s.pluginsInstalled},
