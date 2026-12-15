@@ -711,6 +711,11 @@ pub fn route_for_channel(
             None => Err(bad("Choose a source to test.")),
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
+        "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
+        "import:full" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/import/full".into(), Some(b.clone()))),
+            None => Err(bad("Invalid import document")),
+        },
 
         "searchProfiles:list" => Ok((Method::GET, "/v1/search-profiles".into(), None)),
         "searchProfiles:create" => match as_object(a0) {

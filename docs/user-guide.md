@@ -213,7 +213,7 @@ In the app, **Settings**, then **Storage**, shows the folder path and a button t
 1. Quit Fistbump, so nothing is written while you copy.
 2. Copy the whole data folder somewhere safe, such as an external drive or a cloud folder.
 
-Copy the folder back into the same place to restore your resume, saved jobs, applications, and settings. Remote AI keys and private calendar addresses live separately in the system keychain.
+Copy the folder back into the same place to restore your resume, saved jobs, applications, and settings. Remote AI keys and private calendar addresses live separately in the system keychain. For a single portable file, Settings → **Full JSON export & import** writes one readable JSON document with everything Fistbump knows — profile, resumes, jobs, revisions, suggestions, tailored resumes, applications, drafts, saved searches, and settings — and **Import JSON…** previews a dry run (counts, conflicts, invalid rows) before restoring atomically. Rows that already exist are skipped, and API keys are never part of the file.
 
 ### Uninstalling completely
 

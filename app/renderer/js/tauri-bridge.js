@@ -208,6 +208,8 @@
     storage: {
       report: () => call('storage:report'),
       cleanup: (payload) => call('storage:cleanup', payload),
+      exportFull: () => call('export:full'),
+      importFull: (doc) => call('import:full', doc),
     },
 
     app: {

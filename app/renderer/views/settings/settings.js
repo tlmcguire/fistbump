@@ -952,6 +952,56 @@ window.Settings = {
       }
     });
 
+    // ---------- Full JSON export & import (item 38) ----------
+    $("full-export")?.addEventListener("click", async () => {
+      storageStatus("Exporting everything…");
+      try {
+        const doc = await api.storage.exportFull();
+        if (doc?.error) throw new Error(doc.error.message);
+        const stamp = new Date().toISOString().slice(0, 10);
+        const blob = new Blob([JSON.stringify(doc, null, 2)], {type: "application/json;charset=utf-8"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Fistbump-Export-${stamp}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const data = doc.data || {};
+        const rows = Object.keys(data).reduce((sum, key) => sum + (Array.isArray(data[key]) ? data[key].length : 0), 0);
+        storageStatus(`Exported ${rows} rows across ${Object.keys(data).length} sections.`);
+      } catch (err) {
+        storageStatus(err.message || "Could not export.");
+      }
+    });
+    $("full-import")?.addEventListener("click", () => $("full-import-file")?.click());
+    $("full-import-file")?.addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      storageStatus("Reading export…");
+      try {
+        const doc = JSON.parse(await file.text());
+        if (!doc || doc.schema_version !== 1 || !doc.data) {
+          throw new Error("That file is not a Fistbump full export (schema version 1).");
+        }
+        // Dry run first: counts, conflicts and invalid rows, nothing written.
+        const preview = await api.storage.importFull({dry_run: true, schema_version: doc.schema_version, data: doc.data});
+        if (preview?.error) throw new Error(preview.error.message);
+        const invalid = Object.values(preview.tables || {}).reduce((sum, t) => sum + (t.invalid?.length || 0), 0);
+        const summary = `${preview.importable} rows ready, ${preview.conflicts} already exist and will be skipped, ${invalid} invalid rows will be left out.`;
+        const ok = await window.UI.ask(`Import this export?\n\n${summary}\n\nNothing changes unless you confirm.`, {confirm: "Import", title: "Import full export"});
+        if (!ok) {
+          storageStatus("Import cancelled.");
+          return;
+        }
+        const result = await api.storage.importFull({dry_run: false, schema_version: doc.schema_version, data: doc.data});
+        if (result?.error) throw new Error(result.error.message);
+        storageStatus(`Imported ${result.imported} rows; ${result.skipped_conflicts} skipped as already present.`);
+      } catch (err) {
+        storageStatus(err.message || "Could not import.");
+      }
+    });
+
     // ---------- AI suggestions ----------
 
     const ai = window.FistBumpAPI.ai;

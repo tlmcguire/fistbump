@@ -866,6 +866,17 @@
                                         <input type="file" id="backup-file" accept=".json,application/json" hidden>
                                     </div>
                                 </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Full JSON export &amp; import</span>
+                                        <p>One readable file with everything Fistbump knows — profile, resumes, jobs, revisions, suggestions, tailored resumes, applications, drafts, saved searches, and settings. Import previews a dry run first and restores atomically. API keys are never part of the file.</p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <button type="button" id="full-export">Export all (JSON)</button>
+                                        <button type="button" id="full-import">Import JSON…</button>
+                                        <input type="file" id="full-import-file" accept=".json,application/json" hidden>
+                                    </div>
+                                </div>
                                 <p id="storage-status" class="setting-status" role="status"></p>
                                 <div class="setting">
                                     <div class="setting-text">

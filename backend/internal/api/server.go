@@ -280,6 +280,8 @@ func (s *Server) routes() []route {
 		{"GET /v1/models/downloads/{download_id}", s.downloadStatus},
 		{"DELETE /v1/models/downloads/{download_id}", s.downloadCancel},
 		{"DELETE /v1/models/{id}", s.modelDelete},
+		{"GET /v1/export/full", s.exportFull},
+		{"POST /v1/import/full", s.importFull},
 	}
 }
 

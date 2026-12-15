@@ -9,6 +9,7 @@ SQLite, accessed from Go through `modernc.org/sqlite` (pure Go, no cgo). The aut
 - **Timestamps** are UTC ISO 8601 text, `YYYY-MM-DDTHH:MM:SSZ`, set by SQLite defaults. Columns named `*_date` hold user-entered dates as text, and the backend validates their format.
 - **JSON columns** are `TEXT` holding a JSON array, guarded by `CHECK (json_valid(...))` and defaulting to `'[]'`. Used for values read and written with the row and never queried individually.
 - **Enums** are `TEXT` with a `CHECK (... IN (...))` constraint.
+- **Export document version.** `GET /v1/export/full` emits `schema_version: 1` — one JSON document with every user table in dependency order. `POST /v1/import/full` understands version 1 and answers `422` for anything else; future imports migrate forward from this version. API keys are never part of the document.
 - **No secrets.** API keys, private calendar addresses, and per-launch bearer tokens stay outside the database. See "API keys and secrets" in [architecture.md](architecture.md).
 - **Single user.** One `profile` row in practice. Tables reference `profile_id` so multiple profiles need no schema change.
 

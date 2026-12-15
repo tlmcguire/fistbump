@@ -476,6 +476,17 @@ The UI calls with `dry_run: true` first to preview removals.
 
 The app also cleans up on its own, without the route: at every start it removes the old jobs (older than `jobs.retention_days`) and the jobs that have been in the Trash for longer than `jobs.trash_days`, so the Trash never grows without end. It writes how many jobs it removed to stderr. The check runs at startup only, so a job waits for the next launch rather than for a background timer.
 
+## Full export & import (`export_import.go`)
+
+One readable JSON document with everything Fistbump knows, and an import that restores it. API keys never appear: they live in the OS keychain, and any settings row whose name looks like a secret is skipped even if a future migration adds one.
+
+| Route | Request | Response | DB |
+|-------|---------|----------|----|
+| `GET /v1/export/full` | none | `{ "schema_version": 1, "exported_at": "...", "data": { ... } }` — `data` holds `profile`, `experiences`, `education`, `resumes`, `jobs`, `revisions`, `suggestions`, `tailored_resumes`, `applications`, `application_drafts`, `saved_searches`, `search_shortlist`, `search_profiles` as row arrays, and `settings` as one object. `413` past a 512 MB cap — use the ZIP backup in Settings instead. Read-only; the document is computed, never stored. | SELECT every table above |
+| `POST /v1/import/full` | the export document plus `{ "dry_run": true }` or `{ "dry_run": false }`; `dry_run` is required and `schema_version` must be `1` (`422` otherwise). Unknown `data` sections are `422`. | `{ "dry_run", "schema_version", "tables": { name: { "rows", "conflicts", "invalid": [{ "index", "reason" }] } }, "settings": {...} }`; dry run adds `importable` and `conflicts`, commit adds `imported` and `skipped_conflicts`. Rows missing a NOT NULL column or carrying an unknown column are invalid and skipped; rows whose id already exists are conflicts and skipped. Commit inserts valid rows in dependency order in one transaction: any failure rolls the whole import back, so invalid input changes nothing. | INSERT per table, `INSERT OR REPLACE` on `settings` |
+
+Settings values keep the table's own storage shape: string settings are stored as bare text, lists and numbers as JSON text, so an export re-imports byte-identical.
+
 ## Route summary
 
 | Group | Routes |
@@ -495,6 +506,7 @@ The app also cleans up on its own, without the route: at every start it removes 
 | Models | 8 |
 | Settings | 2 |
 | Storage | 2 |
+| Full export & import | 2 |
 
 
 ## Job sources and the tailored library
