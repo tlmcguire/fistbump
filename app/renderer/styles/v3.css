@@ -30,11 +30,11 @@
   --mark: #f4b53f;
   --mark-ink: #7a4d00;
   --warn: #e2a829;
-  --warn-ink: #7d5300;
+  --warn-ink: #6a4500;
   --urgent: #ef6b4a;
-  --urgent-ink: #a5361a;
+  --urgent-ink: #8c2a12;
   --success: #4fc79a;
-  --success-ink: #1d6b4e;
+  --success-ink: #14523a;
   --radius-paper: 20px;
   --radius-control: 12px;
   --radius-tile: 10px;
@@ -64,8 +64,8 @@
   --on-canvas-2: var(--muted);
   --paper: color-mix(in oklab, #fffaf2 93%, var(--bg));
   --paper-2: color-mix(in oklab, #fffaf2 84%, var(--bg));
-  --ink: color-mix(in oklab, var(--bg) 72%, #000000);
-  --ink-2: color-mix(in oklab, var(--ink) 76%, var(--paper));
+  --ink: color-mix(in oklab, var(--bg) 58%, #000000);
+  --ink-2: color-mix(in oklab, var(--ink) 90%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
@@ -314,7 +314,7 @@
   color: var(--on-mark);
   box-shadow: 0 16px 28px -16px var(--black-70);
 }
-:root .v3 .bubble p { color: color-mix(in oklab, var(--on-mark) 80%, var(--mark)); }
+:root .v3 .bubble p { color: color-mix(in oklab, var(--on-mark) 94%, var(--mark)); }
 :root .v3 .bubble::after {
   content: "";
   position: absolute;

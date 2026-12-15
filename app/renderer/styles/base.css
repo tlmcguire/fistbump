@@ -11,7 +11,7 @@
   --line: rgba(255, 255, 255, 0.09);
   --line-strong: rgba(255, 255, 255, 0.16);
   --text: #f2f5fb;
-  --muted: rgba(242, 245, 251, 0.72);
+  --muted: rgba(242, 245, 251, 0.9);
   --faint: rgba(242, 245, 251, 0.6);   /* the quietest text; still 4.5:1 on every surface */
   --dim: rgba(242, 245, 251, 0.66);
   --accent: #cea615;

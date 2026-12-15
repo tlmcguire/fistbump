@@ -14,10 +14,10 @@
 /* ==================== Each theme's night colour, the seed of its day version ==================== */
 
 :root { --night: var(--c-111851); }
-:root[data-theme="bubblegum"] { --night: var(--c-b8146b); }
+:root[data-theme="bubblegum"] { --night: color-mix(in oklab, var(--c-b8146b) 66%, #000000); } /* deep enough for white text at 7:1 */
 :root[data-theme="cyber"] { --night: var(--c-0a2e16); }
 :root[data-theme="techno"] { --night: var(--c-0f1d4a); }
-:root[data-theme="retro"] { --night: var(--c-1b48a1); }
+:root[data-theme="retro"] { --night: #11307a; }
 :root[data-theme="vaporwave"] { --night: var(--c-3a1670); }
 :root[data-theme="dracula"] { --night: var(--c-2c2546); }
 :root[data-theme="matcha"] { --night: var(--c-1f3a29); }
@@ -46,7 +46,7 @@
   /* the page */
   --bg: color-mix(in oklab, var(--mark) 9%, color-mix(in oklab, var(--night) 7%, #fbf8f1));
   --ink: color-mix(in oklab, var(--night) 64%, #05060f);
-  --ink-2: color-mix(in oklab, var(--ink) 74%, var(--paper));
+  --ink-2: color-mix(in oklab, var(--ink) 90%, var(--paper));
   --sidebar: color-mix(in oklab, var(--bg) 94%, var(--ink));
   --sidebar-glass: var(--sidebar);
   --surface: color-mix(in oklab, var(--bg) 96%, var(--ink));
@@ -60,7 +60,7 @@
 
   /* words */
   --text: var(--ink);
-  --muted: color-mix(in oklab, var(--ink) 84%, var(--bg));
+  --muted: color-mix(in oklab, var(--ink) 92%, var(--bg));
   --dim: color-mix(in oklab, var(--ink) 72%, var(--bg));
   --faint: color-mix(in oklab, var(--ink) 66%, var(--bg));
   --link: var(--ink);
@@ -77,7 +77,7 @@
   --note-line: color-mix(in srgb, var(--mark-deep) 45%, transparent);
 
   /* states, dark enough to read on a light page */
-  --good: #1d6b4e;
+  --good: #14523a;
   --bad: #a5361a;
   --due: #a5361a;
   --danger-text: #a5261a;
@@ -169,9 +169,9 @@
 :root.darker {
   --shadow-a: 1.25;
   --paper: color-mix(in oklab, var(--night) 42%, #1e2131);
-  --paper-2: color-mix(in oklab, var(--night) 38%, #2b2f42);
+  --paper-2: color-mix(in oklab, var(--night) 30%, #232738);
   --ink: var(--c-f3ecdd);
-  --ink-2: color-mix(in oklab, var(--c-f3ecdd) 80%, var(--paper));
+  --ink-2: color-mix(in oklab, var(--c-f3ecdd) 92%, var(--paper));
   --rule: rgba(243, 236, 221, 0.16);
   --mark-ink: color-mix(in oklab, var(--mark) 72%, #ffffff);
   --mark-deep: color-mix(in oklab, var(--mark) 88%, #ffffff);
