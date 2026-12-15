@@ -1040,6 +1040,12 @@
 :root .v3 .jl3-sum { margin-top: 10px; color: var(--on-canvas-2); font-size: 16px; }
 :root .v3 .jl3-sum b { color: var(--on-canvas); }
 :root .v3 .jl3-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Jobs list toolbar: the stage tabs own the first row, so the search and the
+   action buttons share the next one and the List/Board toggle always fits.
+   The search stretches to fill the row instead of leaving a gap before the
+   buttons; the tracker (.tr3) keeps its own toolbar layout. */
+:root .v3.jl3 .jl3-tools .jl3-stages { flex-basis: 100%; }
+:root .v3.jl3 .jl3-tools .jl3-search { flex: 1 1 220px; max-width: 480px; }
 :root .v3 .jl3-stages { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--on-canvas) 9%, transparent); }
 :root .v3 .jl3-stages button { height: 34px; padding: 0 14px; border-radius: 9px; background: transparent; color: var(--on-canvas-2); font-weight: 650; font-size: 13.5px; }
 :root .v3 .jl3-stages button span { margin-left: 6px; opacity: 0.75; }
@@ -2611,7 +2617,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .lib3-preview .quiet { color: var(--ink); }
 .lib3-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .lib3-empty { padding: 28px; color: var(--ink-2); text-align: center; }
-.jl3-library { margin-left: auto; }
 @media (max-width: 900px) { .lib3-body { grid-template-columns: 1fr; } .lib3-preview { position: static; } }
 
 /* An old listing: it may already be filled */
