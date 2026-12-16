@@ -7,7 +7,7 @@ Item 65 is the roadmap's top priority (user request, December 2026) and lands be
 
 | # | Feature | Effort | Sequencing |
 |---|---------|--------|------------|
-| 65 | [Sankey diagram for salary breakdown](65-salary-breakdown-sankey.md): comp components → deductions → estimated net pay, side by side across 2–5 offers | M | **Top priority.** Builds on the shipped offer comparison (`POST /v1/cost/compare`); start anytime, no gate. **Built** on `feat/salary-breakdown-sankey`; awaiting merge. |
+| 65 | [Sankey diagram for salary breakdown](65-salary-breakdown-sankey.md): comp components → deductions → estimated net pay, side by side across 2–5 offers | M | **Top priority.** Builds on the shipped offer comparison (`POST /v1/cost/compare`); start anytime, no gate. **Shipped** — PR #102, merged as 87a17e5, including the Find tab's Visual/Numeric cost-section toggle. |
 
 ## Wave 1 — Automation core (shipped)
 
