@@ -558,11 +558,16 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .cost { display: flex; flex-direction: column; gap: 10px; margin-block: 8px 18px; }
 .cost[hidden] { display: none; }
 .cost h3 { margin-bottom: 0; }
-.cost-head { display: flex; align-items: center; gap: 10px; }
-/* item 65: the small, round Visual/Numeric toggle beside the section heading */
+.cost-head { display: flex; align-items: flex-end; gap: 10px; }
+/* item 65: the small, round Visual/Numeric toggle beside the section heading. The
+   global button rule fixes height at 30px, so the size is set explicitly; the heading
+   box carries a padded border line above its text, so the toggle sits on the text's
+   bottom edge rather than being centred against the whole box. */
 .cost-visual-toggle {
   flex: none;
+  height: 19px;
   min-height: 19px;
+  margin-bottom: 1px;
   padding: 0 8px;
   font-size: 10px;
   font-weight: 650;
