@@ -44,6 +44,18 @@ Out:
 ## API / schema changes
 - `POST /v1/cost/compare` request gains, per offer, optional `deductions` `{ "tax_percent"?, "retirement_percent"?, "insurance_yearly"?, "signing_bonus"? }`; the response gains a `breakdown` per offer. No new tables unless the assumption persistence lands, in which case it is a small profile-level record documented in `schema.md`.
 
+## Jobs-list toggle (added)
+- [x] The Jobs list (`#/list`) has a **Comp diagram** quick toggle that swaps the pay
+      column between raw numbers and a compact breakdown diagram per row, drawn at a
+      shared scale so rows compare visually.
+- [x] The toggle is an opt-in preference stored with the list's own view prefs; the
+      diagram reuses the deduction assumptions last entered in the compare dialog, and
+      the base is the midpoint of a listed range (the same rule the backend applies to
+      total_comp). No backend change.
+- [x] Geometry shared with the dialog via `app/renderer/js/sankey.js`; the compact
+      variant keeps caps as wide as their ribbons with square corners, and the right
+      stack tiles the gross bar exactly.
+
 ## Acceptance criteria
 - [x] Every figure traces to user-entered or posting-parsed data; drawing the diagram makes no network or model call.
 - [x] 2–5 offers render side by side and component-level differences are obvious without hovering.

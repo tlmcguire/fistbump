@@ -24,6 +24,10 @@
   const payLine = j => j.pay_min && j.pay_max ? (j.pay_min === j.pay_max ? money(j.pay_min) : `${money(j.pay_min)}–${money(j.pay_max)}`)
     : j.pay_min || j.pay_max ? money(j.pay_min || j.pay_max) : "";
   const remote = j => /remote/i.test(`${j.work_mode || ""} ${j.location || ""}`);
+  //the base the diagram uses: midpoint of a listed range, the same rule the backend
+  //applies to total_comp, so both tell the same story
+  const compBase = j => j.pay_min && j.pay_max ? Math.round((j.pay_min + j.pay_max) / 2)
+    : Math.max(j.pay_min || 0, j.pay_max || 0);
 
   const readPrefs = () => {
     try { return JSON.parse(localStorage.getItem(VIEW_KEY) || "null") || {}; } catch { return {}; }
@@ -39,7 +43,18 @@
       const scroll = el("div", {class: "jl3-scroll"});
       container.replaceChildren(scroll);
 
-      const prefs = Object.assign({stage: "all", remote: false, pay: false, fit: false, rule: false, view: "list"}, readPrefs());
+      const prefs = Object.assign({stage: "all", remote: false, pay: false, fit: false, rule: false, view: "list", comp: false}, readPrefs());
+      //item 65 toggle state: draw() refreshes these so row() can draw the compact diagram
+      let compUnit = 0;
+      let assumptions = {};
+      const compCell = job => {
+        const base = compBase(job);
+        if (prefs.comp && compUnit > 0 && base > 0) {
+          const mini = window.Sankey.miniSvg(base, assumptions, compUnit);
+          if (mini) return el("span", {class: "jl3-pay jl3-pay-visual"}, mini);
+        }
+        return el("span", {class: "jl3-pay ink-2 num", text: payLine(job) || "—"});
+      };
       let query = "";
       let page = 0;
       let entries = [];      //[{job, app, stage, pending, closed, fit}]
@@ -148,6 +163,11 @@
         const counts = Object.fromEntries(STAGES.map(s => [s.key, s.key === "all" ? open.length : entries.filter(e => e.stage === s.key).length]));
         const list = visible();
         const withNext = list.map(e => ({...e, next: nextOf(e)}));
+        //item 65 toggle: when on, the pay column shows a compact breakdown diagram at
+        //a shared scale, using the deduction assumptions the tracker dialog remembered
+        assumptions = window.Sankey.readAssumptions();
+        const compBases = withNext.map(e => compBase(e.job)).filter(v => v > 0);
+        compUnit = compBases.length ? 34 / Math.max(...compBases) : 0;
         const ordered = [...withNext.filter(e => e.next.needs), ...withNext.filter(e => !e.next.needs)];
         const pages = Math.max(1, Math.ceil(ordered.length / JOBS_PER_PAGE));
         page = Math.min(page, pages - 1);
@@ -222,7 +242,7 @@
             el("div", {class: "jl3-tools-row"}, board ? null : stageTabs, viewSwitch),
             el("div", {class: "jl3-tools-row"},
               el("label", {class: "jl3-search"}, icon("search"), filter),
-              el("div", {class: "jl3-quicks"}, quick("remote", "Remote"), quick("pay", "Has pay"), quick("fit", "70%+ fit"), quick("rule", "Auto-saved")),
+              el("div", {class: "jl3-quicks"}, quick("remote", "Remote"), quick("pay", "Has pay"), quick("fit", "70%+ fit"), quick("rule", "Auto-saved"), board ? null : quick("comp", "Comp diagram")),
               el("div", {class: "jl3-actions"},
                 el("button", {type: "button", class: "btn jl3-library", text: "Tailored resumes", onclick: () => { location.hash = "#/library"; }}),
                 el("button", {type: "button", class: "btn btn-mark jl3-add", text: "Paste a job",
@@ -296,7 +316,7 @@
         const open = () => window.JobPage.open(job.id);
         return el("div", {class: picked.has(job.id) ? "jl3-row picked" : "jl3-row", "data-job": job.id},
           check,
-          el("button", {type: "button", class: "jl3-open", onclick: open, "aria-label": `${job.position_title} at ${job.company_name}`},
+          el("button", {type: "button", class: prefs.comp && compUnit > 0 ? "jl3-open comp" : "jl3-open", onclick: open, "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
               el("span", {class: "ink-2", translate: "no"},
@@ -308,7 +328,7 @@
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-stage", text: STAGE_LABEL[e.stage]}),
             el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`}),
-            el("span", {class: "jl3-pay ink-2 num", text: payLine(job) || "—"}),
+            compCell(job),
             el("span", {class: `jl3-next ${next.tone}`.trim(), text: next.text})));
       }
 
