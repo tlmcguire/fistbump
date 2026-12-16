@@ -24,16 +24,16 @@ A one-line, deterministic explanation on each search result: title overlap, N of
 - [x] The reason is derived from the same data the skill-gap analysis uses, so it never contradicts it.
 - [x] Respects reduced motion (no motion added) and is readable in Day/Night/Darker variants.
 
-### 45. Explicit relevance feedback — effort M
+### 45. Explicit relevance feedback — effort M — **built**
 A quiet 👍/👎 on search results that feeds local ranking. Intel already learns from save/apply/trash evidence (`store/intel_insight.go`); this adds the signal a user has *before* deciding to save, fully local.
 **Build**
-- [ ] Add a feedback store (or extend `intel_signals`) for per-listing up/down votes.
-- [ ] Wire the vote into local result ordering (a deterministic rank bump, not a model).
-- [ ] Show/undo the vote in the UI and let it be cleared.
+- [x] A feedback store: `search_feedback` (`039_search_feedback.sql`), one row per listing keyed by its stable identity (`connectors.VoteKey` — `source/board/external_id`), with set/replace/clear in `store/search_feedback.go`.
+- [x] The vote wired into local result ordering: a deterministic rank bump (`connectors.ApplyVotes`) applied before paging on both ranking paths (the greenhouse client and `finishCustom`) and to the finished page in `runSearch`; relevance sorts only, no model.
+- [x] Show/undo the vote in the UI: quiet 👍/👎 buttons on search results (`voteControl` in job-parser.js, pressed state via `aria-pressed`), `POST /v1/search/feedback`; pressing the same one again clears it.
 **Acceptance**
-- [ ] Votes persist across launches and change ordering on the next run of the same search.
-- [ ] No data leaves the machine; the vote is never sent to any provider.
-- [ ] A vote can be undone and does not permanently hide a listing.
+- [x] Votes persist across launches and change ordering on the next run of the same search: keyed by stable identity and loaded before ranking on every run (Go tests show the order changing and coming back when the vote is cleared).
+- [x] No data leaves the machine; the vote is never sent to any provider: it lives only in local SQLite and the route never calls a connector.
+- [x] A vote can be undone and does not permanently hide a listing: polarity 0 deletes the row, and `ApplyVotes` only moves postings, never filters them (tested).
 
 ### 46. Source-level conversion analytics — effort S — **built**
 Response-rate analytics (item 37) measures per-search; extend it to per-*source* (Greenhouse vs Lever vs web) so the user sees where replies actually come from and spends search budget well.

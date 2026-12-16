@@ -481,6 +481,12 @@ pub fn route_for_channel(
             Some(v) => Ok((Method::PUT, "/v1/settings".into(), Some(v.clone()))),
             None => Err(bad("Invalid settings")),
         },
+        // Item 45: relevance feedback on search results. The vote stays on this computer and
+        // only nudges the next run of a relevance search; it is never sent to a provider.
+        "search:feedback" => match as_object(a0) {
+            Some(v) => Ok((Method::POST, "/v1/search/feedback".into(), Some(v.clone()))),
+            None => Err(bad("Invalid vote")),
+        },
 
         "intelligence:get" => Ok((Method::GET, "/v1/intelligence".into(), None)),
         "intelligence:brief" => Ok((Method::GET, "/v1/intelligence/brief".into(), None)),

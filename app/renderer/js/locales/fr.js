@@ -904,4 +904,9 @@ window.I18n.add("fr", {
   "a word a posting uses, e.g. our CMS": "un mot qu’utilise l’offre, ex. notre CMS",
   "the skill it means, e.g. Contentful": "la compétence visée, ex. Contentful",
   "Reply rate by source": "Taux de réponse par source",
+  "More like this": "Plus comme ça",
+  "Fewer like this": "Moins comme ça",
+  "More like this — applied on your next search": "Plus comme ça — appliqué à votre prochaine recherche",
+  "Fewer like this — applied on your next search": "Moins comme ça — appliqué à votre prochaine recherche",
+  "Vote cleared — the listing is back in its natural place": "Vote annulé — l’offre revient à sa place naturelle",
 });

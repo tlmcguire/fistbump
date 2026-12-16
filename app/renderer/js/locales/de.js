@@ -904,4 +904,9 @@ window.I18n.add("de", {
   "a word a posting uses, e.g. our CMS": "ein Wort, das eine Anzeige nutzt, z. B. unser CMS",
   "the skill it means, e.g. Contentful": "die Skill, die es meint, z. B. Contentful",
   "Reply rate by source": "Antwortrate nach Quelle",
+  "More like this": "Mehr davon",
+  "Fewer like this": "Weniger davon",
+  "More like this — applied on your next search": "Mehr davon — gilt für deine nächste Suche",
+  "Fewer like this — applied on your next search": "Weniger davon — gilt für deine nächste Suche",
+  "Vote cleared — the listing is back in its natural place": "Abstimmung aufgehoben — die Anzeige ist wieder an ihrer natürlichen Stelle",
 });

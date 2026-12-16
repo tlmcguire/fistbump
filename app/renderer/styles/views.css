@@ -650,6 +650,32 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
    judgement, and --accent is defined in every theme, so the tint is theme-safe everywhere. */
 .signal[data-kind="match"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
+/* Item 45: the quiet relevance vote under a search result. Same language as the signal pills:
+   tinted until chosen, then the accent. The pressed state is also aria-pressed, and the icon
+   comes from the app's own sprite, so every theme reads it. */
+.result-votes { display: flex; gap: 4px; margin-top: 4px; }
+.result-vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-tile);
+  background: rgb(var(--tint) / 0.07);
+  color: var(--muted);
+  cursor: pointer;
+}
+.result-vote:hover { color: var(--text); }
+.result-vote.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
+}
+.result-vote:disabled { opacity: 0.6; cursor: default; }
+.result-vote .icon { width: 14px; height: 14px; }
+
 .gap-line { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
 .result-extras { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 

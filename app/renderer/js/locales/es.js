@@ -912,4 +912,9 @@ window.I18n.add("es", {
   "a word a posting uses, e.g. our CMS": "una palabra que usa la oferta, p. ej. nuestro CMS",
   "the skill it means, e.g. Contentful": "la habilidad que significa, p. ej. Contentful",
   "Reply rate by source": "Tasa de respuesta por fuente",
+  "More like this": "Más como esto",
+  "Fewer like this": "Menos como esto",
+  "More like this — applied on your next search": "Más como esto — se aplica en tu próxima búsqueda",
+  "Fewer like this — applied on your next search": "Menos como esto — se aplica en tu próxima búsqueda",
+  "Vote cleared — the listing is back in its natural place": "Voto anulado — la oferta vuelve a su lugar natural",
 });

@@ -17,6 +17,8 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrConflict means a unique, foreign key or check constraint refused the write.
 	ErrConflict = errors.New("conflict")
+	// ErrInvalidInput means the caller passed a value the store refuses to keep.
+	ErrInvalidInput = errors.New("invalid input")
 )
 
 // DBTX is what *sql.DB and *sql.Tx share, so every method works inside or outside a transaction.

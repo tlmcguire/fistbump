@@ -375,6 +375,16 @@ Item 24, cross-search dedupe awareness, from `036_search_seen.sql`. One row per 
 
 Primary key: `(search_id, posting_key)`. Deleting a saved search cascades its rows away; the storage cleanup also runs a sweep that removes any orphan an older database may have left.
 
+### `search_feedback`
+
+Item 45, explicit relevance feedback, from `039_search_feedback.sql`. One row per listing the person voted on in a search: `polarity` is 1 (more like this) or -1 (fewer), and `posting_key` is the listing's stable identity — the same `source/board/external_id` shape `search_seen` uses — so the same listing keeps its vote across searches and launches. The next relevance search reads the votes before ranking: a voted-up listing moves ahead of the rest, a voted-down one behind, and everything else keeps its ranked order. A vote never removes a listing; clearing a vote deletes the row so it ranks as if never answered. Saying it again replaces the earlier answer. The table is read and written only locally — no vote is ever sent to a provider.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `posting_key` | TEXT | NOT NULL, the primary key; at most 200 characters |
+| `polarity` | INTEGER | NOT NULL, checked to be 1 or -1 |
+| `updated_at` | TEXT | UTC stamp, second precision; moved when the vote is replaced |
+
 ### Personal intelligence (`intel_signals`, `intel_skills`, `intel_preferences`, `intel_mutes`, `intel_wins`, `intel_meta`)
 
 From `037_intelligence.sql`. What Fistbump learns about the person's taste and skills. The pure-Go SQLite driver has no whole-file encryption, so each row keeps its content in a `sealed` BLOB: AES-256-GCM, nonce first, written by `internal/secure`. Only ids, kinds and timestamps are readable. The `dedupe` and `key_hash` columns hold keyed HMAC hashes, never the words they stand for.

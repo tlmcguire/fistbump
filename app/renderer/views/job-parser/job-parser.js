@@ -866,6 +866,56 @@ window.JobParser = {
         return line;
       };
 
+      //Item 45: the quiet relevance vote. "More like this" tells Fistbump to lean toward this
+      //kind of listing, "Fewer like this" to lean away; pressing the same one again undoes the
+      //vote. Votes live on this computer and are applied to the next run of the relevance
+      //search — they never hide a listing, only move it. Only search results carry a vote key.
+      const voteControl = result => {
+        if (!result.vote_key) return null;
+        const wrap = document.createElement("div");
+        wrap.className = "result-votes";
+        const buttons = {};
+        const paint = () => {
+          for (const [polarity, button] of Object.entries(buttons)) {
+            const on = Number(result.vote || 0) === Number(polarity);
+            button.classList.toggle("on", on);
+            button.setAttribute("aria-pressed", on ? "true" : "false");
+          }
+        };
+        const add = (polarity, label) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "result-vote";
+          button.dataset.polarity = polarity > 0 ? "up" : "down";
+          button.title = `${label} — applied on your next search`;
+          button.setAttribute("aria-label", label);
+          button.append(window.UI.icon(polarity > 0 ? "thumbs-up" : "thumbs-down"));
+          button.addEventListener("click", async event => {
+            event.stopPropagation(); //the row's own click opens the listing; a vote does not
+            const next = Number(result.vote || 0) === polarity ? 0 : polarity; //the same vote again clears it
+            button.disabled = true;
+            try {
+              await window.FistBumpAPI.searchFeedback({key: result.vote_key, polarity: next});
+              result.vote = next;
+              paint();
+              button.title = next === 0
+                ? "Vote cleared — the listing is back in its natural place"
+                : `${label} — applied on your next search`;
+            } catch (err) {
+              button.title = err.message;
+            } finally {
+              button.disabled = false;
+            }
+          });
+          buttons[polarity] = button;
+          wrap.append(button);
+        };
+        add(1, "More like this");
+        add(-1, "Fewer like this");
+        paint();
+        return wrap;
+      };
+
       //Two optional lines of detail, from the same ratings: the benefits the posting names, and the money left over
       //each month. They are written into a holder that a saved job fills when its ratings come back.
       const detailLines = result => {
@@ -1017,6 +1067,9 @@ window.JobParser = {
           });
 
           body.append(signalLine(result));
+          //Item 45: the relevance vote, only on search results (they are the only ones with a vote key).
+          const votes = voteControl(result);
+          if (votes) body.append(votes);
           const gaps = show.missing ? gapLine(result.fit) : null;
           if (gaps) body.append(gaps);
           body.append(detailLines(result));
