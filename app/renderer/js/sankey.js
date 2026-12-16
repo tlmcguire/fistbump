@@ -1,5 +1,5 @@
 // Item 65: the salary-breakdown Sankey, shared by the tracker's offer-comparison dialog
-// and the jobs list's raw-numbers / visual-diagram toggle. Dependency-free inline SVG:
+// and the Find tab's pay toggle. Dependency-free inline SVG:
 // static by construction (reduced motion honored), theme tokens only, accessible labels
 // and a table fallback in the dialog. The figures are deterministic estimates, not quotes.
 (() => {
@@ -191,61 +191,9 @@
       breakdownTable(offers));
   };
 
-  // Compact variant for the jobs list: no labels, one row of a shared scale, the same
-  // caps-and-ribbons geometry squeezed into a 236px column. Numbers live in tooltips
-  // and the aria-label so nothing is lost when the raw pay text is toggled away.
-  const miniSvg = (base, a = {}, unit) => {
-    const bd = breakdownOf(base, a);
-    if (bd.gross <= 0 || !(unit > 0)) return null;
-    const h = Math.max(4, Math.round(bd.gross * unit));
-    const NODE_W = 8, X_L = 4, X_M = 84, X_R = 164, W = 236;
-    const outs = [...bd.deductions, {key: "net", label: "Net (est.)", amount: bd.net}];
-    //the right stack fits inside the bar: its content is scaled to the room left after
-    //the gaps, so the compact diagram never overhangs the gross node the way the
-    //dialog's breathing room can; bands tile the bar face flush end to end
-    const gap = h < 12 ? 0 : 3;
-    const floor = h < 10 ? 1 : 2;
-    const usable = Math.max(2, h - Math.max(0, outs.length - 1) * gap);
-    const sumOut = Math.max(1, bd.deductions_total + bd.net);
-    const nh = fixSum(outs.map(x => Math.max(floor, Math.round(x.amount * (usable / sumOut)))), usable);
-    const nodes = [], ribbons = [];
-    nodes.push(svg("g", {},
-      svg("rect", {x: X_L, y: 0, width: NODE_W, height: h, class: "sk-node sk-comp"},
-        svg("title", {text: `Base: ${money(bd.gross)}`}
-        )
-      )
-    ));
-    nodes.push(svg("g", {},
-      svg("rect", {x: X_M, y: 0, width: NODE_W, height: h, class: "sk-node sk-gross"},
-        svg("title", {text: `Gross (est.): ${money(bd.gross)}`}
-        )
-      )
-    ));
-    ribbons.push(ribbon(X_L + NODE_W - 0.5, 0, X_M + 0.5, 0, h, "sk-ribbon-comp"));
-    let ry = 0;
-    outs.forEach((node, i) => {
-      const isNet = node.key === "net";
-      nodes.push(svg("g", {},
-        svg("rect", {x: X_R, y: ry, width: NODE_W, height: nh[i],
-          class: `sk-node ${isNet ? "sk-net" : "sk-deduct"}`},
-          svg("title", {text: isNet
-            ? `Net (est.): ${money(bd.net)} of ${money(bd.gross)} gross`
-            : `${node.label}: ${money(node.amount)} \u00b7 ${share(node.amount, bd.gross)}`}
-          )
-        )
-      ));
-      ribbons.push(ribbon(X_M + NODE_W - 0.5, ry, X_R + 0.5, ry, nh[i], isNet ? "sk-ribbon-net" : "sk-ribbon-deduct"));
-      ry += nh[i] + gap;
-    });
-    return svg("svg", {
-      viewBox: `0 0 ${W} ${h + 6}`, class: "jl3-mini", role: "img",
-      "aria-label": `Compensation breakdown: gross ${money(bd.gross)}, estimated net ${money(bd.net)}`,
-    }, ribbons, nodes);
-  };
-
   window.Sankey = {
     money, share, ribbon, svg,
     ASSUMPTIONS_KEY, readAssumptions, breakdownOf,
-    breakdownSankey, miniSvg,
+    breakdownSankey,
   };
 })();

@@ -1341,9 +1341,6 @@ s
 :root .v3 .jl3-move { height: 30px; padding: 0 8px; border-radius: var(--radius-segment); border: 0; background: var(--paper-2); color: var(--ink); font: 650 13px system-ui, sans-serif; }
 :root .v3 .jl3-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: center; padding: 0 6px; border-top: 1.5px dashed var(--rule); }
 :root .v3 .jl3-row.picked { background: color-mix(in srgb, var(--mark) 14%, transparent); }
-:root .v3 .jl3-open.comp { grid-template-columns: 38px minmax(0, 1fr) 92px 54px 244px 168px; }
-:root .v3 .jl3-pay-visual { display: block; line-height: 0; }
-:root .v3 .jl3-mini { display: block; width: 100%; max-width: 244px; height: auto; }
 :root .v3 .jl3-open {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) 92px 54px 100px 168px;
@@ -2747,6 +2744,10 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .glance-facts { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 14px; }
 :root .v3 .glance-fact + .glance-fact::before { content: "\00b7"; margin: 0 10px; opacity: 0.55; }
 :root .v3 .glance-pay { color: var(--ink); font-weight: 700; }
+:root .v3 .glance-comp-toggle { margin-left: 8px; min-height: 24px; padding: 0 9px; border-radius: var(--radius-segment); font-size: 12px; font-weight: 650; color: var(--ink-2); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); }
+:root .v3 .glance-comp-toggle:hover { color: var(--ink); }
+:root .v3 .glance-comp-toggle[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--mark) 20%, transparent); }
+:root .v3 .glance-comp { margin-top: 6px; }
 :root .v3 .glance-reqs { display: grid; gap: 6px; }
 :root .v3 .glance-reqs[hidden] { display: none; }
 :root .v3 .glance-reqs-head { margin: 0; color: var(--ink-2); font-size: 13px; }

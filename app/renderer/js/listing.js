@@ -36,13 +36,46 @@ window.Listing = (() => {
     ].filter(f => f && f.text);
   };
 
+  //The base the diagram uses: the midpoint of a listed range, the same rule the backend
+  //applies to total_comp, so the numbers tell the same story everywhere
+  const compBase = job => {
+    const lo = Number(job?.pay_min) || 0, hi = Number(job?.pay_max) || 0;
+    return lo && hi ? Math.round((lo + hi) / 2) : Math.max(lo, hi);
+  };
+
   //The glance block: the facts now, the requirements when the comparison comes back.
-  const glance = job => {
-    const node = make("div", {class: "glance"},
+  //opts.comp asks for the item-65 compensation toggle: the pay fact carries a button
+  //that swaps the raw numbers for the breakdown diagram — the same Sankey family as the
+  //compare dialog, built from the deduction assumptions that dialog last remembered.
+  const glance = (job, opts = {}) => {
+    const fs = facts(job);
+    const pay = fs.find(f => f.kind === "pay");
+    const comp = !!(opts.comp && pay && window.Sankey && compBase(job) > 0);
+    let raw = null, box = null, toggle = null;
+    if (comp) {
+      raw = make("span", {class: "glance-pay-raw", text: pay.text});
+      box = make("div", {class: "glance-comp", hidden: true},
+        window.Sankey.breakdownSankey([{
+          label: job.position_title || "",
+          breakdown: window.Sankey.breakdownOf(compBase(job), window.Sankey.readAssumptions()),
+        }]));
+      let shown = false;
+      toggle = make("button", {type: "button", class: "glance-comp-toggle", "aria-pressed": "false", text: "Diagram",
+        onclick: () => {
+          shown = !shown;
+          raw.hidden = shown;
+          box.hidden = !shown;
+          toggle.setAttribute("aria-pressed", String(shown));
+          toggle.textContent = shown ? "Numbers" : "Diagram";
+        }});
+    }
+    return make("div", {class: "glance"},
       make("ul", {class: "glance-facts", "aria-label": "At a glance"},
-        facts(job).map(f => make("li", {class: `glance-fact glance-${f.kind}`, text: f.text}))),
+        fs.map(f => f.kind === "pay" && comp
+          ? make("li", {class: "glance-fact glance-pay"}, raw, toggle)
+          : make("li", {class: `glance-fact glance-${f.kind}`, text: f.text}))),
+      box,
       make("div", {class: "glance-reqs", hidden: true, "aria-label": "What the posting asks for"}));
-    return node;
   };
 
   const MARK = {have: "✓", likely: "~", gap: "×"};

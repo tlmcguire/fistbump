@@ -410,7 +410,7 @@ window.JobParser = {
           $("job-source").hidden = !src;
         }
         if (!quiet) {
-          $("job-glance").replaceChildren(window.Listing.glance(data));
+          $("job-glance").replaceChildren(window.Listing.glance(data, {comp: true}));
           const title = String(data.position_title || "").toLowerCase();
           const matchedTitles = [...(searchedQuery.keywords || []), ...(results?.expanded_titles || [])]
             .filter(words => words.trim() && title.includes(words.toLowerCase()));
