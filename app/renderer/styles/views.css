@@ -646,6 +646,9 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .signal[data-level="bad"], .signal[data-level="low"] { color: var(--due); }
 .signal[data-level="none"] { color: var(--faint); font-weight: 500; }
 .signal[data-kind="fit"] { background: rgb(var(--tint) / 0.1); }
+/* Item 44: the "why this matched" chips. A quiet accent tint reads them as evidence, not a
+   judgement, and --accent is defined in every theme, so the tint is theme-safe everywhere. */
+.signal[data-kind="match"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
 .gap-line { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
 .result-extras { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }

@@ -65,6 +65,14 @@ type Posting struct {
 	// SemanticWhy names the query words found in the posting title behind the semantic score.
 	// Search results only; empty when no keyword appears in the title.
 	SemanticWhy []string `json:"semantic_why,omitempty"`
+	// Match is why the posting matched the search (item 44): deterministic facts the renderer
+	// turns into a "why this matched" line. Search results only, and nil when nothing explains
+	// the match. Built from the query and the posting's own fields; never a model call.
+	Match *MatchFacts `json:"match,omitempty"`
+	// Vote is the person's relevance feedback on this listing (item 45): 1 for more like this,
+	// -1 for fewer, 0 when unanswered. Search results only; omitempty keeps it out of the
+	// response until a vote exists. It never hides a listing, only nudges the order.
+	Vote int `json:"vote,omitempty"`
 	Dropped     Dropped  `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
 	// Fit is how the posting's required skills compare with the user's resume. Search results only, and
 	// nil when there is no resume or the posting lists no required skills.
@@ -87,6 +95,25 @@ type Ratings struct {
 	PayAmount     int      `json:"-"`                        // yearly pay the posting lists, 0 when it lists none
 	BenefitsScore int      `json:"-"`                        // 0 to 100
 	LivingLeft    int      `json:"-"`                        // percent of take-home left after a modest budget; can be negative
+}
+
+// MatchFacts is item 44's "why this matched": the deterministic reasons a posting passed the
+// search, drawn from the query and the posting's own fields. Built by annotateMatches on every
+// search path, so a result never contradicts the skill counts the same search computed. It is
+// never a model call and never leaves the machine.
+type MatchFacts struct {
+	// TitleTerms are the query keywords whose words appear in the posting title, at most three.
+	TitleTerms []string `json:"title_terms,omitempty"`
+	// Skills are the query's required skills found in the posting text; SkillsTotal is how many
+	// the query named, so the renderer can say "N of M". Both empty when the query lists none.
+	Skills      []string `json:"skills,omitempty"`
+	SkillsTotal int      `json:"skills_total,omitempty"`
+	// Location is the queried place the posting's location matched, "" when the search named no
+	// place or none matched.
+	Location string `json:"location,omitempty"`
+	// PayInRange is true when the search filtered on pay and the posting's listed pay reaches
+	// the queried range. A posting listing no pay is never in range.
+	PayInRange bool `json:"pay_in_range,omitempty"`
 }
 
 // RatingRank orders the words: bad 1, fair 2, good 3, and 0 for a part that was not rated.

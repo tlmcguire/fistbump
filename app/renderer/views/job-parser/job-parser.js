@@ -803,6 +803,35 @@ window.JobParser = {
           (searchedQuery.skills_scope === "any" ? " Naming any one of them was enough." : "");
         return pill("skills", all ? "high" : "mid", "", all ? "All skills named" : `${named} of ${total} skills`, tip);
       };
+      //Item 44: why this result matched the search, as chips from the backend's deterministic
+      //match facts — the title words, the required skills the text names, the queried place and
+      //pay in the queried range. The same fields the search already computed, so the chips never
+      //contradict the ranking. No model call and nothing leaves the machine. The skills chip is
+      //left out when the skills pill already says the same count, so a row never repeats itself.
+      const matchPills = result => {
+        const m = result.match;
+        if (!m) return [];
+        const pills = [];
+        const terms = (m.title_terms || []).slice(0, 2);
+        if (terms.length) {
+          pills.push(pill("match", "none", "Title", terms.join(", "),
+            `The search words ${terms.map(t => `"${t}"`).join(", ")} appear in the title.`));
+        }
+        const total = m.skills_total || 0;
+        const named = (m.skills || []).length;
+        const pillCoversSkills = (searchedQuery.skills || []).length > 0 && result.skills_named > 0;
+        if (total && named && !pillCoversSkills) {
+          pills.push(pill("match", "none", "Skills", `${named} of ${total} named`,
+            `This posting names ${named} of the ${total} skills you required.`));
+        }
+        if (m.location) {
+          pills.push(pill("match", "none", "Place", m.location, "The posting is in the place you searched for."));
+        }
+        if (m.pay_in_range) {
+          pills.push(pill("match", "none", "Pay", "In your range", "The listed pay reaches the range you searched for."));
+        }
+        return pills;
+      };
       //A correction made in the listing changes the pill on its row too, so the two never disagree.
       const refreshFitPill = (data, adj) => {
         if (!data || !adj?.total) return;
@@ -817,6 +846,7 @@ window.JobParser = {
       const signalLine = result => {
         const line = document.createElement("div");
         line.className = "signals";
+        line.append(...matchPills(result));
         if (result.fit && show.fit) line.append(fitPill(result.fit, result));
         else if (!result.fit && show.fit && fitAvailable && result.raw_text) {
           line.append(pill("fit", "none", "", "No skill list", "This posting lists no required skills, so there is nothing to compare with your resume."));

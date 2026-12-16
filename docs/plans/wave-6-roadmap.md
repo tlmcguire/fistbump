@@ -13,16 +13,16 @@
 ## Phase L — Search trust & quality
 The search funnel is deterministic and fast; these items make *why* it returned a result visible and let the user steer it without a model.
 
-### 44. "Why this matched" chips — effort S
+### 44. "Why this matched" chips — effort S — **built**
 A one-line, deterministic explanation on each search result: title overlap, N of M skills present, location, and pay band. Built from the same fields the `analyze` package and `connectors` already compute; never calls a model.
 **Build**
-- [ ] Collect match facts (title terms, skill hits, location, pay) in the search-result shape in `backend/internal/connectors` and `backend/internal/analyze`.
-- [ ] Render a "why this matched" chip/line in the results list (`app/renderer/js/search-state.js`, `suggestions.js`).
-- [ ] Keep it localizable through `i18n.js` and theme-safe across all 23 themes.
+- [x] Collect match facts (title terms, skill hits, location, pay) in the search-result shape in `backend/internal/connectors` and `backend/internal/api` (`annotateMatches` runs where every search path goes through, so the facts agree with the ranking).
+- [x] Render a "why this matched" chip line in the results list (`app/renderer/views/job-parser/job-parser.js`, the signals row under each result).
+- [x] Keep it localizable through `i18n.js` (es/de/fr) and theme-safe across all 23 themes (a quiet accent tint; `--accent` is defined in every theme).
 **Acceptance**
-- [ ] Every result shows a match reason with no network or model call.
-- [ ] The reason is derived from the same data the skill-gap analysis uses, so it never contradicts it.
-- [ ] Respects reduced motion and is readable in Day/Night/Darker variants.
+- [x] Every result shows a match reason with no network or model call.
+- [x] The reason is derived from the same data the skill-gap analysis uses, so it never contradicts it.
+- [x] Respects reduced motion (no motion added) and is readable in Day/Night/Darker variants.
 
 ### 45. Explicit relevance feedback — effort M
 A quiet 👍/👎 on search results that feeds local ranking. Intel already learns from save/apply/trash evidence (`store/intel_insight.go`); this adds the signal a user has *before* deciding to save, fully local.

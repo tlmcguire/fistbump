@@ -312,6 +312,9 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 		return connectors.SearchResult{}, conflict("Add your resume first, so jobs can be filtered by how well you fit")
 	}
 	var expanded []string
+	// The user's own keywords, before title expansion adds related ones: item 44's match facts
+	// explain the search as it was asked, not the expansion.
+	askedKeywords := append([]string(nil), q.Keywords...)
 	if q.ExpandTitles {
 		expanded = connectors.RelatedTitles(q.Keywords, maxKeywords-len(q.Keywords))
 		q.Keywords = append(q.Keywords, expanded...)
@@ -330,6 +333,7 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 			p.Identity = postingIdentity(*p)
 		}
 	}
+	annotateMatches(result.Postings, q, askedKeywords)
 	// The opt-in semantic boost scores and blends the finished page. With the boost off this
 	// returns immediately and the result is byte-identical to the deterministic ranking.
 	s.semanticBoost(ctx, q, &result)
