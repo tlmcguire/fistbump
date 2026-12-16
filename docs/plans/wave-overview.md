@@ -2,6 +2,13 @@
 
 **Purpose:** the sequencing of Fistbump's feature waves. Wave 1 (automation core) is shipped; the waves below are the path after it. Item numbers are kept stable so plan files and cross-references stay valid — shipped items are noted, not removed. Each item's scope, design, and acceptance criteria live in its own plan under `plans/`; this doc is only the wave grouping and the order. For what each feature *is*, see the [planned-features roadmap](../planned-features.md).
 
+## Top priority — next up
+Item 65 is the roadmap's top priority (user request, December 2026) and lands before the Wave 6 backlog and the Later items below. It has no wave dependency — it builds on the shipped offer comparison.
+
+| # | Feature | Effort | Sequencing |
+|---|---------|--------|------------|
+| 65 | [Sankey diagram for salary breakdown](65-salary-breakdown-sankey.md): comp components → deductions → estimated net pay, side by side across 2–5 offers | M | **Top priority.** Builds on the shipped offer comparison (`POST /v1/cost/compare`); start anytime, no gate. |
+
 ## Wave 1 — Automation core (shipped)
 
 Items 14 (SSE event bus), 15 (notifications), 16 (auto-tailor queue), 17 (auto-save rules), 18 (start at login), 40 (Automations page), plus quick wins 20 (multi-location search), 26 (history UI & trends) and 28 (tailor keyboard loop). Progress and evidence: [wave-1-automation-core.md](wave-1-automation-core.md).
