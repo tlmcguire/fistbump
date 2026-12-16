@@ -9,19 +9,22 @@ import (
 )
 
 // costCompare handles POST /v1/cost/compare: side-by-side compensation & cost-of-living comparison
-// for 2 to 5 job offers, incorporating optional annual bonus and equity.
+// for 2 to 5 job offers, incorporating optional annual bonus and equity. Each offer also carries
+// a salary breakdown (item 65): comp components, the person's own deduction estimates, and the
+// estimated net, ready to draw as a Sankey diagram.
 func (s *Server) costCompare(w http.ResponseWriter, r *http.Request) error {
 	var body struct {
 		Offers []struct {
-			Label        string `json:"label"`
-			Title        string `json:"title"`
-			Location     string `json:"location"`
-			WorkMode     string `json:"work_mode"`
-			PayMin       int64  `json:"pay_min"`
-			PayMax       int64  `json:"pay_max"`
-			Bonus        int64  `json:"bonus"`
-			AnnualEquity int64  `json:"annual_equity"`
-			Text         string `json:"text"`
+			Label        string           `json:"label"`
+			Title        string           `json:"title"`
+			Location     string           `json:"location"`
+			WorkMode     string           `json:"work_mode"`
+			PayMin       int64            `json:"pay_min"`
+			PayMax       int64            `json:"pay_max"`
+			Bonus        int64            `json:"bonus"`
+			AnnualEquity int64            `json:"annual_equity"`
+			Deductions   *cost.Deductions `json:"deductions"`
+			Text         string           `json:"text"`
 		} `json:"offers"`
 	}
 	if err := decodeJSONLimit(w, r, &body, maxFetchBody); err != nil {
@@ -42,16 +45,27 @@ func (s *Server) costCompare(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	type comparisonItem struct {
-		Label        string      `json:"label"`
-		Bonus        int64       `json:"bonus"`
-		AnnualEquity int64       `json:"annual_equity"`
-		TotalComp    int64       `json:"total_comp"`
-		Analysis     cost.Result `json:"analysis"`
+		Label        string         `json:"label"`
+		Bonus        int64          `json:"bonus"`
+		AnnualEquity int64          `json:"annual_equity"`
+		TotalComp    int64          `json:"total_comp"`
+		Breakdown    cost.Breakdown `json:"breakdown"`
+		Analysis     cost.Result    `json:"analysis"`
 	}
 	results := make([]comparisonItem, 0, len(body.Offers))
 	for _, o := range body.Offers {
 		if o.PayMin < 0 || o.PayMax < 0 || o.Bonus < 0 || o.AnnualEquity < 0 {
 			return validationError("offers", "Compensation amounts cannot be negative")
+		}
+		ded := cost.Deductions{}
+		if o.Deductions != nil {
+			ded = *o.Deductions
+			if ded.TaxPercent < 0 || ded.TaxPercent > 100 || ded.RetirementPercent < 0 || ded.RetirementPercent > 100 {
+				return validationError("deductions", "Tax and retirement percentages must be between 0 and 100")
+			}
+			if ded.InsuranceYearly < 0 || ded.SigningBonus < 0 {
+				return validationError("deductions", "Deduction amounts cannot be negative")
+			}
 		}
 		payMin, payMax := o.PayMin, o.PayMax
 		if payMin == 0 && payMax == 0 && o.Text != "" {
@@ -71,10 +85,14 @@ func (s *Server) costCompare(w http.ResponseWriter, r *http.Request) error {
 			MinDesiredPay: desired,
 		}
 		analysis := cost.Analyze(in)
-		total := max(payMax, payMin) + extra
+		//the breakdown's base follows the same rule as total comp: the midpoint of a
+		//listed range, whichever end exists, or 0 when nothing is known
+		base := max(payMin, payMax)
 		if payMin > 0 && payMax > 0 {
-			total = (payMin+payMax)/2 + extra
+			base = (payMin + payMax) / 2
 		}
+		total := base + extra
+		breakdown := cost.BreakdownOf(base, o.Bonus, o.AnnualEquity, ded.SigningBonus, ded)
 		label := strings.TrimSpace(o.Label)
 		if label == "" {
 			label = strings.TrimSpace(o.Title)
@@ -84,6 +102,7 @@ func (s *Server) costCompare(w http.ResponseWriter, r *http.Request) error {
 			Bonus:        o.Bonus,
 			AnnualEquity: o.AnnualEquity,
 			TotalComp:    total,
+			Breakdown:    breakdown,
 			Analysis:     analysis,
 		})
 	}

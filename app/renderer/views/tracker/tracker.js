@@ -279,8 +279,10 @@
         let jobsCache = [];
         let recalcTimer = null;
 
-        const makeField = (label, placeholder, onInput) => {
-          const input = el("input", {type: "number", min: "0", step: "1000", placeholder});
+        const makeField = (label, placeholder, onInput, opts = {}) => {
+          const attrs = {type: "number", min: "0", step: opts.step || "1000", placeholder};
+          if (opts.max != null) attrs.max = String(opts.max);
+          const input = el("input", attrs);
           input.addEventListener("input", onInput);
           return {
             input,
@@ -293,17 +295,35 @@
           recalcTimer = setTimeout(runCompare, 350);
         };
 
+        //item 65: deduction estimates the person enters; the last set is remembered so
+        //reopening the dialog does not start from zero. Everything stays on this machine.
+        const ASSUMPTIONS_KEY = "fistbump.compare.deductions";
+        const readAssumptions = () => {
+          try { return JSON.parse(localStorage.getItem(ASSUMPTIONS_KEY) || "{}") || {}; } catch { return {}; }
+        };
+        const assumed = readAssumptions();
+
         const inputs = initial.map(a => {
           const base = makeField("Base ($/yr)", "From posting", scheduleCompare);
           const bonus = makeField("Bonus ($/yr)", "0", scheduleCompare);
           const equity = makeField("Equity ($/yr)", "0", scheduleCompare);
+          const signing = makeField("Signing ($/yr)", "0", scheduleCompare);
+          const tax = makeField("Tax (%)", "0", scheduleCompare, {step: "0.1", max: 100});
+          const retirement = makeField("Retirement (%)", "0", scheduleCompare, {step: "0.1", max: 100});
+          const insurance = makeField("Insurance ($/yr)", "0", scheduleCompare);
+          const fillIfSet = (input, value) => { if (value) input.value = String(value); };
+          fillIfSet(signing.input, assumed.signing_bonus);
+          fillIfSet(tax.input, assumed.tax_percent);
+          fillIfSet(retirement.input, assumed.retirement_percent);
+          fillIfSet(insurance.input, assumed.insurance_yearly);
           const meta = el("span", {class: "compare-card-meta", text: a.position_title || "Role"});
           const card = el("div", {class: "compare-card"},
             el("div", {class: "compare-card-head"},
               el("strong", {text: a.company_name || "Company"}),
               meta),
-            el("div", {class: "compare-fields"}, base.node, bonus.node, equity.node));
-          return {app: a, base: base.input, bonus: bonus.input, equity: equity.input, meta, card};
+            el("div", {class: "compare-fields"}, base.node, bonus.node, equity.node),
+            el("div", {class: "compare-fields compare-deductions"}, signing.node, tax.node, retirement.node, insurance.node));
+          return {app: a, base: base.input, bonus: bonus.input, equity: equity.input, signing: signing.input, tax: tax.input, retirement: retirement.input, insurance: insurance.input, meta, card};
         });
         inputsWrap.append(...inputs.map(x => x.card));
 
@@ -312,6 +332,146 @@
           const label = COMPARE_PILL[kind]?.[raw] || String(raw).replace(/_/g, " ");
           const tone = COMPARE_TONE[raw] || "ok";
           return el("span", {class: `cost-pill ${tone}`, text: label});
+        };
+
+        //item 65: the salary-breakdown Sankey — one stacked diagram per offer at a shared
+        //scale so offers compare at a glance. Static inline SVG: no animation at all, so
+        //reduced-motion is honored by construction. Every figure comes from the API's
+        //breakdown, deterministic arithmetic on numbers the person entered or posted.
+        const share = (amount, gross) => `${Math.round((amount / gross) * 100)}% of gross`;
+        const ribbon = (sx, sy, tx, ty, h, cls) => {
+          const mx = (sx + tx) / 2;
+          return svg("path", {
+            d: `M${sx},${sy} C${mx},${sy} ${mx},${ty} ${tx},${ty} L${tx},${ty + h} C${mx},${ty + h} ${mx},${sy + h} ${sx},${sy + h} Z`,
+            class: `sk-ribbon ${cls}`,
+          });
+        };
+        //the accessible fallback: the same numbers as a real table
+        const breakdownTable = offers => {
+          const keys = [];
+          const addKey = k => { if (!keys.some(x => x.key === k.key)) keys.push(k); };
+          offers.forEach(c => { c.breakdown.components.forEach(addKey); c.breakdown.deductions.forEach(addKey); });
+          const cell = (c, key) => {
+            const node = [...c.breakdown.components, ...c.breakdown.deductions].find(n => n.key === key);
+            return node ? money(node.amount) : "\u2014";
+          };
+          return el("details", {class: "compare-sankey-table"},
+            el("summary", {text: "View as table"}),
+            el("table", {class: "compare-table"},
+              el("thead", {}, el("tr", {},
+                el("th", {scope: "col", text: "Item"}),
+                ...offers.map(c => el("th", {scope: "col", text: c.label || "Offer"})))),
+              el("tbody", {},
+                ...keys.map(k => el("tr", {},
+                  el("th", {scope: "row", text: k.label}),
+                  ...offers.map(c => el("td", {text: cell(c, k.key)})))),
+                el("tr", {class: "compare-emph"},
+                  el("th", {scope: "row", text: "Gross (est.)"}),
+                  ...offers.map(c => el("td", {text: money(c.breakdown.gross)}))),
+                el("tr", {class: "compare-emph"},
+                  el("th", {scope: "row", text: "Net (est.)"}),
+                  ...offers.map(c => el("td", {text: money(c.breakdown.net)}))))));
+        };
+        const breakdownSankey = cols => {
+          const offers = cols.filter(c => c.breakdown && c.breakdown.gross > 0);
+          if (!offers.length) return null;
+          const maxGross = Math.max(...offers.map(c => c.breakdown.gross));
+          const unit = 90 / maxGross; // px per dollar; the largest offer's gross is 90px tall
+          const NODE_W = 10, GAP_L = 8, GAP_R = 16, X_L = 112, X_M = 296, X_R = 480, W = 640;
+          const blocks = offers.map(c => {
+            const bd = c.breakdown;
+            const h = Math.max(2, Math.round(bd.gross * unit));
+            //one thickness per flow: the cap and the ribbon it carries are the same
+            //width with square corners, so a stream never ends in a wider stub
+            //rounding can leave a stack a pixel or two off the gross scale; hand the
+            //remainder to the largest flow so both faces tile the bar exactly
+            const fixSum = (vals, target) => {
+              let mi = 0;
+              for (let i = 1; i < vals.length; i++) if (vals[i] > vals[mi]) mi = i;
+              const delta = target - vals.reduce((s, v) => s + v, 0);
+              if (delta !== 0 && vals.length) vals[mi] = Math.max(4, vals[mi] + delta);
+              return vals;
+            };
+            const comps = fixSum(bd.components.map(x => Math.max(4, Math.round(x.amount * unit))), h);
+            const outNh = fixSum([...bd.deductions, {key: "net", label: "Net (est.)", amount: bd.net}]
+              .map(x => Math.max(4, Math.round(x.amount * unit))), h);
+            const outs = [...bd.deductions, {key: "net", label: "Net (est.)", amount: bd.net}]
+              .map((x, i) => ({node: x, nh: outNh[i]}));
+            //the side stacks breathe; the gross node stays true to its value and centers
+            //against them, so every ribbon curves from a spread column into a compact one
+            const sumL = comps.reduce((s, v) => s + v, 0);
+            const sumR = outs.reduce((s, x) => s + x.nh, 0);
+            const stackH = Math.max(
+              sumL + Math.max(0, comps.length - 1) * GAP_L,
+              sumR + Math.max(0, outs.length - 1) * GAP_R);
+            const grossTop = Math.max(0, (stackH - h) / 2);
+            //flows tile contiguously onto each face of the gross bar, centered on it
+            const faceL = grossTop + (h - sumL) / 2;
+            const faceR = grossTop + (h - sumR) / 2;
+            const leftNodes = [], ribbonsL = [], rightNodes = [], ribbonsR = [], leftLabels = [], rightLabels = [];
+            let sy = 0, tL = 0;
+            bd.components.forEach((comp, i) => {
+              const ch = comps[i];
+              leftNodes.push(svg("g", {},
+                svg("rect", {x: X_L, y: sy, width: NODE_W, height: ch, class: `sk-node ${comp.key === "base" ? "sk-comp" : "sk-comp-alt"}`},
+                  svg("title", {text: `${comp.label}: ${money(comp.amount)} \u00b7 ${share(comp.amount, bd.gross)}`})
+                )
+              ));
+              leftLabels.push({y: sy + ch / 2, name: comp.label, amount: money(comp.amount)});
+              ribbonsL.push(ribbon(X_L + NODE_W - 0.5, sy, X_M + 0.5, faceL + tL, ch, comp.key === "base" ? "sk-ribbon-comp" : "sk-ribbon-comp-alt"));
+              sy += ch + GAP_L;
+              tL += ch;
+            });
+            let ry = 0, rT = 0;
+            outs.forEach(({node, nh}) => {
+              const isNet = node.key === "net";
+              rightNodes.push(svg("g", {},
+                svg("rect", {x: X_R, y: ry, width: NODE_W, height: nh,
+                  class: `sk-node ${isNet ? "sk-net" : "sk-deduct"}`},
+                  svg("title", {text: isNet
+                    ? `Net (est.): ${money(bd.net)} of ${money(bd.gross)} gross`
+                    : `${node.label}: ${money(node.amount)} \u00b7 ${share(node.amount, bd.gross)}`})
+                )
+              ));
+              rightLabels.push({y: ry + nh / 2, name: node.label, amount: `${isNet ? "" : "\u2212"}${money(node.amount)}`});
+              ribbonsR.push(ribbon(X_M + NODE_W - 0.5, faceR + rT, X_R + 0.5, ry, nh, isNet ? "sk-ribbon-net" : "sk-ribbon-deduct"));
+              ry += nh + GAP_R;
+              rT += nh;
+            });
+            //pack labels per side so tiny nodes never stack their text on top of each other
+            const pack = labels => {
+              let prev = -Infinity;
+              for (const l of labels) { l.y = Math.max(l.y, prev + 12); prev = l.y; }
+            };
+            pack(leftLabels);
+            pack(rightLabels);
+            for (const l of leftLabels) leftNodes.push(svg("text",
+              {x: X_L - 8, y: l.y + 4, "text-anchor": "end", class: "sk-label"},
+              svg("tspan", {class: "sk-label-name", text: l.name}),
+              svg("tspan", {dx: 4, class: "sk-label-amt", text: l.amount})));
+            for (const l of rightLabels) rightNodes.push(svg("text",
+              {x: X_R + NODE_W + 8, y: l.y + 4, class: "sk-label"},
+              svg("tspan", {class: "sk-label-name", text: l.name}),
+              svg("tspan", {dx: 4, class: "sk-label-amt", text: l.amount})));
+            const bottom = Math.max(stackH, grossTop + h, ...leftLabels.map(l => l.y), ...rightLabels.map(l => l.y));
+            const diagram = svg("svg", {
+              viewBox: `0 0 ${W} ${bottom + 10}`, class: "sankey-svg", role: "img",
+              "aria-label": `Salary breakdown for ${c.label}: gross ${money(bd.gross)}, estimated net ${money(bd.net)}`,
+            },
+              ribbonsL, ribbonsR,
+              svg("rect", {x: X_M, y: grossTop, width: NODE_W, height: h, class: "sk-node sk-gross"},
+                svg("title", {text: `Gross (est.): ${money(bd.gross)}`})),
+              leftNodes, rightNodes);
+            return el("div", {class: "sankey-block"},
+              el("div", {class: "sankey-head"},
+                el("strong", {text: c.label || "Offer"}),
+                el("span", {class: "sankey-figs", text: `Gross ${money(bd.gross)} \u00b7 Net (est.) ${money(bd.net)}`})),
+              diagram);
+          });
+          return el("div", {class: "compare-sankey"},
+            el("h3", {class: "compare-sankey-title", text: "Salary breakdown (est.)"}),
+            ...blocks,
+            breakdownTable(offers));
         };
 
         const runCompare = async () => {
@@ -344,9 +504,24 @@
                 pay_max: customBase > 0 ? customBase : (job?.pay_max || 0),
                 bonus: Math.max(0, Number(x.bonus.value) || 0),
                 annual_equity: Math.max(0, Number(x.equity.value) || 0),
+                deductions: {
+                  tax_percent: Math.max(0, Math.min(100, Number(x.tax.value) || 0)),
+                  retirement_percent: Math.max(0, Math.min(100, Number(x.retirement.value) || 0)),
+                  insurance_yearly: Math.max(0, Number(x.insurance.value) || 0),
+                  signing_bonus: Math.max(0, Number(x.signing.value) || 0),
+                },
                 text: job?.raw_text || "",
               };
             });
+            //remember the first card's deductions as the next dialog's starting assumptions
+            try {
+              localStorage.setItem(ASSUMPTIONS_KEY, JSON.stringify({
+                signing_bonus: Math.max(0, Number(inputs[0].signing.value) || 0),
+                tax_percent: Math.max(0, Math.min(100, Number(inputs[0].tax.value) || 0)),
+                retirement_percent: Math.max(0, Math.min(100, Number(inputs[0].retirement.value) || 0)),
+                insurance_yearly: Math.max(0, Number(inputs[0].insurance.value) || 0),
+              }));
+            } catch {}
             const res = await api.cost.compare({offers});
             const cols = res.offers || [];
 
@@ -372,7 +547,8 @@
               el("th", {scope: "row", text: label}),
               ...cols.map(c => el("td", {}, verdictPill(kind, getVal(c)))));
 
-            resultBox.replaceChildren(
+            fill(resultBox,
+              breakdownSankey(cols),
               el("div", {class: "compare-table-wrap"},
                 el("table", {class: "compare-table"},
                   el("thead", {}, el("tr", {},
@@ -396,7 +572,7 @@
         const close = () => { clearTimeout(recalcTimer); dialog.close(); dialog.remove(); };
         dialog.append(
           el("h2", {text: "Side-by-side offer comparison"}),
-          el("p", {class: "hint", text: "Enter an optional base salary (if not listed), annual bonus, or equity to compare total compensation and cost of living."}),
+          el("p", {class: "hint", text: "Enter an optional base salary (if not listed), annual bonus, or equity to compare total compensation and cost of living. Add your own deduction estimates to draw the salary-breakdown diagram."}),
           inputsWrap,
           resultBox,
           el("div", {class: "ask-actions"},

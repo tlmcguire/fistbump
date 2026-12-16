@@ -1,6 +1,6 @@
 # 65. Sankey diagram for salary breakdown
 
-**Wave:** unsequenced (top priority, user request) · **Phase:** — · **Effort:** M · **Status:** Planned — top priority in the roadmap
+**Wave:** unsequenced (top priority, user request) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/salary-breakdown-sankey` (top priority in the roadmap)
 **Depends on:** nothing hard — it builds on the shipped offer comparison (`POST /v1/cost/compare` and the Tracker compare dialog). Complements [41](41-market-intelligence-signals.md)'s compensation trends; the salary negotiation prep sheet and offer decision tracker backlog ideas in the roadmap consume this.
 
 ## Goal
@@ -33,23 +33,23 @@ Out:
 ## Phases & tasks
 
 ### Phase 1 — Backend
-- [ ] Extend the compare request/response with components, deductions and `breakdown`; unit tests with fixture offers (hand-computed totals; edge cases: zero bonus/equity, missing deductions, 2 and 5 offers).
+- [x] Extend the compare request/response with components, deductions and `breakdown`; unit tests with fixture offers (hand-computed totals; edge cases: zero bonus/equity, missing deductions, 2 and 5 offers).
 
 ### Phase 2 — Renderer
-- [ ] Inline-SVG Sankey in the compare dialog with tooltips and table fallback; deduction inputs per offer card with local persistence of last-used assumptions; theme and reduced-motion pass.
+- [x] Inline-SVG Sankey in the compare dialog with tooltips and table fallback; deduction inputs per offer card with local persistence of last-used assumptions; theme and reduced-motion pass.
 
 ### Phase 3 — Docs & tests
-- [ ] `docs/api.md` entry for the compare extension; `docs/schema.md` if the assumption persistence lands; user-guide paragraph; e2e for diagram presence with seeded data.
+- [x] `docs/api.md` entry for the compare extension; `docs/schema.md` if the assumption persistence lands; user-guide paragraph; e2e for diagram presence with seeded data.
 
 ## API / schema changes
 - `POST /v1/cost/compare` request gains, per offer, optional `deductions` `{ "tax_percent"?, "retirement_percent"?, "insurance_yearly"?, "signing_bonus"? }`; the response gains a `breakdown` per offer. No new tables unless the assumption persistence lands, in which case it is a small profile-level record documented in `schema.md`.
 
 ## Acceptance criteria
-- [ ] Every figure traces to user-entered or posting-parsed data; drawing the diagram makes no network or model call.
-- [ ] 2–5 offers render side by side and component-level differences are obvious without hovering.
-- [ ] Totals match hand-computed numbers on fixture data, including offers with no bonus/equity and offers with no deductions.
-- [ ] Diagrams render in all 23 theme variants and pass the reduced-motion check.
-- [ ] `go test ./...` and the Playwright e2e suite pass.
+- [x] Every figure traces to user-entered or posting-parsed data; drawing the diagram makes no network or model call.
+- [x] 2–5 offers render side by side and component-level differences are obvious without hovering.
+- [x] Totals match hand-computed numbers on fixture data, including offers with no bonus/equity and offers with no deductions.
+- [x] Diagrams render in all 23 theme variants and pass the reduced-motion check.
+- [x] `go test ./...` and the Playwright e2e suite pass.
 
 ## Risks & notes
 - Net-pay figures invite over-trust: label them "estimate" everywhere and never present them as quotes, matching the cost package's existing positioning.
