@@ -626,7 +626,7 @@
   min-height: 230px;
   overflow: hidden;
 }
-:root .v3 .home3-scene .pico { width: 176px; flex: none; margin-left: -20px; }
+:root .v3 .home3-scene .pico { width: 176px; flex: none; margin-left: -24px; }
 :root .v3 .home3-scene .bubble { flex: 1; }
 :root .v3 .home3-scene .bubble h2 { font-size: 19px; margin-bottom: 4px; }
 :root .v3 .home3-scene .bubble p { font-size: 13.5px; line-height: 1.4; }
