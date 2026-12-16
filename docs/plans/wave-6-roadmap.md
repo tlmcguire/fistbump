@@ -35,16 +35,16 @@ A quiet 👍/👎 on search results that feeds local ranking. Intel already lear
 - [ ] No data leaves the machine; the vote is never sent to any provider.
 - [ ] A vote can be undone and does not permanently hide a listing.
 
-### 46. Source-level conversion analytics — effort S
+### 46. Source-level conversion analytics — effort S — **built**
 Response-rate analytics (item 37) measures per-search; extend it to per-*source* (Greenhouse vs Lever vs web) so the user sees where replies actually come from and spends search budget well.
 **Build**
-- [ ] Tag applications/results with their source in the store.
-- [ ] Aggregate reply rate by source in the analytics view.
-- [ ] Surface it on the Intel overview and/or the Automations page.
+- [x] Sources are already stored on jobs; `appStats` resolves each application's job source (`store.GetJob`), so no new tagging was needed.
+- [x] `buildBySource` aggregates applications, responses (the same reached-Interviewing/Offered rule as item 37) and reply rate per source; `GET /v1/applications/stats` returns it as `by_source`.
+- [x] Surfaces on the tracker analytics panel ("Reply rate by source" next to "By role"), where item 37's charts already live.
 **Acceptance**
-- [ ] The analytics distinguish sources and only count applications with a known source.
-- [ ] Numbers reconcile with the existing per-search analytics (no double counting).
-- [ ] Empty/unknown sources are shown as "unknown," not silently dropped.
+- [x] The analytics distinguish sources; an application whose job has no source is grouped as `unknown` rather than dropped or hidden.
+- [x] Numbers reconcile with the item 37 analytics: the same application set and the same response rule, and the buckets add up to the total (Go-tested, no double counting).
+- [x] Empty/unknown sources are shown as "Unknown," not silently dropped.
 
 ### 47. User-editable skill aliases — effort S — **built**
 `backend/internal/parser/skills.go` ships a canonical/alias dictionary weighted toward tech skills. Let users add their own aliases ("our CMS = Contentful") that feed gap analysis and skill-first search. Deterministic and testable.

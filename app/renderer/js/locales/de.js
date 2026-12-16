@@ -903,4 +903,5 @@ window.I18n.add("de", {
   "Add alias": "Alias hinzufügen",
   "a word a posting uses, e.g. our CMS": "ein Wort, das eine Anzeige nutzt, z. B. unser CMS",
   "the skill it means, e.g. Contentful": "die Skill, die es meint, z. B. Contentful",
+  "Reply rate by source": "Antwortrate nach Quelle",
 });

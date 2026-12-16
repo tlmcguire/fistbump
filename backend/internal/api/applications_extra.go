@@ -164,6 +164,16 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		trackedJobs[a.JobID] = true
 	}
 
+	// Item 46: the source of the job behind each application, for the per-source analytics. A job
+	// with no source counts as "unknown" rather than being dropped. One cheap local read per job;
+	// the volume is tiny.
+	sources := make(map[int64]string, len(trackedJobs))
+	for jobID := range trackedJobs {
+		if j, err := s.store.GetJob(ctx, jobID); err == nil {
+			sources[jobID] = j.Source
+		}
+	}
+
 	type skillGap struct {
 		Skill string `json:"skill"`
 		Count int    `json:"count"`
@@ -214,6 +224,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		TopMissingSkill []skillGap         `json:"top_missing_skills"`
 		Timeline        []weekBucket       `json:"timeline"`
 		ByRole          []roleBucket       `json:"by_role"`
+		BySource        []sourceBucket     `json:"by_source"`
 		TimeToResponse  responseSummary    `json:"time_to_response"`
 		TimeInStage     map[string]float64 `json:"time_in_stage"`
 	}{
@@ -222,6 +233,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		TopMissingSkill: gaps,
 		Timeline:        buildTimeline(apps, eventsByApp, time.Now().UTC()),
 		ByRole:          buildByRole(apps, eventsByApp),
+		BySource:        buildBySource(apps, eventsByApp, sources),
 		TimeToResponse:  buildTimeToResponse(apps, eventsByApp),
 		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
 	})

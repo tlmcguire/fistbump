@@ -268,7 +268,7 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
-| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `by_source`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
 | `POST /v1/applications/bulk-status` | `{ "ids": [1, 2], "status": "Rejected" }` (1 to 1000 ids) | `[Application]` updated | UPDATE `applications` |
@@ -286,6 +286,10 @@ Offered — the current status or a logged move in the activity log), `response_
 groups every application by a deterministic keyword bucket of the job title, checked in order:
 `engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
 (designer, design, ux, ui), `analyst` (analyst, analytics), otherwise `other`.
+`by_source` (item 46) groups the same applications by the source of the job they came from —
+Greenhouse, Lever, the web, … — with the same `applications`, `responded` and `response_rate` shape,
+so the per-source view reconciles with `by_role` instead of double-counting. A job with no source is
+listed as `unknown` rather than dropped.
 `time_to_response` averages the days from `date_applied` to the first logged move into Interviewing
 or Offered; applications without a logged transition are excluded rather than guessed.
 `time_in_stage` averages how long applications spend in each stage, from the activity log;

@@ -125,6 +125,49 @@ func TestBuildByRole(t *testing.T) {
 	}
 }
 
+// Item 46: applications grouped by the source of the job they came from. A job with no source is
+// shown as "unknown", and the buckets add up to every application so nothing is double-counted.
+func TestBuildBySource(t *testing.T) {
+	eventsByApp := map[int64][]models.ApplicationEvent{
+		// rejected after an interview still counts as a response, from the logged move.
+		5: {{Kind: store.AppEventStatus, Detail: "Applied → Interviewing"}},
+	}
+	apps := []models.Application{
+		{ID: 1, JobID: 10, Status: "Interviewing"}, // greenhouse, responded
+		{ID: 2, JobID: 11, Status: "Applied"},      // greenhouse, no response
+		{ID: 3, JobID: 12, Status: "Offered"},      // lever, responded
+		{ID: 4, JobID: 13, Status: "Rejected"},     // no source -> unknown
+		{ID: 5, JobID: 14, Status: "Rejected"},     // greenhouse, responded via the event log
+	}
+	sources := map[int64]string{10: "greenhouse", 11: "greenhouse", 12: "lever", 14: "greenhouse"}
+	out := buildBySource(apps, eventsByApp, sources)
+	if len(out) != 3 {
+		t.Fatalf("expected 3 sources, got %+v", out)
+	}
+	// greenhouse first with three applications, two of them responses.
+	if out[0].Source != "greenhouse" || out[0].Applications != 3 || out[0].Responded != 2 {
+		t.Errorf("greenhouse bucket: %+v", out[0])
+	}
+	if want := 0.667; out[0].ResponseRate != want {
+		t.Errorf("greenhouse rate = %v, want %v", out[0].ResponseRate, want)
+	}
+	// the tie at one application breaks alphabetically: lever, then unknown.
+	if out[1].Source != "lever" || out[1].Responded != 1 || out[1].ResponseRate != 1 {
+		t.Errorf("lever bucket: %+v", out[1])
+	}
+	if out[2].Source != "unknown" || out[2].Applications != 1 || out[2].Responded != 0 {
+		t.Errorf("unknown bucket: %+v", out[2])
+	}
+	// no double counting: the buckets add up to every application.
+	total := 0
+	for _, b := range out {
+		total += b.Applications
+	}
+	if total != len(apps) {
+		t.Errorf("buckets total %d, want %d", total, len(apps))
+	}
+}
+
 func TestBuildTimeToResponse(t *testing.T) {
 	eventsByApp := map[int64][]models.ApplicationEvent{
 		1: {

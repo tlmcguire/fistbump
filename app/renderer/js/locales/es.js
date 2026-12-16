@@ -911,4 +911,5 @@ window.I18n.add("es", {
   "Add alias": "Añadir alias",
   "a word a posting uses, e.g. our CMS": "una palabra que usa la oferta, p. ej. nuestro CMS",
   "the skill it means, e.g. Contentful": "la habilidad que significa, p. ej. Contentful",
+  "Reply rate by source": "Tasa de respuesta por fuente",
 });
