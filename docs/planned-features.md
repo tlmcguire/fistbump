@@ -1,6 +1,7 @@
 # Planned Features Roadmap
 This document plans the next wave of Fistbump improvements, aligned with [PRODUCT.md](../PRODUCT.md): **local-first by default**, **human-approved AI edits**, **fast deterministic analysis**, and **zero cloud lock-in**.
-Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the deterministic funnel, never a replacement; its design is recorded in [vector-search-plan.md](vector-search-plan.md).
+Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the deterministic funnel, never a replacement.
+Current release: v0.10.0. The next wave of ideas — items 44–64 from the December 2026 code-read brainstorm — is planned with phases, build checkboxes, and acceptance criteria in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).
 
 **Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Wave 1 (automation core) then shipped the rest of Phase E — items 14, 15, 16, 17, 18 and 40 — plus quick wins 20, 26 and 28, on `feat/wave1-automation-core`. Wave 3 (UX & AI feel) and Wave 4 (tracker CRM) shipped next, on `feat/wave3-ux-ai-feel` and `feat/wave4-tracker-crm`. Wave 5's fill-in items — 24, 25, 31, 32, 38 and 39 — completed the sequence on `feat/wave5-fill-in`. Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
@@ -52,7 +53,7 @@ are kept stable; see [wave-overview](plans/wave-overview.md) and the wave tracke
 Wave 1 shipped the whole of Phase E (14, 15, 16, 17, 18, 40) plus quick wins 20, 26 and 28. The phases F–K tables above are the catalog of what each remaining feature is; the authoritative order they land in is the [wave overview tracker](plans/wave-overview.md), which grouped them into Wave 2 (search scope), Wave 3 (UX & AI feel), Wave 4 (tracker CRM) and Wave 5 (fill-in) — all shipped — leaving 41 → 42 for later.
 
 ## Backlog — brainstorm (not yet planned)
-Ideas captured in a December 2026 brainstorm against v0.9.2 and Wave 1, plus a desktop-feel audit after the `feat/ui-v3` reconciliation. Not numbered and not planned yet: promoting one gives it the next item number (44+), a plan file under `plans/`, and its place in the [wave overview tracker](plans/wave-overview.md). All are subject to the same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. ★ = top pick by impact/effort. Item 43 (custom titlebar & menu strip) was promoted out of this audit and lives in Phase H.
+Ideas captured in a December 2026 brainstorm against v0.9.2 and Wave 1, plus a desktop-feel audit after the `feat/ui-v3` reconciliation. Not numbered and not planned yet: promoting one gives it the next item number (65+, since 44–64 are now planned in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md)), a plan file under `plans/`, and its place in the [wave overview tracker](plans/wave-overview.md). All are subject to the same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. ★ = top pick by impact/effort. Item 43 (custom titlebar & menu strip) was promoted out of this audit and lives in Phase H.
 
 ### Desktop feel (from the native-feel audit)
 What already earns the "real app" label is verified on main: overlay titlebar with repositioned traffic lights and Sidebar vibrancy (macOS), Mica + custom window controls (Windows), frameless chrome, press states, View Transitions, FLIP reordering, `countTo` count-ups, tooltip shortcut hints, selection-greying on window blur, window-state persistence, styled scrollbars. The residue:
@@ -99,7 +100,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Job-vs-job compare** — side-by-side of two postings (the offer-compare dialog widened).
 
 ### Platform & power users
-- ★ **MCP server** — expose local jobs/tracker/resume data to the user's own agent over MCP; fully local. Greenfield (the `feat/mcp-agent-integration` branch has no commits).
+- **MCP server** — shipped on `main`: a local MCP server (`backend/internal/agent/`) exposing jobs/tracker/resume data, plus the Connected Agents settings view. Remaining work (committed-change refresh + scope-grant audit) is planned as item 64 in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).
 - **Headless CLI** — `fistbump search / save / export` over the same backend for scripting.
 - **Calendar invite import** — `.ics` import of interview invites → auto tracker entries (export is shipped).
 - **LinkedIn data-export import** — JSON import complementing CSV import (36).
@@ -108,3 +109,47 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 ### Whimsy & retention (Pico)
 - **Momentum meter** — gentle personal streaks ("your best application week yet"); local, opt-in, no leaderboards.
 - **Mascot states** — Pico reacts to tracker/automation events (interview countdown, digest ready).
+
+### Brainstorm round 2 (December 2026, second code-read against v0.10.0)
+A follow-up pass after the Wave 6 planning; these complement items 44–64 rather than repeat them. Not numbered and not planned yet — promoting one gives it the next item number (65+) and a plan file under `plans/`. Same positioning: local-first, deterministic-first, opt-in AI, no listing scraping.
+- **Pay-vs-market chip** — on job detail, show "this pay is X% below/above market for your area" using the local `cost` package data already shipped; deterministic, no model.
+- **Commute / hybrid-fit filter** — filter results by real commute time from home and hybrid-days fit, built on the `places` package.
+- **Master bullet bank** — save strong bullets per skill/achievement and reuse them when tailoring; a deterministic suggestion source alongside the AI drafts.
+- **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table.
+- **Per-task model routing** — pick the local model by task: a fast model for search triage, a careful one for tailoring; extends item 33's hardware advice.
+- **Offline degraded-mode banner** — a clear "offline — showing cached results" state when sources are unreachable, instead of silent empty lists.
+- **Role-family grouping** — group the tracker and response analytics by role family (engineer / analyst / manager) for cleaner insight.
+- **Notification routing rules** — per-event-type delivery: interview invites immediate + sound, new matches digest-only; builds on the shipped notification prefs.
+- **Structured cover-letter blocks** — a paragraph-block cover-letter editor (greeting, pitch, evidence, close) beyond the shipped one-off drafts.
+- **Tracker import from sheets** — import application history from Google Sheets / Notion exports, complementing CSV import (36) and the LinkedIn export idea.
+- **Timezone-safe interview scheduling** — schedule remote interviews with correct timezone handling and a prep countdown; distinct from `.ics` import, which creates tracker entries.
+- **Search query optimizer** — suggest queries that would have matched jobs you missed, derived from your own saved searches and seen listings.
+
+### Brainstorm round 3 (December 2026, third code-read against v0.10.0)
+A third pass; these complement rounds 1–2 and the items above rather than repeat them. Not numbered and not planned yet — promoting one gives it the next item number (65+) and a plan file under `plans/`. Same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. A multi-factor “listing quality” score was considered and set aside: the match `Score` in `analyze.Run` stays skill-match-only, and the other factors (pay, remote, location, posting age) already surface as chips on each listing, so a combined score would be redundant.
+- **Estimated pay band for silent postings** — when a listing omits pay, estimate a range from role + location using the local `cost`/BLS data, clearly labeled “estimated,” to help triage.
+- **Company culture red-flag chips** — deterministic scan of posting text for toxic/pay-bait phrasing (“fast-paced,” “wear many hats,” “up to $X/hr” with no floor) with a “why flagged” chip; shares the mechanism planned for scam heuristics but targets culture, not fraud.
+- **“What left my machine” audit log** — a Settings/Intel panel listing every outbound call (source, time, purpose, size), built from the existing connector/relay/webhook call sites; nothing new leaves the machine, it just becomes visible.
+- **Demo / sample-data mode** — “explore with example jobs” seeds a clearly-marked scratch set so newcomers see a populated tailor, tracker, and intel page before their first real search; one-click clear, never mixed with real data.
+- **Achievements gallery** — the transient Pico milestone toasts exist; add a durable collection of milestones earned (first tailored resume, 10th application, first interview, first offer) using the existing award art, so progress feels permanent.
+- **Manual application batch queue** — select several results and queue fit-checks + tailored-resume drafts in one pass, reviewed as a group; extends the shipped auto-tailor queue (item 16) to deliberate bulk work.
+- **Application deadline & portal notes** — per-application portal link, deadline, and “last touched” reminder, surfaced in Home's “what needs you.”
+- **Application journey timeline** — a visual saved→applied→interview→offer timeline per application with dates and gaps, exportable for career services or self-review.
+- **Screen-reader pass for AI streaming & the tailor loop** — announce streaming text and diff accept/reject states via ARIA live regions; verify the tailor keyboard loop is fully keyboard + screen-reader operable (WCAG 2.1 AA target).
+- **Text-scaling control** — a user font-size scale independent of the 23 themes that keeps layout intact, for comfortable reading.
+- **Backup-to-folder sync** — opt-in: point Fistbump at a folder the user already syncs (Syncthing/iCloud/Dropbox) and keep the SQLite + exports there, conflict-safe; user-owned, no new service, built on the shipped JSON export and sealed backups.
+
+### Brainstorm round 4 (December 2026, fourth code-read against v0.10.0)
+A fourth pass. Each idea was checked against the code first, and anything that already ships was excluded rather than repeated: interview prep questions, offer comparison, the weekly digest, `intelligence:explain` and fit explanations, resume versioning, skill-gap display, paste-capture, the first-run wizard, undo notices, and per-application notes all exist. Not numbered and not planned yet — promoting one gives it the next item number (65+) and a plan file under `plans/`. Same positioning: local-first, deterministic-first, opt-in AI, no listing scraping.
+- **Kanban-style stage board** — a drag-and-drop board grouping applications by stage (saved→applied→interview→offer), complementing the tracker table; no board view exists today.
+- **Interview outcome & lessons journal** — record what happened in each interview, the feedback received, and lessons for the next round; distinct from the existing prep questions and the stage timeline.
+- **Multi-track / parallel job searches** — run and keep separate several searches (say “senior backend” and “staff platform”) with their own saved queries, results, and stats; no multi-track support exists.
+- **Application goal & streak** — set a weekly application goal and show progress plus a streak on Home to build momentum; no goal/target exists.
+- **Customizable Home layout** — pin, reorder, or hide Home cards so the dashboard matches how the person works; no widget customization exists.
+- **Advanced search operators** — Boolean, site, and skill operators in the search bar to narrow queries precisely; no operator syntax exists.
+- **Source attribution analytics** — show which sources (boards, ATS, pastes) produce the best-fit jobs and applications, so effort goes where it pays; no attribution analytics exists.
+- **DB integrity check & guided self-repair** — a periodic integrity check with guided repair and a clear report; only legacy-row fixes exist, no integrity check.
+- **Resume layout templates** — several ATS-safe layout templates to choose from when tailoring, keeping parsing clean; no layout templates exist.
+- **Customizable keyboard shortcuts** — rebind keybindings for common actions for power users; no shortcut remapping exists.
+- **Theme auto-scheduling** — switch themes automatically by time of day (day/night) on top of the 23 manual themes; no time-based scheduling exists.
+- **Pico tone & verbosity setting** — let the person choose how much Pico speaks and how chatty he is, from quiet to lively; no tone/verbosity setting exists.

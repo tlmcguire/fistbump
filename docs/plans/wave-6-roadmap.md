@@ -1,0 +1,276 @@
+# Wave 6 roadmap — the December 2026 brainstorm, planned
+
+**Status:** proposed. Nothing here is committed work until an item is promoted into a wave and gets its own `plans/NN-slug.md` plan file.
+**Source:** a code-read brainstorm against `main` at v0.10.0 — PRODUCT.md, architecture.md, the Go backend (connectors, store, AI engine, parser, agent/MCP), the renderer views, the plugin catalog, the community relay, and the existing roadmap docs.
+**Scope guard:** every item honors [PRODUCT.md](../../PRODUCT.md) — local-first by default, deterministic-first, opt-in AI with the user approving every word, and no listing scraping. Anything that leaves the machine is called out explicitly and is off by default.
+**Numbering:** items 44–64 continue the stable numbering from [planned-features.md](../planned-features.md). Item 64 closes out the agent/MCP work whose planning doc (`mcp-agent-integration.md`) was retired as superseded.
+
+## How to read this doc
+- Each item lists **effort** (S/M/L), **what it is** (grounded in the code it touches), **Build** checkboxes, and **Acceptance** checkboxes.
+- **Phases L–Q** group items by theme. Within a phase, build top-to-bottom; phases that touch different files can run in parallel.
+- An item is done when every acceptance box is checked and the repo's test suites pass (Go tests, `app/tests`, and the Playwright `e2e` suite).
+
+## Phase L — Search trust & quality
+The search funnel is deterministic and fast; these items make *why* it returned a result visible and let the user steer it without a model.
+
+### 44. "Why this matched" chips — effort S
+A one-line, deterministic explanation on each search result: title overlap, N of M skills present, location, and pay band. Built from the same fields the `analyze` package and `connectors` already compute; never calls a model.
+**Build**
+- [ ] Collect match facts (title terms, skill hits, location, pay) in the search-result shape in `backend/internal/connectors` and `backend/internal/analyze`.
+- [ ] Render a "why this matched" chip/line in the results list (`app/renderer/js/search-state.js`, `suggestions.js`).
+- [ ] Keep it localizable through `i18n.js` and theme-safe across all 23 themes.
+**Acceptance**
+- [ ] Every result shows a match reason with no network or model call.
+- [ ] The reason is derived from the same data the skill-gap analysis uses, so it never contradicts it.
+- [ ] Respects reduced motion and is readable in Day/Night/Darker variants.
+
+### 45. Explicit relevance feedback — effort M
+A quiet 👍/👎 on search results that feeds local ranking. Intel already learns from save/apply/trash evidence (`store/intel_insight.go`); this adds the signal a user has *before* deciding to save, fully local.
+**Build**
+- [ ] Add a feedback store (or extend `intel_signals`) for per-listing up/down votes.
+- [ ] Wire the vote into local result ordering (a deterministic rank bump, not a model).
+- [ ] Show/undo the vote in the UI and let it be cleared.
+**Acceptance**
+- [ ] Votes persist across launches and change ordering on the next run of the same search.
+- [ ] No data leaves the machine; the vote is never sent to any provider.
+- [ ] A vote can be undone and does not permanently hide a listing.
+
+### 46. Source-level conversion analytics — effort S
+Response-rate analytics (item 37) measures per-search; extend it to per-*source* (Greenhouse vs Lever vs web) so the user sees where replies actually come from and spends search budget well.
+**Build**
+- [ ] Tag applications/results with their source in the store.
+- [ ] Aggregate reply rate by source in the analytics view.
+- [ ] Surface it on the Intel overview and/or the Automations page.
+**Acceptance**
+- [ ] The analytics distinguish sources and only count applications with a known source.
+- [ ] Numbers reconcile with the existing per-search analytics (no double counting).
+- [ ] Empty/unknown sources are shown as "unknown," not silently dropped.
+
+### 47. User-editable skill aliases — effort S
+`backend/internal/parser/skills.go` ships a canonical/alias dictionary weighted toward tech skills. Let users add their own aliases ("our CMS = Contentful") that feed gap analysis and skill-first search. Deterministic and testable.
+**Build**
+- [ ] Add a user-alias store (settings key or a small table) merged with the built-in dictionary.
+- [ ] Apply user aliases in skill scanning and gap analysis.
+- [ ] A Settings control to add/remove aliases.
+**Acceptance**
+- [ ] A user alias makes a "missing skill" resolve to present when the alias appears in a posting.
+- [ ] Built-in canonical names still win on conflict.
+- [ ] Unit-tested in `app/tests` and the Go parser tests.
+
+## Phase M — Post-application intelligence
+Everything here reads data Fistbump already has and proposes an action the user approves. None of it auto-sends anything.
+
+### 48. Inbound email → stage suggestion — effort M
+`.eml` drop-import already routes to Find. Extend it to read a recruiter reply and *propose* a tracker stage move ("this looks like an interview invite → move to Interviewing?"). Approval-gated, so it fits principle #1.
+**Build**
+- [ ] Parse `.eml` headers/body for stage signals (invite, rejection, offer, update).
+- [ ] Propose the stage move as a reviewable suggestion on the application.
+- [ ] Apply only on user accept; log it in the activity log (item 34).
+**Acceptance**
+- [ ] No stage changes without an explicit accept.
+- [ ] Ambiguous emails produce "needs review," never a guessed move.
+- [ ] The suggestion shows its evidence (the matched phrase) in the payload preview.
+
+### 49. Post-interview reflection capture — effort M
+A 30-second structured note after each interview (what was asked, how it went, what to study), stored per application. Feeds the interview-stage prep pack and the career record.
+**Build**
+- [ ] A reflection form tied to an application + interview event.
+- [ ] Store reflections (`application_events` or a new table) and show them on the job page.
+- [ ] Include past reflections in the interview prep pack.
+**Acceptance**
+- [ ] A reflection is linked to exactly one application and one interview event.
+- [ ] Reflections appear in the prep pack for the next interview at that company/role.
+- [ ] Reflections stay local and are included in the JSON export.
+
+### 50. Company dossier — effort M
+Company pages exist (item 25). Add "what Fistbump knows" in one view: every application, response history, posting timeline, watchlist notes, and interview reflections. Zero external calls.
+**Build**
+- [ ] Aggregate per-company data from `store/company.go`, applications, watchlist, and reflections.
+- [ ] A dossier panel on the company page.
+- [ ] Link each application and reflection from the dossier.
+**Acceptance**
+- [ ] The dossier renders with no network call.
+- [ ] It shows every application to that company with its current stage.
+- [ ] It is reachable from both the company page and a job page.
+
+### 51. Follow-up cadence templates — effort S
+Follow-up-due notifications (item 15) exist. Add configurable per-stage cadence templates ("nudge 7 days after applying, thank-you within 48h of interview") built on the same machinery.
+**Build**
+- [ ] Cadence template settings per stage (delay, action).
+- [ ] Drive due-follow-up notifications from the template.
+- [ ] Defaults that match the shipped behavior, so nothing regresses.
+**Acceptance**
+- [ ] Changing a cadence changes when the due notification fires.
+- [ ] Defaults reproduce today's follow-up behavior.
+- [ ] Cadences are local and exported in the JSON backup.
+
+## Phase N — Resume depth
+The master resume is the source of truth; these items make tailoring deeper and the resume healthier, all deterministic or user-approved.
+
+### 52. Career-track resumes — effort M
+One master resume today. Make career tracks first-class: multiple master resumes (e.g., "backend" vs "platform lead"), each with its own tailoring lineage and version history. The `resumes` table already exists.
+**Build**
+- [ ] A track concept linking resumes; pick the active track.
+- [ ] Scope tailoring, the library, and versions to a track.
+- [ ] Migrate the current single resume into a default track.
+**Acceptance**
+- [ ] Existing data imports cleanly into a default track with no loss.
+- [ ] Tailoring and the library show resumes for the active track.
+- [ ] Version history stays per-resume within a track.
+
+### 53. Resume health score — effort M
+`backend/internal/pdf/audit.go` ships a fit audit. Extend to a deterministic 0–100 health score with reasons: date gaps, tense consistency, bullet length, keyword density vs. the target posting, ATS-hostile patterns. Shown on the Resume view.
+**Build**
+- [ ] Deterministic checks in `analyze`/`pdf` (no model).
+- [ ] A score + reason list on the Resume view.
+- [ ] Keep the analysis inside the 1.5s budget (NFR-3).
+**Acceptance**
+- [ ] The score is reproducible for the same resume + posting.
+- [ ] Each deducted point has a visible reason.
+- [ ] Analysis stays under 1.5s on the reference hardware.
+
+### 54. Application answers library — effort M
+Cover-letter/Q&A drafts shipped as one-off text. Make them a durable asset: managed, versioned answers to common application questions (why this company, visa status, availability) that drafts can pull from.
+**Build**
+- [ ] An answers store (question, answer, tags, version).
+- [ ] Pick answers when generating a draft; edit in place.
+- [ ] Manage them in a Settings or Library surface.
+**Acceptance**
+- [ ] A saved answer is offered when a matching question appears in a draft.
+- [ ] Edits to an answer are versioned, not destructive.
+- [ ] Answers stay local and export in the JSON backup.
+
+### 55. Markdown/HTML resume export — effort S
+PDF and DOCX export ship. Add Markdown and HTML export of a tailored resume for people who keep editing elsewhere or paste into web forms. Reuses the existing export pipeline.
+**Build**
+- [ ] Render the tailored resume to Markdown and HTML from the same content model.
+- [ ] Export buttons alongside PDF/DOCX.
+- [ ] Keep formatting faithful (headings, bullets, sections).
+**Acceptance**
+- [ ] Markdown and HTML exports open cleanly in their native viewers.
+- [ ] Content matches the PDF/DOCX export for the same resume.
+- [ ] No new network calls.
+
+## Phase O — Time & energy
+Job searching is stressful; these items reduce noise and respect the user's time. All local; opt-in where they touch notifications.
+
+### 56. Vacation mode with auto-resume — effort S
+"Pause all scheduled checks" exists as a bare toggle (`search.schedules_paused`). Add a resume date ("back Dec 28") so schedules auto-resume, plus a note about what was missed.
+**Build**
+- [ ] A resume date alongside the pause toggle.
+- [ ] Auto-resume schedules at the date; surface a "while you were away" summary.
+- [ ] Persist the setting and restore on launch.
+**Acceptance**
+- [ ] Schedules stay paused until the resume date, then resume without manual action.
+- [ ] The missed-run summary lists what would have run.
+- [ ] Works across relaunch and sleep/wake.
+
+### 57. Quiet hours & digest batching — effort S
+Notifications (item 15) ship. Add a quiet-hours window and batch non-urgent events into one digest instead of pinging each time.
+**Build**
+- [ ] Quiet-hours setting; suppress non-urgent notifications in the window.
+- [ ] Batch queued non-urgent events into a single digest notification.
+- [ ] Urgent events (interview invites) can bypass, per user choice.
+**Acceptance**
+- [ ] No non-urgent notification fires inside quiet hours.
+- [ ] Batched events arrive as one digest, not N pings.
+- [ ] The user can mark an event type as always-urgent.
+
+### 58. Daily agenda with effort estimates — effort S
+Home already says "the one thing to do next." Add an estimated effort per item (5-min follow-up vs. 45-min tailoring) so the day is plannable.
+**Build**
+- [ ] Effort class per action type (deterministic mapping).
+- [ ] Show effort on Home agenda items and let the user sort by it.
+- [ ] Localizable labels.
+**Acceptance**
+- [ ] Every agenda item shows an effort hint.
+- [ ] Sorting by effort reorders the agenda correctly.
+- [ ] The hint is derived from the action type, not a model.
+
+## Phase P — Data & resilience
+Local-first means the user owns the data. These items make storage visible, backups verifiable, and the supply chain auditable.
+
+### 59. Storage dashboard — effort S
+NFR-5 caps install size, but users can't see what's eating disk. A Settings panel showing model weights, `embedding_cache`, `listing_index`, and tailored resumes, with one-click cleanup.
+**Build**
+- [ ] Measure sizes of models, embedding cache, listing index, and tailored resumes.
+- [ ] A Storage panel in Settings with per-category sizes.
+- [ ] Safe cleanup actions (cache/model) with confirmation.
+**Acceptance**
+- [ ] Sizes reflect real on-disk usage.
+- [ ] Cleanup removes only safe-to-remove caches and never resumes/applications.
+- [ ] The panel works offline.
+
+### 60. Backup restore drill — effort S
+Sealed intel backups and JSON export (item 38) ship. Add a "test my backup" that restores the JSON export into a scratch DB and verifies counts, without touching real data.
+**Build**
+- [ ] Restore an export into a temporary/scratch database.
+- [ ] Verify record counts and key tables against the export.
+- [ ] Report pass/fail with a diff, leaving real data untouched.
+**Acceptance**
+- [ ] The drill never writes to the live database.
+- [ ] A corrupt/partial export is reported as failed with the reason.
+- [ ] A good export round-trips with matching counts.
+
+### 61. Release hygiene: SBOM + dependency audit — effort M
+Add a software bill of materials and a dependency audit to the release pipeline. Fits a privacy-positioned app that asks for trust.
+**Build**
+- [ ] Generate an SBOM for the Go and JS deps in CI.
+- [ ] Run a dependency vulnerability audit (`govulncheck` / `npm audit`) as a release gate.
+- [ ] Document the steps in `release-checklist.md`.
+**Acceptance**
+- [ ] A release cannot publish with an un-audited high-severity dependency.
+- [ ] The SBOM is produced and stored with the release artifacts.
+- [ ] The checklist step is reproducible on a clean machine.
+
+## Phase Q — Ecosystem, agent & engineering
+Make the extension surface and the agent surface real, and harden the test suite against network flakiness.
+
+### 62. Plugin starter kit — effort M
+The catalog UI and the `extensions.js` registry are in place. Add a documented SDK and two sample plugins (e.g., markdown export, a shell hook on new match) so third parties have a template.
+**Build**
+- [ ] Document the extension surface (tokens, commands, menus, context menus).
+- [ ] Two working sample plugins in `plugin-catalog/` or a `plugins-example/` dir.
+- [ ] A "create a plugin" pointer in the catalog README.
+**Acceptance**
+- [ ] A third party can build a working plugin from the docs alone.
+- [ ] Both samples load, run, and are removable via the registry.
+- [ ] Samples make no network calls unless explicitly opt-in.
+
+### 63. Connector fixture-replay tests — effort M
+Record real ATS JSON responses (Greenhouse, Lever, Ashby, the ATS family) as fixtures and replay them offline, so parsing stays deterministic in CI without network. Removes the "slow CI" flakiness the tests already tolerate.
+**Build**
+- [ ] Capture representative ATS responses as committed fixtures.
+- [ ] A replay harness that feeds fixtures to the connectors/parsers.
+- [ ] Wire into `go test` so it runs offline.
+**Acceptance**
+- [ ] Connector/parser tests pass with the network disabled.
+- [ ] Fixtures cover each connector family's shapes.
+- [ ] CI time for these tests is bounded and stable.
+
+### 64. Finish agent/MCP access — effort M
+The MCP server ships on `main` (`backend/internal/agent/`: search, collections, workflow and resume tools) with a Connected Agents settings view. Remaining work from the retired `mcp-agent-integration.md`: emit a committed-change event so the app refreshes after agent writes, and audit scope-grant enforcement.
+**Build**
+- [ ] Emit a committed-change event from the core and forward it through Tauri so Saved Jobs, Home, Tracker, and search indexes refresh after agent writes.
+- [ ] Audit that every agent call checks its granted scopes at call time (edits apply without restart).
+- [ ] Show capability names and last authenticated use in Connected Agents.
+**Acceptance**
+- [ ] An agent write is visible in the app without a manual refresh.
+- [ ] Narrowing or revoking a grant takes effect on the next call, no restart.
+- [ ] The activity log contains no tokens, posting bodies, or resume contents.
+
+## Quick wins
+- [x] Fix the stale MCP backlog entry in `planned-features.md` (MCP shipped; remaining work is item 64).
+- [x] Prune the fully-merged `docs/backlog-brainstorm` and `feat/mcp-agent-integration` branches.
+- [x] Retire the superseded planning docs (`proposal.pdf`, `job-search-improvements.md`, `vector-search-plan.md`, `mcp-agent-integration.md`) and fix their references.
+- [ ] Update the stale "placeholders until items 17 and 16 land" comment in the `automations.js` header — both shipped in Wave 1.
+
+## Suggested build order
+1. **Phase L first** (44, 47, 46, 45) — cheapest trust wins on the core search loop.
+2. **Phase P** (59, 60, 61) — resilience the privacy position depends on.
+3. **Phase M** (51, 49, 50, 48) — post-application intelligence on shipped data.
+4. **Phase N** (55, 53, 54, 52) — resume depth.
+5. **Phase O** (56, 57, 58) — time & energy.
+6. **Phase Q** (63, 62, 64) — engineering hardening, then ecosystem and agent.
+
+Phases L, P, and Q touch different files and can run in parallel once L's search-shape change (44) lands, since 45 and 46 depend on it.

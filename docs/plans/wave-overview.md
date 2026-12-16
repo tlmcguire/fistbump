@@ -41,6 +41,8 @@ Items 24 (cross-search dedupe awareness), 25 (company view drawer), 31 (resume v
 
 [24 cross-search dedupe](24-cross-search-dedupe.md) ("seen in another search"), [25 company view](25-company-view.md) (every opening at one company across boards), [31 resume version-to-version diff](31-resume-version-diff.md) (shipped), [32 native Anthropic & Gemini providers](32-anthropic-gemini-providers.md), [38 full JSON export](38-json-export.md), [39 webhook / script hooks](39-webhook-hooks.md). Fill in as capacity allows.
 
+## Wave 6 — Brainstorm backlog (proposed)
+Items 44–64 from the December 2026 code-read brainstorm, planned with phases, build checkboxes, and acceptance criteria in [wave-6-roadmap.md](wave-6-roadmap.md). Not yet sequenced into delivery; promoting an item into a wave gives it its own `plans/NN-slug.md` plan file and a slot here.
 ## Later (as decided)
 
 [41 market intelligence pack & signals](41-market-intelligence-signals.md) → [42 adjacent-demand recommendations](42-adjacent-demand-recommendations.md). 42 is gated by 41's pack and occupation mapping. Personal demand trends can ship earlier through the tracker (37) without waiting for the pack.
