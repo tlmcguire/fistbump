@@ -191,9 +191,71 @@
       breakdownTable(offers));
   };
 
+  // Item 65: the monthly pay flow, drawn from the cost analysis's own lifestyle figures
+  // so the diagram reflects the section's tables exactly. Pay per month splits into taxes
+  // and take-home; take-home splits into living costs and what is left over. Same
+  // aesthetic as the compare dialog: S-ribbons, square caps exactly as wide as their
+  // flow, gaps between stacks, stacks tiling their source bar to the pixel.
+  const costFlow = l => {
+    if (!l || !(l.gross_monthly > 0)) return null;
+    const g = l.gross_monthly;
+    const tax = Math.max(0, l.tax_monthly);
+    const net = Math.max(0, l.net_monthly);
+    const costs = Math.max(0, l.cost_monthly);
+    const short = l.left_monthly < 0;
+    const left = Math.abs(l.left_monthly);
+    const unit = 72 / g; //the pay bar is 72px tall
+    const NODE_W = 10, GAP = 14, X0 = 60, X1 = 205, X2 = 350, X3 = 495, X4 = 640, W = 700;
+    const TOP = 36; //room for the two-line label row above the nodes
+    const hg = Math.max(4, Math.round(g * unit));
+    //stacks tile their source exactly; the remainder goes to the largest flow
+    const ht = fixSum([Math.max(2, Math.round(tax * unit)), Math.max(2, Math.round(net * unit))], hg);
+    const hl = fixSum([Math.max(2, Math.round(costs * unit)), Math.max(2, Math.round(left * unit))], ht[1]);
+    const topTH = ht[0] + GAP; //take-home hangs a gap below taxes
+    const topL = topTH + hl[0] + GAP; //what is left hangs a gap below living costs
+    const bottom = Math.max(hg, topTH + ht[1], topL + hl[1]);
+    const cap = (x, y, h, cls, title) => svg("g", {},
+      svg("rect", {x, y: y + TOP, width: NODE_W, height: h, class: `sk-node ${cls}`},
+        svg("title", {text: title})));
+    const nodes = [
+      cap(X0, 0, hg, "sk-comp", `Pay per month: ${money(g)} before tax`),
+      cap(X1, 0, ht[0], "sk-deduct", `Taxes (${l.tax_rate}%): \u2212${money(tax)}`),
+      cap(X2, topTH, ht[1], "sk-net", `Take-home: ${money(net)} after tax`),
+      cap(X3, topTH, hl[0], "sk-deduct", `Living costs: \u2212${money(costs)} a month`),
+      cap(X4, topL, hl[1], short ? "sk-deduct" : "sk-net",
+        short ? `Short by: ${money(left)} a month` : `Left over: ${money(left)} a month`),
+    ];
+    const ribbons = [
+      ribbon(X0 + NODE_W - 0.5, TOP, X1 + 0.5, TOP, ht[0], "sk-ribbon-deduct"),
+      ribbon(X0 + NODE_W - 0.5, TOP + ht[0], X2 + 0.5, TOP + topTH, ht[1], "sk-ribbon-net"),
+      ribbon(X2 + NODE_W - 0.5, TOP + topTH, X3 + 0.5, TOP + topTH, hl[0], "sk-ribbon-deduct"),
+      ribbon(X2 + NODE_W - 0.5, TOP + topTH + hl[0], X4 + 0.5, TOP + topL, hl[1], short ? "sk-ribbon-deduct" : "sk-ribbon-net"),
+    ];
+    //labels sit above their node, two lines — muted name over bold amount — so even a
+    //long amount cannot run off the canvas or into its neighbour
+    const label = (x, name, amount) => {
+      const cx = x + NODE_W / 2;
+      return svg("text",
+        {x: cx, y: TOP - 22, "text-anchor": "middle", class: "sk-label"},
+        svg("tspan", {class: "sk-label-name", text: name}),
+        svg("tspan", {x: cx, dy: 13, class: "sk-label-amt", text: amount}));
+    };
+    const labels = [
+      label(X0, "Pay per month", money(g)),
+      label(X1, `Taxes (${l.tax_rate}%)`, `\u2212${money(tax)}`),
+      label(X2, "Take-home", money(net)),
+      label(X3, "Living costs", `\u2212${money(costs)}`),
+      label(X4, short ? "Short by" : "Left over", money(left)),
+    ];
+    return svg("svg", {
+      viewBox: `0 0 ${W} ${bottom + TOP + 8}`, class: "cost-flow-svg", role: "img",
+      "aria-label": `Monthly pay flow: pay ${money(g)}, taxes ${money(tax)}, take-home ${money(net)}, living costs ${money(costs)}, ${short ? `short by ${money(left)}` : `left over ${money(left)}`} a month`,
+    }, ribbons, nodes, labels);
+  };
+
   window.Sankey = {
     money, share, ribbon, svg,
     ASSUMPTIONS_KEY, readAssumptions, breakdownOf,
-    breakdownSankey,
+    breakdownSankey, costFlow,
   };
 })();

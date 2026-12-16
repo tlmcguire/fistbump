@@ -45,13 +45,16 @@ Out:
 - `POST /v1/cost/compare` request gains, per offer, optional `deductions` `{ "tax_percent"?, "retirement_percent"?, "insurance_yearly"?, "signing_bonus"? }`; the response gains a `breakdown` per offer. No new tables unless the assumption persistence lands, in which case it is a small profile-level record documented in `schema.md`.
 
 ## Find-tab compensation toggle (added)
-- [x] In the Find tab, opening a search result shows the compensation breakdown with a
-      toggle button beside the pay figures: raw numbers or the visual diagram.
-- [x] The toggle is per viewing (opt-in, not persisted); the diagram reuses the deduction
-      assumptions last entered in the compare dialog, and the base is the midpoint of a
-      listed range (the same rule the backend applies to total_comp). No backend change.
-- [x] Geometry shared with the dialog via `app/renderer/js/sankey.js`; the Jobs list keeps
-      its raw pay numbers — the toggle was moved here from there.
+- [x] In the Find tab, the "Pay and cost of living" section of an opened result carries a
+      small, round **Visual**/**Numeric** toggle beside its heading: the tables of pay and
+      cost-of-living figures, or a monthly pay-flow diagram.
+- [x] The diagram is drawn from the cost analysis's own lifestyle figures (`cost.analyze`),
+      the same numbers the tables show — pay per month splitting into taxes and take-home,
+      take-home splitting into living costs and what is left over — so the two views can
+      never disagree. No backend change, no reliance on the compare dialog's assumptions.
+- [x] The toggle is per viewing, and absent when no lifestyle analysis comes back. The
+      earlier glance and Jobs-list placements were removed; geometry helpers are shared
+      via `app/renderer/js/sankey.js`.
 
 ## Acceptance criteria
 - [x] Every figure traces to user-entered or posting-parsed data; drawing the diagram makes no network or model call.

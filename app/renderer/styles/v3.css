@@ -2744,10 +2744,6 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .glance-facts { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 14px; }
 :root .v3 .glance-fact + .glance-fact::before { content: "\00b7"; margin: 0 10px; opacity: 0.55; }
 :root .v3 .glance-pay { color: var(--ink); font-weight: 700; }
-:root .v3 .glance-comp-toggle { margin-left: 8px; min-height: 24px; padding: 0 9px; border-radius: var(--radius-segment); font-size: 12px; font-weight: 650; color: var(--ink-2); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); }
-:root .v3 .glance-comp-toggle:hover { color: var(--ink); }
-:root .v3 .glance-comp-toggle[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--mark) 20%, transparent); }
-:root .v3 .glance-comp { margin-top: 6px; }
 :root .v3 .glance-reqs { display: grid; gap: 6px; }
 :root .v3 .glance-reqs[hidden] { display: none; }
 :root .v3 .glance-reqs-head { margin: 0; color: var(--ink-2); font-size: 13px; }

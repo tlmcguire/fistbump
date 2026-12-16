@@ -1,15 +1,15 @@
 const { test, expect } = require('./fixtures');
 
-// Item 65: in the Find tab, a result's detail pane carries a compensation toggle on the
-// pay fact — the raw numbers or the salary-breakdown diagram, built from the deduction
-// assumptions the compare dialog last remembered.
+// Item 65: the Find tab's "Pay and cost of living" section carries a small Visual/Numeric
+// toggle: its tables of numbers, or a monthly pay-flow diagram drawn from the very same
+// lifestyle figures the tables use, so the two views can never disagree.
 
 const posting = n => ({
-  source: 'greenhouse', board: 'acme', external_id: String(2000 + n), id: undefined,
-  position_title: `Data Engineer ${n}`, company_name: 'Acme', location: 'Boston, MA', work_mode: 'Hybrid',
+  source: 'greenhouse', board: 'acme', external_id: String(4000 + n), id: undefined,
+  position_title: 'Data Engineer', company_name: 'Acme', location: 'Boston, MA', work_mode: 'Hybrid',
   pay_min: 120000, pay_max: 150000, updated_at: new Date().toISOString(),
-  raw_text: `Data Engineer ${n}\n\nRequirements:\n- Experience with SQL\n- Experience with Kubernetes\n`,
-  listing_url: `https://boards.greenhouse.io/acme/jobs/${2000 + n}`,
+  raw_text: `Data Engineer\n\nRequirements:\n- Experience with SQL\n- Experience with Kubernetes\n`,
+  listing_url: `https://boards.greenhouse.io/acme/jobs/${4000 + n}`,
 });
 const result = postings => ({ postings, matched: postings.length, boards_searched: 1, boards_total: 1, postings_scanned: postings.length, errors: [] });
 
@@ -21,55 +21,78 @@ async function stageSearch(window, rows) {
   }, rows);
 }
 
-async function openResult(window, pay) {
+async function openResult(window, row) {
   await window.evaluate(async () => {
     await window.api.resume.putProfile({ full_name: 'Ada Okafor', email: 'ada@example.com', summary: 'Analyst.' });
-    localStorage.setItem('fistbump.compare.deductions', JSON.stringify({ tax_percent: 30, retirement_percent: 6 }));
   });
-  await stageSearch(window, result([pay]));
+  await stageSearch(window, result(row));
   await window.evaluate(() => window.App.openTab('tab-find'));
   await window.evaluate(() => window.App.ensure('jobs'));
   await window.locator('#search-keywords').fill('data engineer');
   await window.locator('#search-keywords').press('Enter');
   await window.locator('#result-list .result-open').first().click();
-  await expect(window.locator('#job-title')).toHaveText(pay.position_title);
+  await expect(window.locator('#job-title')).toHaveText(row[0].position_title);
+  await expect(window.locator('#cost .cost-visual-toggle')).toBeVisible(); //the analysis renders async
 }
 
-test('the pay fact toggles between raw numbers and the breakdown diagram', async ({ window }) => {
-  await openResult(window, posting(1));
+//the amount in a row of the monthly budget table, readable while the table is hidden
+const amountOf = async (window, rowText) => {
+  const row = window.locator('#cost .cost-table tr', { hasText: rowText }).first();
+  const text = await row.evaluate(node => node.textContent);
+  const m = text.match(/\$[\d,]+/);
+  expect(m, `amount in row ${rowText}`).toBeTruthy();
+  return m[0];
+};
 
-  // raw numbers first; the diagram is built but hidden until the toggle is pressed
-  const glance = window.locator('#job-glance');
-  await expect(glance.locator('.glance-pay')).toContainText('$120k');
-  await expect(glance.locator('.glance-comp')).toHaveCount(1);
-  await expect(glance.locator('.glance-comp')).toBeHidden();
+test('the cost section toggles between its tables and the pay-flow diagram', async ({ window }) => {
+  await openResult(window, [posting(1)]);
 
-  const toggle = glance.locator('.glance-comp-toggle');
+  const toggle = window.locator('#cost .cost-visual-toggle');
+  await expect(toggle).toHaveText('Visual');
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(window.locator('#cost .cost-numeric')).toBeVisible();
+  await expect(window.locator('#cost .cost-visual')).toBeHidden();
+
   await toggle.click();
+  await expect(toggle).toHaveText('Numeric');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(toggle).toHaveText('Numbers');
-  await expect(glance.locator('.glance-pay-raw')).toBeHidden();
-  await expect(glance.locator('.glance-comp')).toBeVisible();
+  await expect(window.locator('#cost .cost-numeric')).toBeHidden();
+  await expect(window.locator('#cost .cost-visual')).toBeVisible();
 
-  // midpoint of the $120k–$150k range is the gross; the remembered deductions draw as flows
-  const block = glance.locator('.glance-comp .sankey-block');
-  await expect(block).toContainText('Gross $135,000');
-  await expect(block.locator('.sankey-svg')).toHaveCount(1);
-  await expect(block.locator('.sk-ribbon-deduct')).toHaveCount(2); // tax and retirement
-  await expect(block).toContainText('Net (est.) $86,400');
+  //the diagram reflects the table: the same pay, tax, take-home and left-over figures
+  const flow = window.locator('#cost .cost-flow-svg');
+  await expect(flow).toHaveCount(1);
+  const aria = await flow.getAttribute('aria-label');
+  expect(aria).toContain(await amountOf(window, 'Pay per month, before tax'));
+  expect(aria).toContain(await amountOf(window, 'Expected taxes'));
+  expect(aria).toContain(await amountOf(window, 'Take-home pay per month'));
+  const leftRow = window.locator('#cost .cost-table tr.cost-left');
+  const leftText = await leftRow.evaluate(node => node.textContent);
+  expect(aria).toMatch(leftText.includes('Short by') ? /short by \$[\d,]+/ : /left over \$[\d,]+/);
+  expect(aria).toContain((leftText.match(/\$[\d,]+/) || [])[0]);
 
   await toggle.click();
-  await expect(glance.locator('.glance-pay-raw')).toBeVisible();
-  await expect(glance.locator('.glance-comp')).toBeHidden();
-  await expect(toggle).toHaveText('Diagram');
+  await expect(window.locator('#cost .cost-numeric')).toBeVisible();
+  await expect(window.locator('#cost .cost-visual')).toBeHidden();
+  await expect(toggle).toHaveText('Visual');
 });
 
-test('no toggle when the posting lists no pay', async ({ window }) => {
-  const noPay = posting(2);
-  delete noPay.pay_min;
-  delete noPay.pay_max;
-  await openResult(window, noPay);
-  await expect(window.locator('#job-glance .glance-comp-toggle')).toHaveCount(0);
-  await expect(window.locator('#job-glance .glance-comp')).toHaveCount(0);
+test('the toggle is per viewing: opening another listing starts on the numbers', async ({ window }) => {
+  const rows = [posting(1), { ...posting(2), position_title: 'Backend Engineer' }];
+  await openResult(window, rows);
+  await window.locator('#cost .cost-visual-toggle').click();
+  await expect(window.locator('#cost .cost-visual')).toBeVisible();
+
+  //open the second result from the same staged answers
+  const next = result([rows[1]]);
+  await window.evaluate(r => { window.__answers.push(r); }, next);
+  //a fresh query, so the staged answer replaces the list rather than joining it as a new match
+  await window.locator('#search-keywords').fill('backend');
+  await window.locator('#search-keywords').press('Enter');
+  await window.locator('#result-list .result-open').first().click();
+  await expect(window.locator('#job-title')).toHaveText('Backend Engineer');
+  await expect(window.locator('#cost .cost-visual-toggle')).toBeVisible();
+  await expect(window.locator('#cost .cost-visual-toggle')).toHaveText('Visual');
+  await expect(window.locator('#cost .cost-numeric')).toBeVisible();
+  await expect(window.locator('#cost .cost-visual')).toBeHidden();
 });

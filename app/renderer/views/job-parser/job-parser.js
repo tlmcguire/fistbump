@@ -410,7 +410,7 @@ window.JobParser = {
           $("job-source").hidden = !src;
         }
         if (!quiet) {
-          $("job-glance").replaceChildren(window.Listing.glance(data, {comp: true}));
+          $("job-glance").replaceChildren(window.Listing.glance(data));
           const title = String(data.position_title || "").toLowerCase();
           const matchedTitles = [...(searchedQuery.keywords || []), ...(results?.expanded_titles || [])]
             .filter(words => words.trim() && title.includes(words.toLowerCase()));
@@ -2381,7 +2381,8 @@ window.JobParser = {
             el("div", {class: "cost-card-head"}, el("h4", {text: title}),
               kind ? el("span", {class: `cost-pill ${TONE[verdict] || "ok"}`, text: PILL[kind][verdict] || verdict}) : null),
             el("p", {text: headline}), ...more);
-          const parts = [el("h3", {text: "Pay and cost of living"}), el("p", {class: "cost-summary", text: c.summary})];
+          const parts = [el("h3", {class: "cost-title", text: "Pay and cost of living"}), el("p", {class: "cost-summary", text: c.summary})];
+          const numericCards = [];
           if (c.pay) {
             const range = c.pay.market_mid ? el("p", {class: "cost-meta", text: `Typical for this role here: ${money(c.pay.market_low)} to ${money(c.pay.market_high)}`
               + (c.pay.listed ? `. Posted: ${money(c.pay.min)}${c.pay.max !== c.pay.min ? ` to ${money(c.pay.max)}` : ""}.` : ".")}) : null;
@@ -2400,7 +2401,7 @@ window.JobParser = {
               el("thead", {}, el("tr", {}, cell("", "th"), cell("Before tax", "th"), cell("After tax", "th"))),
               el("tbody", {}, ...l.periods.map(x => el("tr", {}, cell(x.label), cell(money(x.gross)), cell(money(x.net))))));
             const basis = c.pay?.source === "posting" ? "the posted pay (midpoint of the range)" : "an estimated salary";
-            parts.push(card("What does the pay come to?", null, null, `Based on ${basis}: ${money(l.gross)} a year. About ${l.tax_rate}% goes to tax (federal, state and local, Social Security and Medicare), leaving ${money(l.periods[0].net)}.`, breakdown));
+            numericCards.push(card("What does the pay come to?", null, null, `Based on ${basis}: ${money(l.gross)} a year. About ${l.tax_rate}% goes to tax (federal, state and local, Social Security and Medicare), leaving ${money(l.periods[0].net)}.`, breakdown));
             const row = (name, amount, cls = "") => el("tr", {class: cls}, el("td", {text: name}), el("td", {text: money(amount)}));
             const table = el("table", {class: "cost-table"},
               el("caption", {class: "visually-hidden", text: `Monthly budget in ${c.location.label}`}),
@@ -2410,7 +2411,29 @@ window.JobParser = {
                 ...l.costs.map(x => row(x.label, -x.amount)),
                 row(l.left_monthly >= 0 ? "Left over" : "Short by", Math.abs(l.left_monthly), "cost-left")));
             const taxes = el("p", {class: "cost-meta", text: `Yearly taxes: about ${money(l.federal)} federal, ${money(l.state)} state and local, and ${money(l.payroll)} Social Security and Medicare. Rent is about ${l.rent_share}% of gross pay.`});
-            parts.push(card(`Can you live well in ${c.location.label}?`, "life", l.verdict, l.headline, table, taxes));
+            numericCards.push(card(`Can you live well in ${c.location.label}?`, "life", l.verdict, l.headline, table, taxes));
+          }
+          //item 65: the numbers above can be swapped for a diagram drawn from the very
+          //same lifestyle figures, so the two views can never disagree
+          if (numericCards.length) {
+            const flow = window.Sankey?.costFlow(c.lifestyle);
+            if (flow) {
+              const numeric = el("div", {class: "cost-numeric"}, ...numericCards);
+              const visual = el("div", {class: "cost-visual", hidden: true}, flow);
+              let shown = false;
+              const toggle = el("button", {type: "button", class: "cost-visual-toggle", "aria-pressed": "false", text: "Visual",
+                onclick: () => {
+                  shown = !shown;
+                  numeric.hidden = shown;
+                  visual.hidden = !shown;
+                  toggle.setAttribute("aria-pressed", String(shown));
+                  toggle.textContent = shown ? "Numeric" : "Visual";
+                }});
+              parts[0] = el("div", {class: "cost-head"}, parts[0], toggle);
+              parts.push(numeric, visual);
+            } else {
+              parts.push(...numericCards);
+            }
           }
           for (const note of c.notes) parts.push(el("p", {class: "note", text: note}));
           parts.push(el("p", {class: "cost-meta", text: "Estimates from average figures for one person with a modest budget, not live prices. Taxes are simplified. Use them to compare, then check the real numbers."}));

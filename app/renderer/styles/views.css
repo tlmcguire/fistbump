@@ -558,6 +558,27 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .cost { display: flex; flex-direction: column; gap: 10px; margin-block: 8px 18px; }
 .cost[hidden] { display: none; }
 .cost h3 { margin-bottom: 0; }
+.cost-head { display: flex; align-items: center; gap: 10px; }
+/* item 65: the small, round Visual/Numeric toggle beside the section heading */
+.cost-visual-toggle {
+  flex: none;
+  min-height: 19px;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.cost-visual-toggle:hover { color: var(--text); border-color: var(--line-strong); }
+.cost-visual-toggle[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); }
+.cost-numeric { display: flex; flex-direction: column; gap: 10px; }
+.cost-numeric[hidden], .cost-visual[hidden] { display: none; }
+.cost-visual { display: flex; flex-direction: column; }
+.cost-flow-svg { display: block; width: 100%; max-width: 700px; height: auto; }
 .cost-summary { margin: 0; color: var(--text); font-weight: 600; }
 .cost-card {
   display: flex;
