@@ -320,7 +320,7 @@
   position: absolute;
   border: 12px solid transparent;
 }
-:root .v3 .bubble.tail-right::after { right: -12px; top: 58%; border-left-color: var(--mark); border-right: 0; }
+:root .v3 .bubble.tail-right::after { right: -16px; top: 58%; border-left-color: var(--mark); border-right: 0; border-left-width: 26px; border-top-width: 8px; border-bottom-width: 8px; }
 :root .v3 .bubble.tail-down::after { left: 44px; bottom: -12px; border-top-color: var(--mark); border-bottom: 0; }
 :root .v3 .bubble .btn { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 :root .v3 .bubble .btn-primary { background: var(--ink); color: var(--paper); min-height: 36px; padding: 7px 13px; }
