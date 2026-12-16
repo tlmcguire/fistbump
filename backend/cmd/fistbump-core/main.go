@@ -27,6 +27,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/cost"
 	"github.com/tlmcguire/fistbump/backend/internal/db"
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
+	"github.com/tlmcguire/fistbump/backend/internal/parser"
 	"github.com/tlmcguire/fistbump/backend/internal/pdf"
 	"github.com/tlmcguire/fistbump/backend/internal/secure"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -116,6 +117,11 @@ func run() error {
 	if err != nil {
 		slog.Warn("reading the settings", "error", err)
 		values = map[string]any{}
+	}
+	// Item 47: the person's own skill aliases join the dictionary before the first search, so
+	// gap analysis and skill-first search know them from launch.
+	if aliases, ok := values["search.skill_aliases"].(map[string]string); ok {
+		parser.ApplyUserAliases(aliases)
 	}
 
 	// Suggestion rounds and background updaters run under this context; it is canceled before shutdown.

@@ -101,6 +101,16 @@ func decodeList(s string) []string {
 	return list
 }
 
+// decodeMap reads a JSON object column; it returns nil when the text is not an object, so the
+// caller keeps the default.
+func decodeMap(s string) map[string]string {
+	var m map[string]string
+	if err := json.Unmarshal([]byte(s), &m); err != nil || m == nil {
+		return nil
+	}
+	return m
+}
+
 // cleanList trims entries, drops blanks and removes case-insensitive duplicates, keeping the
 // first spelling.
 func cleanList(list []string) []string {

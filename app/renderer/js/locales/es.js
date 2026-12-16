@@ -907,4 +907,8 @@ window.I18n.add("es", {
   "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
   "Place": "Lugar",
   "In your range": "Dentro de tu rango",
+  "Skill aliases": "Alias de habilidades",
+  "Add alias": "Añadir alias",
+  "a word a posting uses, e.g. our CMS": "una palabra que usa la oferta, p. ej. nuestro CMS",
+  "the skill it means, e.g. Contentful": "la habilidad que significa, p. ej. Contentful",
 });

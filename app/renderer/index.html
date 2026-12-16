@@ -625,6 +625,19 @@
                                     <ul id="watchlist-list" class="chips"></ul>
                                     <p id="watchlist-status" class="setting-status" role="status"></p>
                                 </div>
+                                <div class="setting setting-stack">
+                                    <div class="setting-text">
+                                        <label for="alias-input">Skill aliases</label>
+                                        <p>Teach Fistbump your own words for skills. When a posting uses an alias, it counts as the skill you name — so a posting that says "our CMS" can match the Contentful on your resume. Aliases stay on this computer and feed skill-first search and gap analysis.</p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <input id="alias-input" type="text" placeholder="a word a posting uses, e.g. our CMS" autocomplete="off">
+                                        <input id="alias-skill-input" type="text" placeholder="the skill it means, e.g. Contentful" autocomplete="off">
+                                        <button type="button" id="alias-add">Add alias</button>
+                                    </div>
+                                    <ul id="alias-list" class="chips"></ul>
+                                    <p id="alias-status" class="setting-status" role="status"></p>
+                                </div>
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Commute distance</span>
@@ -1255,6 +1268,7 @@
         <script src="js/ui.js" defer></script>
         <script src="js/dom.js" defer></script>
         <script src="js/sankey.js" defer></script>
+        <script src="js/skill-aliases.js" defer></script>
         <script src="js/posting-text.js" defer></script>
         <script src="js/search-state.js" defer></script>
         <script src="js/fit.js" defer></script>

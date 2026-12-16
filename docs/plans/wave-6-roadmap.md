@@ -46,16 +46,16 @@ Response-rate analytics (item 37) measures per-search; extend it to per-*source*
 - [ ] Numbers reconcile with the existing per-search analytics (no double counting).
 - [ ] Empty/unknown sources are shown as "unknown," not silently dropped.
 
-### 47. User-editable skill aliases — effort S
+### 47. User-editable skill aliases — effort S — **built**
 `backend/internal/parser/skills.go` ships a canonical/alias dictionary weighted toward tech skills. Let users add their own aliases ("our CMS = Contentful") that feed gap analysis and skill-first search. Deterministic and testable.
 **Build**
-- [ ] Add a user-alias store (settings key or a small table) merged with the built-in dictionary.
-- [ ] Apply user aliases in skill scanning and gap analysis.
-- [ ] A Settings control to add/remove aliases.
+- [x] Add a user-alias store (the `search.skill_aliases` settings key, a validated alias → skill object) merged with the built-in dictionary via `parser.ApplyUserAliases`.
+- [x] Apply user aliases in skill scanning and gap analysis: applied at startup and on every settings write, so `Canon`, text scanning and skill-first search all know them.
+- [x] A Settings control to add/remove aliases (Search group: two inputs, a chip list, add/remove; pure helpers in `js/skill-aliases.js`).
 **Acceptance**
-- [ ] A user alias makes a "missing skill" resolve to present when the alias appears in a posting.
-- [ ] Built-in canonical names still win on conflict.
-- [ ] Unit-tested in `app/tests` and the Go parser tests.
+- [x] A user alias makes a "missing skill" resolve to present when the alias appears in a posting: the alias canonicalizes to the very name its target does, so the gap closes.
+- [x] Built-in canonical names still win on conflict: an alias colliding with a built-in spelling is left alone.
+- [x] Unit-tested in `app/tests` (`skill-aliases.test.js`) and the Go parser tests (`skills_user_test.go`, plus settings and api tests).
 
 ## Phase M — Post-application intelligence
 Everything here reads data Fistbump already has and proposes an action the user approves. None of it auto-sends anything.

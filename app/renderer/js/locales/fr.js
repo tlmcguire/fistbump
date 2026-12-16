@@ -899,4 +899,8 @@ window.I18n.add("fr", {
   "You earned this one. Take your time deciding.": "Vous l’avez mérité. Prenez le temps de décider.",
   "Place": "Lieu",
   "In your range": "Dans votre fourchette",
+  "Skill aliases": "Alias de compétences",
+  "Add alias": "Ajouter un alias",
+  "a word a posting uses, e.g. our CMS": "un mot qu’utilise l’offre, ex. notre CMS",
+  "the skill it means, e.g. Contentful": "la compétence visée, ex. Contentful",
 });

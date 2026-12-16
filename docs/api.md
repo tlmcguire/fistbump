@@ -476,6 +476,7 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
+| `search.skill_aliases` | object of alias → skill (at most 200, each side 1–80 characters). The person's own words for skills; merged into the skill dictionary at startup and on every write, so gap analysis and skill-first search treat an alias as the skill it names. Built-in spellings win a collision. | `{}` | No |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
 | `intelligence.tailor` | string: `off`, `on`. When `on` (and learning is on), the on-device model reads a short profile of the person when it tailors. A remote provider never does, whatever this says. | `"on"` | No |
 | `intelligence.learning` | string: `off`, `on`. When `on`, the Intelligence page and startup learn from new jobs and applications. | `"on"` | No |
