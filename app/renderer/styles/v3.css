@@ -626,7 +626,7 @@
   min-height: 230px;
   overflow: hidden;
 }
-:root .v3 .home3-scene .pico { width: 176px; flex: none; margin-left: -6px; }
+:root .v3 .home3-scene .pico { width: 176px; flex: none; margin-left: -20px; }
 :root .v3 .home3-scene .bubble { flex: 1; }
 :root .v3 .home3-scene .bubble h2 { font-size: 19px; margin-bottom: 4px; }
 :root .v3 .home3-scene .bubble p { font-size: 13.5px; line-height: 1.4; }
@@ -735,7 +735,7 @@
   :root .v3 .home3-grid { padding: 14px 24px 24px; }
   :root .v3 .home3-hero { grid-column: 1 / 8; }
   :root .v3 .home3-scene { grid-column: 8 / 13; }
-  :root .v3 .home3-scene .pico { width: 130px; }
+  :root .v3 .home3-scene .pico { width: 130px; margin-left: -14px; }
 }
 @media (max-width: 900px) {
   :root .v3 .home3-hero, :root .v3 .home3-scene, :root .v3 .home3-pipe, :root .v3 .home3-matches { grid-column: 1 / -1; }
