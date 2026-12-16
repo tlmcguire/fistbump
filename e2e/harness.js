@@ -215,6 +215,7 @@ function routeRequest(channel, args) {
     'applications:recordPacket': () => ['PUT', `/v1/applications/${a0}/submitted-packet`, a1],
     'applications:create': () => ['POST', '/v1/applications', a0],
     'cost:analyze': () => ['POST', '/v1/cost', a0],
+    'cost:compare': () => ['POST', '/v1/cost/compare', a0],
   };
   return map[channel]?.() || null;
 }
@@ -275,7 +276,7 @@ const CLIENT_SHIM = `
     desktop: { setShortcut: async () => ({ ok: true }), setTray: async () => ({ ok: true }), notify: async (title, body) => { window.__notifications = window.__notifications || []; window.__notifications.push({ title, body }); return { ok: true }; }, requestPermission: async () => ({ state: 'Granted' }), autostart: async () => ({ enabled: localStorage.getItem('e2e-autostart') === 'on' }), setAutostart: async on => { localStorage.setItem('e2e-autostart', on ? 'on' : 'off'); return { enabled: Boolean(on) }; }, onFocusSearch: () => {}, onDeepLink: () => {}, setMenuState: async () => ({ ok: true }), onMenu: cb => { window.__menu = cb; } },
     app: { ...group('app', { info: 0, checkForUpdates: 'app:check-updates', showDataFolder: 'app:show-data-folder', openReleases: 'app:open-releases', downloadUpdate: 'app:download-update', cancelUpdate: 'app:cancel-update', openUpdate: 'app:open-update', installUpdate: 'app:install-update' }), onUpdateProgress: () => {}, onOpenSettings: () => {} },
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
-    cost: group('cost', { analyze: 0 }),
+    cost: group('cost', { analyze: 0, compare: 0 }),
     models: group('models', { list: 0, get: 0, download: 0, downloadStatus: 0, cancelDownload: 0, delete: 0 }),
     applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, stats: 0, importCSV: 'applications:import' }),
   };

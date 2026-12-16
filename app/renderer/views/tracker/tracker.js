@@ -252,7 +252,7 @@
                 }}, ready.length ? `Import ${ready.length} row${ready.length === 1 ? "" : "s"}` : "Nothing to import") : null)));
       };
 
-      const money = n => `${n < 0 ? "-" : ""}$${Math.abs(Math.round(n || 0)).toLocaleString()}`;
+      const {money, breakdownSankey} = window.Sankey;
 
       // --- Side-by-side offer comparison dialog (Item 13) ---
       const COMPARE_PILL = {
@@ -279,8 +279,10 @@
         let jobsCache = [];
         let recalcTimer = null;
 
-        const makeField = (label, placeholder, onInput) => {
-          const input = el("input", {type: "number", min: "0", step: "1000", placeholder});
+        const makeField = (label, placeholder, onInput, opts = {}) => {
+          const attrs = {type: "number", min: "0", step: opts.step || "1000", placeholder};
+          if (opts.max != null) attrs.max = String(opts.max);
+          const input = el("input", attrs);
           input.addEventListener("input", onInput);
           return {
             input,
@@ -293,17 +295,35 @@
           recalcTimer = setTimeout(runCompare, 350);
         };
 
+        //item 65: deduction estimates the person enters; the last set is remembered so
+        //reopening the dialog does not start from zero. Everything stays on this machine.
+        const ASSUMPTIONS_KEY = "fistbump.compare.deductions";
+        const readAssumptions = () => {
+          try { return JSON.parse(localStorage.getItem(ASSUMPTIONS_KEY) || "{}") || {}; } catch { return {}; }
+        };
+        const assumed = readAssumptions();
+
         const inputs = initial.map(a => {
           const base = makeField("Base ($/yr)", "From posting", scheduleCompare);
           const bonus = makeField("Bonus ($/yr)", "0", scheduleCompare);
           const equity = makeField("Equity ($/yr)", "0", scheduleCompare);
+          const signing = makeField("Signing ($/yr)", "0", scheduleCompare);
+          const tax = makeField("Tax (%)", "0", scheduleCompare, {step: "0.1", max: 100});
+          const retirement = makeField("Retirement (%)", "0", scheduleCompare, {step: "0.1", max: 100});
+          const insurance = makeField("Insurance ($/yr)", "0", scheduleCompare);
+          const fillIfSet = (input, value) => { if (value) input.value = String(value); };
+          fillIfSet(signing.input, assumed.signing_bonus);
+          fillIfSet(tax.input, assumed.tax_percent);
+          fillIfSet(retirement.input, assumed.retirement_percent);
+          fillIfSet(insurance.input, assumed.insurance_yearly);
           const meta = el("span", {class: "compare-card-meta", text: a.position_title || "Role"});
           const card = el("div", {class: "compare-card"},
             el("div", {class: "compare-card-head"},
               el("strong", {text: a.company_name || "Company"}),
               meta),
-            el("div", {class: "compare-fields"}, base.node, bonus.node, equity.node));
-          return {app: a, base: base.input, bonus: bonus.input, equity: equity.input, meta, card};
+            el("div", {class: "compare-fields"}, base.node, bonus.node, equity.node),
+            el("div", {class: "compare-fields compare-deductions"}, signing.node, tax.node, retirement.node, insurance.node));
+          return {app: a, base: base.input, bonus: bonus.input, equity: equity.input, signing: signing.input, tax: tax.input, retirement: retirement.input, insurance: insurance.input, meta, card};
         });
         inputsWrap.append(...inputs.map(x => x.card));
 
@@ -313,6 +333,11 @@
           const tone = COMPARE_TONE[raw] || "ok";
           return el("span", {class: `cost-pill ${tone}`, text: label});
         };
+
+        //item 65: the salary-breakdown Sankey — one stacked diagram per offer at a shared
+        //scale so offers compare at a glance. Static inline SVG: no animation at all, so
+        //reduced-motion is honored by construction. Every figure comes from the API's
+        //breakdown, deterministic arithmetic on numbers the person entered or posted.
 
         const runCompare = async () => {
           clearTimeout(recalcTimer);
@@ -344,9 +369,24 @@
                 pay_max: customBase > 0 ? customBase : (job?.pay_max || 0),
                 bonus: Math.max(0, Number(x.bonus.value) || 0),
                 annual_equity: Math.max(0, Number(x.equity.value) || 0),
+                deductions: {
+                  tax_percent: Math.max(0, Math.min(100, Number(x.tax.value) || 0)),
+                  retirement_percent: Math.max(0, Math.min(100, Number(x.retirement.value) || 0)),
+                  insurance_yearly: Math.max(0, Number(x.insurance.value) || 0),
+                  signing_bonus: Math.max(0, Number(x.signing.value) || 0),
+                },
                 text: job?.raw_text || "",
               };
             });
+            //remember the first card's deductions as the next dialog's starting assumptions
+            try {
+              localStorage.setItem(ASSUMPTIONS_KEY, JSON.stringify({
+                signing_bonus: Math.max(0, Number(inputs[0].signing.value) || 0),
+                tax_percent: Math.max(0, Math.min(100, Number(inputs[0].tax.value) || 0)),
+                retirement_percent: Math.max(0, Math.min(100, Number(inputs[0].retirement.value) || 0)),
+                insurance_yearly: Math.max(0, Number(inputs[0].insurance.value) || 0),
+              }));
+            } catch {}
             const res = await api.cost.compare({offers});
             const cols = res.offers || [];
 
@@ -372,7 +412,8 @@
               el("th", {scope: "row", text: label}),
               ...cols.map(c => el("td", {}, verdictPill(kind, getVal(c)))));
 
-            resultBox.replaceChildren(
+            fill(resultBox,
+              breakdownSankey(cols),
               el("div", {class: "compare-table-wrap"},
                 el("table", {class: "compare-table"},
                   el("thead", {}, el("tr", {},
@@ -396,7 +437,7 @@
         const close = () => { clearTimeout(recalcTimer); dialog.close(); dialog.remove(); };
         dialog.append(
           el("h2", {text: "Side-by-side offer comparison"}),
-          el("p", {class: "hint", text: "Enter an optional base salary (if not listed), annual bonus, or equity to compare total compensation and cost of living."}),
+          el("p", {class: "hint", text: "Enter an optional base salary (if not listed), annual bonus, or equity to compare total compensation and cost of living. Add your own deduction estimates to draw the salary-breakdown diagram."}),
           inputsWrap,
           resultBox,
           el("div", {class: "ask-actions"},

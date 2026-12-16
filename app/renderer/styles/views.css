@@ -558,6 +558,32 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .cost { display: flex; flex-direction: column; gap: 10px; margin-block: 8px 18px; }
 .cost[hidden] { display: none; }
 .cost h3 { margin-bottom: 0; }
+.cost-head { display: flex; align-items: flex-end; gap: 10px; }
+/* item 65: the small, round Visual/Numeric toggle beside the section heading. The
+   global button rule fixes height at 30px, so the size is set explicitly; the heading
+   box carries a padded border line above its text, so the toggle sits on the text's
+   bottom edge rather than being centred against the whole box. */
+.cost-visual-toggle {
+  flex: none;
+  height: 19px;
+  min-height: 19px;
+  margin-bottom: 1px;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.cost-visual-toggle:hover { color: var(--text); border-color: var(--line-strong); }
+.cost-visual-toggle[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); }
+.cost-numeric { display: flex; flex-direction: column; gap: 10px; }
+.cost-numeric[hidden], .cost-visual[hidden] { display: none; }
+.cost-visual { display: flex; flex-direction: column; }
+.cost-flow-svg { display: block; width: 100%; max-width: 700px; height: auto; }
 .cost-summary { margin: 0; color: var(--text); font-weight: 600; }
 .cost-card {
   display: flex;
@@ -820,6 +846,49 @@ dialog.compare-dialog { width: min(860px, calc(100vw - 48px)); max-height: 88vh;
 
 @media (max-width: 640px) {
   .compare-fields { grid-template-columns: 1fr; }
+}
+
+/* Item 65: salary-breakdown Sankey in the offer comparison. Static inline SVG — no
+   animation at all, so reduced-motion is honored by construction. Colors come from the
+   theme tokens, so every theme stays readable. */
+.compare-deductions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.compare-sankey { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 16px; }
+.compare-sankey-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sankey-block {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-tile);
+  background: var(--surface);
+  padding: 10px 12px;
+}
+.sankey-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.sankey-head strong { font-size: 13.5px; color: var(--text); }
+.sankey-figs { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sankey-svg { display: block; width: 100%; max-width: 640px; height: auto; }
+.sk-node.sk-comp { fill: var(--accent); }
+.sk-node.sk-comp-alt { fill: var(--accent-hover); }
+.sk-node.sk-gross { fill: var(--text); }
+.sk-node.sk-deduct { fill: var(--warn, var(--accent-hover)); }
+.sk-node.sk-net { fill: var(--good); }
+.sk-ribbon { fill-opacity: 0.55; }
+.sk-ribbon:hover { fill-opacity: 0.72; }
+.sk-ribbon-comp { fill: var(--accent); }
+.sk-ribbon-comp-alt { fill: var(--accent-hover); fill-opacity: 0.42; }
+.sk-ribbon-deduct { fill: var(--warn, var(--accent-hover)); }
+.sk-ribbon-net { fill: var(--good); }
+.sk-label { font-size: 11px; font-weight: 600; fill: var(--text); font-variant-numeric: tabular-nums; }
+.sk-label-name { fill: var(--muted); font-weight: 500; }
+.sk-label-amt { fill: var(--text); font-weight: 650; }
+.compare-sankey-table summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.compare-sankey-table table { margin-top: 8px; }
+@media (max-width: 640px) {
+  .compare-fields.compare-deductions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Saved jobs bulk selection bar & row checkboxes */

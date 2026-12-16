@@ -260,10 +260,6 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::DELETE, format!("/v1/resumes/{id}"), None)),
             None => Err(bad("Invalid resume id")),
         },
-        "resumes:diff" => match (as_id(a0), as_id(a1)) {
-            (Some(id), Some(other)) => Ok((Method::GET, format!("/v1/resumes/{id}/diff?compare={other}"), None)),
-            _ => Err(bad("Invalid resume id")),
-        },
 
         "revisions:create" => match as_object(a0).filter(|b| as_id(b.get("job_id")).is_some()) {
             Some(b) => Ok((Method::POST, "/v1/revisions".into(), Some(b.clone()))),

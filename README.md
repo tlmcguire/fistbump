@@ -60,7 +60,7 @@ The builds are unsigned, so the first launch asks you to open the app yourself. 
 |-----|----------|
 | [docs/user-guide.md](docs/user-guide.md) | How to install, set up the resume, tailor it to a job, customize themes, and track applications |
 | [docs/release-notes.md](docs/release-notes.md) | Highlights of the latest release |
-| [docs/mcp-agent-integration.md](docs/mcp-agent-integration.md) | Connecting OpenCode, Claude Desktop, and other MCP clients; permissions and approvals |
+| [docs/plans/wave-6-roadmap.md](docs/plans/wave-6-roadmap.md) | The next-wave roadmap (items 44–64), including finishing agent/MCP access |
 | [plugin-catalog/README.md](plugin-catalog/README.md) | How the plugin catalog works and how to submit a plugin |
 | [docs/release-checklist.md](docs/release-checklist.md) | The manual check to run on every platform before publishing a release |
 | [docs/architecture.md](docs/architecture.md) | System design, app lifecycle, ATS board search strategy, API key handling, file structure, Q&A |
