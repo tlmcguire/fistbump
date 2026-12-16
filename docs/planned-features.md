@@ -8,16 +8,16 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 ## Top priority — next up
 Plan: [plans/65-salary-breakdown-sankey.md](plans/65-salary-breakdown-sankey.md) · tracker slot: [wave overview](plans/wave-overview.md).
 
-### 65. Sankey diagram for salary breakdown — effort M
+### 65. Sankey diagram for salary breakdown — effort M — **shipped**
 A visual breakdown of compensation as a Sankey diagram: how an offer's total comp flows from its components (base, bonus, equity, signing, benefits) through deductions (taxes, retirement, insurance) to estimated net pay, with several offers laid side by side so the differences are visible at a glance. Deterministic arithmetic on data the app already holds — the pay fields the ATS connectors parse (`backend/internal/connectors`, e.g. `greenhouse/pay.go`) and the offer records behind the shipped side-by-side offer comparison — with no model calls and nothing leaving the machine. Feeds the salary negotiation prep sheet and offer decision tracker backlog ideas and complements item 41's compensation trends.
 **Build**
-- [ ] Model per-offer comp components and deductions in the offer/tracker store (local SQLite; user-entered or connector-parsed values only).
-- [ ] Add a Sankey layout and SVG renderer in `app/renderer/js` (no chart dependency in `package.json` today — keep it that way or vendor deliberately), theme-safe across all 23 themes, reduced-motion aware.
-- [ ] Surface it in the offer comparison view with hover tooltips showing the arithmetic behind each flow, plus a side-by-side multi-offer mode.
+- [x] Model per-offer comp components and deductions in the offer/tracker store (local SQLite; user-entered or connector-parsed values only).
+- [x] Add a Sankey layout and SVG renderer in `app/renderer/js` (no chart dependency in `package.json` today — keep it that way or vendor deliberately), theme-safe across all 23 themes, reduced-motion aware.
+- [x] Surface it in the offer comparison view with hover tooltips showing the arithmetic behind each flow, plus a side-by-side multi-offer mode.
 **Acceptance**
-- [ ] Every figure traces to user-entered or connector-parsed data; drawing the diagram makes no network or model call.
-- [ ] Two offers can be compared in one view and component-level differences are obvious without hovering.
-- [ ] Readable in Day/Night/Darker theme variants and respects reduced motion.
+- [x] Every figure traces to user-entered or connector-parsed data; drawing the diagram makes no network or model call.
+- [x] Two offers can be compared in one view and component-level differences are obvious without hovering.
+- [x] Readable in Day/Night/Darker theme variants and respects reduced motion.
 
 ## Wave 2 — Automation, Scope, Insight & UX
 **Shared foundation:** the saved-search scheduler is in the app (interval runs, schedule CRUD, run history in `saved_search_runs`, tray background checks). Wave 1 added the push channel it was missing: an SSE event bus (14) so the renderer learns about runs and other background work without polling, consumed by notifications (15), the auto-tailor queue (16) and auto-save rules (17), and an Automations page (40) that gives scheduled searches, rules, queues and notification toggles a single home. Streaming AI output (30) is the main remaining consumer of the bus.
