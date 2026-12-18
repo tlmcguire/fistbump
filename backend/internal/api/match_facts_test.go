@@ -133,3 +133,12 @@ func TestSearchResponseCarriesMatchFacts(t *testing.T) {
 		t.Error("pay_in_range must be true for an in-range listing")
 	}
 }
+
+func TestLocationMatchedShortLocationDoesNotMatchInsideWord(t *testing.T) {
+	if locationMatched("US", "Austin, TX") {
+		t.Fatal("a two-letter location must not match inside another word")
+	}
+	if !locationMatched("Boston", "Boston, MA") {
+		t.Fatal("a city listed bare should still match a city-and-state search")
+	}
+}

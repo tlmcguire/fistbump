@@ -666,8 +666,11 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
   background: rgb(var(--tint) / 0.07);
   color: var(--muted);
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
 }
-.result-vote:hover { color: var(--text); }
+.result-vote:hover { color: var(--text); background: rgb(var(--tint) / 0.14); }
+.result-vote:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .result-vote { transition: none; } }
 .result-vote.on {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);

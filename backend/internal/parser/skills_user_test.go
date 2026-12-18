@@ -13,8 +13,8 @@ import (
 func TestUserAliasesResolveToTheirTarget(t *testing.T) {
 	t.Cleanup(func() { ApplyUserAliases(nil) })
 	ApplyUserAliases(map[string]string{
-		"our cms":        "contentful",   // an invented skill: both sides lowercase alike
-		"build pipeline": "kubernetes",   // a target the dictionary already knows
+		"our cms":        "contentful", // an invented skill: both sides lowercase alike
+		"build pipeline": "kubernetes", // a target the dictionary already knows
 	})
 
 	if got := Canon("our CMS"); got != Canon("contentful") {
@@ -65,9 +65,9 @@ func TestUserAliasesReplacedOnNextApply(t *testing.T) {
 func TestUserAliasesSkipBlankAndUnusable(t *testing.T) {
 	t.Cleanup(func() { ApplyUserAliases(nil) })
 	ApplyUserAliases(map[string]string{
-		"  ":     "something", // blank alias
-		"valid":  "  ",        // blank skill
-		"good":   "skill",     // the only usable pair
+		"  ":    "something", // blank alias
+		"valid": "  ",        // blank skill
+		"good":  "skill",     // the only usable pair
 	})
 	if got := Canon("good"); got != "skill" {
 		t.Errorf("Canon(good) = %q, want skill", got)

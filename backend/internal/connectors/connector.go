@@ -76,8 +76,8 @@ type Posting struct {
 	// VoteKey is the stable identity the relevance vote is keyed by (item 45): the same listing
 	// in a later search or launch carries the same vote. Search results only; set by the API
 	// layer so the renderer can send the vote back without knowing how keys are built.
-	VoteKey string `json:"vote_key,omitempty"`
-	Dropped     Dropped  `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
+	VoteKey string  `json:"vote_key,omitempty"`
+	Dropped Dropped `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
 	// Fit is how the posting's required skills compare with the user's resume. Search results only, and
 	// nil when there is no resume or the posting lists no required skills.
 	Fit *Fit `json:"fit,omitempty"`

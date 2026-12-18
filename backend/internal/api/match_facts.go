@@ -81,7 +81,9 @@ func locationMatched(location, place string) bool {
 	if loc == "" || want == "" {
 		return false
 	}
-	if strings.Contains(loc, want) || strings.Contains(want, loc) {
+	// The reverse direction ("Boston, MA" searched, "Boston" listed) needs a real word, so a
+	// two-letter location like "US" never matches inside "Austin".
+	if strings.Contains(loc, want) || (len(loc) >= 3 && strings.Contains(want, loc)) {
 		return true
 	}
 	remote := strings.Contains(loc, "remote") && strings.Contains(want, "remote")
