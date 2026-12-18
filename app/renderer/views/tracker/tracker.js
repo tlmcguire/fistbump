@@ -1138,6 +1138,17 @@
           el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))))
       };
 
+      //Item 46: the same shape as the role list, over the source each application came from. A job
+      //with no source is shown as "Unknown" rather than dropped, so the rows add up.
+      const sourceList = sources => {
+        const max = Math.max(1, ...sources.map(s => s.applications));
+        return el("div", {class: "tr3-roles"}, sources.map(s => el("div", {class: "tr3-role-row"},
+          el("span", {class: "tr3-role-name", text: s.source === "unknown" ? "Unknown" : s.source}),
+          el("span", {class: "tr3-role-bar"},
+            el("span", {class: "tr3-role-fill", style: `width: ${Math.round((s.applications / max) * 100)}%`})),
+          el("span", {class: "tr3-role-count", text: `${s.applications} · ${pct(s.response_rate)}`}))))
+      };
+
       //the accessible fallback: the same numbers as a real table
       const headerRow = labels => el("tr", {}, labels.map(label => el("th", {text: label})));
       const chartTable = (buckets, roles) => el("details", {class: "tr3-chart-table"},
@@ -1174,6 +1185,8 @@
             el("h2", {class: "tr3-chart-title", text: "Response rate per week"}), rateLine(timeline)),
           roles.length ? el("div", {class: "tr3-chart-block"},
             el("h2", {class: "tr3-chart-title", text: "By role"}), roleList(roles)) : null,
+          (statsData.by_source || []).length ? el("div", {class: "tr3-chart-block"},
+            el("h2", {class: "tr3-chart-title", text: "Reply rate by source"}), sourceList(statsData.by_source)) : null,
           el("p", {class: "tr3-chart-note", text: ttr.count
             ? `Average ${ttr.avg_days} days from applying to first response`
             : "First-response timing needs stage moves recorded in the history"}),

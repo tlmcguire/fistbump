@@ -627,6 +627,75 @@ window.Settings = {
       }
     });
 
+    // ---------- Item 47: skill aliases ----------
+
+    // alias -> skill, exactly as the settings hold them. The backend merges these into the skill
+    // dictionary (built-in spellings win a collision), so gap analysis and skill-first search know
+    // them from the next search. Everything stays on this computer.
+    let skillAliases = {};
+    const renderAliases = () => {
+      const list = $("alias-list");
+      if (!list) return;
+      list.replaceChildren(...Object.entries(skillAliases).map(([alias, skill]) => {
+        const li = document.createElement("li");
+        li.className = "chip";
+        li.append(`${alias} → ${skill} `);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "filter-chip-x";
+        rm.append(window.UI.icon("x"));
+        rm.setAttribute("aria-label", `Remove the alias ${alias}`);
+        rm.addEventListener("click", async () => {
+          const next = window.SkillAliases.remove(skillAliases, alias);
+          try {
+            const res = await api?.settings?.put?.({"search.skill_aliases": next});
+            if (res?.error) throw new Error(res.error.message);
+            skillAliases = next;
+            renderAliases();
+            setStatus("alias-status", `Removed ${alias}.`);
+          } catch (err) {
+            setStatus("alias-status", err.message);
+          }
+        });
+        li.append(rm);
+        return li;
+      }));
+    };
+    const showAliases = async () => {
+      if (!api?.settings?.get) return;
+      try {
+        const vals = await api.settings.get();
+        const m = vals?.["search.skill_aliases"];
+        skillAliases = (m && typeof m === "object" && !Array.isArray(m)) ? m : {};
+        renderAliases();
+      } catch {
+        // settings unavailable
+      }
+    };
+    $("alias-add")?.addEventListener("click", async () => {
+      const aliasInput = $("alias-input");
+      const skillInput = $("alias-skill-input");
+      const alias = String(aliasInput?.value || "").trim();
+      const skill = String(skillInput?.value || "").trim();
+      const result = window.SkillAliases.add(skillAliases, alias, skill);
+      if (result.error) {
+        setStatus("alias-status", result.error);
+        return;
+      }
+      const next = result.map;
+      try {
+        const res = await api?.settings?.put?.({"search.skill_aliases": next});
+        if (res?.error) throw new Error(res.error.message);
+        skillAliases = next;
+        if (aliasInput) aliasInput.value = "";
+        if (skillInput) skillInput.value = "";
+        renderAliases();
+        setStatus("alias-status", `${alias} now counts as ${skill}.`);
+      } catch (err) {
+        setStatus("alias-status", err.message);
+      }
+    });
+
     // ---------- Job sources: the feeds, and the free keys some of them need ----------
 
     const KEY_FIELDS = {
@@ -949,6 +1018,7 @@ window.Settings = {
           }
         }
         showWatchlist();
+        showAliases();
         window.dispatchEvent(new CustomEvent("fistbump:storage-cleaned", {detail: {clearListing: false, invalidateMatches: true}}));
         storageStatus("Backup restored (resume profile, custom sections, watchlist, saved searches, and search profiles).");
       } catch (err) {
@@ -1505,6 +1575,7 @@ window.Settings = {
     window.Settings.refresh = () => {
       refreshAgents();
       showWatchlist();
+      showAliases();
       showSources();
       showHistory();
       showStorage();

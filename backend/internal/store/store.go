@@ -17,6 +17,8 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrConflict means a unique, foreign key or check constraint refused the write.
 	ErrConflict = errors.New("conflict")
+	// ErrInvalidInput means the caller passed a value the store refuses to keep.
+	ErrInvalidInput = errors.New("invalid input")
 )
 
 // DBTX is what *sql.DB and *sql.Tx share, so every method works inside or outside a transaction.
@@ -99,6 +101,16 @@ func decodeList(s string) []string {
 		return []string{}
 	}
 	return list
+}
+
+// decodeMap reads a JSON object column; it returns nil when the text is not an object, so the
+// caller keeps the default.
+func decodeMap(s string) map[string]string {
+	var m map[string]string
+	if err := json.Unmarshal([]byte(s), &m); err != nil || m == nil {
+		return nil
+	}
+	return m
 }
 
 // cleanList trims entries, drops blanks and removes case-insensitive duplicates, keeping the

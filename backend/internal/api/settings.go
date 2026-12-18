@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
+	"github.com/tlmcguire/fistbump/backend/internal/parser"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -124,6 +125,15 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err := s.store.PutSettings(r.Context(), body); err != nil {
 		return settingError(err)
+	}
+
+	// Item 47: keep the skill dictionary in step with the person's aliases, so gap analysis and
+	// skill-first search use the new set from the very next search.
+	if raw, ok := body["search.skill_aliases"]; ok {
+		var aliases map[string]string
+		if err := json.Unmarshal(raw, &aliases); err == nil {
+			parser.ApplyUserAliases(aliases)
+		}
 	}
 
 	// A new model selection stops the server, so the next request loads the new model.

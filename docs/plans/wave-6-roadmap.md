@@ -13,49 +13,49 @@
 ## Phase L — Search trust & quality
 The search funnel is deterministic and fast; these items make *why* it returned a result visible and let the user steer it without a model.
 
-### 44. "Why this matched" chips — effort S
+### 44. "Why this matched" chips — effort S — **built**
 A one-line, deterministic explanation on each search result: title overlap, N of M skills present, location, and pay band. Built from the same fields the `analyze` package and `connectors` already compute; never calls a model.
 **Build**
-- [ ] Collect match facts (title terms, skill hits, location, pay) in the search-result shape in `backend/internal/connectors` and `backend/internal/analyze`.
-- [ ] Render a "why this matched" chip/line in the results list (`app/renderer/js/search-state.js`, `suggestions.js`).
-- [ ] Keep it localizable through `i18n.js` and theme-safe across all 23 themes.
+- [x] Collect match facts (title terms, skill hits, location, pay) in the search-result shape in `backend/internal/connectors` and `backend/internal/api` (`annotateMatches` runs where every search path goes through, so the facts agree with the ranking).
+- [x] Render a "why this matched" chip line in the results list (`app/renderer/views/job-parser/job-parser.js`, the signals row under each result).
+- [x] Keep it localizable through `i18n.js` (es/de/fr) and theme-safe across all 23 themes (a quiet accent tint; `--accent` is defined in every theme).
 **Acceptance**
-- [ ] Every result shows a match reason with no network or model call.
-- [ ] The reason is derived from the same data the skill-gap analysis uses, so it never contradicts it.
-- [ ] Respects reduced motion and is readable in Day/Night/Darker variants.
+- [x] Every result shows a match reason with no network or model call.
+- [x] The reason is derived from the same data the skill-gap analysis uses, so it never contradicts it.
+- [x] Respects reduced motion (no motion added) and is readable in Day/Night/Darker variants.
 
-### 45. Explicit relevance feedback — effort M
+### 45. Explicit relevance feedback — effort M — **built**
 A quiet 👍/👎 on search results that feeds local ranking. Intel already learns from save/apply/trash evidence (`store/intel_insight.go`); this adds the signal a user has *before* deciding to save, fully local.
 **Build**
-- [ ] Add a feedback store (or extend `intel_signals`) for per-listing up/down votes.
-- [ ] Wire the vote into local result ordering (a deterministic rank bump, not a model).
-- [ ] Show/undo the vote in the UI and let it be cleared.
+- [x] A feedback store: `search_feedback` (`039_search_feedback.sql`), one row per listing keyed by its stable identity (`connectors.VoteKey` — `source/board/external_id`), with set/replace/clear in `store/search_feedback.go`.
+- [x] The vote wired into local result ordering: a deterministic rank bump (`connectors.ApplyVotes`) applied before paging on both ranking paths (the greenhouse client and `finishCustom`) and to the finished page in `runSearch`; relevance sorts only, no model.
+- [x] Show/undo the vote in the UI: quiet 👍/👎 buttons on search results (`voteControl` in job-parser.js, pressed state via `aria-pressed`), `POST /v1/search/feedback`; pressing the same one again clears it.
 **Acceptance**
-- [ ] Votes persist across launches and change ordering on the next run of the same search.
-- [ ] No data leaves the machine; the vote is never sent to any provider.
-- [ ] A vote can be undone and does not permanently hide a listing.
+- [x] Votes persist across launches and change ordering on the next run of the same search: keyed by stable identity and loaded before ranking on every run (Go tests show the order changing and coming back when the vote is cleared).
+- [x] No data leaves the machine; the vote is never sent to any provider: it lives only in local SQLite and the route never calls a connector.
+- [x] A vote can be undone and does not permanently hide a listing: polarity 0 deletes the row, and `ApplyVotes` only moves postings, never filters them (tested).
 
-### 46. Source-level conversion analytics — effort S
+### 46. Source-level conversion analytics — effort S — **built**
 Response-rate analytics (item 37) measures per-search; extend it to per-*source* (Greenhouse vs Lever vs web) so the user sees where replies actually come from and spends search budget well.
 **Build**
-- [ ] Tag applications/results with their source in the store.
-- [ ] Aggregate reply rate by source in the analytics view.
-- [ ] Surface it on the Intel overview and/or the Automations page.
+- [x] Sources are already stored on jobs; `appStats` resolves each application's job source (`store.GetJob`), so no new tagging was needed.
+- [x] `buildBySource` aggregates applications, responses (the same reached-Interviewing/Offered rule as item 37) and reply rate per source; `GET /v1/applications/stats` returns it as `by_source`.
+- [x] Surfaces on the tracker analytics panel ("Reply rate by source" next to "By role"), where item 37's charts already live.
 **Acceptance**
-- [ ] The analytics distinguish sources and only count applications with a known source.
-- [ ] Numbers reconcile with the existing per-search analytics (no double counting).
-- [ ] Empty/unknown sources are shown as "unknown," not silently dropped.
+- [x] The analytics distinguish sources; an application whose job has no source is grouped as `unknown` rather than dropped or hidden.
+- [x] Numbers reconcile with the item 37 analytics: the same application set and the same response rule, and the buckets add up to the total (Go-tested, no double counting).
+- [x] Empty/unknown sources are shown as "Unknown," not silently dropped.
 
-### 47. User-editable skill aliases — effort S
+### 47. User-editable skill aliases — effort S — **built**
 `backend/internal/parser/skills.go` ships a canonical/alias dictionary weighted toward tech skills. Let users add their own aliases ("our CMS = Contentful") that feed gap analysis and skill-first search. Deterministic and testable.
 **Build**
-- [ ] Add a user-alias store (settings key or a small table) merged with the built-in dictionary.
-- [ ] Apply user aliases in skill scanning and gap analysis.
-- [ ] A Settings control to add/remove aliases.
+- [x] Add a user-alias store (the `search.skill_aliases` settings key, a validated alias → skill object) merged with the built-in dictionary via `parser.ApplyUserAliases`.
+- [x] Apply user aliases in skill scanning and gap analysis: applied at startup and on every settings write, so `Canon`, text scanning and skill-first search all know them.
+- [x] A Settings control to add/remove aliases (Search group: two inputs, a chip list, add/remove; pure helpers in `js/skill-aliases.js`).
 **Acceptance**
-- [ ] A user alias makes a "missing skill" resolve to present when the alias appears in a posting.
-- [ ] Built-in canonical names still win on conflict.
-- [ ] Unit-tested in `app/tests` and the Go parser tests.
+- [x] A user alias makes a "missing skill" resolve to present when the alias appears in a posting: the alias canonicalizes to the very name its target does, so the gap closes.
+- [x] Built-in canonical names still win on conflict: an alias colliding with a built-in spelling is left alone.
+- [x] Unit-tested in `app/tests` (`skill-aliases.test.js`) and the Go parser tests (`skills_user_test.go`, plus settings and api tests).
 
 ## Phase M — Post-application intelligence
 Everything here reads data Fistbump already has and proposes an action the user approves. None of it auto-sends anything.

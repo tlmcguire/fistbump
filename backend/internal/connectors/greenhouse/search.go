@@ -207,6 +207,13 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 	}
 	ranked := append(first, later...)
 
+	// Item 45: relevance votes nudge the ranked list before paging, so a voted-up listing can
+	// reach page one on the next run of the same search. Everything else keeps its ranked order
+	// and nothing is removed, so a vote never hides a listing. Only a relevance search reorders.
+	if len(q.Votes) > 0 && (q.Sort == "" || q.Sort == connectors.SortRelevance) {
+		ranked = connectors.ApplyVotes(ranked, q.Votes)
+	}
+
 	fill := func(posts []connectors.Posting) []*connectors.Posting {
 		return c.fill(ctx, posts, &mu, failed)
 	}
