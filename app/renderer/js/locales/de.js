@@ -897,4 +897,18 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+  // Theme schedule (item 71)
+  "Theme schedule": "Themenzeitplan",
+  "Switch between a day theme and a night theme on its own. Picking a theme above turns the schedule off.": "Wechselt von selbst zwischen einem Tag- und einem Nachtthema. Wenn du oben ein Thema wählst, wird der Zeitplan ausgeschaltet.",
+  "Set times": "Feste Zeiten",
+  "Day starts at": "Tag beginnt um",
+  "Night starts at": "Nacht beginnt um",
+  "Day theme": "Tagthema",
+  "Night theme": "Nachtthema",
+  "Also switch Day and Night": "Auch Tag und Nacht wechseln",
+  "The schedule is off because you picked a theme by hand. Choose Set times or Match system to turn it on again.": "Der Zeitplan ist aus, weil du ein Thema von Hand gewählt hast. Wähle Feste Zeiten oder Wie System, um ihn wieder einzuschalten.",
+  "Day theme now, until {0}.": "Jetzt Tagthema, bis {0}.",
+  "Night theme now, until {0}.": "Jetzt Nachtthema, bis {0}.",
+  "Day theme now, while your computer is light.": "Jetzt Tagthema, solange dein Computer hell ist.",
+  "Night theme now, while your computer is dark.": "Jetzt Nachtthema, solange dein Computer dunkel ist.",
 });

@@ -165,5 +165,5 @@ A fourth pass. Each idea was checked against the code first, and anything that a
 - **DB integrity check & guided self-repair** — a periodic integrity check with guided repair and a clear report; only legacy-row fixes exist, no integrity check.
 - **Resume layout templates** — several ATS-safe layout templates to choose from when tailoring, keeping parsing clean; no layout templates exist.
 - **Customizable keyboard shortcuts** — rebind keybindings for common actions for power users; no shortcut remapping exists.
-- **Theme auto-scheduling** — switch themes automatically by time of day (day/night) on top of the 23 manual themes; no time-based scheduling exists.
+- **Theme auto-scheduling** — switch themes automatically by time of day (day/night) on top of the 23 manual themes; no time-based scheduling exists. *Promoted as item 71:* see [plans/71-theme-auto-schedule.md](plans/71-theme-auto-schedule.md).
 - **Pico tone & verbosity setting** — let the person choose how much Pico speaks and how chatty he is, from quiet to lively; no tone/verbosity setting exists.
