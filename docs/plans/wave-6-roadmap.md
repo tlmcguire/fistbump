@@ -82,16 +82,16 @@ A 30-second structured note after each interview (what was asked, how it went, w
 - [x] Reflections appear in the prep pack for the next interview at that company/role.
 - [x] Reflections stay local and are included in the JSON export.
 
-### 50. Company dossier — effort M
+### 50. Company dossier — effort M — **shipped**
 Company pages exist (item 25). Add "what Fistbump knows" in one view: every application, response history, posting timeline, watchlist notes, and interview reflections. Zero external calls.
 **Build**
-- [ ] Aggregate per-company data from `store/company.go`, applications, watchlist, and reflections.
-- [ ] A dossier panel on the company page.
-- [ ] Link each application and reflection from the dossier.
+- [x] Aggregate per-company data from `store/company.go`, applications, watchlist, and reflections.
+- [x] A dossier panel on the company page.
+- [x] Link each application and reflection from the dossier.
 **Acceptance**
-- [ ] The dossier renders with no network call.
-- [ ] It shows every application to that company with its current stage.
-- [ ] It is reachable from both the company page and a job page.
+- [x] The dossier renders with no network call.
+- [x] It shows every application to that company with its current stage.
+- [x] It is reachable from both the company page and a job page.
 
 ### 51. Follow-up cadence templates — effort S
 Follow-up-due notifications (item 15) exist. Add configurable per-stage cadence templates ("nudge 7 days after applying, thank-you within 48h of interview") built on the same machinery.
