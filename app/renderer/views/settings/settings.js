@@ -977,6 +977,58 @@ window.Settings = {
         storageStatus(err.message || "Could not export.");
       }
     });
+    // Item 60: the restore drill. The answer says pass or fail, then one line per table with its counts.
+    const showDrill = res => {
+      const box = $("drill-result");
+      if (!box) return;
+      box.replaceChildren();
+      box.dataset.ok = String(Boolean(res.ok));
+      const head = document.createElement("p");
+      head.className = "drill-head";
+      head.textContent = res.ok
+        ? `Passed: ${res.rows_checked} rows restored into a scratch database and matched. Your data was not changed.`
+        : "Failed: this backup would not restore cleanly. Your data was not changed.";
+      box.append(head);
+      if (!res.ok) {
+        const reasons = document.createElement("ul");
+        for (const reason of res.problems || []) {
+          const li = document.createElement("li");
+          li.textContent = reason;
+          reasons.append(li);
+        }
+        box.append(reasons);
+      }
+      const tables = Object.entries(res.tables || {}).filter(([, t]) => t.expected || t.restored);
+      if (tables.length) {
+        const list = document.createElement("ul");
+        list.className = "drill-tables";
+        for (const [name, t] of tables) {
+          const li = document.createElement("li");
+          li.dataset.table = name;
+          li.dataset.ok = String(Boolean(t.ok));
+          li.textContent = `${name}: ${t.expected} in the file, ${t.restored} restored${t.ok ? "" : " (differs)"}`;
+          list.append(li);
+        }
+        box.append(list);
+      }
+    };
+    const runDrill = async body => {
+      storageStatus("Testing the backup…");
+      const res = await api.storage.backupDrill(body);
+      if (res?.error) { storageStatus(res.error.message); return; }
+      storageStatus(res.ok ? "Backup test passed." : "Backup test failed.");
+      showDrill(res);
+    };
+    $("drill-live-btn")?.addEventListener("click", () => runDrill({}));
+    $("drill-file-btn")?.addEventListener("click", () => $("drill-file")?.click());
+    $("drill-file")?.addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      // the text goes as it is: a file that is cut short is reported by the drill, with the reason
+      try { await runDrill({document_text: await file.text()}); } catch (err) { storageStatus(err.message || "Could not test the backup."); }
+    });
+
     $("full-import")?.addEventListener("click", () => $("full-import-file")?.click());
     $("full-import-file")?.addEventListener("change", async event => {
       const file = event.target.files?.[0];
