@@ -248,16 +248,16 @@ Record real ATS JSON responses (Greenhouse, Lever, Ashby, the ATS family) as fix
 - [ ] Fixtures cover each connector family's shapes.
 - [ ] CI time for these tests is bounded and stable.
 
-### 64. Finish agent/MCP access — effort M
+### 64. Finish agent/MCP access — effort M — **shipped**
 The MCP server ships on `main` (`backend/internal/agent/`: search, collections, workflow and resume tools) with a Connected Agents settings view. Remaining work from the retired `mcp-agent-integration.md`: emit a committed-change event so the app refreshes after agent writes, and audit scope-grant enforcement.
 **Build**
-- [ ] Emit a committed-change event from the core and forward it through Tauri so Saved Jobs, Home, Tracker, and search indexes refresh after agent writes.
-- [ ] Audit that every agent call checks its granted scopes at call time (edits apply without restart).
-- [ ] Show capability names and last authenticated use in Connected Agents.
+- [x] Emit a committed-change event from the core and forward it through Tauri so Saved Jobs, Home, Tracker, and search indexes refresh after agent writes.
+- [x] Audit that every agent call checks its granted scopes at call time (edits apply without restart).
+- [x] Show capability names and last authenticated use in Connected Agents.
 **Acceptance**
-- [ ] An agent write is visible in the app without a manual refresh.
-- [ ] Narrowing or revoking a grant takes effect on the next call, no restart.
-- [ ] The activity log contains no tokens, posting bodies, or resume contents.
+- [x] An agent write is visible in the app without a manual refresh.
+- [x] Narrowing or revoking a grant takes effect on the next call, no restart.
+- [x] The activity log contains no tokens, posting bodies, or resume contents.
 
 ## Quick wins
 - [x] Fix the stale MCP backlog entry in `planned-features.md` (MCP shipped; remaining work is item 64).

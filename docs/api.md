@@ -449,8 +449,11 @@ Events:
 | `saved-search-run` | `{ "id", "name", "new_count", "changed_count", "partial", "error", "at" }` | When a scheduled search run finishes (scheduled or run-now). A failed run reports `error` with zero counts. `at` is the finish time, second precision, UTC. |
 | `revision-progress` | `{ "revision_id", "stage": "started"\|"chunk"\|"done"\|"failed", "section", "target_id", "label", "preview", "engine" }` | A tailoring round. `chunk` carries the draft of one resume part as a model writes it, at most about five a second per part. It is a preview that has not passed the guard: show it as a draft, never as a suggestion. `done` carries the `engine`, and the checked suggestions are then read from `GET /v1/revisions/{id}`. The rules engine sends only `started` and `done`. |
 | `draft-progress` | `{ "job_id", "kind", "preview" }` | A cover letter, answer or prep sheet being written by a model, while its `POST /v1/jobs/{id}/drafts` request is open. Preview only; the saved draft is that request's reply. |
+| `data-changed` | `{ "origin": "agent", "kinds": [...] }` | After an agent request commits a change. `kinds` names what changed: `jobs`, `applications`, `calendar`, `resume`, `tailored`, `drafts`, `searches`, `catalog`, `sources` or `approvals`. It never carries ids, bodies or resume text. The view on screen redraws when it shows one of those kinds (it waits while a dialog is open or a field has focus). Not offered to webhooks. |
 
 A subscriber that falls more than 32 events behind has events dropped for that connection only; it catches up from the next `state` event. Streams end when the client disconnects or the backend shuts down.
+
+Every agent route checks the connection's mode and permissions on each call, from the stored grant: editing or revoking a connection applies to its next request. `last_used_at` is the last authenticated request, allowed or not, to the minute. The activity log keeps the route, outcome, target id and time, never a token or request content.
 
 The Tauri host keeps one stream open per app and re-broadcasts every frame as a `backend:event` IPC event (`{ "name", "data" }`); the renderer's shared listener re-dispatches it as a `fistbump:events` DOM CustomEvent. Views subscribe to that, never to the HTTP stream themselves.
 
