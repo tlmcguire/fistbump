@@ -315,6 +315,7 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/models/{id}", s.modelDelete},
 		{"GET /v1/export/full", s.exportFull},
 		{"POST /v1/import/full", s.importFull},
+		{"POST /v1/backup/drill", s.backupDrill},
 		{"POST /v1/automation/webhook/test", s.webhookTest},
 	}
 }

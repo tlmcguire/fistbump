@@ -243,6 +243,7 @@
       cleanup: (payload) => call('storage:cleanup', payload),
       exportFull: () => call('export:full'),
       importFull: (doc) => call('import:full', doc),
+      backupDrill: (body) => call('backup:drill', body),
     },
 
     app: {

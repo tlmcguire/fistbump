@@ -3095,3 +3095,11 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Backup restore drill (item 60) */
+:root .v3 .drill-result:empty { display: none; }
+:root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }
+:root .v3 .drill-result[data-ok="false"] { border-left-color: #c0392b; }
+:root .v3 .drill-head { margin: 0 0 6px; font-weight: 650; }
+:root .v3 .drill-result ul { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; }
+:root .v3 .drill-tables li[data-ok="false"] { font-weight: 650; }
