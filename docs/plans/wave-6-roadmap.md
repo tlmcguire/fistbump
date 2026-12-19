@@ -140,16 +140,16 @@ Cover-letter/Q&A drafts shipped as one-off text. Make them a durable asset: mana
 - [ ] Edits to an answer are versioned, not destructive.
 - [ ] Answers stay local and export in the JSON backup.
 
-### 55. Markdown/HTML resume export — effort S
+### 55. Markdown/HTML resume export — effort S — **shipped**
 PDF and DOCX export ship. Add Markdown and HTML export of a tailored resume for people who keep editing elsewhere or paste into web forms. Reuses the existing export pipeline.
 **Build**
-- [ ] Render the tailored resume to Markdown and HTML from the same content model.
-- [ ] Export buttons alongside PDF/DOCX.
-- [ ] Keep formatting faithful (headings, bullets, sections).
+- [x] Render the tailored resume to Markdown and HTML from the same content model.
+- [x] Export buttons alongside PDF/DOCX.
+- [x] Keep formatting faithful (headings, bullets, sections).
 **Acceptance**
-- [ ] Markdown and HTML exports open cleanly in their native viewers.
-- [ ] Content matches the PDF/DOCX export for the same resume.
-- [ ] No new network calls.
+- [x] Markdown and HTML exports open cleanly in their native viewers.
+- [x] Content matches the PDF/DOCX export for the same resume.
+- [x] No new network calls.
 
 ## Phase O — Time & energy
 Job searching is stressful; these items reduce noise and respect the user's time. All local; opt-in where they touch notifications.
