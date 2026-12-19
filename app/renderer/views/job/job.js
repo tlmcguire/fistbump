@@ -139,11 +139,12 @@
           side: el("div", {class: "job3-side"}),
           pay: el("section", {class: "paper job3-pay", "aria-labelledby": "job3-pay-h", hidden: true}),
           notes: el("section", {class: "paper job3-notes", "aria-labelledby": "job3-notes-h"}),
+          reflect: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-reflect-h", hidden: true}),
           similar: el("section", {class: "paper job3-similar", "aria-labelledby": "job3-similar-h", hidden: true}),
           semantic: el("section", {class: "paper job3-semantic", "aria-labelledby": "job3-semantic-h", hidden: true}),
           posting: el("section", {class: "paper job3-posting", "aria-labelledby": "job3-posting-h"}),
         };
-        parts.side.append(parts.pay, parts.notes, parts.similar, parts.semantic);
+        parts.side.append(parts.pay, parts.notes, parts.reflect, parts.similar, parts.semantic);
         fill(scroll, el("div", {class: "job3-grid"}, parts.hero, parts.decide, parts.path, parts.req, parts.side, parts.posting));
         fillHero();
         fillDecide();
@@ -151,6 +152,7 @@
         fill(parts.req, el("div", {class: "paper-head"}, el("h2", {id: "job3-req-h", text: "What they're asking for"})),
           el("p", {class: "ink-2", text: "Comparing with your resume…"}));
         fillNotes();
+        fillReflections();
         fillPosting();
         window.UI?.stagger?.(scroll.querySelector(".job3-grid"), 40, 6);
       }
@@ -410,6 +412,7 @@
                 current.app = await api().applications.create({job_id: job.id, notes: area.value});
                 notify("applications");
                 fillPath();
+                fillReflections();
                 fillDecide(null);
                 loadAnalysis(seq);
               }
@@ -429,6 +432,77 @@
             catch { status.textContent = "Could not copy"; }
             button.blur();
           }}) : null);
+      }
+
+      // ---------- After the interview (item 49) ----------
+      //A short note per interview planned for this job: what was asked, how it went, what to study. Kept on this
+      //computer; later prep packs for the same company quote it.
+      async function fillReflections() {
+        const {job, app} = current;
+        const host = parts.reflect;
+        if (!app) { host.hidden = true; return; }
+        let notes = [], plans = [];
+        try {
+          [notes, plans] = await Promise.all([
+            api().reflections.list(app.id),
+            api().events.list({}).then(list => (list || []).filter(e => e.kind === "interview" && e.job_id === job.id)),
+          ]);
+        } catch { host.hidden = true; return; }
+        if (parts.reflect !== host || current.app?.id !== app.id) return; //another job was opened meanwhile
+        const reflected = new Set(notes.map(n => n.event_id));
+        const open = plans.filter(e => !reflected.has(e.id)).sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1));
+        host.hidden = !notes.length && !open.length;
+        if (host.hidden) return;
+        const day = iso => (iso || "").slice(0, 10);
+        const status = el("span", {class: "ink-2 job3-saved", role: "status"});
+        const redraw = () => fillReflections();
+        const form = (event, existing) => {
+          const rating = el("select", {class: "jl3-move", "aria-label": "How it went, 1 to 5"},
+            el("option", {value: "0", text: "Not rated"}), [1, 2, 3, 4, 5].map(n => el("option", {value: String(n), text: `${n} of 5`})));
+          rating.value = String(existing?.rating || 0);
+          const area = (label, value, placeholder) => el("textarea", {class: "job3-notes-area job3-reflect-area", rows: "2", "aria-label": label, placeholder, maxlength: "4000"}, value || "");
+          const asked = area("What was asked", existing?.asked, "What they asked");
+          const went = area("How it went", existing?.how_it_went, "How it went");
+          const study = area("What to study", existing?.study, "What to study before the next round");
+          const save = el("button", {type: "button", class: "btn btn-primary", text: existing ? "Save changes" : "Save reflection"});
+          save.addEventListener("click", async () => {
+            save.disabled = true;
+            const body = {rating: Number(rating.value), asked: asked.value, how_it_went: went.value, study: study.value};
+            try {
+              if (existing) await api().reflections.update(existing.id, body);
+              else await api().reflections.create(app.id, {...body, event_id: event.id});
+              redraw();
+            } catch (error) { status.textContent = error.message; save.disabled = false; }
+          });
+          return el("div", {class: "job3-reflect-form"}, rating, asked, went, study, el("div", {class: "job3-reflect-actions"}, save));
+        };
+        const pick = el("select", {class: "jl3-move", "aria-label": "Which interview"}, open.map(e => el("option", {value: String(e.id), text: `${e.title} · ${day(e.starts_at)}`})));
+        const formHost = el("div", {});
+        const showNew = () => { const e = open.find(x => String(x.id) === pick.value); fill(formHost, e ? form(e, null) : null); };
+        pick.addEventListener("change", showNew);
+        const card = n => {
+          const view = el("div", {class: "job3-reflect-card"});
+          const read = () => fill(view,
+            el("div", {class: "job3-reflect-head"}, el("b", {text: `${n.event_title || "Interview"} · ${day(n.event_at)}`}),
+              n.rating ? el("span", {class: "tag", text: `${n.rating}/5`}) : null),
+            n.asked ? el("p", {}, el("b", {text: "Asked: "}), n.asked) : null,
+            n.how_it_went ? el("p", {}, el("b", {text: "How it went: "}), n.how_it_went) : null,
+            n.study ? el("p", {}, el("b", {text: "To study: "}), n.study) : null,
+            el("div", {class: "job3-reflect-actions"},
+              el("button", {type: "button", class: "btn btn-text", text: "Edit", onclick: () => fill(view, form(null, n))}),
+              el("button", {type: "button", class: "btn btn-text job3-danger", text: "Delete", onclick: async () => {
+                try { await api().reflections.delete(n.id); redraw(); } catch (error) { status.textContent = error.message; }
+              }})));
+          read();
+          return view;
+        };
+        fill(host,
+          el("div", {class: "paper-head"}, el("h2", {id: "job3-reflect-h", text: "After the interview"}), status),
+          notes.map(card),
+          open.length ? el("div", {class: "job3-reflect-new"},
+            el("p", {class: "ink-2", text: notes.length ? "Another interview to reflect on:" : "Capture what you learned while it is fresh. It stays on this computer and shows up in your next prep sheet for this company."}),
+            pick, formHost) : null);
+        if (open.length) showNew();
       }
 
       // ---------- The posting ----------
