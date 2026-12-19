@@ -152,6 +152,7 @@ window.FistBumpAPI = {
 
   window.FistBumpAPI.cost = wrap("cost", ["analyze", "compare"]);
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
+  window.FistBumpAPI.answers = wrap("answers", ["list", "get", "create", "update", "delete", "match"]);
   window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);
 

@@ -124,7 +124,16 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 			appForJob = &a
 		}
 	}
-	if instruction != "" || content == "" || body.Generate {
+	// A saved answer that fits the question is the draft's text, in any mode: the person wrote it once.
+	var usedAnswer *models.Answer
+	if kind == "qa" && instruction == "" && body.Generate && content == "" {
+		if hits, err := s.matchAnswers(r, prompt, answerUseScore); err == nil && len(hits) > 0 {
+			usedAnswer = &hits[0]
+			content = usedAnswer.Body
+			usedEngine = "answers"
+		}
+	}
+	if usedAnswer == nil && (instruction != "" || content == "" || body.Generate) {
 		job, err := s.store.GetJob(r.Context(), jobID)
 		if err != nil {
 			return storeError(err, "Job")
@@ -169,10 +178,15 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return storeError(err, "Draft")
 	}
+	var answerID int64
+	if usedAnswer != nil {
+		answerID = usedAnswer.ID
+	}
 	writeJSON(w, http.StatusCreated, struct {
 		models.ApplicationDraft
-		Engine string `json:"engine,omitempty"`
-	}{ApplicationDraft: created, Engine: usedEngine})
+		Engine   string `json:"engine,omitempty"`
+		AnswerID int64  `json:"answer_id,omitempty"`
+	}{ApplicationDraft: created, Engine: usedEngine, AnswerID: answerID})
 	return nil
 }
 

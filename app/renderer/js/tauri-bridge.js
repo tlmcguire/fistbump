@@ -390,6 +390,14 @@
       delete: (id) => call('savedSearches:delete', id),
     },
 
+    answers: {
+      list: () => call('answers:list'),
+      get: (id) => call('answers:get', id),
+      create: (body) => call('answers:create', body),
+      update: (id, body) => call('answers:update', id, body),
+      delete: (id) => call('answers:delete', id),
+      match: (question) => call('answers:match', question),
+    },
     drafts: {
       list: (jobId) => call('drafts:list', jobId),
       create: (jobId, body) => call('drafts:create', jobId, body),

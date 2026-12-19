@@ -3095,3 +3095,17 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Saved answers (item 54) */
+.answers-list { display: grid; gap: 10px; padding-top: 6px; }
+.answers-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line, rgba(21,26,74,0.14)); border-radius: 10px; }
+.answers-body { margin: 0; white-space: pre-wrap; font-size: 13.5px; }
+.answers-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.answers-tag { padding: 1px 8px; border-radius: 999px; font-size: 12px; background: color-mix(in oklab, currentColor 10%, transparent); }
+.answers-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.answers-form { display: grid; gap: 8px; padding: 8px 0; }
+.answers-form textarea, .answers-form input { width: 100%; box-sizing: border-box; }
+.answers-versions { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.answers-versions li { display: grid; gap: 2px; }
+.answers-vmeta { font-weight: 650; }
+.answers-vbody { white-space: pre-wrap; opacity: 0.85; }
