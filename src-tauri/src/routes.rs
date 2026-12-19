@@ -239,6 +239,19 @@ pub fn route_for_channel(
             None => Err(bad("Invalid education id")),
         },
 
+        "lock:status" => Ok((Method::GET, "/v1/lock".into(), None)),
+        "lock:lock" => Ok((Method::POST, "/v1/lock/lock".into(), Some(serde_json::json!({})))),
+        "lock:enable" | "lock:unlock" | "lock:disable" => {
+            let path = channel.trim_start_matches("lock:");
+            match a0.and_then(|v| v.as_str()) {
+                Some(p) => Ok((Method::POST, format!("/v1/lock/{path}"), Some(serde_json::json!({"password": p})))),
+                None => Err(bad("Enter the password")),
+            }
+        }
+        "lock:change" => match (a0.and_then(|v| v.as_str()), a1.and_then(|v| v.as_str())) {
+            (Some(c), Some(p)) => Ok((Method::POST, "/v1/lock/change".into(), Some(serde_json::json!({"current": c, "password": p})))),
+            _ => Err(bad("Enter the current and the new password")),
+        },
         "resumes:list" => Ok((Method::GET, "/v1/resumes".into(), None)),
         "resumes:diff" => match (as_id(a0), as_id(a1)) {
             (Some(id), Some(other)) => Ok((Method::GET, format!("/v1/resumes/{id}/diff?compare={other}"), None)),

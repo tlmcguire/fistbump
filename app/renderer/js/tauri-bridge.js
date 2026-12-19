@@ -130,6 +130,14 @@
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
+    lock: {
+      status: () => call('lock:status'),
+      enable: (password) => call('lock:enable', password),
+      unlock: (password) => call('lock:unlock', password),
+      lock: () => call('lock:lock'),
+      change: (current, password) => call('lock:change', current, password),
+      disable: (password) => call('lock:disable', password),
+    },
     resumes: {
       list: () => call('resumes:list'),
       get: (id) => call('resumes:get', id),
