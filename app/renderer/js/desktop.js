@@ -20,6 +20,14 @@
     const apps = await api().applications.list({}).catch(() => []);
     const t = today();
     const items = [];
+    //Follow-up nudges follow the cadence set in Automations, and only notify when that is turned on.
+    const settings = await window.api?.settings?.get?.().catch(() => null);
+    if (settings?.["followup.nudge_notifications"] === "on") {
+      const cadence = Number(settings["followup.applied_days"]) || undefined;
+      for (const {app: a, days} of window.Hints?.followUps(apps, Date.now(), cadence) || []) {
+        items.push({key: `nudge:${a.id}`, title: "Time to follow up", body: `${who(a)} \u00b7 applied ${days} days ago`, id: a.job_id});
+      }
+    }
     for (const a of apps || []) {
       if (!a.next_step_date || a.archived_at || a.status === "Rejected") continue;
       if (a.status === "Interviewing" && (a.next_step_date === t || a.next_step_date === tomorrow())) {

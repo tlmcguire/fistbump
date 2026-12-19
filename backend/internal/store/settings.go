@@ -39,6 +39,10 @@ var knownSettings = map[string]settingDef{
 	"automation.auto_tailor":          {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	"automation.auto_tailor_min_fit":  {kind: kindInt, def: 70, min: 0},
 	"automation.auto_tailor_engine":   {kind: kindString, def: "auto", allowed: []string{"auto", "local", "remote", "rules"}},
+	// Item 51: follow-up cadence. Days after applying before an Applied job with no next step is nudged
+	// (7 reproduces the original behaviour), and whether those nudges also notify.
+	"followup.applied_days":           {kind: kindInt, def: 7, min: 1},
+	"followup.nudge_notifications":    {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	"intelligence.learning":           {kind: kindString, def: "on", allowed: []string{"off", "on"}},
 	"intelligence.tailor":             {kind: kindString, def: "on", allowed: []string{"off", "on"}},
 	"search.semantic_boost":           {kind: kindString, def: "off", allowed: []string{"off", "on"}},

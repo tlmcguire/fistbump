@@ -541,6 +541,7 @@
 .auto-toggle-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 10px 0; }
 .auto-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .auto-toggle input { flex: none; }
+.auto-toggle .auto-number { width: 64px; height: 32px; padding: 0 8px; text-align: center; }
 .auto-schedule-row .auto-schedule-controls { display: flex; align-items: center; gap: 8px; flex: none; }
 .auto-schedule-row select, .auto-schedule-row button { font: inherit; }
 :root .v3 .auto-rule { margin-top: 8px; }
