@@ -798,6 +798,50 @@ window.Settings = {
       $("partial-size").textContent = report.partial_downloads_bytes ? `Using ${formatBytes(report.partial_downloads_bytes)}.` : "";
       $("total-size").textContent = `Using ${formatBytes(report.total_bytes)}.`;
       $("data-dir").textContent = report.data_dir;
+      renderBreakdown(report);
+    };
+
+    // Item 59: one row per category with its size, a bar of its share, and a Clear button when it is safe to clear.
+    const renderBreakdown = report => {
+      const list = $("storage-breakdown");
+      if (!list) return;
+      const cats = report.categories || [];
+      const max = Math.max(1, ...cats.map(c => c.bytes));
+      list.replaceChildren(...cats.map(c => {
+        const li = document.createElement("li");
+        li.dataset.category = c.id;
+        const head = document.createElement("div");
+        head.className = "storage-cat-head";
+        const name = document.createElement("b");
+        name.textContent = c.label;
+        const size = document.createElement("span");
+        size.className = "size";
+        size.textContent = formatBytes(c.bytes);
+        head.append(name, size);
+        const bar = document.createElement("div");
+        bar.className = "storage-bar";
+        const fill = document.createElement("span");
+        fill.style.width = `${Math.max(c.bytes ? 2 : 0, Math.round(c.bytes / max * 100))}%`;
+        bar.append(fill);
+        const note = document.createElement("p");
+        note.textContent = c.note;
+        li.append(head, bar, note);
+        if (c.cleanup) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "storage-clear";
+          btn.textContent = "Clear";
+          btn.disabled = !c.bytes;
+          li.append(btn);
+          confirmFirst(btn, "Clear this?", async () => {
+            const result = await api.storage.cleanup({targets: [c.cleanup]});
+            if (result?.error) { storageStatus(result.error.message); return; }
+            storageStatus(`Cleared ${c.label.toLowerCase()}. That freed ${formatBytes(result.freed_bytes || 0)}.`, {cleaned: true});
+            await showStorage();
+          });
+        }
+        return li;
+      }));
     };
 
     // The payload the backend takes. The days a job must be older than are left out when the
