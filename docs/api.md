@@ -113,6 +113,7 @@ The master resume is `profile` plus `experiences` plus `education`. One profile 
 | `POST /v1/resume/experiences` | Experience without read-only fields or `profile_id`. `company_name` and `job_title` required. A `null` `end_date` means the role is current. | `201` Experience. `sort_order` defaults to the next value. `409` if no profile exists. | INSERT `experiences` |
 | `PUT /v1/resume/experiences/{id}` | Experience fields (full replace) | Experience. `404` if missing. | UPDATE `experiences` |
 | `DELETE /v1/resume/experiences/{id}` | none | `204` | DELETE `experiences` |
+| `GET /v1/resume/health[?job_id=N]` | none | `{ "score": 0-100, "reasons": [{ "code", "message", "points" }], "job_id" }`. Deterministic, no model: contact details, summary, skills, date gaps, tense, bullet length, measurable results, ATS-hostile characters, and with `job_id` the posting's required skills. `score` is 100 minus the sum of `points`; reasons are ordered by points. `422` bad `job_id`, `404` unknown job | SELECT profile, experiences, jobs |
 | `GET /v1/resume/education` | none | `[Education]` ordered by `sort_order` | SELECT `education` |
 | `POST /v1/resume/education` | Education without read-only fields or `profile_id`. `institution` required. | `201` Education. `409` if no profile exists. | INSERT `education` |
 | `PUT /v1/resume/education/{id}` | Education fields (full replace) | Education | UPDATE `education` |
