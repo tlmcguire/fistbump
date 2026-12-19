@@ -237,16 +237,16 @@ The catalog UI and the `extensions.js` registry are in place. Add a documented S
 - [ ] Both samples load, run, and are removable via the registry.
 - [ ] Samples make no network calls unless explicitly opt-in.
 
-### 63. Connector fixture-replay tests — effort M
+### 63. Connector fixture-replay tests — effort M — **shipped**
 Record real ATS JSON responses (Greenhouse, Lever, Ashby, the ATS family) as fixtures and replay them offline, so parsing stays deterministic in CI without network. Removes the "slow CI" flakiness the tests already tolerate.
 **Build**
-- [ ] Capture representative ATS responses as committed fixtures.
-- [ ] A replay harness that feeds fixtures to the connectors/parsers.
-- [ ] Wire into `go test` so it runs offline.
+- [x] Capture representative ATS responses as committed fixtures.
+- [x] A replay harness that feeds fixtures to the connectors/parsers.
+- [x] Wire into `go test` so it runs offline.
 **Acceptance**
-- [ ] Connector/parser tests pass with the network disabled.
-- [ ] Fixtures cover each connector family's shapes.
-- [ ] CI time for these tests is bounded and stable.
+- [x] Connector/parser tests pass with the network disabled.
+- [x] Fixtures cover each connector family's shapes.
+- [x] CI time for these tests is bounded and stable.
 
 ### 64. Finish agent/MCP access — effort M
 The MCP server ships on `main` (`backend/internal/agent/`: search, collections, workflow and resume tools) with a Connected Agents settings view. Remaining work from the retired `mcp-agent-integration.md`: emit a committed-change event so the app refreshes after agent writes, and audit scope-grant enforcement.
