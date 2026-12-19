@@ -164,7 +164,7 @@
         const lastWord = words.pop();
         //the same facts, in the same order, as the listing in Find jobs
         const facts = [
-          el("span", {class: "fact", translate: "no"}, el("b", {text: job.company_name || "Unknown company"})),
+          el("span", {class: "fact", translate: "no"}, el("b", {}, window.CompanyDrawer?.companyName(job.company_name) || job.company_name || "Unknown company")),
           ...window.Listing.facts(job).filter(f => f.kind !== "fresh").map(f =>
             el("span", {class: "fact"}, f.kind === "pay" ? el("b", {text: f.text}) : f.text)),
           job.created_at ? el("span", {class: "fact", text: `Saved ${ago(job.created_at)}`}) : null,
@@ -210,6 +210,7 @@
           : fit.total ? `${fit.have} of ${fit.total} required skills are on your resume${trend ? `, ${trend}` : ""}` : "This posting lists no required skills to compare";
         const actions = [
           stage === "tailored" && !pending ? el("button", {type: "button", class: "btn", text: "Open tailored resume", onclick: tailor}) : null,
+          job.company_name ? el("button", {type: "button", class: "btn", text: "Company dossier", onclick: () => window.CompanyDrawer.open(job.company_name)}) : null,
           app ? el("button", {type: "button", class: "btn", text: "Open in tracker", onclick: () => window.App.ensure("tracker").then(() => window.Tracker.open(app.id))}) : null,
           el("button", {type: "button", class: "btn", text: "Plan an interview", onclick: () => window.CalendarView.plan({job_id: job.id, kind: "interview"})}),
           safeURL(job.listing_url || job.company_url) ? el("a", {class: "btn", href: safeURL(job.listing_url || job.company_url), target: "_blank", rel: "noopener noreferrer", text: "Open the listing"}) : null,
