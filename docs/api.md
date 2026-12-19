@@ -480,6 +480,8 @@ The table stores values as text. The API converts them to JSON types.
 | `intelligence.tailor` | string: `off`, `on`. When `on` (and learning is on), the on-device model reads a short profile of the person when it tailors. A remote provider never does, whatever this says. | `"on"` | No |
 | `intelligence.learning` | string: `off`, `on`. When `on`, the Intelligence page and startup learn from new jobs and applications. | `"on"` | No |
 | `automation.auto_tailor` | string: `off`, `on`. When `on`, jobs a saved-search auto-save rule intake queue themselves for tailoring above `automation.auto_tailor_min_fit` (at most 10 rounds per check). Nothing is ever accepted or exported by the queue. | `"off"` | No |
+| `followup.applied_days` | integer, at least 1. Days after applying before an Applied job with no next step is nudged for a follow-up (Home, and notifications when enabled). | `7` | No |
+| `followup.nudge_notifications` | string: `off`, `on`. When `on` (and follow-up notifications are on in Automations), a nudge also raises a desktop notification, once per job per day. | `"off"` | No |
 | `automation.auto_tailor_min_fit` | integer, 0–100. The fit floor for the auto-tailor queue. | `70` | No |
 | `automation.auto_tailor_engine` | string: `auto`, `local`, `remote`, `rules`. The engine the queued rounds run through; an engine that is not ready falls back to the next ready one, `rules` last. | `"auto"` | No |
 | `automation.webhook_url` | string. An http(s) webhook address. Loopback addresses (localhost, 127.x, ::1) are accepted alone; a remote address is `422` unless `automation.webhook_allow_remote` is `on` in the same or a previous request. | `""` | No |
