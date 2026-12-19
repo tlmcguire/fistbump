@@ -57,9 +57,11 @@ var knownSettings = map[string]settingDef{
 	"connectors.greenhouse.categories": {kind: kindStrings, def: []string{}},
 	"connectors.custom_boards":         {kind: kindStrings, def: []string{}},
 	"connectors.community_boards":      {kind: kindStrings, def: []string{}},
-	"resume.education_layout":          {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
-	"resume.section_order":             {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
-	"resume.custom_sections":           {kind: kindString, def: "[]"},
+	// Item 52: the career track the Resume, Tailor and Library views show.
+	"resume.active_track":     {kind: kindInt, def: 1, min: 1},
+	"resume.education_layout": {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
+	"resume.section_order":    {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
+	"resume.custom_sections":  {kind: kindString, def: "[]"},
 }
 
 // SettingError names the key that failed validation.

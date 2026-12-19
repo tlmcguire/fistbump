@@ -130,8 +130,14 @@
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
+    tracks: {
+      list: () => call('tracks:list'),
+      create: (body) => call('tracks:create', body),
+      rename: (id, name) => call('tracks:rename', id, name),
+      delete: (id) => call('tracks:delete', id),
+    },
     resumes: {
-      list: () => call('resumes:list'),
+      list: (track) => call('resumes:list', track),
       get: (id) => call('resumes:get', id),
       diff: (id, otherId) => call('resumes:diff', id, otherId),
       create: (body) => call('resumes:create', body),
@@ -159,7 +165,7 @@
       create: (revisionId) => call('tailored:create', revisionId),
       createBlank: (jobId, baseResumeId) => call('tailored:createBlank', jobId, baseResumeId),
       list: (jobId) => call('tailored:list', jobId),
-      library: (q) => call('tailored:library', q),
+      library: (q, track) => call('tailored:library', q, track),
       get: (id) => call('tailored:get', id),
       update: (id, content) => call('tailored:update', id, content),
       diff: (id) => call('tailored:diff', id),

@@ -239,7 +239,23 @@ pub fn route_for_channel(
             None => Err(bad("Invalid education id")),
         },
 
-        "resumes:list" => Ok((Method::GET, "/v1/resumes".into(), None)),
+        "resumes:list" => match a0.and_then(|v| v.as_u64()) {
+            Some(track) if track > 0 => Ok((Method::GET, format!("/v1/resumes?track={track}"), None)),
+            _ => Ok((Method::GET, "/v1/resumes".into(), None)),
+        },
+        "tracks:list" => Ok((Method::GET, "/v1/career-tracks".into(), None)),
+        "tracks:create" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/career-tracks".into(), Some(b.clone()))),
+            None => Err(bad("Name the track")),
+        },
+        "tracks:rename" => match (as_id(a0), a1.and_then(|v| v.as_str())) {
+            (Some(id), Some(name)) => Ok((Method::PUT, format!("/v1/career-tracks/{id}"), Some(serde_json::json!({"name": name})))),
+            _ => Err(bad("Invalid track")),
+        },
+        "tracks:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/career-tracks/{id}"), None)),
+            None => Err(bad("Invalid track id")),
+        },
         "resumes:diff" => match (as_id(a0), as_id(a1)) {
             (Some(id), Some(other)) => Ok((Method::GET, format!("/v1/resumes/{id}/diff?compare={other}"), None)),
             _ => Err(bad("Invalid resume id")),
@@ -335,9 +351,10 @@ pub fn route_for_channel(
         //every tailored resume with its job and stage, for the library; the argument is an optional search
         "tailored:library" => {
             let q = a0.and_then(|v| v.as_str()).unwrap_or("").trim();
+            let track = a1.and_then(|v| v.as_u64()).filter(|t| *t > 0).map(|t| format!("&track={t}")).unwrap_or_default();
             Ok((
                 Method::GET,
-                format!("/v1/tailored-library?q={}", seg(q)),
+                format!("/v1/tailored-library?q={}{}", seg(q), track),
                 None,
             ))
         }

@@ -59,8 +59,18 @@ type ResumeVersion struct {
 	VersionLabel   string  `json:"version_label"`
 	TargetPosition *string `json:"target_position"`
 	Content        string  `json:"content,omitempty"`
+	TrackID        int64   `json:"track_id"`
 	CreatedAt      string  `json:"created_at"`
 	UpdatedAt      string  `json:"updated_at"`
+}
+
+// CareerTrack is a named lineage of saved resumes (item 52). Track 1 is the default and cannot be removed.
+type CareerTrack struct {
+	ID            int64  `json:"id"`
+	Name          string `json:"name"`
+	ResumeCount   int    `json:"resume_count"`
+	TailoredCount int    `json:"tailored_count"`
+	CreatedAt     string `json:"created_at"`
 }
 
 // CustomSection is a user-defined optional resume section (Projects, Certifications, Awards, etc.).
