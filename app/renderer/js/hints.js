@@ -93,5 +93,24 @@ window.Hints = (() => {
     return `${last.p > first.p ? "up" : "down"} from ${first.p}% (${when})`;
   };
 
-  return {stale, dedupe, followUps, searchIdeas, changes, recordFit, fitTrend, OLD_AFTER, FOLLOW_UP_AFTER};
+  // ---------- agenda effort (item 58) ----------
+  //How long each kind of agenda item usually takes, by its type alone (no model, no guessing from the text):
+  //a follow-up is a short note, a due next step is a quick action plus the note, reviewing suggestions is a
+  //sitting, and tailoring a whole resume is the long one.
+  const EFFORT_MINUTES = {follow: 5, due: 10, review: 15, tailor: 45};
+  const effort = kind => {
+    const minutes = EFFORT_MINUTES[kind] ?? 15;
+    return {minutes, band: minutes <= 10 ? "quick" : minutes <= 20 ? "short" : "deep"};
+  };
+  //"5 min", "45 min", "1 h", "1 h 5 min": each phrase is its own translatable pattern
+  const effortLabel = minutes => {
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    return !h ? `${m} min` : m ? `${h} h ${m} min` : `${h} h`;
+  };
+  //The same items, shortest first. The sort is stable, so equal efforts keep their priority order.
+  const byEffort = items => items.map((item, i) => [item, i])
+    .sort((a, b) => effort(a[0].kind).minutes - effort(b[0].kind).minutes || a[1] - b[1]).map(([item]) => item);
+  const totalEffort = items => items.reduce((sum, item) => sum + effort(item.kind).minutes, 0);
+
+  return {effort, effortLabel, byEffort, totalEffort, EFFORT_MINUTES, stale, dedupe, followUps, searchIdeas, changes, recordFit, fitTrend, OLD_AFTER, FOLLOW_UP_AFTER};
 })();
