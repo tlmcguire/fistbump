@@ -162,6 +162,10 @@ pub fn route_for_channel(
             None => Err(bad("Invalid profile")),
         },
         "resume:preview" => Ok((Method::GET, "/v1/resume/preview".into(), None)),
+        "resume:health" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/resume/health?job_id={id}"), None)),
+            None => Ok((Method::GET, "/v1/resume/health".into(), None)),
+        },
         "resume:audit" => {
             let qs = match a0.and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
                 Some(style) => format!("?style={}", seg(style)),

@@ -3095,3 +3095,16 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Resume health (item 53) */
+:root .v3 .health { display: grid; gap: 10px; }
+:root .v3 .health-pick { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 650; }
+:root .v3 .health-pick select { min-width: 0; width: 100%; max-width: 100%; text-overflow: ellipsis; }
+:root .v3 .health-score { margin: 0; font-size: 15px; }
+:root .v3 .health-score strong { font-size: 34px; line-height: 1; }
+:root .v3 .health-good strong { color: #1d7a46; }
+:root .v3 .health-ok strong { color: #a15c00; }
+:root .v3 .health-low strong { color: #b3261e; }
+:root .v3 .health-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+:root .v3 .health-reasons li { display: flex; gap: 10px; align-items: baseline; }
+:root .v3 .health-pts { flex: none; min-width: 2.2em; font-weight: 700; font-variant-numeric: tabular-nums; color: #b3261e; }
