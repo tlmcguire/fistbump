@@ -15,6 +15,7 @@
         <link rel="stylesheet" href="styles/intelligence.css" />
         <!--Preferences run before the first paint (they are tiny), so the bar, theme and motion settings are in place from the start and nothing jumps when the rest of the page arrives.-->
         <script src="js/prefs.js"></script>
+        <script src="js/quiet.js"></script>
         <link rel="stylesheet" href="styles/modes.css" />
     </head>
     <body spellcheck="false">
@@ -1004,6 +1005,24 @@
                                         <p>Once per download.</p>
                                     </div>
                                     <input id="pref-notify-download" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-quiet-hours">Quiet hours</label>
+                                        <p>Hold notifications inside a daily window and send one digest when it ends. Times are on this computer's clock; the window may cross midnight.</p>
+                                        <div class="quiet-times">
+                                            <label>From <input id="pref-quiet-start" type="time"></label>
+                                            <label>Until <input id="pref-quiet-end" type="time"></label>
+                                        </div>
+                                    </div>
+                                    <input id="pref-quiet-hours" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Always notify, even in quiet hours</span>
+                                        <p>Tick the kinds that are urgent. Everything else waits for the digest.</p>
+                                        <div class="quiet-urgent" id="quiet-urgent" role="group" aria-label="Kinds that ignore quiet hours"></div>
+                                    </div>
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">

@@ -165,16 +165,16 @@ Job searching is stressful; these items reduce noise and respect the user's time
 - [ ] The missed-run summary lists what would have run.
 - [ ] Works across relaunch and sleep/wake.
 
-### 57. Quiet hours & digest batching — effort S
+### 57. Quiet hours & digest batching — effort S — **shipped**
 Notifications (item 15) ship. Add a quiet-hours window and batch non-urgent events into one digest instead of pinging each time.
 **Build**
-- [ ] Quiet-hours setting; suppress non-urgent notifications in the window.
-- [ ] Batch queued non-urgent events into a single digest notification.
-- [ ] Urgent events (interview invites) can bypass, per user choice.
+- [x] Quiet-hours setting; suppress non-urgent notifications in the window.
+- [x] Batch queued non-urgent events into a single digest notification.
+- [x] Urgent events (interview invites) can bypass, per user choice.
 **Acceptance**
-- [ ] No non-urgent notification fires inside quiet hours.
-- [ ] Batched events arrive as one digest, not N pings.
-- [ ] The user can mark an event type as always-urgent.
+- [x] No non-urgent notification fires inside quiet hours.
+- [x] Batched events arrive as one digest, not N pings.
+- [x] The user can mark an event type as always-urgent.
 
 ### 58. Daily agenda with effort estimates — effort S
 Home already says "the one thing to do next." Add an estimated effort per item (5-min follow-up vs. 45-min tailoring) so the day is plannable.
