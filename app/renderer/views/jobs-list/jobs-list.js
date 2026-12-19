@@ -228,7 +228,7 @@
                 el("button", {type: "button", class: "btn btn-mark jl3-add", text: "Paste a job",
                   onclick: () => window.App.openTab("tab-paste")})))),
           chosen.length ? el("div", {class: "jl3-group-head"}, bulkBar(chosen)) : null,
-          board ? boardView(withNext) : el("section", {class: "paper jl3-list", "aria-label": "Jobs"}, groups,
+          board ? boardView(withNext) : el("section", {class: "paper jl3-list", "aria-label": "Jobs"}, columnHeads(), groups,
             pagination,
             el("div", {class: "jl3-foot ruled-top"},
               el("span", {class: "ink-2", text: "Archived jobs, the Trash and jobs that did not move forward are under Closed."}),
@@ -273,6 +273,17 @@
               move.next ? el("button", {type: "button", class: "btn btn-text", "aria-label": `Move on to ${STAGE_OF_STATUS[move.next]}`, title: `Move on to ${STAGE_OF_STATUS[move.next]}`, onclick: () => go(move.next)}, icon("chevron")) : null)));
       }
 
+      //Column labels for the rows below. "Fit" says what the percentage is, since the number alone does not.
+      function columnHeads() {
+        return el("div", {class: "jl3-cols", "aria-hidden": "true"},
+          el("div", {class: "jl3-cols-in"},
+            el("span", {class: "jl3-col-job", text: "Job"}),
+            el("span", {class: "jl3-col-stage", text: "Stage"}),
+            el("span", {class: "jl3-col-fit", title: "Fit: how well this job matches your master resume, from your skills and experience. Higher is a closer match."}, "Fit"),
+            el("span", {class: "jl3-col-pay", text: "Pay"}),
+            el("span", {class: "jl3-col-next", text: "Next step"})));
+      }
+
       function group(title, aside, list) {
         const ids = list.map(e => e.job.id);
         const some = ids.filter(id => picked.has(id)).length;
@@ -307,7 +318,7 @@
                 })()),
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-stage", text: STAGE_LABEL[e.stage]}),
-            el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`}),
+            el("span", {class: "jl3-fit num", "data-fit": job.id, title: e.fit === null ? "" : `Fit: ${e.fit}% match with your master resume`, text: e.fit === null ? "" : `${e.fit}%`}),
             el("span", {class: "jl3-pay ink-2 num", text: payLine(job) || "—"}),
             el("span", {class: `jl3-next ${next.tone}`.trim(), text: next.text})));
       }
