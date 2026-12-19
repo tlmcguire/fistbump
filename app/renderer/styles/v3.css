@@ -877,6 +877,14 @@
 :root .v3 .job3-notes-area::placeholder { color: var(--ink-2); }
 :root .v3 .job3-notes-area:focus { outline: none; border-color: var(--mark); }
 :root .v3 .job3-notes-hint { margin-top: 8px; font-size: 12.5px; }
+:root .v3 .job3-reflect-card { padding: 10px 0; border-top: 1.5px dashed var(--rule); font-size: 13.5px; }
+:root .v3 .job3-reflect-card p { margin: 4px 0; overflow-wrap: anywhere; }
+:root .v3 .job3-reflect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+:root .v3 .job3-reflect-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+:root .v3 .job3-reflect-area { min-height: 56px; }
+:root .v3 .job3-reflect-actions { display: flex; gap: 8px; justify-content: flex-end; }
+:root .v3 .job3-reflect-new { margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed var(--rule); }
+:root .v3 .job3-reflect-new .jl3-move, :root .v3 .job3-reflect-form .jl3-move { margin: 4px 0; width: 100%; }
 
 /* More like this: saved jobs matched locally by similarity */
 :root .v3 .job3-similar-note { margin: 4px 0 10px; font-size: 13px; }
