@@ -91,7 +91,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Pay-transparency chip** — static reference data on salary-disclosure laws (CO/NY/CA/WA etc.) on job detail; belongs in item 41's pack.
 
 ### Personal intelligence (own data only)
-- ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data.
+- ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data. Promoted as item 67, [resume-version performance](plans/67-resume-version-performance.md) (shipped).
 - **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days."
 - **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing).
 - **Stalled-application alerts** — "3 applications stuck 21+ days" → notification (pairs with the shipped notifications).
