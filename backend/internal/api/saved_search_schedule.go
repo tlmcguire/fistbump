@@ -187,6 +187,7 @@ func (s *Server) runOnLaunchEnabled(ctx context.Context) bool {
 // runDueSearch leases and runs one due scheduled search, and reports whether
 // a search was claimed, so the launch drain knows when nothing is due anymore.
 func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
+	s.endVacation(ctx)
 	claimed, err := s.store.ClaimSavedSearch(ctx, now)
 	if err != nil {
 		return false
@@ -434,4 +435,18 @@ func (s *Server) autoTailorIntake(ctx context.Context, intake []intakeJob) int {
 		return 0
 	}
 	return len(queued)
+}
+
+// endVacation ends a pause whose resume date has come: the toggle goes off, the missed checks are written to
+// search.schedules_away_summary, and the scheduler wakes to catch up. It runs before every claim, so the summary
+// is always taken before a resumed check can move a next-run time.
+func (s *Server) endVacation(ctx context.Context) {
+	ended, err := s.store.EndVacationIfDue(ctx, time.Now())
+	if err != nil || !ended {
+		return
+	}
+	select {
+	case s.scheduleWake <- struct{}{}:
+	default:
+	}
 }
