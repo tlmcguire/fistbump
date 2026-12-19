@@ -405,7 +405,7 @@
         api().jobs.list("").catch(() => []),
       ]);
       const [needs, byStage] = await Promise.all([
-        pipeline(4, apps || [], jobs || []).catch(() => []),
+        pipeline(8, apps || [], jobs || []).catch(() => []),
         stagesOf(apps || [], jobs || []).catch(() => Object.fromEntries(STAGES.map(s => [s.key, []]))),
       ]);
       if (mine !== seq) return;
@@ -524,15 +524,17 @@
       parts = {
         hero: el("section", {class: "home3-hero", "aria-labelledby": "home-greeting"}),
         scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
+        agenda: el("section", {class: "paper home3-agenda", "aria-labelledby": "home-agenda-h"}),
         activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
         week: el("section", {class: "paper home3-week", "aria-labelledby": "home-week-h"}),
         pipe: el("section", {class: "home3-pipe", "aria-labelledby": "home-pipe-h"}),
         matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
       };
-      scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, parts.activity,
+      scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, p ? parts.agenda : null, parts.activity,
         p ? [parts.week, parts.pipe, parts.matches] : howItWorks()));
       fillHero(state);
       fillScene(state);
+      if (p) fillAgenda(state);
       activityKey = undefined;
       renderActivity();
       loadChecks();
@@ -703,6 +705,31 @@
       }
       fill(parts.scene, bubble, el("img", {class: "pico", src: pose, alt: ""}));
       if (animate && bubble) window.UI?.play?.(bubble, "enter", 320);
+    }
+
+    // ----- Today's agenda with effort (item 58) -----
+    //Every item that needs you, each with how long it usually takes (from its type), and a switch between the
+    //urgent-first order and the shortest-first order so the day can be planned around the time there is.
+    function fillAgenda(state) {
+      const items = state.needs || [];
+      parts.agenda.hidden = !items.length;
+      if (!items.length) return;
+      const sort = window.Prefs?.get("agendaSort") === "effort" ? "effort" : "priority";
+      const shown = sort === "effort" ? window.Hints.byEffort(items) : items;
+      const total = window.Hints.totalEffort(items);
+      const choice = (value, text) => el("button", {type: "button", class: "agenda-sort", "aria-pressed": String(sort === value), "data-sort": value, text,
+        onclick: () => { window.Prefs.set("agendaSort", value); fillAgenda(state); }});
+      fill(parts.agenda,
+        el("div", {class: "paper-head"}, el("h2", {id: "home-agenda-h", text: "Today's agenda"}),
+          el("span", {class: "aside", title: "Estimated time for everything on the agenda", text: window.Hints.effortLabel(total)})),
+        el("div", {class: "agenda-sorts", role: "group", "aria-label": "Sort the agenda"}, choice("priority", "Most urgent first"), choice("effort", "Shortest first")),
+        el("ul", {class: "agenda-list"}, shown.map(item => {
+          const e = window.Hints.effort(item.kind);
+          return el("li", {}, el("button", {type: "button", class: "agenda-row", "data-kind": item.kind, onclick: item.onclick},
+            el("span", {class: "agenda-text"}, el("b", {translate: "no", text: item.title}), el("span", {class: "ink-2", text: item.detail})),
+            el("span", {class: `agenda-effort agenda-${e.band}`, "data-minutes": String(e.minutes), title: "About how long this usually takes", text: window.Hints.effortLabel(e.minutes)}),
+            el("span", {class: "ink-2 num", text: item.aside})));
+        })));
     }
 
     // ----- Next seven days -----

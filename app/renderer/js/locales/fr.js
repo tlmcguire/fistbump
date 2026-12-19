@@ -1,5 +1,14 @@
 // French. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("fr", {
+  "Today's agenda": "Programme du jour",
+  "Estimated time for everything on the agenda": "Temps estimé pour tout le programme",
+  "Most urgent first": "Le plus urgent d’abord",
+  "Shortest first": "Le plus court d’abord",
+  "Sort the agenda": "Trier le programme",
+  "About how long this usually takes": "Durée habituelle approximative",
+  "{0} min": "{0} min",
+  "{0} h": "{0} h",
+  "{0} h {1} min": "{0} h {1} min",
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "Custom": "Personnalisé",
   "pages": "pages",

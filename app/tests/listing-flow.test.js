@@ -485,3 +485,20 @@ test('hints: what changed since a listing was saved, and how fit moved', () => {
   for (let i = 0; i < 20; i++) Hints.recordFit(storage, 9, i);
   assert.equal(JSON.parse(storage.getItem('fistbump.fit-history'))[9].length, 12);
 });
+
+test('hints: agenda effort comes from the item type, and sorts shortest first with a stable order', () => {
+  const {Hints} = load('js/hints.js').window;
+  assert.equal(Hints.effort('follow').minutes, 5);
+  assert.equal(Hints.effort('due').band, 'quick');
+  assert.equal(Hints.effort('review').band, 'short');
+  assert.equal(Hints.effort('tailor').minutes, 45);
+  assert.equal(Hints.effort('tailor').band, 'deep');
+  assert.equal(Hints.effort('something-new').minutes, 15); // an unknown kind still gets a hint
+  assert.equal(Hints.effortLabel(5), '5 min');
+  assert.equal(Hints.effortLabel(60), '1 h');
+  assert.equal(Hints.effortLabel(65), '1 h 5 min');
+  const items = [{kind: 'tailor', n: 1}, {kind: 'due', n: 2}, {kind: 'follow', n: 3}, {kind: 'due', n: 4}, {kind: 'review', n: 5}];
+  assert.deepEqual(Hints.byEffort(items).map(i => i.n), [3, 2, 4, 5, 1]); // equal efforts keep priority order
+  assert.deepEqual(items.map(i => i.n), [1, 2, 3, 4, 5]); // the input is not changed
+  assert.equal(Hints.totalEffort(items), 45 + 10 + 5 + 10 + 15);
+});

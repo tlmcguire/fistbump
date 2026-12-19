@@ -22,6 +22,7 @@ window.Prefs = (() => {
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
     notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
+    agendaSort: "priority",  // the Home agenda: priority (most urgent first) | effort (shortest first), item 58
     calendarView: "week",    // the calendar shows a week | month
     calendarTarget: "ask",   // where "Add to calendar" sends a plan: ask | ics (the calendar app here) | google | outlook
     calendarAuto: false,     // add each new plan there as soon as it is saved
@@ -66,6 +67,7 @@ window.Prefs = (() => {
     language: ["system", "en", "es", "fr", "de"],
     textSize: Object.keys(ZOOM),
     reduceMotion: ["system", "on", "gentle", "off"],
+    agendaSort: ["priority", "effort"],
     pageSize: [20, 30, 50],
     defaultSort: ["relevance", "newest"],
     pdfStyle: ["classic", "modern", "minimal", "compact", "executive"],
