@@ -871,7 +871,10 @@
               : {value: await run(), elapsed: null};
             const actualEngine = value?.engine || "";
             const usedRealAI = actualEngine === "local" || actualEngine === "remote";
-            if (isAI) {
+            if (actualEngine === "answers") {
+              const note = "Used your saved answer. Edit the wording here, or manage it in Settings > Saved answers.";
+              if (statusEl) statusEl.textContent = note; else say(note);
+            } else if (isAI) {
               const msg = usedRealAI
                 ? `Done with ${actualEngine} AI in ${elapsed}.`
                 : "AI drafts need a rebuilt backend (npm run build:go), so Instant mode was used.";
