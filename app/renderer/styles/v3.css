@@ -3095,3 +3095,11 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Career track picker (item 52) */
+:root .v3 .tracks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
+:root .v3 .tracks-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; }
+:root .v3 .tracks-select { min-width: 160px; max-width: 260px; }
+:root .v3 .tracks-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-basis: 100%; }
+:root .v3 .tracks-form input { min-width: 200px; }
+:root .v3 .tracks-say { font-size: 12.5px; }

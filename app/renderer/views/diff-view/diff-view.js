@@ -214,7 +214,7 @@
 
       // ---------- data ----------
       const loadPickers = async () => {
-        const [jobs, versions] = await Promise.all([attempt(() => api.jobs.list("")), attempt(() => api.resumes.list())]);
+        const [jobs, versions] = await Promise.all([attempt(() => api.jobs.list("")), attempt(async () => api.resumes.list(await window.Tracks?.filterId()))]);
         savedJobs = jobs?.value || [];
         fill(jobSelect,
           el("option", {value: ""}, "Choose a saved job"),
@@ -228,7 +228,9 @@
         fill(baseSelect,
           el("option", {value: ""}, "Master resume"),
           (versions?.value || []).map(v => el("option", {value: v.id}, v.version_label)));
-        baseSelect.value = [...baseSelect.options].some(o => o.value === want) ? want : "";
+        //inside a career track the default base is that track's latest version, not the master
+        const fallback = (await window.Tracks?.filterId()) && versions?.value?.[0] ? String(versions.value[0].id) : "";
+        baseSelect.value = [...baseSelect.options].some(o => o.value === want) && (want !== "" || carried !== undefined) ? want : fallback;
         jobSelect.value = jobId ? String(jobId) : "";
       };
 

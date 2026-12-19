@@ -118,7 +118,7 @@ The master resume is `profile` plus `experiences` plus `education`. One profile 
 | `PUT /v1/resume/education/{id}` | Education fields (full replace) | Education | UPDATE `education` |
 | `DELETE /v1/resume/education/{id}` | none | `204` | DELETE `education` |
 
-`resume.education_layout` defaults to `consolidate`. Set it to `split` to render each degree on a separate line. This setting applies whenever Fistbump renders the master resume, including previews, exports, and new versions generated from it.
+`resume.active_track` (item 52, integer, default `1`) is the career track the Resume, Tailor and Library views show. `resume.education_layout` defaults to `consolidate`. Set it to `split` to render each degree on a separate line. This setting applies whenever Fistbump renders the master resume, including previews, exports, and new versions generated from it.
 
 Dates sent as `YYYY-MM` are stored as `YYYY-MM-01`; blank strings are stored as `null`. A `PUT` to an experience or education entry keeps its `sort_order` unless the body sends one. Reordering is two `PUT`s.
 
@@ -142,7 +142,11 @@ Saved resume documents used as the base for tailoring.
 
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
-| `GET /v1/resumes` | none | `[ResumeVersion]` without `content`, newest first | SELECT `resumes` |
+| `GET /v1/resumes[?track=N]` | none | `[ResumeVersion]` without `content`, newest first | SELECT `resumes` |
+| `GET /v1/career-tracks` | none | `[CareerTrack]` (`id`, `name`, `resume_count`, `tailored_count`, `created_at`), default track first. Item 52 | SELECT `career_tracks` |
+| `POST /v1/career-tracks` | `{ "name", "from_master"?: true }` (name 1–60 characters, unique in any case) | `201` CareerTrack. With `from_master` (the default) the current master resume is saved as the track's first version. `409` if the name is taken | INSERT `career_tracks`, `resumes` |
+| `PUT /v1/career-tracks/{id}` | `{ "name" }` | `200` CareerTrack. `409` if the name is taken, `404` unknown id | UPDATE `career_tracks` |
+| `DELETE /v1/career-tracks/{id}` | none | `204`. The track's resumes move to the default track, and the default becomes active if this one was. `409` for the default track | UPDATE `resumes`, DELETE `career_tracks` |
 | `POST /v1/resumes` | `{ "version_label", "target_position"?, "content"?, "from_master"? }`. Either `content` or `"from_master": true` is required. `from_master` renders the master resume to text. | `201` ResumeVersion | Reads master tables when `from_master`. INSERT `resumes`. |
 | `GET /v1/resumes/{id}` | none | ResumeVersion with `content` | SELECT `resumes` |
 | `GET /v1/resumes/{id}/diff?compare={other_id}` | none | `{ "from": {id, version_label, target_position, created_at}, "to": {…}, "hunks": [{section, heading, status, before, after, words}], "identical": false }` | What changed from the `compare` version to this one, with the Tailor's section and word diff. Read-only. 422 when `compare` is missing or the versions belong to different profiles; 404 for an unknown id |
@@ -585,4 +589,4 @@ Settings values keep the table's own storage shape: string settings are stored a
 - `POST /v1/connectors/sources/test` with `{"source"}` makes one real request to check a feed and its key; it answers `{ok, postings}` or an error that says what to fix.
 - `source` in a search may also be `smartrecruiters`, `recruitee`, `workable`, `personio`, `bamboohr`, `icims`, `remotive`, `arbeitnow`, `himalayas`, `usajobs` or `adzuna`. A keyed feed with no key answers 409.
 - `GET /v1/connectors/greenhouse/link` also opens SmartRecruiters, Workable, Recruitee, Personio, BambooHR and iCIMS links. LinkedIn "Apply" redirects are followed to the employer's page; other LinkedIn, Indeed, Handshake, Glassdoor and ZipRecruiter links answer 422 with the way to get the employer's own link.
-- `GET /v1/tailored-library?q=` lists every tailored resume, newest first, with the job, company, stage, word count and an excerpt. `q` matches the job's title and company and the resume's text.
+- `GET /v1/tailored-library?q=&track=N` (item 52: `track` keeps tailored resumes whose base resume is in that career track, and those built from the master belong to track 1) lists every tailored resume, newest first, with the job, company, stage, word count and an excerpt. `q` matches the job's title and company and the resume's text.

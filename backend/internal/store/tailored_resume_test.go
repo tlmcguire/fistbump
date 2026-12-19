@@ -69,7 +69,7 @@ func TestLibraryTailoredListsWithJobAndSearches(t *testing.T) {
 	if _, err := s.CreateTailored(ctx, models.TailoredResume{JobID: rev.JobID, RevisionID: &rev.ID, Content: "# Ada Okafor\n\n- Built Kubernetes clusters\n- Wrote SQL reports"}); err != nil {
 		t.Fatal(err)
 	}
-	all, err := s.LibraryTailored(ctx, "")
+	all, err := s.LibraryTailored(ctx, "", 0)
 	if err != nil || len(all) != 1 {
 		t.Fatalf("library: %v %+v", err, all)
 	}
@@ -78,14 +78,14 @@ func TestLibraryTailoredListsWithJobAndSearches(t *testing.T) {
 		t.Fatalf("entry: %+v", e)
 	}
 	for _, q := range []string{"kubernetes", e.PositionTitle[:3], "SQL"} {
-		if got, _ := s.LibraryTailored(ctx, q); len(got) != 1 {
+		if got, _ := s.LibraryTailored(ctx, q, 0); len(got) != 1 {
 			t.Errorf("%q should find it", q)
 		}
 	}
-	if got, _ := s.LibraryTailored(ctx, "no-such-words"); len(got) != 0 {
+	if got, _ := s.LibraryTailored(ctx, "no-such-words", 0); len(got) != 0 {
 		t.Error("a search that matches nothing finds nothing")
 	}
-	if got, _ := s.LibraryTailored(ctx, "100%"); len(got) != 0 {
+	if got, _ := s.LibraryTailored(ctx, "100%", 0); len(got) != 0 {
 		t.Error("a percent sign is searched for, not read as a wildcard")
 	}
 }
