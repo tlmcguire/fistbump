@@ -3,6 +3,7 @@ package connectors
 
 import (
 	"errors"
+	"github.com/tlmcguire/fistbump/backend/internal/redflags"
 	"strings"
 	"time"
 )
@@ -23,6 +24,7 @@ type Posting struct {
 	AlsoListedOn       []string             `json:"also_listed_on,omitempty"`
 	Identity           string               `json:"identity,omitempty"`
 	Clearance          string               `json:"clearance,omitempty"`
+	RedFlags           []redflags.Flag      `json:"red_flags,omitempty"` // item 66: scam and gig signs, filled per response
 	DiscoverySource    string               `json:"discovery_source,omitempty"`
 	ApplyURL           string               `json:"apply_url,omitempty"`
 	CatalogID          int64                `json:"catalog_id,omitempty"`

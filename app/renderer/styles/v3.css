@@ -3095,3 +3095,14 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Item 66: scam and gig signs in a posting. Scam signs use the warning colours; a gig note stays neutral. */
+:root .v3 .result-flag.flag-scam { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .result-flag.flag-gig { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink-2); }
+:root .v3 .job-flags { margin: 12px 0; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--ink-2);
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
+:root .v3 .job-flags.flag-scam { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--paper)); }
+:root .v3 .job-flags.flag-scam > strong { color: var(--warn-ink); }
+:root .v3 .job-flags ul { margin: 6px 0; padding-left: 18px; }
+:root .v3 .job-flags li q { display: block; color: var(--ink-2); font-size: var(--fs-micro); }
+:root .v3 .job-flags p { margin: 4px 0 0; font-size: var(--fs-micro); }
