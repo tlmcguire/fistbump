@@ -96,6 +96,12 @@ AI routes do not fail on a missing model in `auto` mode. They fall back to the `
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
 | `GET /v1/health` | none | `{ "status": "ok", "version": "0.1.0", "schema_version": 1 }` | Reads `PRAGMA user_version` |
+| `GET /v1/lock` | none | `{ "enabled", "locked" }`. Always reachable, even while locked | none |
+| `POST /v1/lock/enable` | `{ "password" }` (6–200 characters) | `200` lock state; the app stays open for this session. `409` if a password is already set | Writes the salted PBKDF2-SHA256 hash to the `settings` row `lock.password_hash`, which `GET/PUT /v1/settings` and the export never show |
+| `POST /v1/lock/unlock` | `{ "password" }` | `200` lock state. `403` `wrong_password`; after five misses each further one waits 1 s doubling to 32 s (`429` `too_many_attempts`) | none (memory) |
+| `POST /v1/lock/lock` | none | `200` lock state, now locked | none (memory) |
+| `POST /v1/lock/change` | `{ "current", "password" }` | `200`. `403` if `current` is wrong, `423` while locked | UPDATE the hash |
+| `POST /v1/lock/disable` | `{ "password" }` | `200`, lock off. `403` wrong password, `423` while locked | DELETE the hash |
 
 The Tauri host calls this after the port line to confirm readiness.
 
@@ -117,6 +123,8 @@ The master resume is `profile` plus `experiences` plus `education`. One profile 
 | `POST /v1/resume/education` | Education without read-only fields or `profile_id`. `institution` required. | `201` Education. `409` if no profile exists. | INSERT `education` |
 | `PUT /v1/resume/education/{id}` | Education fields (full replace) | Education | UPDATE `education` |
 | `DELETE /v1/resume/education/{id}` | none | `204` | DELETE `education` |
+
+While the app lock is closed, every route except `GET /v1/health` and `/v1/lock*` (agent routes included) answers `423` with error code `locked`. The unlocked state is held in memory, so a restart locks again. The lock stops other people using the app; it does not encrypt the database file. `lock.auto_minutes` (integer, default `0` = never) is the idle time after which the window locks itself.
 
 `resume.education_layout` defaults to `consolidate`. Set it to `split` to render each degree on a separate line. This setting applies whenever Fistbump renders the master resume, including previews, exports, and new versions generated from it.
 

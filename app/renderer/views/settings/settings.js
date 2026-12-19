@@ -86,7 +86,7 @@ window.Settings = {
         agents: ["agents"],
         plugins: ["plugins"],
         calendar: ["calendar"],
-        data: ["privacy", "storage", "cleanup"],
+        data: ["privacy", "lock", "storage", "cleanup"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -99,6 +99,7 @@ window.Settings = {
         "set-ai": "ollama llama local model remote openai provider inference",
         "set-calendar": "ics outlook google apple calendar",
         "set-storage": "backup restore data folder export database",
+        "set-lock": "password protect privacy lock screen pin passcode security idle auto-lock",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];

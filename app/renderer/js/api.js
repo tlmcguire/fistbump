@@ -19,6 +19,8 @@ window.FistBumpAPI = {
         error.details = result.error.details;
         // The backend is restarting after a crash. The message shows with a button that runs the
         // same call again, because the backend comes back on its own.
+        //The app lock closed (idle timer, or the backend restarted): put the lock screen over the window.
+        if (error.code === "locked") window.AppLock?.show();
         if (error.code === "unreachable") window.FistBumpAPI.backendDown(call, error);
         throw error;
       }
@@ -126,6 +128,7 @@ window.FistBumpAPI = {
   ]);
 
   //handles job management in phase 4
+  window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "disable"]);
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
