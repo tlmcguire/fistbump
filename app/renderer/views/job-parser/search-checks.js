@@ -24,6 +24,7 @@ window.SearchChecks = {
         }
       } catch {}
     }
+    const chips = [];
     //Item 24: this posting also turned up in other saved searches.
     if (posting.seen_in_searches) {
       const chip = el("span", {class: "check-seen", text: `seen in ${posting.seen_in_searches} search${posting.seen_in_searches === 1 ? "" : "es"}`});
@@ -32,9 +33,13 @@ window.SearchChecks = {
       if (names.length) bits.push(`Also in: ${names.join(", ")}`);
       if (posting.first_seen_at) bits.push(`first spotted ${String(posting.first_seen_at).slice(0, 10)}`);
       if (bits.length) chip.title = bits.join(" · ");
-      return el("span", {class: "check-seen-row"}, node, chip);
+      chips.push(chip);
     }
-    return node;
+    //Item 68: posting lifecycle signals.
+    for (const signal of window.Hints?.lifecycle(posting.lifecycle) || []) {
+      chips.push(el("span", {class: `check-lifecycle check-lifecycle-${signal.kind}`, text: signal.text, title: signal.detail}));
+    }
+    return chips.length ? el("span", {class: "check-seen-row"}, node, ...chips) : node;
   },
 
   open(entry, schedule, onChange) {

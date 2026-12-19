@@ -170,13 +170,19 @@
         ];
         const state = job.trashed_at ? "This job is in the Trash. Restore it to keep it."
           : job.archived_at ? "This job is archived: hidden from Saved jobs, nothing deleted." : "";
+        //Item 68: what the board posting has been doing since searches first saw it.
+        const signals = window.Hints?.lifecycle(job.lifecycle) || [];
         fill(parts.hero,
           backLink(),
           el("h1", {id: "job3-title", class: "display-xl", translate: "no"},
             words.length ? `${words.join(" ")} ` : "", el("span", {class: "underlined"}, lastWord, ink("underline"))),
           el("div", {class: "job3-facts"}, facts),
           el("div", {class: "glance-reqs", hidden: true, "aria-label": "What the posting asks for"}),
-          state ? el("p", {class: "job3-state", text: state}) : null);
+          state ? el("p", {class: "job3-state", text: state}) : null,
+          signals.length ? el("div", {class: "job3-lifecycle", role: "note", "aria-label": "Posting history"},
+            el("span", {class: "ink-2", text: "Posting history"}),
+            signals.map(s => el("span", {class: `tag job3-lifecycle-${s.kind}`, text: s.text, title: s.detail})),
+            el("ul", {class: "ink-2 job3-lifecycle-detail"}, signals.map(s => el("li", {text: s.detail})))) : null);
       }
 
       //Tailor opens on this job, and its Back button returns here.

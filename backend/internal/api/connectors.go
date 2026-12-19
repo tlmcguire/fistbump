@@ -178,8 +178,12 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 	if err != nil {
 		return err
 	}
+	// Item 68: a live search's postings are sightings too, recorded before reading
+	// the signals back so a change this search found shows at once.
+	s.recordLifecycle(r.Context(), result.Postings, time.Now())
 	// Item 24: a live search has no search of its own, so every sighting counts.
 	s.enrichSeen(r.Context(), result.Postings, 0)
+	s.enrichLifecycle(r.Context(), result.Postings)
 	writeJSON(w, http.StatusOK, result)
 	return nil
 }

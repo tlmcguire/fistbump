@@ -897,4 +897,14 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+  // Item 68: posting lifecycle signals
+  "Posting history": "Verlauf der Anzeige",
+  "Reposted": "Neu ausgeschrieben",
+  "Live {0} days": "Seit {0} Tagen online",
+  "Requirements changed": "Anforderungen geändert",
+  "No longer listed": "Nicht mehr gelistet",
+  "Came back after it was gone, or under a new ID ({0}).": "Nach dem Verschwinden wieder da oder unter neuer ID ({0}).",
+  "First seen {0}. A posting open this long may be a ghost job.": "Zuerst gesehen am {0}. Eine so lange offene Anzeige kann eine Geisterstelle sein.",
+  "Its requirements changed on {0}. Check what is new before applying.": "Die Anforderungen haben sich am {0} geändert. Prüfe vor der Bewerbung, was neu ist.",
+  "A complete check stopped finding it on {0}. It may be filled.": "Eine vollständige Prüfung findet sie seit dem {0} nicht mehr. Die Stelle ist vielleicht besetzt.",
 });

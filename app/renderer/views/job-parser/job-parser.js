@@ -970,6 +970,13 @@ window.JobParser = {
             if (bits.length) seen.title = bits.join(" · ");
             body.append(seen);
           }
+          //Item 68: what the posting has been doing over time — reposted, live a long time, requirements changed, gone.
+          for (const signal of window.Hints?.lifecycle(result.lifecycle) || []) {
+            const chip = el("small", signal.text);
+            chip.className = `result-state result-lifecycle result-lifecycle-${signal.kind}`;
+            chip.title = signal.detail;
+            body.append(chip);
+          }
 
           //says what state the job is in, so an archived job and a trashed job do not look alike
           if (result.trashed_at || result.archived_at) {

@@ -35,6 +35,7 @@ func (s *Server) savedScheduleGet(w http.ResponseWriter, r *http.Request) error 
 		var result connectors.SearchResult
 		if err := json.Unmarshal(schedule.LatestResult, &result); err == nil {
 			s.enrichSeen(r.Context(), result.Postings, id)
+			s.enrichLifecycle(r.Context(), result.Postings)
 			if schedule.LatestResult, err = json.Marshal(result); err != nil {
 				return err
 			}
@@ -256,6 +257,7 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 	if err != nil {
 		return connectors.SearchResult{}, 0, err
 	}
+	started := time.Now()
 	result, err := s.runSearch(ctx, q)
 	if err != nil || ctx.Err() != nil {
 		if err == nil {
@@ -286,6 +288,12 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 		seenKeys = append(seenKeys, searchSeenKey(result.Postings[i]))
 	}
 	_ = s.store.RecordSearchSeen(ctx, search.ID, seenKeys, time.Now())
+	// Item 68: lifecycle sightings (the raw text is still here for the requirements
+	// hash), then what a complete check of the same query no longer returns.
+	s.recordLifecycle(ctx, result.Postings, time.Now())
+	if hasSnapshot {
+		s.markVanished(ctx, previous, result, started, time.Now())
+	}
 	known, err := s.store.SearchObservedFacts(ctx, id, ids)
 	if err != nil {
 		return connectors.SearchResult{}, 0, err

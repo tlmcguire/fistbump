@@ -84,7 +84,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Scam-posting heuristics** — free-mail domains, "training fee" language, company-domain mismatch → local warning chip.
 
 ### Discovery signal quality
-- ★ **Posting lifecycle signals** — ghost-job/repost detection (live 90+ days, reappearing after vanishing), posting-change watchdog (content hash → "requirements changed"), posting-vanished detection ("likely filled", pairs with the shipped notifications).
+- ★ **Posting lifecycle signals** — ghost-job/repost detection (live 90+ days, reappearing after vanishing), posting-change watchdog (content hash → "requirements changed"), posting-vanished detection ("likely filled", pairs with the shipped notifications). *Promoted as item 68 — see [plans/68-posting-lifecycle-signals.md](plans/68-posting-lifecycle-signals.md).*
 - ★ **Company ATS auto-discovery** — probe a company's career page to detect which ATS it runs and auto-add the board; turns watchlists (25) into automatic coverage.
 - **EU connector family** — Personio, Teamtailor, Homepage (the dominant European ATSes); extends item 19.
 - **"More like this"** — similar jobs from one posting via the opt-in semantic search.
