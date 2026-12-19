@@ -1,5 +1,18 @@
 // German. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("de", {
+  "Where the space goes": "Wohin der Speicher geht",
+  "Each part of the database and your models, measured from what they really use. Caches and indexes can be cleared on their own and are rebuilt when needed. Your own records are never cleared here.": "Jeder Teil der Datenbank und Ihre Modelle, gemessen am tatsächlich belegten Platz. Caches und Indizes lassen sich einzeln leeren und werden bei Bedarf neu aufgebaut. Ihre eigenen Daten werden hier nie gelöscht.",
+  "Clear this?": "Das leeren?",
+  "Embedding cache": "Embedding-Cache",
+  "Listing index": "Angebotsindex",
+  "Tailored resumes": "Angepasste Lebensläufe",
+  "Everything else in the database": "Alles Übrige in der Datenbank",
+  "Downloaded models. The one in use is never removed.": "Heruntergeladene Modelle. Das verwendete wird nie entfernt.",
+  "Text vectors kept so matching is fast. They are rebuilt when needed.": "Textvektoren für schnellen Abgleich. Sie werden bei Bedarf neu aufgebaut.",
+  "A search index over the job catalog. It is rebuilt on the next search.": "Ein Suchindex über den Stellenkatalog. Er wird bei der nächsten Suche neu aufgebaut.",
+  "Board listings, descriptions and logos kept for a day.": "Angebote, Beschreibungen und Logos der Boards, einen Tag lang gespeichert.",
+  "Your work. Cleanup never removes it.": "Ihre Arbeit. Die Bereinigung entfernt sie nie.",
+  "Jobs, applications, resumes, drafts and settings. Cleanup never removes your applications or resumes.": "Stellen, Bewerbungen, Lebensläufe, Entwürfe und Einstellungen. Die Bereinigung entfernt nie Ihre Bewerbungen oder Lebensläufe.",
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "Custom": "Eigene",
   "pages": "Seiten",

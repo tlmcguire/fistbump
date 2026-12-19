@@ -3095,3 +3095,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Storage breakdown (item 59) */
+:root .v3 .storage-breakdown { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+:root .v3 .storage-breakdown li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+:root .v3 .storage-cat-head { grid-column: 1; display: flex; justify-content: space-between; gap: 10px; }
+:root .v3 .storage-bar { grid-column: 1; height: 6px; border-radius: 3px; background: color-mix(in oklab, currentColor 12%, transparent); overflow: hidden; margin: 4px 0; }
+:root .v3 .storage-bar span { display: block; height: 100%; background: #f4b63f; }
+:root .v3 .storage-breakdown li > p { grid-column: 1; margin: 0; font-size: 12.5px; }
+:root .v3 .storage-clear { grid-column: 2; grid-row: 1 / span 3; }

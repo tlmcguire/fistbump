@@ -190,16 +190,16 @@ Home already says "the one thing to do next." Add an estimated effort per item (
 ## Phase P — Data & resilience
 Local-first means the user owns the data. These items make storage visible, backups verifiable, and the supply chain auditable.
 
-### 59. Storage dashboard — effort S
+### 59. Storage dashboard — effort S — **shipped**
 NFR-5 caps install size, but users can't see what's eating disk. A Settings panel showing model weights, `embedding_cache`, `listing_index`, and tailored resumes, with one-click cleanup.
 **Build**
-- [ ] Measure sizes of models, embedding cache, listing index, and tailored resumes.
-- [ ] A Storage panel in Settings with per-category sizes.
-- [ ] Safe cleanup actions (cache/model) with confirmation.
+- [x] Measure sizes of models, embedding cache, listing index, and tailored resumes.
+- [x] A Storage panel in Settings with per-category sizes.
+- [x] Safe cleanup actions (cache/model) with confirmation.
 **Acceptance**
-- [ ] Sizes reflect real on-disk usage.
-- [ ] Cleanup removes only safe-to-remove caches and never resumes/applications.
-- [ ] The panel works offline.
+- [x] Sizes reflect real on-disk usage.
+- [x] Cleanup removes only safe-to-remove caches and never resumes/applications.
+- [x] The panel works offline.
 
 ### 60. Backup restore drill — effort S
 Sealed intel backups and JSON export (item 38) ship. Add a "test my backup" that restores the JSON export into a scratch DB and verifies counts, without touching real data.
