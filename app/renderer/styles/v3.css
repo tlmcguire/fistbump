@@ -3095,3 +3095,9 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Quiet hours (item 57) */
+.quiet-times { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; font-size: 13px; }
+.quiet-times label { display: inline-flex; align-items: center; gap: 6px; }
+.quiet-urgent { display: grid; gap: 6px; margin-top: 6px; }
+.quiet-urgent-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
