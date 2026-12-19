@@ -85,7 +85,9 @@ func TestCareerTracks(t *testing.T) {
 	if rec := apiJSON(t, s, http.MethodPost, "/v1/tailored-resumes", map[string]any{"job_id": mainJob}); rec.Code != http.StatusCreated {
 		t.Fatalf("tailor on master: %d %s", rec.Code, rec.Body)
 	}
-	lib := func(q string) string { return apiJSON(t, s, http.MethodGet, "/v1/tailored-library"+q, nil).Body.String() }
+	lib := func(q string) string {
+		return apiJSON(t, s, http.MethodGet, "/v1/tailored-library"+q, nil).Body.String()
+	}
 	if got := lib("?track=" + tid); !strings.Contains(got, "Platform") || strings.Contains(got, "Backend") {
 		t.Errorf("track library = %s", got)
 	}
