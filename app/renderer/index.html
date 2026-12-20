@@ -325,6 +325,14 @@
                             </fieldset>
 
                             <fieldset class="filter-group">
+                                <legend>Already handled</legend>
+                                <div class="filter-grid">
+                                    <label class="check"><input id="search-hide-saved" type="checkbox"> Hide jobs I've saved</label>
+                                    <label class="check"><input id="search-hide-seen" type="checkbox"> Hide jobs I've already seen</label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="filter-group">
                                 <legend>Your resume</legend>
                                 <div class="filter-grid">
                                     <label class="check"><input id="search-use-resume" type="checkbox" checked> Match with my resume</label>
@@ -1101,6 +1109,7 @@
                         <div id="state-results" class="state" hidden>
                             <div class="results-head">
                                 <p id="result-counts"></p>
+                                <p id="result-hidden" class="result-hidden" hidden><span></span> <button type="button" class="link-button">Show them</button></p>
                                 <label class="sort group-toggle"><input id="group-by-company" type="checkbox"> Group by company</label>
                                 <label class="sort">Sort
                                     <select id="result-sort">

@@ -275,11 +275,46 @@ window.JobParser = {
         if (id) displayPosting({...open, id}, fromResults);
       };
 
+      //Item 82: the saved job a result row stands for, from this session's saves or the backend's match on key or link
+      const savedJobIdFor = key => savedByListing.get(key) || results?.postings?.find(r => keyOf(r) === key)?.saved_job_id || 0;
+      //the "Saved" tag opens the job it stands for
+      const linkSavedChip = (chip, id) => {
+        if (!chip || !id || chip.dataset.jobId === String(id)) return;
+        chip.dataset.jobId = String(id);
+        chip.setAttribute("role", "link");
+        chip.tabIndex = 0;
+        chip.title = "Open the saved job";
+        const open = event => {
+          event.stopPropagation(); //the row would open the listing instead
+          event.preventDefault();
+          window.JobParser.openJob(id);
+        };
+        chip.addEventListener("click", open);
+        chip.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") open(event); });
+      };
+      //Item 82: "N hidden · Show them" beside the count, when hide_saved or hide_seen left postings out
+      const renderHiddenNote = data => {
+        const saved = data.hidden_saved || 0;
+        const seen = data.hidden_seen || 0;
+        const host = $("result-hidden");
+        host.hidden = saved + seen === 0;
+        if (host.hidden) return;
+        host.querySelector("span").textContent = window.I18n.t("{0} hidden", (saved + seen).toLocaleString());
+        host.querySelector("span").title = [saved && window.I18n.t("{0} already saved", saved), seen && window.I18n.t("{0} already seen", seen)].filter(Boolean).join(" · ");
+      };
+      //reruns the search with the hiding that left postings out switched off
+      const showHidden = () => {
+        if (results?.hidden_saved) $("search-hide-saved").checked = false;
+        if (results?.hidden_seen) $("search-hide-seen").checked = false;
+        saveForm();
+        searchForm.requestSubmit();
+      };
+
       //a small "Saved" tag on the result rows that are already saved jobs
       const markSavedRows = () => {
         for (const row of document.querySelectorAll("#result-list .result")) {
           const body = row.querySelector(".result-body");
-          const saved = savedByListing.has(row.dataset.key);
+          const saved = savedByListing.has(row.dataset.key) || Boolean(savedJobIdFor(row.dataset.key));
           const tag = body.querySelector(".result-saved");
           if (saved && !tag) {
             const small = document.createElement("small");
@@ -289,6 +324,7 @@ window.JobParser = {
           } else if (!saved && tag) {
             tag.remove();
           }
+          linkSavedChip(body.querySelector(".result-saved"), savedJobIdFor(row.dataset.key));
           //a saved listing whose title, place or pay differs from what was saved says so
           const posting = results?.postings?.find(r => keyOf(r) === row.dataset.key);
           const diff = saved && posting ? window.Hints.changes(savedJobs.get(row.dataset.key), posting) : [];
@@ -1145,6 +1181,8 @@ window.JobParser = {
         else if (q.pay_min) add(`Pay at least ${payLabel(q.pay_min)} (converted)`, ["search-pay-min"]);
         else if (q.pay_max) add(`Pay up to ${payLabel(q.pay_max)} (converted)`, ["search-pay-max"]);
         if (q.require_pay) add("Pay must be listed", ["search-require-pay"]);
+        if (q.hide_saved) add("Hiding saved jobs", ["search-hide-saved"]);
+        if (q.hide_seen) add("Hiding seen jobs", ["search-hide-seen"]);
         if (q.exclude?.length) add(`Without ${q.exclude.join(", ")}`, ["search-exclude"]);
         if (q.skills?.length) add(`Requires ${q.skills.join(", ")}`, ["search-skills", "search-skills-scope"]);
         if (q.use_resume === false) add("Resume not used", ["search-use-resume"]);
@@ -1359,6 +1397,7 @@ window.JobParser = {
         $("result-counts").textContent = `${data.matched.toLocaleString()}${data.partial ? "+" : ""} ${data.matched === 1 && !data.partial ? "match" : "matches"}` +
           ` \u00b7 ${count(data.boards_searched, "board", "boards")}`;
         $("result-counts").title = `${count(data.postings_scanned, "posting", "postings")} read on ${count(data.boards_searched, "board", "boards")}`;
+        renderHiddenNote(data);
         const {note, empty} = describeSearch(data, searchedQuery);
         const titleNote = data.expanded_titles?.length ? `Related titles searched: ${data.expanded_titles.join(", ")}.` : "";
         $("result-note").hidden = !note && !titleNote;
@@ -1828,6 +1867,8 @@ window.JobParser = {
           pay_min: pay("search-pay-min"),
           pay_max: pay("search-pay-max"),
           require_pay: $("search-require-pay").checked,
+          ...($("search-hide-saved").checked ? {hide_saved: true} : {}),
+          ...($("search-hide-seen").checked ? {hide_seen: true} : {}),
           use_resume: $("search-use-resume").checked,
           min_fit: $("search-use-resume").checked ? number("search-min-fit") : 0,
           max_missing: !$("search-use-resume").checked || $("search-max-missing").value === "" ? null : number("search-max-missing"),
@@ -1855,6 +1896,7 @@ window.JobParser = {
         const searchFields = readFields();
         const pinned = findSavedSearch(searchFields);
         activePinnedId = pinned?.id ?? null;
+        if (query.hide_seen && pinned) query.search_id = pinned.id; //item 82: a saved search's own results never count as seen
         activePinnedSeen = pinned ? new Set(pinned.seen_keys || []) : null;
         activePinnedVersions = new Set((pinned?.seen_keys || []).filter(key => key.includes("::facts::")).map(key => key.split("::facts::")[0]));
         $("result-new-only").checked = false;
@@ -1874,6 +1916,7 @@ window.JobParser = {
         });
       });
 
+      $("result-hidden").querySelector("button").addEventListener("click", showHidden);
       $("back-to-results").addEventListener("click", () => main.classList.remove("has-detail"));
       $("reload-listing").addEventListener("click", reloadPosting);
       $("try-again").addEventListener("click", () => searchRetry ? searchRetry() : selectTab("find"));
@@ -2678,7 +2721,7 @@ window.JobParser = {
       $("search-source").addEventListener("change", syncDiscoveryFeeds);
       const ELIGIBILITY_FIELDS = ["search-remote-country", "search-sponsorship", "search-max-required-years"];
       const FILTER_IDS = [...ELIGIBILITY_FIELDS, "search-title-expression", ...DISCOVERY_FEEDS.map(feedField), "search-radius", "search-company", "search-source", "search-include-community", "search-industry", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-posted",
-        "search-pay-min", "search-pay-max", "search-exclude", "search-skills", "search-require-pay", "search-min-fit", "search-max-missing",
+        "search-pay-min", "search-pay-max", "search-exclude", "search-skills", "search-require-pay", "search-hide-saved", "search-hide-seen", "search-min-fit", "search-max-missing",
         "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const filterInUse = id => {
         const field = $(id);
@@ -2742,7 +2785,7 @@ window.JobParser = {
 
       //the search form is kept between launches; pay and word boxes are text, the rest are selects and a checkbox
       const FORM_IDS = [...ELIGIBILITY_FIELDS, "search-title-expression", "search-unknown-eligibility", ...DISCOVERY_FEEDS.map(feedField), "search-discovery-depth", "search-keywords", "search-location", "search-radius", "search-company", "search-source", "search-include-community", "search-work-mode", "search-clearance", "search-employment-type", "search-expand-titles", "search-industry",
-        "search-posted", "search-pay-min", "search-pay-max", "search-exclude", "search-skills", "search-skills-scope", "search-require-pay", "search-use-resume",
+        "search-posted", "search-pay-min", "search-pay-max", "search-exclude", "search-skills", "search-skills-scope", "search-require-pay", "search-hide-saved", "search-hide-seen", "search-use-resume",
         "search-min-fit", "search-max-missing", "search-use-ratings", "search-min-pay-rating", "search-min-benefits", "search-min-living"];
       const FORM_KEY = "fistbump.search-form";
 
