@@ -389,11 +389,29 @@
 
   const openSavedJob = id => window.JobPage.open(id);
 
+  // ---------- The cards, for the layout (item 86) ----------
+
+  //Each card Home draws has a stable id. The default order is today's layout, so nothing moves until the person
+  //edits it. A card added elsewhere registers itself the same way (see js/home-layout.js) and Home draws it.
+  function registerCards() {
+    const add = window.HomeLayout?.register;
+    if (!add) return;
+    add({id: "hero", label: "Greeting and next step", hide: false}); //it holds the page's heading, so it stays
+    add({id: "scene", label: "Pico"});
+    add({id: "activity", label: "Search activity"});
+    add({id: "week", label: "Next 7 days"});
+    add({id: "pipe", label: "Your jobs"});
+    add({id: "matches", label: "New matches"});
+  }
+  registerCards();
+
   // ---------- The view ----------
 
   function mount(container) {
     container.classList.add("v3", "home3");
     const scroll = el("div", {class: "home3-scroll"});
+    //the Edit layout bar or panel sits above the grid and outlives every redraw of the cards
+    const grid = el("div", {class: "home3-grid"});
     container.replaceChildren(scroll);
 
     let seq = 0;
@@ -423,6 +441,11 @@
     }
 
     let parts = {};
+    const editor = window.HomeLayoutEditor?.create({
+      cards: () => window.HomeLayout.list().filter(c => parts[c.id]),
+      changed: () => placeCards(lastState),
+    });
+    let lastState = null;
 
     let checksRequest = 0;
     let activityKey;
@@ -529,8 +552,14 @@
         pipe: el("section", {class: "home3-pipe", "aria-labelledby": "home-pipe-h"}),
         matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
       };
-      scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, parts.activity,
-        p ? [parts.week, parts.pipe, parts.matches] : howItWorks()));
+      for (const c of window.HomeLayout?.list() || []) {
+        if (c.build && !parts[c.id]) {
+          try { parts[c.id] = c.build({state, refresh}); } catch { /* one broken card does not stop Home */ }
+        }
+      }
+      lastState = state;
+      scroll.replaceChildren(...(p && editor ? [editor.node, grid] : [grid]));
+      placeCards(state);
       fillHero(state);
       fillScene(state);
       activityKey = undefined;
@@ -541,6 +570,19 @@
       fillPipe(state);
       renderMatches(p);
       window.UI?.stagger?.(scroll.querySelector(".home3-grid"), 45, 6);
+    }
+
+    //The grid holds the cards in the saved order, minus the hidden ones. The first-run screen has no layout.
+    function placeCards(state) {
+      if (!state) return;
+      if (!state.master.profile) {
+        grid.replaceChildren(parts.hero, parts.scene, parts.activity, howItWorks());
+        return;
+      }
+      const layout = window.HomeLayout.resolve(window.Prefs.get("homeLayout"), window.HomeLayout.list().filter(c => parts[c.id]).map(c => c.id));
+      const locked = id => window.HomeLayout.get(id)?.hide === false;
+      grid.replaceChildren(...layout.order.filter(id => !layout.hidden.includes(id) || locked(id)).map(id => parts[id]));
+      editor?.refresh();
     }
 
     // ----- The journey: where you are between a blank profile and an interview -----

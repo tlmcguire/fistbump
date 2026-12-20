@@ -159,7 +159,7 @@ A fourth pass. Each idea was checked against the code first, and anything that a
 - **Interview outcome & lessons journal** — record what happened in each interview, the feedback received, and lessons for the next round; distinct from the existing prep questions and the stage timeline.
 - **Multi-track / parallel job searches** — run and keep separate several searches (say “senior backend” and “staff platform”) with their own saved queries, results, and stats; no multi-track support exists.
 - **Application goal & streak** — set a weekly application goal and show progress plus a streak on Home to build momentum; no goal/target exists.
-- **Customizable Home layout** — pin, reorder, or hide Home cards so the dashboard matches how the person works; no widget customization exists.
+- **Customizable Home layout** — pin, reorder, or hide Home cards so the dashboard matches how the person works; no widget customization exists. *Promoted as item 86: see [plans/86-customizable-home-layout.md](plans/86-customizable-home-layout.md).*
 - **Advanced search operators** — Boolean, site, and skill operators in the search bar to narrow queries precisely; no operator syntax exists.
 - **Source attribution analytics** — show which sources (boards, ATS, pastes) produce the best-fit jobs and applications, so effort goes where it pays; no attribution analytics exists.
 - **DB integrity check & guided self-repair** — a periodic integrity check with guided repair and a clear report; only legacy-row fixes exist, no integrity check.

@@ -42,6 +42,7 @@ window.Prefs = (() => {
     pdfStyle: "classic",     // classic | modern | minimal | compact | executive
     resumePages: 1,          // the length the resume should fit, in pages: 1, 2, or a custom number up to 10
     notifyUpdates: true,     // look for a new version when Fistbump opens, and say so
+    homeLayout: {order: [], hidden: [], pinned: []}, // Home cards: ids in the person's order, the hidden ones and the pinned ones; empty is the default layout (js/home-layout.js)
     onboarded: false,        // the first-run setup has been finished or left (js/wizard.js)
     skippedUpdate: "",       // a version the user chose not to hear about again
   };
@@ -72,12 +73,22 @@ window.Prefs = (() => {
     resumePages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   };
 
+  //Prefs whose value is not one of a short list: each reduces what was saved to a valid value, or undefined to refuse it.
+  const idList = v => Array.isArray(v) ? [...new Set(v.filter(id => typeof id === "string" && id && id.length <= 64))].slice(0, 60) : [];
+  const CLEAN = {
+    homeLayout: v => v && typeof v === "object" && !Array.isArray(v)
+      ? {order: idList(v.order), hidden: idList(v.hidden), pinned: idList(v.pinned)} : undefined,
+  };
+
   let values = {...DEFAULTS};
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
     for (const [key, value] of Object.entries(saved)) {
       if (!(key in DEFAULTS)) continue;
-      if (ALLOWED[key] ? ALLOWED[key].includes(value) : typeof value === typeof DEFAULTS[key]) values[key] = value;
+      if (CLEAN[key]) {
+        const clean = CLEAN[key](value);
+        if (clean !== undefined) values[key] = clean;
+      } else if (ALLOWED[key] ? ALLOWED[key].includes(value) : typeof value === typeof DEFAULTS[key]) values[key] = value;
     }
   } catch {
     //unreadable preferences fall back to the defaults
@@ -139,6 +150,10 @@ window.Prefs = (() => {
     set(key, value) {
       if (!(key in DEFAULTS)) return;
       if (ALLOWED[key] && !ALLOWED[key].includes(value)) return;
+      if (CLEAN[key]) {
+        value = CLEAN[key](value);
+        if (value === undefined) return;
+      }
       values = {...values, [key]: value};
       try {
         localStorage.setItem(KEY, JSON.stringify(values));

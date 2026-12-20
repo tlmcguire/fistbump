@@ -744,6 +744,30 @@
   :root .v3 .home3-day { flex-basis: 33%; }
 }
 
+/* Edit layout (item 86): a quiet bar above the cards, and a panel listing them with move, pin and hide. */
+:root .v3 .home3-layout-host { max-width: 1500px; margin: 0 auto; padding: 10px var(--page-gutter) 0; }
+:root .v3 .home3-layout-bar { display: flex; justify-content: flex-end; }
+:root .v3 .home3-layout-bar .btn-text { color: var(--on-canvas-2, var(--on-canvas)); font-size: 13px; }
+:root .v3 .home3-layout { padding: 14px 20px 16px; }
+:root .v3 .home3-layout .paper-head { padding: 0; }
+:root .v3 .home3-layout-note { margin: 4px 0 10px; font-size: 13px; }
+:root .v3 .home3-layout-list, :root .v3 .home3-layout-hidden { list-style: none; margin: 0; padding: 0; border-top: 1.5px dashed var(--rule); }
+:root .v3 .home3-layout-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 6px 4px; border-bottom: 1.5px dashed var(--rule); background: var(--paper); color: var(--ink);
+}
+:root .v3 .home3-layout-row.pinned { border-left: 3px solid var(--mark); }
+:root .v3 .home3-layout-row.dragging { position: relative; z-index: 2; box-shadow: var(--shadow-control); cursor: grabbing; }
+:root .v3 .home3-layout-grip { cursor: grab; color: var(--ink-2); letter-spacing: -2px; padding: 4px 6px; user-select: none; touch-action: none; }
+:root .v3 .home3-layout-name { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+:root .v3 .home3-layout-acts { display: flex; flex-wrap: wrap; gap: 2px; }
+:root .v3 .home3-layout-act { min-height: 32px; padding: 4px 8px; font-size: 13px; }
+:root .v3 .home3-layout-act:disabled { opacity: .4; }
+:root .v3 .home3-layout-sub { margin: 14px 0 4px; font-size: 14px; }
+:root .v3 .home3-layout-none { margin: 2px 0 0; font-size: 13px; }
+:root .v3 .home3-layout-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
+/* No animation here: a dragged row follows the pointer directly, and every other change is instant, so reduced motion needs no override. */
+
 /* First run: how Fistbump works, three steps across one panel. */
 :root .v3 .home3-how { grid-column: 1 / -1; }
 :root .v3 .home3-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1.5px dashed var(--rule); }
