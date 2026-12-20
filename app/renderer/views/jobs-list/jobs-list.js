@@ -321,7 +321,10 @@
         move.addEventListener("change", () => {
           if (move.value) runBatch(chosen, "stage", move.value);
         });
-        return el("div", {class: "jl3-bulk"}, el("b", {text: `${n} selected`}),
+        const compare = el("button", {type: "button", class: "btn jl3-compare", text: "Compare",
+          disabled: n < 2 || n > window.JobCompare.MAX, title: "Select 2 or 3 jobs to compare side by side",
+          onclick: event => window.JobCompare.open(chosen.map(e => e.job.id), {opener: event.currentTarget})});
+        return el("div", {class: "jl3-bulk"}, el("b", {text: `${n} selected`}), compare,
           closed ? [
             chosen.some(e => e.gone || e.app?.archived_at)
               ? el("button", {type: "button", class: "btn", text: "Restore", onclick: () => runBatch(chosen.filter(e => e.gone || e.app?.archived_at), "restore")})
