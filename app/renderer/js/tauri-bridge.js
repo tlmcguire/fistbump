@@ -348,6 +348,7 @@
       create: (body) => call('applications:create', body),
       get: (id) => call('applications:get', id),
       events: (id) => call('applications:events', id),
+      journey: (id) => call('applications:journey', id),
       update: (id, patch) => call('applications:update', id, patch),
       delete: (id) => call('applications:delete', id),
       bulkStatus: (ids, status) => call('applications:bulkStatus', ids, status),

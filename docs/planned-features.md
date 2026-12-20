@@ -148,7 +148,7 @@ A third pass; these complement rounds 1–2 and the items above rather than repe
 - **Achievements gallery** — the transient Pico milestone toasts exist; add a durable collection of milestones earned (first tailored resume, 10th application, first interview, first offer) using the existing award art, so progress feels permanent.
 - **Manual application batch queue** — select several results and queue fit-checks + tailored-resume drafts in one pass, reviewed as a group; extends the shipped auto-tailor queue (item 16) to deliberate bulk work.
 - **Application deadline & portal notes** — per-application portal link, deadline, and “last touched” reminder, surfaced in Home's “what needs you.”
-- **Application journey timeline** — a visual saved→applied→interview→offer timeline per application with dates and gaps, exportable for career services or self-review.
+- **Application journey timeline** — a visual saved→applied→interview→offer timeline per application with dates and gaps, exportable for career services or self-review. *Promoted as item 85: [plan](plans/85-application-journey-timeline.md).*
 - **Screen-reader pass for AI streaming & the tailor loop** — announce streaming text and diff accept/reject states via ARIA live regions; verify the tailor keyboard loop is fully keyboard + screen-reader operable (WCAG 2.1 AA target).
 - **Text-scaling control** — a user font-size scale independent of the 23 themes that keeps layout intact, for comfortable reading.
 - **Backup-to-folder sync** — opt-in: point Fistbump at a folder the user already syncs (Syncthing/iCloud/Dropbox) and keep the SQLite + exports there, conflict-safe; user-owned, no new service, built on the shipped JSON export and sealed backups.
