@@ -17,6 +17,8 @@ JSON field names match column names in [schema.md](schema.md). The "DB" column l
 - stderr: logs. Request logs never include `Authorization` or request bodies for secret-bearing routes.
 - The process exits when stdin closes.
 
+**Other callers.** The command line ([cli.md](cli.md)) is a second front end for the agent routes (`/v1/agent/...`): it reads `.agent-endpoint.json` from the data directory, checks `X-Fistbump-Instance`, and sends a connection token created in Settings. It adds no routes.
+
 **Formats**
 - Integer ids. Dates are `YYYY-MM-DD`. Timestamps are RFC 3339 UTC.
 - SQL `NULL` is JSON `null`. JSON columns (`skills`, `target_positions`, and others) are JSON arrays.
