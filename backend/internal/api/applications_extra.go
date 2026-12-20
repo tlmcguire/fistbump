@@ -208,6 +208,8 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		eventsByApp[ev.ApplicationID] = append(eventsByApp[ev.ApplicationID], ev)
 	}
 
+	bySpeed, basis := buildBySpeed(apps, eventsByApp, s.postingStamps(ctx, apps))
+
 	writeJSON(w, http.StatusOK, struct {
 		Total           int                `json:"total"`
 		ByStage         map[string]int     `json:"by_stage"`
@@ -216,6 +218,8 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		ByRole          []roleBucket       `json:"by_role"`
 		TimeToResponse  responseSummary    `json:"time_to_response"`
 		TimeInStage     map[string]float64 `json:"time_in_stage"`
+		BySpeed         []speedBucket      `json:"by_speed"`
+		SpeedBasis      speedBasis         `json:"speed_basis"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
@@ -224,6 +228,8 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		ByRole:          buildByRole(apps, eventsByApp),
 		TimeToResponse:  buildTimeToResponse(apps, eventsByApp),
 		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
+		BySpeed:         bySpeed,
+		SpeedBasis:      basis,
 	})
 	return nil
 }
