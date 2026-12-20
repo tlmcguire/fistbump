@@ -133,7 +133,7 @@ A follow-up pass after the Wave 6 planning; these complement items 44–64 rathe
 - **Per-task model routing** — pick the local model by task: a fast model for search triage, a careful one for tailoring; extends item 33's hardware advice.
 - **Offline degraded-mode banner** — a clear "offline — showing cached results" state when sources are unreachable, instead of silent empty lists.
 - **Role-family grouping** — group the tracker and response analytics by role family (engineer / analyst / manager) for cleaner insight.
-- **Notification routing rules** — per-event-type delivery: interview invites immediate + sound, new matches digest-only; builds on the shipped notification prefs.
+- **Notification routing rules** — per-event-type delivery: interview invites immediate + sound, new matches digest-only; builds on the shipped notification prefs. *Promoted as item 81 — see [plans/81-notification-routing-rules.md](plans/81-notification-routing-rules.md).*
 - **Structured cover-letter blocks** — a paragraph-block cover-letter editor (greeting, pitch, evidence, close) beyond the shipped one-off drafts.
 - **Tracker import from sheets** — import application history from Google Sheets / Notion exports, complementing CSV import (36) and the LinkedIn export idea.
 - **Timezone-safe interview scheduling** — schedule remote interviews with correct timezone handling and a prep countdown; distinct from `.ics` import, which creates tracker entries.

@@ -3095,3 +3095,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Settings > Notifications routing (item 81): one row per kind of notification */
+.notify-routing { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.notify-routing th, .notify-routing td { padding: 6px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25)); }
+.notify-routing thead th { font-weight: 600; font-size: 0.85em; opacity: 0.8; }
+.notify-routing tbody th { font-weight: 500; }
+.notify-routing select { max-width: 100%; }
+.notify-routing-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.notify-routing-foot input[type="time"] { width: auto; }

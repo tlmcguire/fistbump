@@ -201,7 +201,8 @@ window.AgentApprovals = {
           badgeButton.setAttribute("aria-label", pendingCount ? `Agent approvals, ${label}` : "Agent approvals");
           window.dispatchEvent(new Event("fistbump:approvals"));
           if (increased && window.Prefs.get("notifyAgentApprovals")) {
-            window.api?.desktop?.notify?.("Fistbump agent approvals", label)?.catch(() => {});
+            if (window.Desktop?.notifyKind) window.Desktop.notifyKind("agent-approvals", "Fistbump agent approvals", label);
+            else window.api?.desktop?.notify?.("Fistbump agent approvals", label)?.catch(() => {});
           }
         }
         if (countOnly) return;

@@ -25,6 +25,8 @@ type settingDef struct {
 	def     any
 	min     int
 	allowed []string
+	// check, when set, vets a string value beyond the allowed set (a JSON document, say).
+	check func(string) error
 }
 
 // knownSettings is every row of the settings table in docs/api.md.
@@ -60,6 +62,8 @@ var knownSettings = map[string]settingDef{
 	"resume.education_layout":          {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
 	"resume.section_order":             {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
 	"resume.custom_sections":           {kind: kindString, def: "[]"},
+	// Item 81: per-event delivery rules. "" means the built-in defaults (every kind immediate, no sound).
+	"notifications.routing": {kind: kindString, def: "", check: validateNotificationRouting},
 }
 
 // SettingError names the key that failed validation.
@@ -91,6 +95,11 @@ func parseSetting(key string, def settingDef, raw json.RawMessage) (any, string,
 			}
 			if !ok {
 				return nil, "", bad("must be one of %s", strings.Join(def.allowed, ", "))
+			}
+		}
+		if def.check != nil {
+			if err := def.check(v); err != nil {
+				return nil, "", bad("%s", err.Error())
 			}
 		}
 		return v, v, nil

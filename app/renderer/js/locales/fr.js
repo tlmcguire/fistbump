@@ -1,6 +1,21 @@
 // French. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("fr", {
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
+  "How each notification arrives": "Comment chaque notification arrive",
+  "Right away, held for one daily digest, or off. A kind also needs its own switch above. Until you change a row, everything arrives right away with no sound.": "Tout de suite, regroupées dans un résumé quotidien, ou désactivées. Chaque type a aussi besoin de son propre interrupteur ci-dessus. Tant que vous ne modifiez pas une ligne, tout arrive tout de suite et sans son.",
+  "Notification": "Notification",
+  "Delivery": "Livraison",
+  "Sound": "Son",
+  "Digest time": "Heure du résumé",
+  "Reset to defaults": "Rétablir les valeurs par défaut",
+  "Right away": "Tout de suite",
+  "In the daily digest": "Dans le résumé quotidien",
+  "Off": "Désactivée",
+  "Follow-ups due": "Relances à faire",
+  "Interviews today or tomorrow": "Entretiens aujourd’hui ou demain",
+  "New roles from scheduled searches": "Nouveaux postes des recherches planifiées",
+  "Model downloads finished": "Téléchargements de modèles terminés",
+  "Agent approvals waiting": "Approbations de l’agent en attente",
   "Custom": "Personnalisé",
   "pages": "pages",
   "Section title": "Titre de la section",
