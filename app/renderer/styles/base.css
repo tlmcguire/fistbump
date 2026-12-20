@@ -46,7 +46,7 @@
 
 /* Text size: the whole page scales as one, so type, spacing and layout keep their proportions. prefs.js sets
    --text-scale (0.9, 1, 1.15 or 1.3) before the first paint; it is independent of the theme. */
-html {
+html[data-text-size] {
   zoom: var(--text-scale, 1);
 }
 
