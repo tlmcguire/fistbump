@@ -121,5 +121,21 @@ window.Listing = (() => {
       make("ul", {class: "cost-source-list"}, items));
   };
 
-  return {payLine, ago, facts, glance, fillRequirements, posting, sources};
+  //The pay-vs-market chip: "12% below market" with an estimate mark, from cost.analyze's pay.market_compare.
+  //Returns null (nothing is drawn, nothing is guessed) when the posting lists no pay, the role or place cannot be
+  //placed, or the pay is not in US dollars. The text is built from fixed phrases so every language can translate it.
+  const marketChip = c => {
+    const m = c?.pay?.market_compare;
+    if (!m || !m.direction || !Number.isFinite(m.percent)) return null;
+    const pct = Math.abs(m.percent);
+    const label = m.direction === "above" ? `${pct}% above market` : m.direction === "below" ? `${pct}% below market` : "At market";
+    const tone = m.direction === "above" ? "good" : m.direction === "below" ? "bad" : "warn";
+    const money = n => `$${Math.round(Number(n) || 0).toLocaleString("en-US")}`;
+    const tip = `Estimate, not a quote. Posted midpoint ${money(m.mid)} against a market midpoint of ${money(m.market_mid)} for ${m.role || "this role"} in ${m.area}. Source: ${m.source || "bundled pay data"}, data from ${m.updated_at}.`;
+    return make("span", {class: `market-chip market-chip-${tone}`, title: tip, "data-direction": m.direction, "data-percent": String(m.percent)},
+      make("span", {class: "market-chip-label", text: label}),
+      make("span", {class: "market-chip-est", text: "estimate"}));
+  };
+
+  return {payLine, ago, facts, glance, fillRequirements, posting, sources, marketChip};
 })();

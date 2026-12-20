@@ -3095,3 +3095,11 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* item 73: pay-vs-market chip, on the job page and in the Find detail pane */
+:root .v3 .market-chip { display: inline-flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; cursor: help; }
+:root .v3 .market-chip-est { font-size: 11px; font-weight: 400; color: var(--ink-2); }
+:root .v3 .market-chip-good { background: color-mix(in srgb, var(--success) 18%, var(--paper)); border-color: color-mix(in srgb, var(--success) 48%, transparent); color: var(--success-ink); }
+:root .v3 .market-chip-warn { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn-ink); }
+:root .v3 .market-chip-bad { background: color-mix(in srgb, var(--urgent) 18%, var(--paper)); border-color: color-mix(in srgb, var(--urgent) 48%, transparent); color: var(--urgent-ink); }
+:root .v3 .market-chip-good .market-chip-est, :root .v3 .market-chip-warn .market-chip-est, :root .v3 .market-chip-bad .market-chip-est { color: inherit; opacity: .8; }
