@@ -287,7 +287,7 @@ window.I18n.add("fr", {
   "More memory than this computer has": "Plus de mémoire que cet ordinateur n'en a",
   "Appearance and accessibility": "Apparence et accessibilité", "Language": "Langue",
   "The language of menus, buttons and the explanations of suggestions. Your resume text stays as you wrote it.": "La langue des menus, des boutons et des explications des suggestions. Le texte de votre CV reste tel que vous l'avez écrit.",
-  "System": "Système", "Text size": "Taille du texte", "Makes everything in the window larger or smaller.": "Agrandit ou réduit tout le contenu de la fenêtre.",
+  "System": "Système", "The quick brown fox jumps over the lazy dog.": "Portez ce vieux whisky au juge blond qui fume.", "Text size": "Taille du texte", "Makes everything in the window larger or smaller.": "Agrandit ou réduit tout le contenu de la fenêtre.",
   "Small": "Petite", "Default": "Par défaut", "Large": "Grande", "Larger": "Plus grande", "Reduce motion": "Réduire les animations",
   "Turns off screen transitions, entrances and spinning animations.": "Désactive les transitions, les apparitions et les animations rotatives.",
   "Match system": "Suivre le système", "On": "Activé", "Off": "Désactivé", "Increase contrast": "Augmenter le contraste",

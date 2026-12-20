@@ -3095,3 +3095,16 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* ==================== Text size ====================
+   Media queries measure the real window, not the zoomed page, so at the larger text sizes the narrow-window
+   rules would never apply. These give the bar and toolbars the same room-saving choices they make when the
+   window is that much narrower. */
+:root[data-text-size="large"] .bottombar .wordmark,
+:root[data-text-size="larger"] .bottombar .wordmark { display: none; }
+:root[data-text-size="large"] .omnibox kbd,
+:root[data-text-size="larger"] .omnibox kbd { display: none; }
+:root[data-text-size="large"] .omnibox,
+:root[data-text-size="larger"] .omnibox { min-width: 150px; }
+:root[data-text-size="larger"] .bottombar { gap: 2px; }
+:root[data-text-size="larger"] .bottombar .bar-item { padding: 0 10px; }

@@ -44,6 +44,12 @@
   box-sizing: border-box;
 }
 
+/* Text size: the whole page scales as one, so type, spacing and layout keep their proportions. prefs.js sets
+   --text-scale (0.9, 1, 1.15 or 1.3) before the first paint; it is independent of the theme. */
+html {
+  zoom: var(--text-scale, 1);
+}
+
 html, body {
   height: 100%;
   margin: 0;
@@ -1540,6 +1546,8 @@ li.result * {
   font-weight: 550;
 }
 
+.setting-text p.text-size-preview { margin-top: 6px; font-style: italic; }
+.setting-text p.text-size-preview b { font-style: normal; font-variant-numeric: tabular-nums; margin-left: 6px; }
 .setting-text p {
   color: var(--muted);
   font-size: 12px;
