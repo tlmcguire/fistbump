@@ -5,6 +5,38 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 **Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Wave 1 (automation core) then shipped the rest of Phase E — items 14, 15, 16, 17, 18 and 40 — plus quick wins 20, 26 and 28, on `feat/wave1-automation-core`. Wave 3 (UX & AI feel) and Wave 4 (tracker CRM) shipped next, on `feat/wave3-ux-ai-feel` and `feat/wave4-tracker-crm`. Wave 5's fill-in items — 24, 25, 31, 32, 38 and 39 — completed the sequence on `feat/wave5-fill-in`. Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
+## Merge order of open PRs
+
+Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-20. `main` ends at migration 038.
+
+**Migrations** (a database already at a higher `user_version` skips any lower migration that merges later, so merge in number order or renumber at merge time):
+
+| Number | PR | File |
+| --- | --- | --- |
+| 039 | #104 (items 44–47) | `039_search_feedback.sql` |
+| 039 | #109 (item 49), and #110 stacked on it | `039_interview_reflections.sql` |
+| 040 | #112 (item 52) | `040_career_tracks.sql` |
+| 041 | #115 (item 54) | `041_answers_library.sql` |
+| 042 | #130 (item 68) | `042_posting_lifecycle.sql` |
+| 043 | #132 (item 69) | `043_outbound_log.sql` (`IF NOT EXISTS`, safe in any order) |
+
+- **Collision:** #104 and #109 both use 039. Merge one, then renumber the other to 044 or the next free number before it merges.
+- **Stacked:** #110 (item 50) is based on #109, not `main`. Merge #109 first, then retarget #110 to `main`.
+- Every other open PR needs no migration.
+
+**Suggested order**
+1. No migration and no shared hot files: #105, #106, #107, #126 (chores and fixes), then #122, #123, #124, #125, #121, #120.
+2. Migrations in number order: #104 or #109 (then #110), #112, #115, #130, #132 (renumber as above).
+3. Feature PRs that edit shared files, in any order, resolving conflicts as they come:
+   - `app/renderer/views/tracker/tracker.js`: #108, #110, #128, #135, #140.
+   - `app/renderer/views/job-parser/job-parser.js` (also the uncommitted Boolean search bar on `feat/boolean-search-bar`): #127, #141, #143.
+   - `app/renderer/js/listing.js`, the job page (`views/job/job.js`) and the Find detail pane: #127, #130, #134, #136.
+   - Stats response in `backend/internal/api/applications_*.go`: #128, #133, #140.
+   - Settings, prefs and locale files (es/fr/de): nearly every PR; expect trivial conflicts, and re-run the locale parity test after each merge. `prefs.js` and Appearance settings: #129, #137.
+4. Items 66–82 not listed above (#127, #129, #133, #134, #136, #137, #138, #139, #142) are independent of each other.
+
+Retarget, rebase and re-run `go test ./...`, `npm test` and `npx playwright test` after each merge; the "search profiles restore named filters" smoke spec is known to be flaky.
+
 ## Top priority — next up
 Plan: [plans/65-salary-breakdown-sankey.md](plans/65-salary-breakdown-sankey.md) · tracker slot: [wave overview](plans/wave-overview.md).
 
