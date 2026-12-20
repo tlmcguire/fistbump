@@ -7,7 +7,7 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 ## Merge order of open PRs
 
-Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-20. `main` ends at migration 038.
+Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-21. `main` ends at migration 038.
 
 **Migrations** (a database already at a higher `user_version` skips any lower migration that merges later, so merge in number order or renumber at merge time):
 
@@ -28,12 +28,15 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
 1. No migration and no shared hot files: #105, #106, #107, #126 (chores and fixes), then #122, #123, #124, #125, #121, #120.
 2. Migrations in number order: #104 or #109 (then #110), #112, #115, #130, #132 (renumber as above).
 3. Feature PRs that edit shared files, in any order, resolving conflicts as they come:
-   - `app/renderer/views/tracker/tracker.js`: #108, #110, #128, #135, #140.
-   - `app/renderer/views/job-parser/job-parser.js` (also the uncommitted Boolean search bar on `feat/boolean-search-bar`): #127, #141, #143.
+   - `app/renderer/views/tracker/tracker.js`: #108, #110, #128, #135, #140, #146, #148 (each a new function plus a small hook).
+   - `app/renderer/views/job-parser/job-parser.js` (also the uncommitted Boolean search bar on `feat/boolean-search-bar`): #127, #141, #143. #143 also touches `backend/internal/connectors/connector.go`, as do #127 and the Boolean search bar.
    - `app/renderer/js/listing.js`, the job page (`views/job/job.js`) and the Find detail pane: #127, #130, #134, #136.
-   - Stats response in `backend/internal/api/applications_*.go`: #128, #133, #140.
+   - Stats response in `backend/internal/api/applications_*.go`: #128, #133, #140, #146 (each adds its own field; #148 adds a separate `/journey` route).
+   - Home (`app/renderer/views/home/home.js`): #149 adds a card registry (`HomeLayout.register`). Merge #149 before or after #133 and #119; whichever merges second must register its card with `HomeLayout.register`, otherwise the card shows but sits outside the layout editor.
+   - Job comparison: #147 adds a Jobs-list compare dialog beside the existing Find compare dialog; they are independent.
+   - Tauri routes and the four channel files (`tauri-bridge.js`, `api.js`, `src-tauri/src/routes.rs`, `e2e/harness.js`): #134, #147, #148, #132, #131, #142; each adds its own lines.
    - Settings, prefs and locale files (es/fr/de): nearly every PR; expect trivial conflicts, and re-run the locale parity test after each merge. `prefs.js` and Appearance settings: #129, #137.
-4. Items 66–82 not listed above (#127, #129, #133, #134, #136, #137, #138, #139, #142) are independent of each other.
+4. Independent of each other apart from the shared files above: #127, #129, #133, #134, #136, #137, #138, #139, #142, #143, #145, #146, #147, #148, #149. #145 (headless CLI, `backend/cmd/fistbump-cli`) reads the agent permission table, so recheck `docs/cli.md` if #125 changes which routes each permission opens.
 
 Retarget, rebase and re-run `go test ./...`, `npm test` and `npx playwright test` after each merge; the "search profiles restore named filters" smoke spec is known to be flaky.
 
