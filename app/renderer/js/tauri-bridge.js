@@ -245,6 +245,13 @@
       importFull: (doc) => call('import:full', doc),
     },
 
+    // Item 70: the database integrity check and guided repair.
+    integrity: {
+      status: () => call('integrity:status'),
+      check: (body) => call('integrity:check', body),
+      repair: (body) => call('integrity:repair', body),
+    },
+
     app: {
       info: () => call('app:info'),
       checkForUpdates: () => call('app:check-updates'),

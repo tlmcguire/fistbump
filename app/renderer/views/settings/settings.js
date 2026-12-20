@@ -86,7 +86,7 @@ window.Settings = {
         agents: ["agents"],
         plugins: ["plugins"],
         calendar: ["calendar"],
-        data: ["privacy", "storage", "cleanup"],
+        data: ["privacy", "storage", "cleanup", "integrity"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -99,6 +99,7 @@ window.Settings = {
         "set-ai": "ollama llama local model remote openai provider inference",
         "set-calendar": "ics outlook google apple calendar",
         "set-storage": "backup restore data folder export database",
+        "set-integrity": "integrity check repair corrupt damaged database health sqlite",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];
@@ -859,6 +860,106 @@ window.Settings = {
     if (api?.platform === "darwin") $("show-data-folder").textContent = "Show in Finder";
     if (api?.platform === "win32") $("show-data-folder").textContent = "Show in Explorer";
 
+    // ---------- Database health (item 70) ----------
+    // The last check comes from the backend, which runs it at startup at most once a day. A repair
+    // names one problem, asks first, and the backend saves a full copy of the database before it.
+
+    const integrityStatus = (text, options) => setStatus("integrity-status", text, options);
+    const SEVERITY = {error: "Needs attention", warning: "Worth fixing", info: "Minor"};
+
+    const showIntegrityReport = report => {
+      const last = $("integrity-last");
+      const list = $("integrity-problems");
+      list.replaceChildren();
+      if (!report) {
+        last.textContent = "Not checked yet.";
+        list.hidden = true;
+        return;
+      }
+      const when = new Date(report.checked_at).toLocaleString();
+      const n = report.problems?.length || 0;
+      last.textContent = n === 0 ? `Last checked ${when}. No problems found.`
+        : n === 1 ? `Last checked ${when}. 1 problem found.`
+        : `Last checked ${when}. ${n} problems found.`;
+      list.hidden = n === 0;
+      for (const problem of report.problems || []) {
+        const item = document.createElement("li");
+        item.className = "integrity-problem";
+        item.dataset.severity = problem.severity;
+        item.dataset.problem = problem.id;
+        const text = document.createElement("div");
+        text.className = "setting-text";
+        const head = document.createElement("span");
+        head.className = "setting-label";
+        head.textContent = problem.title;
+        const badge = document.createElement("span");
+        badge.className = "integrity-badge";
+        badge.textContent = SEVERITY[problem.severity] || problem.severity;
+        const explanation = document.createElement("p");
+        explanation.textContent = problem.explanation;
+        const count = document.createElement("p");
+        count.className = "integrity-count";
+        count.textContent = problem.count === 1 ? "Affects 1 row." : `Affects ${problem.count} rows.`;
+        text.append(head, " ", badge, explanation, count);
+        item.append(text);
+        if (problem.repair) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "Repair";
+          button.setAttribute("aria-label", `Repair: ${problem.title}`);
+          button.addEventListener("click", () => repairIntegrity(problem, button));
+          item.append(button);
+        }
+        list.append(item);
+      }
+    };
+
+    const showIntegrity = async () => {
+      if (!api?.integrity) return;
+      const state = await api.integrity.status();
+      if (state?.error) {
+        integrityStatus(state.error.message);
+        return;
+      }
+      showIntegrityReport(state.report);
+    };
+
+    const repairIntegrity = async (problem, button) => {
+      const ok = await window.UI.ask(
+        "Fistbump saves a full copy of the database first, then makes this repair. Go ahead?",
+        {confirm: "Repair", danger: true, title: problem.title});
+      if (!ok) return;
+      button.disabled = true;
+      integrityStatus("Saving a safety copy and repairing\u2026");
+      const result = await api.integrity.repair({problem_id: problem.id, confirm: true});
+      if (result?.error) {
+        button.disabled = false;
+        integrityStatus(result.error.message);
+        return;
+      }
+      showIntegrityReport(result.report);
+      integrityStatus(`Repaired. A safety copy was saved to ${result.backup}`, {cleaned: true});
+      await showStorage();
+    };
+
+    $("integrity-check").addEventListener("click", async () => {
+      if (!api?.integrity) return;
+      const button = $("integrity-check");
+      button.disabled = true;
+      integrityStatus("Checking\u2026");
+      try {
+        const report = await api.integrity.check({full: true});
+        if (report?.error) {
+          integrityStatus(report.error.message);
+          return;
+        }
+        showIntegrityReport(report);
+        integrityStatus(report.ok ? "The database is sound." : "Check finished. See the problems below.");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
     // ---------- Local JSON backup & restore ----------
     $("backup-export")?.addEventListener("click", async () => {
       storageStatus("Creating local backup\u2026");
@@ -1508,6 +1609,7 @@ window.Settings = {
       showSources();
       showHistory();
       showStorage();
+      showIntegrity();
       showAi();
       showModels();
     };
