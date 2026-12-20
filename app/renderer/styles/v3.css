@@ -998,7 +998,7 @@
 :root .v3 .t3-change.current .t3-text { background: color-mix(in srgb, var(--mark) 16%, transparent); }
 
 /* Proof marks: added words in highlighter, removed words struck in red ink; after a decision, the result. */
-:root .v3 .t3-text ins { text-decoration: none; padding: 1px 2px; border-radius: var(--radius-xs); color: var(--ink); background: color-mix(in srgb, var(--mark) 55%, transparent); }
+:root .v3 .t3-text ins { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; padding: 1px 2px; border-radius: var(--radius-xs); color: var(--ink); background: color-mix(in srgb, var(--mark) 55%, transparent); }
 :root .v3 .t3-text del { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--urgent-ink); text-decoration-thickness: 2px; }
 :root .v3 .t3-text mark { color: inherit; background: none; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--mark) 80%, transparent); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 
@@ -3095,3 +3095,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Item 80: the shortcuts button sits quietly beside the count; the shortcuts list takes focus when it opens. */
+:root .v3 .t3-keys-btn { min-height: 28px; padding: 2px 8px; font-size: 12.5px; }
+:root .v3 .t3-help:focus-visible, :root .v3 .t3-note:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }

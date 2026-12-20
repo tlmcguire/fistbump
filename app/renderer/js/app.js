@@ -42,7 +42,7 @@ const VIEWS = {
     mount: container => window.Tailor.mount(container),
     redraw: true,
     selfAnimated: true,
-    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js", "js/worddiff.js", "js/review-keys.js", "views/diff-view/diff-view.js"],
+    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js", "js/worddiff.js", "js/review-keys.js", "js/stream-speech.js", "views/diff-view/diff-view.js"],
   },
 
   //phase 7: the application tracker, loaded again each time it is shown
