@@ -919,4 +919,12 @@ window.I18n.add("es", {
   "Show a gentle progress line and streak on Home. It counts applications by the date applied, stays on this computer, and nothing is shared.": "Muestra en Inicio una línea de progreso y una racha, con calma. Cuenta las solicitudes por su fecha de envío, se queda en este ordenador y no se comparte nada.",
   "Pick a number from 1 to 100.": "Elige un número del 1 al 100.",
   "Could not save the goal.": "No se pudo guardar el objetivo.",
+  "Less": "Menos",
+  "More": "Más",
+  "View as table": "Ver como tabla",
+  "No applications in this window yet.": "Aún no hay solicitudes en este periodo.",
+  "1 application in the last 26 weeks": "1 solicitud en las últimas 26 semanas",
+  "{0} applications in the last 26 weeks": "{0} solicitudes en las últimas 26 semanas",
+  "1 application on {0}": "1 solicitud el {0}",
+  "{0} applications on {1}": "{0} solicitudes el {1}",
 });

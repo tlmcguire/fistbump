@@ -751,7 +751,8 @@
       const pct = Math.min(100, Math.round(g.applied / g.goal * 100));
       const bar = el("div", {class: "home3-goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(g.goal),
         "aria-valuenow": String(Math.min(g.applied, g.goal)), "aria-label": "Applications this week"},
-        el("span", {style: `width:${pct}%`}));
+        el("span"));
+      bar.firstChild.style.width = `${pct}%`;
       fill(section,
         el("div", {class: "paper-head"}, el("h2", {id: "home-goal-h", text: "Weekly goal"}),
           el("a", {href: "#/jobs/settings/search/pref-weekly-goal", text: "Change goal"})),
@@ -762,7 +763,30 @@
             bar,
             g.streak > 0 ? el("p", {class: "home3-goal-streak ink-2", id: "home-goal-streak",
               text: g.streak === 1 ? "1 week in a row" : `${g.streak} weeks in a row`}) : null,
-            g.met ? el("p", {class: "home3-goal-line", id: "home-goal-line", text: "You hit your goal this week. Nicely done."}) : null)));
+            g.met ? el("p", {class: "home3-goal-line", id: "home-goal-line", text: "You hit your goal this week. Nicely done."}) : null)),
+        heatmap(g.days || []));
+    }
+
+    //A contribution-graph style grid: one square per day, a column per week (Monday first), four shades.
+    function heatmap(days) {
+      const dayLabel = iso => new Date(`${iso}T12:00`).toLocaleDateString(locale(), {weekday: "short", day: "numeric", month: "short"});
+      const tip = d => d.count === 1 ? `1 application on ${dayLabel(d.date)}` : `${d.count} applications on ${dayLabel(d.date)}`;
+      const total = days.reduce((n, d) => n + d.count, 0);
+      const busy = days.filter(d => d.count > 0);
+      const label = total === 1 ? "1 application in the last 26 weeks" : `${total} applications in the last 26 weeks`;
+      return el("div", {class: "home3-heat"},
+        el("div", {class: "home3-heat-grid", id: "home-heatmap", role: "img", "aria-label": label},
+          days.map(d => el("span", {class: `home3-heat-cell lv${d.level}`, "data-date": d.date, "data-count": String(d.count), title: tip(d)}))),
+        el("div", {class: "home3-heat-foot"},
+          el("span", {class: "ink-2", text: label}),
+          el("span", {class: "home3-heat-legend", "aria-hidden": "true"},
+            el("span", {text: "Less"}), [0, 1, 2, 3, 4].map(n => el("span", {class: `home3-heat-cell lv${n}`})), el("span", {text: "More"}))),
+        el("details", {class: "home3-heat-table"},
+          el("summary", {text: "View as table"}),
+          busy.length ? el("table", {},
+            el("thead", {}, el("tr", {}, el("th", {text: "Day"}), el("th", {text: "Applications"}))),
+            el("tbody", {}, busy.map(d => el("tr", {}, el("td", {text: dayLabel(d.date)}), el("td", {translate: "no", text: String(d.count)})))))
+            : el("p", {class: "ink-2", text: "No applications in this window yet."})));
     }
 
     // ----- Next seven days -----

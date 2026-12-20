@@ -911,4 +911,12 @@ window.I18n.add("fr", {
   "Show a gentle progress line and streak on Home. It counts applications by the date applied, stays on this computer, and nothing is shared.": "Affiche sur l’accueil une ligne de progression et une série, sans pression. Les candidatures sont comptées selon leur date d’envoi, tout reste sur cet ordinateur et rien n’est partagé.",
   "Pick a number from 1 to 100.": "Choisissez un nombre de 1 à 100.",
   "Could not save the goal.": "Impossible d’enregistrer l’objectif.",
+  "Less": "Moins",
+  "More": "Plus",
+  "View as table": "Voir sous forme de tableau",
+  "No applications in this window yet.": "Aucune candidature sur cette période pour l’instant.",
+  "1 application in the last 26 weeks": "1 candidature ces 26 dernières semaines",
+  "{0} applications in the last 26 weeks": "{0} candidatures ces 26 dernières semaines",
+  "1 application on {0}": "1 candidature le {0}",
+  "{0} applications on {1}": "{0} candidatures le {1}",
 });

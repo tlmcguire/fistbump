@@ -41,8 +41,21 @@ test('setting a goal shows progress, a bar and Pico on hitting it; settings can 
   await expect(window.locator('#home-goal-count')).toHaveText('3 of 3 this week');
   await expect(window.locator('#home-goal-line')).toBeVisible();
 
+  // The heatmap: one square per day through today, today's square shaded for 3 applications.
+  const todayCell = window.locator(`.home3-heat-cell[data-date="${today()}"]`);
+  await expect(todayCell).toHaveAttribute('data-count', '3');
+  await expect(todayCell).toHaveClass(/lv3/);
+  await expect(todayCell).toHaveAttribute('title', /^3 applications on /);
+  const cells = await window.locator('#home-heatmap .home3-heat-cell').count();
+  expect(cells).toBeGreaterThanOrEqual(25 * 7 + 1);
+  expect(cells).toBeLessThanOrEqual(26 * 7);
+  await expect(window.locator('#home-heatmap')).toHaveAttribute('aria-label', '3 applications in the last 26 weeks');
+  await window.locator('.home3-heat-table summary').click();
+  await expect(window.locator('.home3-heat-table tbody tr')).toHaveCount(1);
+
   const goal = await window.evaluate(() => window.api.applications.goal());
   expect(goal).toMatchObject({ goal: 3, applied: 3, met: true, streak: 1 });
+  expect(goal.days.at(-1)).toMatchObject({ date: today(), count: 3, level: 3 });
 
   await window.evaluate(() => window.api.settings.put({ 'goal.weekly_applications': 0 }));
   await window.reload({ waitUntil: 'domcontentloaded' });

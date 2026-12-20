@@ -13,11 +13,37 @@ import (
 
 // goalProgress is the GET /v1/applications/goal response.
 type goalProgress struct {
-	Goal    int    `json:"goal"`    // weekly target; 0 means off
-	Week    string `json:"week"`    // Monday (UTC) of the current week
-	Applied int    `json:"applied"` // applications dated this week
-	Met     bool   `json:"met"`     // goal > 0 and Applied >= Goal
-	Streak  int    `json:"streak"`  // consecutive goal-meeting weeks ending this week or last week
+	Goal    int       `json:"goal"`    // weekly target; 0 means off
+	Week    string    `json:"week"`    // Monday (UTC) of the current week
+	Applied int       `json:"applied"` // applications dated this week
+	Met     bool      `json:"met"`     // goal > 0 and Applied >= Goal
+	Streak  int       `json:"streak"`  // consecutive goal-meeting weeks ending this week or last week
+	Days    []goalDay `json:"days"`    // zero-filled daily counts for the heatmap, oldest first, through today
+}
+
+// goalDay is one square of the Home heatmap. Level is 0 (none) to 4 (busiest).
+type goalDay struct {
+	Date  string `json:"date"`
+	Count int    `json:"count"`
+	Level int    `json:"level"`
+}
+
+// heatmapWeeks is how many week columns the heatmap covers, the current week included.
+const heatmapWeeks = 26
+
+// heatLevel maps a day's application count to one of four intensity levels (0 = none).
+func heatLevel(count int) int {
+	switch {
+	case count <= 0:
+		return 0
+	case count == 1:
+		return 1
+	case count == 2:
+		return 2
+	case count <= 4:
+		return 3
+	}
+	return 4
 }
 
 // buildGoalProgress counts applications by the Monday of date_applied. The streak walks back from
@@ -28,6 +54,7 @@ func buildGoalProgress(apps []models.Application, goal int, now time.Time) goalP
 	current := weekStart(now)
 	out := goalProgress{Goal: goal, Week: current.Format(dayLayout)}
 	perWeek := map[string]int{}
+	perDay := map[string]int{}
 	for _, a := range apps {
 		if a.DateApplied == nil {
 			continue
@@ -37,8 +64,15 @@ func buildGoalProgress(apps []models.Application, goal int, now time.Time) goalP
 			continue
 		}
 		perWeek[weekStart(day).Format(dayLayout)]++
+		perDay[day.Format(dayLayout)]++
 	}
 	out.Applied = perWeek[out.Week]
+	today := time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), 0, 0, 0, 0, time.UTC)
+	out.Days = []goalDay{}
+	for d := current.AddDate(0, 0, -7*(heatmapWeeks-1)); !d.After(today); d = d.AddDate(0, 0, 1) {
+		key := d.Format(dayLayout)
+		out.Days = append(out.Days, goalDay{Date: key, Count: perDay[key], Level: heatLevel(perDay[key])})
+	}
 	if goal <= 0 {
 		return out
 	}

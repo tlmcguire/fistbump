@@ -120,3 +120,40 @@ func TestGoalEndpointAndSetting(t *testing.T) {
 		t.Error("absurd goal accepted")
 	}
 }
+
+func TestGoalHeatmapWindow(t *testing.T) {
+	now := time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC) // Wednesday; week of 12-14
+	// 25 earlier weeks plus Mon-Wed of this one; the window starts on a Monday.
+	got := buildGoalProgress(appsOn("2026-12-16", "2026-12-16", "2026-12-14", "2026-06-22", "2026-06-21"), 0, now)
+	if want := 25*7 + 3; len(got.Days) != want {
+		t.Fatalf("days = %d, want %d", len(got.Days), want)
+	}
+	first, last := got.Days[0], got.Days[len(got.Days)-1]
+	if first.Date != "2026-06-22" || first.Count != 1 || first.Level != 1 {
+		t.Errorf("first: %+v", first) // 06-21 is just outside the window
+	}
+	if last.Date != "2026-12-16" || last.Count != 2 || last.Level != 2 {
+		t.Errorf("last: %+v", last)
+	}
+	if d := got.Days[len(got.Days)-2]; d.Date != "2026-12-15" || d.Count != 0 || d.Level != 0 {
+		t.Errorf("zero day: %+v", d)
+	}
+}
+
+func TestGoalHeatmapEmptyAndLevels(t *testing.T) {
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC) // a Monday: the last column has one day
+	got := buildGoalProgress(nil, 3, now)
+	if len(got.Days) != 25*7+1 || got.Days == nil {
+		t.Fatalf("days = %d", len(got.Days))
+	}
+	for _, d := range got.Days {
+		if d.Count != 0 || d.Level != 0 {
+			t.Fatalf("non-zero day with no applications: %+v", d)
+		}
+	}
+	for count, want := range map[int]int{0: 0, 1: 1, 2: 2, 3: 3, 4: 3, 5: 4, 12: 4} {
+		if got := heatLevel(count); got != want {
+			t.Errorf("heatLevel(%d) = %d, want %d", count, got, want)
+		}
+	}
+}
