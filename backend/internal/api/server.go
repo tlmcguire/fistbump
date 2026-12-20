@@ -248,6 +248,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/jobs/batch", s.jobBatch},
 		{"GET /v1/jobs/{id}", s.jobGet},
 		{"GET /v1/jobs/{id}/similar", s.jobSimilar},
+		{"GET /v1/jobs/{id}/similar-applications", s.jobSimilarApplications},
 		{"GET /v1/jobs/{id}/semantic-related", s.jobSemanticRelated},
 		{"PUT /v1/jobs/{id}", s.jobUpdate},
 		{"DELETE /v1/jobs/{id}", s.jobDelete},
