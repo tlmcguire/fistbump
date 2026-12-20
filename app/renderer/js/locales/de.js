@@ -897,4 +897,14 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+  // Item 78: offline banner
+  "You appear to be offline. Showing {0} cached results from {1}.": "Sie scheinen offline zu sein. Es werden {0} gespeicherte Ergebnisse aus {1} angezeigt.",
+  "You appear to be offline. Showing 1 cached result from {0}.": "Sie scheinen offline zu sein. Es wird 1 gespeichertes Ergebnis aus {0} angezeigt.",
+  "You appear to be offline. Nothing is saved on this computer for this search yet, so there are no results to show.": "Sie scheinen offline zu sein. Für diese Suche ist auf diesem Computer noch nichts gespeichert, daher gibt es keine Ergebnisse.",
+  "You appear to be offline. Nothing is saved on this computer yet. Matches show up once you are back online and have run a search.": "Sie scheinen offline zu sein. Auf diesem Computer ist noch nichts gespeichert. Treffer erscheinen, sobald Sie wieder online sind und eine Suche ausgeführt haben.",
+  "You appear to be offline. There is no completed check to show yet. Try again when you are back online.": "Sie scheinen offline zu sein. Es gibt noch keine abgeschlossene Prüfung zum Anzeigen. Versuchen Sie es erneut, wenn Sie wieder online sind.",
+  "You appear to be offline. Fistbump will check again at the next scheduled check.": "Sie scheinen offline zu sein. Fistbump prüft bei der nächsten geplanten Prüfung erneut.",
+  "{0} saved boards": "{0} gespeicherte Stellenbörsen",
+  "1 saved board": "1 gespeicherte Stellenbörse",
+  "the last completed check": "der letzten abgeschlossenen Prüfung",
 });

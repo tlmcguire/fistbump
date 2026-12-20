@@ -321,6 +321,7 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 	if err != nil {
 		return result, err
 	}
+	result.MarkOffline()
 	for i := range result.Postings {
 		p := &result.Postings[i]
 		if p.Source == "" {
@@ -378,9 +379,20 @@ func (s *Server) findPostings(ctx context.Context, q connectors.Query) (connecto
 		return connectors.SearchResult{}, greenhouseError(err)
 	}
 	if ghMissed {
+		// A guessed company board that is simply not there is "no such company". One that could not be reached
+		// is a connection problem, and keeps its errors so the search can be marked offline.
+		unreached := []connectors.SearchError{}
+		for _, e := range result.Errors {
+			if e.Network {
+				unreached = append(unreached, e)
+			}
+		}
+		if len(unreached) != len(result.Errors) {
+			unreached = unreached[:0]
+		}
 		result = connectors.SearchResult{
 			Postings:     []connectors.Posting{},
-			Errors:       []connectors.SearchError{},
+			Errors:       unreached,
 			Companies:    []string{},
 			KeywordsUsed: q.Keywords,
 			WorkModeUsed: q.WorkMode,
@@ -439,7 +451,7 @@ func (s *Server) findPostings(ctx context.Context, q connectors.Query) (connecto
 			result.Postings = interleavePostings(result.Postings, extras, q.Limit)
 		}
 	}
-	if ghMissed && result.BoardsSearched == 0 {
+	if ghMissed && result.BoardsSearched == 0 && len(result.Errors) == 0 {
 		return noCompanyResult(q), nil
 	}
 	return result, nil
@@ -663,12 +675,13 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 				if !tgt.watchlisted && isNotFound(err) {
 					return
 				}
-				if tgt.watchlisted || isRateLimited(err) {
+				unreached := connectors.IsNetworkError(err)
+				if tgt.watchlisted || isRateLimited(err) || unreached {
 					mu.Lock()
 					if isRateLimited(err) {
 						result.RateLimited = true
 					}
-					result.Errors = append(result.Errors, connectors.SearchError{Board: source + ":" + tgt.token, Message: err.Error()})
+					result.Errors = append(result.Errors, connectors.SearchError{Board: source + ":" + tgt.token, Message: err.Error(), Network: unreached})
 					mu.Unlock()
 				}
 				return

@@ -2185,6 +2185,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.find3 .detail-pane.paper { padding: 0; border: 0; overflow-y: auto; scrollbar-gutter: auto; }
 :root .v3.find3 .results-pane .results-head { padding: 14px 18px 8px; }
 :root .v3.find3 #result-counts { color: var(--ink-2); font-weight: 600; }
+/* Item 78: the offline banner is a calm note, never an alarm: neutral surface, no red, a quiet button. */
+:root .v3 .offline-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 12px; border-radius: var(--radius-control); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: color-mix(in srgb, var(--ink) 5%, var(--paper)); color: var(--ink); font-size: 14px; }
+:root .v3 .offline-banner[hidden] { display: none; }
+:root .v3 .offline-banner .offline-text { margin: 0; flex: 1 1 260px; }
+:root .v3.find3 .results-pane #result-offline.offline-banner { margin: 0 18px 10px; }
+
 :root .v3.find3 .results-pane .note { margin: 0 18px 10px; padding: 10px 12px; border: 0; border-radius: var(--radius-control); background: color-mix(in srgb, var(--mark) 14%, var(--paper)); color: var(--ink); }
 :root .v3.find3 .results { padding: 0 10px 10px; }
 :root .v3.find3 .result { margin: 0; padding: 14px 10px; border: 0; border-top: 1.5px dashed var(--rule); border-radius: 0; background: transparent; box-shadow: none; transition: background-color 140ms var(--ease-settle); }

@@ -905,4 +905,14 @@ window.I18n.add("es", {
   "They want to meet you. The tracker has practice questions for it.": "Quieren conocerte. El seguimiento tiene preguntas de práctica.",
   "An offer": "Una oferta",
   "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
+  // Item 78: offline banner
+  "You appear to be offline. Showing {0} cached results from {1}.": "Parece que no tienes conexión. Mostrando {0} resultados guardados de {1}.",
+  "You appear to be offline. Showing 1 cached result from {0}.": "Parece que no tienes conexión. Mostrando 1 resultado guardado de {0}.",
+  "You appear to be offline. Nothing is saved on this computer for this search yet, so there are no results to show.": "Parece que no tienes conexión. Todavía no hay nada guardado en este equipo para esta búsqueda, así que no hay resultados que mostrar.",
+  "You appear to be offline. Nothing is saved on this computer yet. Matches show up once you are back online and have run a search.": "Parece que no tienes conexión. Todavía no hay nada guardado en este equipo. Las coincidencias aparecen cuando vuelvas a tener conexión y hagas una búsqueda.",
+  "You appear to be offline. There is no completed check to show yet. Try again when you are back online.": "Parece que no tienes conexión. Todavía no hay ninguna comprobación completada que mostrar. Inténtalo de nuevo cuando vuelvas a tener conexión.",
+  "You appear to be offline. Fistbump will check again at the next scheduled check.": "Parece que no tienes conexión. Fistbump volverá a comprobar en la próxima comprobación programada.",
+  "{0} saved boards": "{0} portales guardados",
+  "1 saved board": "1 portal guardado",
+  "the last completed check": "la última comprobación completada",
 });

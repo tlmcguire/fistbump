@@ -1361,6 +1361,7 @@ window.JobParser = {
         $("result-counts").title = `${count(data.postings_scanned, "posting", "postings")} read on ${count(data.boards_searched, "board", "boards")}`;
         const {note, empty} = describeSearch(data, searchedQuery);
         const titleNote = data.expanded_titles?.length ? `Related titles searched: ${data.expanded_titles.join(", ")}.` : "";
+        const offline = window.OfflineBanner.mount($("result-offline"), data, {onRetry: () => searchRetry?.()}); //item 78
         $("result-note").hidden = !note && !titleNote;
         $("result-note").textContent = [note, titleNote].filter(Boolean).join(" ");
         const filtered = activePinnedSeen && $("result-new-only").checked;
@@ -1372,7 +1373,7 @@ window.JobParser = {
         $("result-new-only-control").hidden = !activePinnedSeen;
         $("result-empty-message").textContent = hidden && !visible.length ? "The listings on this page were dismissed."
           : filtered ? "No new or updated listings on this page." : empty;
-        $("result-empty").hidden = visible.length > 0;
+        $("result-empty").hidden = visible.length > 0 || (offline && !data.postings.length); //the banner says why
         const coverage = data.coverage || [];
         $("result-coverage").hidden = coverage.length === 0;
         $("result-coverage").textContent = coverage.map(source =>

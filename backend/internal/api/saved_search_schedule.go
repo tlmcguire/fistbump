@@ -198,6 +198,9 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 	var snapshot json.RawMessage
 	if err != nil {
 		failure = "Search could not finish. Fistbump will try again at the next scheduled check."
+	} else if result.Offline {
+		// Saved listings are not a check: keep the last completed one rather than overwrite it with old data.
+		failure = "You appear to be offline. Fistbump will check again at the next scheduled check."
 	} else if len(result.Postings) == 0 && (result.RateLimited || len(result.Errors) > 0) {
 		failure = "Some sources could not be searched. Showing results from the last completed check."
 	} else {

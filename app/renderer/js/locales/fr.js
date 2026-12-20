@@ -897,4 +897,14 @@ window.I18n.add("fr", {
   "They want to meet you. The tracker has practice questions for it.": "Ils veulent vous rencontrer. Le suivi a des questions d’entraînement.",
   "An offer": "Une offre",
   "You earned this one. Take your time deciding.": "Vous l’avez mérité. Prenez le temps de décider.",
+  // Item 78: offline banner
+  "You appear to be offline. Showing {0} cached results from {1}.": "Vous semblez hors ligne. Affichage de {0} résultats enregistrés provenant de {1}.",
+  "You appear to be offline. Showing 1 cached result from {0}.": "Vous semblez hors ligne. Affichage d'un résultat enregistré provenant de {0}.",
+  "You appear to be offline. Nothing is saved on this computer for this search yet, so there are no results to show.": "Vous semblez hors ligne. Rien n'est encore enregistré sur cet ordinateur pour cette recherche, donc aucun résultat à afficher.",
+  "You appear to be offline. Nothing is saved on this computer yet. Matches show up once you are back online and have run a search.": "Vous semblez hors ligne. Rien n'est encore enregistré sur cet ordinateur. Les correspondances apparaissent dès que vous êtes de nouveau en ligne et avez lancé une recherche.",
+  "You appear to be offline. There is no completed check to show yet. Try again when you are back online.": "Vous semblez hors ligne. Aucune vérification terminée à afficher pour l'instant. Réessayez lorsque vous serez de nouveau en ligne.",
+  "You appear to be offline. Fistbump will check again at the next scheduled check.": "Vous semblez hors ligne. Fistbump vérifiera de nouveau lors de la prochaine vérification programmée.",
+  "{0} saved boards": "{0} sites d'emploi enregistrés",
+  "1 saved board": "1 site d'emploi enregistré",
+  "the last completed check": "la dernière vérification terminée",
 });

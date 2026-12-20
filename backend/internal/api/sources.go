@@ -115,7 +115,7 @@ func (s *Server) searchFeed(ctx context.Context, q connectors.Query, source stri
 		case isRateLimited(err):
 			result.RateLimited = true
 		}
-		result.Errors = append(result.Errors, connectors.SearchError{Board: source, Message: err.Error()})
+		result.Errors = append(result.Errors, connectors.SearchError{Board: source, Message: err.Error(), Network: connectors.IsNetworkError(err)})
 		return result, nil
 	}
 	result.BoardsSearched = 1

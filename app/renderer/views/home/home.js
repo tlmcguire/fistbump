@@ -215,6 +215,8 @@
       .slice(0, MATCH_SHOWN);
     items.rateLimited = Boolean(data.rate_limited); //Greenhouse skipped some boards or descriptions
     items.nothingCached = !data.boards_searched; //no search has listed any board yet
+    items.offline = window.OfflineBanner.isOffline(data); //item 78: sources unreachable, or the browser says so
+    items.boardsCached = data.boards_cached || 0;
     return items;
   }
 
@@ -816,9 +818,16 @@
           : items.nothingCached ? "Run a search and matches show up here. Home reuses what that search loaded, so it never adds load on the job boards."
           : items.rateLimited ? "Job boards are limiting requests right now. Try again in a minute or two."
           : `No strong matches for ${matchScope(p)} right now.`;
+        //item 78: say so when these are saved results and the connection is down; Try again asks again
+        const banner = el("div", {class: "home3-offline"});
+        const offline = window.OfflineBanner.mount(banner, {offline: items.offline, boards_cached: items.boardsCached}, {
+          shown: items.length, onRetry: () => renderMatches(p, true),
+          emptyText: "You appear to be offline. Nothing is saved on this computer yet. Matches show up once you are back online and have run a search.",
+        });
         fill(section, head(matchScope(p)),
-          items.length ? el("div", {class: "ruled"}, items.slice(0, 3).map(matchRow)) : el("p", {class: "ink-2 home3-empty", text: note}),
-          items.length ? null : retry(items.rateLimited && !items.length ? RATE_WAIT : 0));
+          offline ? banner : null,
+          items.length ? el("div", {class: "ruled"}, items.slice(0, 3).map(matchRow)) : offline ? null : el("p", {class: "ink-2 home3-empty", text: note}),
+          items.length || offline ? null : retry(items.rateLimited && !items.length ? RATE_WAIT : 0));
         if (animate) window.UI?.stagger?.(section.querySelector(".ruled") || section, 55, 6);
       };
       if (!force && matchCache && matchCache.key === key && Date.now() - matchCache.at < MATCH_TTL) return show(matchCache.items);
@@ -826,7 +835,7 @@
       if (!matchLoad || matchLoad.key !== key || force) matchLoad = {key, promise: findMatches(p)};
       const load = matchLoad;
       load.promise.then(items => {
-        if (items.length || !(items.rateLimited || items.nothingCached)) matchCache = {key, at: Date.now(), items};
+        if (!items.offline && (items.length || !(items.rateLimited || items.nothingCached))) matchCache = {key, at: Date.now(), items};
         else matchLoad = null;
         show(items, true);
       }, error => {
