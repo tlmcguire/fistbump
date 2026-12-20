@@ -10,6 +10,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"html"
 	"io"
 	"net/http"
@@ -121,14 +122,14 @@ type detailEntry struct {
 }
 
 func NewClient(source string) *Client {
-	return &Client{Source: source, HTTP: &http.Client{Timeout: timeout}}
+	return &Client{Source: source, HTTP: &http.Client{Timeout: timeout, Transport: outbound.Labeled("Job search: "+source, nil)}}
 }
 
 func (c *Client) httpClient() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return &http.Client{Timeout: timeout}
+	return &http.Client{Timeout: timeout, Transport: outbound.Labeled("Job search: "+c.Source, nil)}
 }
 
 // CachedBoard returns a fresh in-memory entry without a network request.

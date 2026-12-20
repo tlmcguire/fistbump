@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"log/slog"
 	"net/http"
 	"os"
@@ -182,7 +183,7 @@ func RefreshPublicBoardsNow(ctx context.Context, dataDir, feedURL string, client
 	if feedURL == "" {
 		return false
 	}
-	reqCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	reqCtx, cancel := context.WithTimeout(outbound.WithPurpose(ctx, "Job board list"), 15*time.Second)
 	defer cancel()
 	body, err := catalogfeed.Get(reqCtx, client, feedURL, 4<<20)
 	if err != nil {

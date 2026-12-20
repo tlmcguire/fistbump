@@ -129,6 +129,10 @@ function routeRequest(channel, args) {
     'settings:put': () => ['PUT', '/v1/settings', a0],
     'storage:report': () => ['GET', '/v1/storage'],
     'storage:cleanup': () => ['POST', '/v1/storage/cleanup', a0],
+    'outbound:list': () => ['GET', '/v1/outbound-log'],
+    'outbound:clear': () => ['DELETE', '/v1/outbound-log'],
+    // Test-only: report a request the way the desktop shell does, so the item 69 spec has known rows.
+    'test:outboundReport': () => ['POST', '/v1/outbound-log', a0],
     'export:full': () => ['GET', '/v1/export/full'],
     'import:full': () => ['POST', '/v1/import/full', a0],
     'ai:status': () => ['GET', '/v1/ai/status'],
@@ -273,6 +277,7 @@ const CLIENT_SHIM = `
     intelligence: group('intelligence', { get: 0, brief: 0, forget: 0, setLearning: 0, putSkill: 0, deleteSkill: 0, putPreference: 0, deletePreference: 0, feedback: 0, putMute: 0, deleteMute: 0, putWin: 0, deleteWin: 0, useWin: 0, dismissWin: 0, putCareer: 0, packet: 0, explain: 0, stories: 0, exportBackup: 0, importBackup: 0 }),
     automation: group('automation', { testWebhook: 0 }),
     storage: group('storage', { report: 0, cleanup: 0, exportFull: 'export:full', importFull: 'import:full' }),
+    outbound: group('outbound', { list: 0, clear: 0 }),
     desktop: { setShortcut: async () => ({ ok: true }), setTray: async () => ({ ok: true }), notify: async (title, body) => { window.__notifications = window.__notifications || []; window.__notifications.push({ title, body }); return { ok: true }; }, requestPermission: async () => ({ state: 'Granted' }), autostart: async () => ({ enabled: localStorage.getItem('e2e-autostart') === 'on' }), setAutostart: async on => { localStorage.setItem('e2e-autostart', on ? 'on' : 'off'); return { enabled: Boolean(on) }; }, onFocusSearch: () => {}, onDeepLink: () => {}, setMenuState: async () => ({ ok: true }), onMenu: cb => { window.__menu = cb; } },
     app: { ...group('app', { info: 0, checkForUpdates: 'app:check-updates', showDataFolder: 'app:show-data-folder', openReleases: 'app:open-releases', downloadUpdate: 'app:download-update', cancelUpdate: 'app:cancel-update', openUpdate: 'app:open-update', installUpdate: 'app:install-update' }), onUpdateProgress: () => {}, onOpenSettings: () => {} },
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),

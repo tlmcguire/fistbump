@@ -544,6 +544,20 @@ The UI calls with `dry_run: true` first to preview removals.
 
 The app also cleans up on its own, without the route: at every start it removes the old jobs (older than `jobs.retention_days`) and the jobs that have been in the Trash for longer than `jobs.trash_days`, so the Trash never grows without end. It writes how many jobs it removed to stderr. The check runs at startup only, so a job waits for the next launch rather than for a background timer.
 
+## What left my machine (`outbound_log.go`)
+
+Item 69. Every HTTP request the backend sends off this computer is recorded by one wrapping transport (`internal/outbound`, installed on `http.DefaultTransport` at startup). The desktop shell reports its own (community relay, calendar feeds, update checks) with `POST`. Requests to loopback are not recorded: they never leave the machine.
+
+An entry holds the host name, a path class, the purpose, the method, the HTTP status, body bytes sent and received, whether it failed, and the time. It never holds a query string, a body, a header, a key or a token. The path class keeps at most three segments, each only if it is a plain lower-case word or an API version like `v1` and `:id` otherwise, with `/…` for deeper paths: `/v1/chat/completions`, `/services/:id/:id/…`. The log keeps the newest 2000 entries (table `outbound_log`, migration 043).
+
+| Route | Request | Response | DB |
+|-------|---------|----------|----|
+| `GET /v1/outbound-log` | none | `{ "groups": [{ "host", "purposes": ["AI provider"], "count", "sent", "received", "failed", "last_at", "entries": [{ "id", "at", "host", "path", "purpose", "method", "status", "sent", "received", "failed" }] }], "total", "limit": 2000 }`. Groups are ordered by the most recent request; each carries its latest 50 entries. `sent`/`received` of `-1` mean not known and are left out of the group sums. | SELECT `outbound_log` |
+| `DELETE /v1/outbound-log` | none | `{ "cleared": 12 }` | DELETE `outbound_log` |
+| `POST /v1/outbound-log` | `{ "url", "purpose", "method", "status", "sent"?, "received"?, "failed" }` from the desktop shell. The backend reduces `url` itself. `purpose` must be `Community relay`, `Calendar feed` or `App updates` (anything else is stored as `Other`); a calendar feed keeps the host only. | `{ "recorded": true }`, or `false` for a loopback URL. `422` for a URL that is not http(s). | INSERT `outbound_log` |
+
+Purposes the backend sets: `Job search: Greenhouse` / `Lever` / `Ashby` / `<ats source>`, `Job feeds`, `Job board list`, `Cost-of-living data`, `Community relay`, `Web search`, `Webhook`, `Plugin catalog`, `Company logos`, `AI provider`, `Model download`, and `Other` for an unrecognized host.
+
 ## Full export & import (`export_import.go`)
 
 One readable JSON document with everything Fistbump knows, and an import that restores it. API keys never appear: they live in the OS keychain, and any settings row whose name looks like a secret is skipped even if a future migration adds one.
@@ -575,6 +589,7 @@ Settings values keep the table's own storage shape: string settings are stored a
 | Settings | 2 |
 | Automation hooks | 1 |
 | Storage | 2 |
+| What left my machine | 3 |
 | Full export & import | 2 |
 
 

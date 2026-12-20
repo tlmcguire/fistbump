@@ -50,7 +50,10 @@ pub async fn check_for_updates(app: &AppHandle, state: &AppState) -> Value {
         }
     };
 
-    match updater.check().await {
+    let checked = updater.check().await;
+    // Item 69: the updater sends its own request; its byte counts are not known here.
+    crate::outbound::note(&endpoint, "App updates", "GET", if checked.is_ok() { 200 } else { 0 }, Some(0), None, checked.is_err());
+    match checked {
         Ok(Some(update)) => {
             let latest = update.version.clone();
             let published_at = update.date.map(|d| d.to_string()).unwrap_or_default();
@@ -150,6 +153,11 @@ pub async fn download_update(app: &AppHandle, state: &AppState) -> Value {
     let mut guard = state.updates.lock().await;
     guard.cancel = None;
 
+    match &outcome {
+        Ok(bytes) => crate::outbound::note(update.download_url.as_str(), "App updates", "GET", 200, Some(0), Some(bytes.len() as u64), false),
+        Err(msg) if msg == "canceled" => {}
+        Err(_) => crate::outbound::note(update.download_url.as_str(), "App updates", "GET", 0, Some(0), None, true),
+    }
     match outcome {
         Ok(bytes) => {
             guard.downloaded = Some(bytes);

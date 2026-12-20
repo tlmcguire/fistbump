@@ -245,6 +245,12 @@
       importFull: (doc) => call('import:full', doc),
     },
 
+    // Item 69: "What left my machine".
+    outbound: {
+      list: () => call('outbound:list'),
+      clear: () => call('outbound:clear'),
+    },
+
     app: {
       info: () => call('app:info'),
       checkForUpdates: () => call('app:check-updates'),

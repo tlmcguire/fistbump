@@ -798,6 +798,9 @@ pub fn route_for_channel(
             None => Err(bad("Choose a source to test.")),
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
+        // Item 69: "What left my machine", the log of requests that left this computer.
+        "outbound:list" => Ok((Method::GET, "/v1/outbound-log".into(), None)),
+        "outbound:clear" => Ok((Method::DELETE, "/v1/outbound-log".into(), None)),
         "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
         "import:full" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/import/full".into(), Some(b.clone()))),

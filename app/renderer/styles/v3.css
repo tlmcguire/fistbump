@@ -3095,3 +3095,18 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Item 69: "What left my machine", the outbound request log in Settings > Data and privacy. */
+:root .v3 .outbound-groups { display: grid; gap: 6px; }
+:root .v3 .outbound-groups:empty { display: none; }
+:root .v3 .outbound-group { border-top: 1px solid var(--rule); padding: 8px 0 4px; }
+:root .v3 .outbound-group > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; cursor: pointer; color: var(--ink); }
+:root .v3 .outbound-host { font-weight: 700; overflow-wrap: anywhere; }
+:root .v3 .outbound-purposes { color: var(--ink-2); }
+:root .v3 .outbound-totals, :root .v3 .outbound-last { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+:root .v3 .outbound-last { margin-left: auto; }
+:root .v3 .outbound-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+:root .v3 .outbound-table th { text-align: left; font-weight: 650; color: var(--ink-2); padding: 4px 8px 4px 0; }
+:root .v3 .outbound-table td { padding: 4px 8px 4px 0; border-top: 1px solid var(--rule); vertical-align: top; color: var(--ink); }
+:root .v3 .outbound-table code { overflow-wrap: anywhere; }
+:root .v3 .outbound-method { font-weight: 650; }
