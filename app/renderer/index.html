@@ -608,6 +608,17 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-weekly-goal">Weekly application goal</label>
+                                        <p>Show a gentle progress line and streak on Home. It counts applications by the date applied, stays on this computer, and nothing is shared.</p>
+                                        <p id="weekly-goal-status" class="setting-status" role="status" hidden></p>
+                                    </div>
+                                    <div class="goal-setting">
+                                        <input id="pref-weekly-goal" type="number" min="1" max="100" step="1" inputmode="numeric" aria-label="Applications per week" disabled>
+                                        <input id="pref-weekly-goal-on" type="checkbox" class="switch" role="switch" aria-label="Weekly application goal">
+                                    </div>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-show-logos">Show company logos</label>
                                         <p>Logos are read from each company's own website. Turn this off to contact only job boards.</p>
                                     </div>

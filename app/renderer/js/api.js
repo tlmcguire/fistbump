@@ -156,7 +156,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);
 
   //phase 7: the application tracker
-  window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "create", "get", "update", "delete",
+  window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "goal", "create", "get", "update", "delete",
     "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "events", "importCSV"]);
   //moving an application to Applied or Offered is a milestone; a cue plays if sound cues are on
   for (const name of ["create", "update"]) {

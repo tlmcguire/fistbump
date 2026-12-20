@@ -272,6 +272,7 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications/export", s.appExportCSV},
 		{"POST /v1/applications/import", s.appImportCSV},
 		{"GET /v1/applications/stats", s.appStats},
+		{"GET /v1/applications/goal", s.appGoal},
 		{"POST /v1/applications", s.appCreate},
 		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},
 		{"PUT /v1/applications/{id}/submitted-packet", s.recordSubmittedPacket},
