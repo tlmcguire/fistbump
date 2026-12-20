@@ -271,6 +271,8 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications", s.appList},
 		{"GET /v1/applications/export", s.appExportCSV},
 		{"POST /v1/applications/import", s.appImportCSV},
+		{"POST /v1/calendar/import/preview", s.calendarImportPreview},
+		{"POST /v1/calendar/import/apply", s.calendarImportApply},
 		{"GET /v1/applications/stats", s.appStats},
 		{"POST /v1/applications", s.appCreate},
 		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},

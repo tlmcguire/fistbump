@@ -190,6 +190,7 @@
         importPanel = importPanel ? null : {includeDuplicates: false};
         refreshImportPanel();
       }}, "Import CSV");
+      const importIcsButton = el("button", {type: "button", class: "tr3-tool", title: "Bring interview invites in from a calendar (.ics) file", onclick: () => window.IcsImport.open()}, "Import calendar invite");
       const refreshImportPanel = () => {
         if (!importPanel) { importHost.replaceChildren(); return; }
         const p = importPanel;
@@ -758,7 +759,7 @@
             el("label", {class: "jl3-search"}, icon("search"), search),
             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
             el("button", {type: "button", class: "tr3-tool", title: "Interviews and follow-ups by week, with clashes flagged", onclick: () => window.App.go("calendar")}, "Calendar"),
-            compareButton, exportCsvButton, importButton),
+            compareButton, exportCsvButton, importButton, importIcsButton),
           importHost,
           status,
           sheet)));
@@ -977,11 +978,11 @@
       // --- the activity timeline: an expandable row of timestamped events per application ---
       const EVENT_KINDS = {
         created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
-        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored", calendar: "Calendar invite",
       };
       const EVENT_ICONS = {
         created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
-        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox", calendar: "calendar",
       };
 
       //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.

@@ -268,6 +268,8 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
+| `POST /v1/calendar/import/preview` | `{ "ics" }`: the text of a `.ics` file, at most 1 MiB and 200 events. | `{ events, warnings, cap }`. Each event: `{ index, event, kind, guess_company, guess_role, match, candidates, already_imported, existing_event_id? }`. `event` is the parsed VEVENT (`uid`, `summary`, `start`, `end`, `all_day`, `floating`, `location`, `description`, `url`, `organizer_name`, `organizer_email`, `cancelled`); `match` and `candidates` are existing applications whose company matches the guess (`application_id`, `job_id`, `company_name`, `position_title`, `status`, `archived`). Nothing is written. `422` for a file that is not a calendar or is over the caps. | SELECT only |
+| `POST /v1/calendar/import/apply` | `{ "ics", "decisions": [{ "uid", "action": "match"\|"create"\|"skip", "application_id"?, "company"?, "title"?, "kind"? }] }`. The server re-parses `ics`; a decision names an event by `uid`. | `{ created_events, updated_events, removed_events, created_applications, skipped, application_ids }`. One transaction, validated first. `match` adds the event to that application, `create` makes a job stub (source `manual`) and an application in `Interviewing`, `skip` writes nothing. `409` without a master resume when creating. | INSERT/UPDATE `events`, INSERT `jobs`, `applications`, `application_events` |
 | `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
@@ -300,6 +302,17 @@ existing application or an earlier row in the file — are skipped unless `inclu
 set. Each imported row creates a minimal job stub with source `manual`: the jobs table's source
 constraint cannot be extended without an unsafe table rebuild, and nothing reads the source of a
 stub. The whole commit is one transaction, so a failure leaves the database untouched.
+
+`POST /v1/calendar/import/preview` and `/apply` bring `.ics` interview invites in (item 77). The
+parser reads each VEVENT: line folding, escaped text, all-day dates, UTC, floating and `TZID` times
+(an unknown zone name, such as Outlook's, reads as local time and the row says so). The company and
+role are guesses from the summary, the description and the organizer's domain; Zoom, Meet, Teams and
+scheduling-tool hosts and free-mail domains never count as the company. The person confirms every
+row in the review dialog. An applied event becomes a calendar event on that application's job, an
+upcoming one also moves a later or empty `next_step_date` forward, and a `calendar` entry is added
+to the activity log. The invite's UID is kept as an `[ics-uid: …]` line in the event's notes, so
+importing the same UID again updates that event in place and never duplicates it (no schema change);
+a re-import marked `STATUS:CANCELLED` removes it.
 
 Every mutation writes to an append-only activity log, `application_events`: `created` on insert;
 `status`, `notes`, `resume_attached`, `next_step` and `pdf_exported` on change, each describing the

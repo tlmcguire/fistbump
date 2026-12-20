@@ -273,6 +273,8 @@
       create: (b) => call('events:create', b),
       update: (id, b) => call('events:update', id, b),
       delete: (id) => call('events:delete', id),
+      previewIcs: (body) => call('events:previewIcs', body),
+      applyIcs: (body) => call('events:applyIcs', body),
     },
     calendar: {
       feeds: () => call('calendar:feeds'),

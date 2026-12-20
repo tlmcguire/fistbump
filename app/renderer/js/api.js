@@ -197,7 +197,7 @@ window.FistBumpAPI = {
   //the community relay: issue reports and shared job boards, only when the person asks (src-tauri/src/relay.rs)
   window.FistBumpAPI.settings = wrap("settings", ["get", "put"]);
   //the calendar: plans kept by the backend, and the person's own calendars for busy times (src-tauri/src/calendar.rs)
-  window.FistBumpAPI.events = wrap("events", ["list", "create", "update", "delete"]);
+  window.FistBumpAPI.events = wrap("events", ["list", "create", "update", "delete", "previewIcs", "applyIcs"]);
   window.FistBumpAPI.calendar = wrap("calendar", ["feeds", "addFeed", "clearFeeds", "busy", "openIcs"]);
   window.FistBumpAPI.community = wrap("community", ["similar", "report", "shareBoards", "boards", "shareListing", "listings"]);
 
