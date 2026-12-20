@@ -16,7 +16,7 @@ In: apply the scale in CSS from `prefs.js`; a preview line in Settings; zoom-awa
 Out: a free-form percentage slider (four steps match the menu items and the saved preference values); per-view scales; changing the OS accessibility font settings.
 
 ## Design
-- `prefs.js` writes `--text-scale` (0.9, 1, 1.15, 1.3) on `<html>` and `data-text-size` (absent at default). `base.css` has `html { zoom: var(--text-scale, 1) }`. CSS `zoom` scales type, spacing, borders and fixed `px` sizes together, so no layout rule needs a second set of values and no px spot is left behind.
+- `prefs.js` writes `--text-scale` (0.9, 1, 1.15, 1.3) on `<html>` and `data-text-size` (absent at default). `base.css` has `html[data-text-size] { zoom: var(--text-scale, 1) }` (so Default adds no zoom at all). CSS `zoom` scales type, spacing, borders and fixed `px` sizes together, so no layout rule needs a second set of values and no px spot is left behind.
 - `prefs.js` is loaded in `<head>` before the stylesheets finish painting, and the apply step runs immediately, so the scale is in place at first paint. Saved values outside the four allowed ones fall back to Default.
 - The `setZoom` call is removed: using both would scale twice. The native window frame (macOS titlebar, window controls) is not part of the page and is untouched; the Windows/Linux HTML titlebar scales with the page as it did under webview zoom.
 - Media queries measure the real window, not the zoomed page. A 1200px window at 130% lays out like 923px, so `v3.css` repeats the "narrow" room-saving choices of the bar (hide the wordmark and the shortcut hint, tighter items, minimum omnibox width) under `[data-text-size]`.
