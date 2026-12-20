@@ -905,4 +905,17 @@ window.I18n.add("es", {
   "They want to meet you. The tracker has practice questions for it.": "Quieren conocerte. El seguimiento tiene preguntas de práctica.",
   "An offer": "Una oferta",
   "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
+  // tracker stage board (item 75)
+  "Table": "Tabla",
+  "Board": "Tablero",
+  "Tracker view": "Vista del seguimiento",
+  "Applications by stage": "Solicitudes por etapa",
+  "Open application": "Abrir solicitud",
+  "Open application: {0}": "Abrir solicitud: {0}",
+  "Move to…": "Mover a…",
+  "Move {0} to…": "Mover {0} a…",
+  "Next step {0}": "Próximo paso {0}",
+  "Moved {0} to {1}.": "{0} movida a {1}.",
+  "No applications": "Sin solicitudes",
+  "Drag a card to another column, or focus a card and use Move to…. Shift + Left or Right also moves the focused card.": "Arrastra una tarjeta a otra columna, o enfoca una tarjeta y usa Mover a…. Mayús + Izquierda o Derecha también mueve la tarjeta enfocada.",
 });

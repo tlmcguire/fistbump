@@ -22,6 +22,7 @@ window.Prefs = (() => {
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
     notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
+    trackerView: "table",    // the Tracker shows a table | board (item 75)
     calendarView: "week",    // the calendar shows a week | month
     calendarTarget: "ask",   // where "Add to calendar" sends a plan: ask | ics (the calendar app here) | google | outlook
     calendarAuto: false,     // add each new plan there as soon as it is saved
@@ -58,6 +59,7 @@ window.Prefs = (() => {
     theme: [...STYLE_THEMES, "auto-season", ...SEASONAL_THEMES],
     mode: ["night", "darker", "day", "system"],
     paper: ["cream", "white", "tinted"],
+    trackerView: ["table", "board"],
     calendarView: ["week", "month"],
     calendarTarget: ["ask", "ics", "google", "outlook"],
     weekStart: ["monday", "sunday"],
