@@ -161,7 +161,7 @@ A fourth pass. Each idea was checked against the code first, and anything that a
 - **Application goal & streak** — set a weekly application goal and show progress plus a streak on Home to build momentum; no goal/target exists.
 - **Customizable Home layout** — pin, reorder, or hide Home cards so the dashboard matches how the person works; no widget customization exists.
 - **Advanced search operators** — Boolean, site, and skill operators in the search bar to narrow queries precisely; no operator syntax exists.
-- **Source attribution analytics** — show which sources (boards, ATS, pastes) produce the best-fit jobs and applications, so effort goes where it pays; no attribution analytics exists.
+- **Source attribution analytics** — show which sources (boards, ATS, pastes) produce the best-fit jobs and applications, so effort goes where it pays; no attribution analytics exists. *Promoted as item 84: [source attribution analytics](plans/84-source-attribution-analytics.md).*
 - **DB integrity check & guided self-repair** — a periodic integrity check with guided repair and a clear report; only legacy-row fixes exist, no integrity check.
 - **Resume layout templates** — several ATS-safe layout templates to choose from when tailoring, keeping parsing clean; no layout templates exist.
 - **Customizable keyboard shortcuts** — rebind keybindings for common actions for power users; no shortcut remapping exists.
