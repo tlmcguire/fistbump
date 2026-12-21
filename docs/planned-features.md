@@ -7,7 +7,7 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 ## Merge order of open PRs
 
-Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-21. `main` ends at migration 038.
+Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-22. `main` ends at migration 038.
 
 **Migrations** (a database already at a higher `user_version` skips any lower migration that merges later, so merge in number order or renumber at merge time):
 
@@ -22,6 +22,7 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
 
 - **Collision:** #104 and #109 both use 039. Merge one, then renumber the other to 044 or the next free number before it merges.
 - **Stacked:** #110 (item 50) is based on #109, not `main`. Merge #109 first, then retarget #110 to `main`.
+- **Stacked:** #150 (agent unlock for the CLI) is based on `feat/app-lock` (#113), not `main`. Merge #113 first, then retarget #150 to `main`. #145 (headless CLI) needs both #113 and #150 for its password prompt. After #125 and #150 are both on `main`, add the three `/v1/agent/lock*` routes to #125's open-by-design route list.
 - Every other open PR needs no migration.
 
 **Suggested order**
@@ -33,10 +34,12 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
    - `app/renderer/js/listing.js`, the job page (`views/job/job.js`) and the Find detail pane: #127, #130, #134, #136.
    - Stats response in `backend/internal/api/applications_*.go`: #128, #133, #140, #146 (each adds its own field; #148 adds a separate `/journey` route).
    - Home (`app/renderer/views/home/home.js`): #149 adds a card registry (`HomeLayout.register`). Merge #149 before or after #133 and #119; whichever merges second must register its card with `HomeLayout.register`, otherwise the card shows but sits outside the layout editor.
+   - `listing.js` and `job.js` also: #151 (pay-transparency chip, beside #136's pay-vs-market chip). Locale files: #152 puts its strings at the top of each map, the others append at the end.
+   - Settings and navigation: #155 adds an Achievements section; #153 adds a "Find careers board" dialog to the company view and the watchlist field.
    - Job comparison: #147 adds a Jobs-list compare dialog beside the existing Find compare dialog; they are independent.
    - Tauri routes and the four channel files (`tauri-bridge.js`, `api.js`, `src-tauri/src/routes.rs`, `e2e/harness.js`): #134, #147, #148, #132, #131, #142; each adds its own lines.
    - Settings, prefs and locale files (es/fr/de): nearly every PR; expect trivial conflicts, and re-run the locale parity test after each merge. `prefs.js` and Appearance settings: #129, #137.
-4. Independent of each other apart from the shared files above: #127, #129, #133, #134, #136, #137, #138, #139, #142, #143, #145, #146, #147, #148, #149. #145 (headless CLI, `backend/cmd/fistbump-cli`) reads the agent permission table, so recheck `docs/cli.md` if #125 changes which routes each permission opens. #145 also asks for the app password when the app lock is on, so it depends on #113 (app lock): merge #113 first.
+4. Independent of each other apart from the shared files above (#151, #152, #153, #154 and #155 added, none needs a migration): #127, #129, #133, #134, #136, #137, #138, #139, #142, #143, #145, #146, #147, #148, #149. #145 (headless CLI, `backend/cmd/fistbump-cli`) reads the agent permission table, so recheck `docs/cli.md` if #125 changes which routes each permission opens. #145 also asks for the app password when the app lock is on, so it depends on #113 (app lock): merge #113 first.
 
 Retarget, rebase and re-run `go test ./...`, `npm test` and `npx playwright test` after each merge; the "search profiles restore named filters" smoke spec is known to be flaky.
 
