@@ -249,6 +249,11 @@ On a Mac the menu bar follows the usual layout. **File** starts a new search (‚å
 Use **Cmd+P** on macOS or **Ctrl+P** on Windows and Linux to open the command palette. It includes saved searches, agent approvals, and direct links to Settings.
 
 
+## Right-click, drag and double-click
+Right-click a Tracker row, a job card or row, a link, or selected text for a menu of what you can do there; the same menu opens from the keyboard with **Shift+F10** or the **Menu** key on a focused row. Arrow keys move, **Enter** chooses, **Escape** closes and returns you to the row. Each item runs the same control as the row's own button. Text fields keep your system's cut, copy and paste menu.
+
+Drag a file over the window and a veil names what dropping it will do: a resume (PDF, DOCX, ODT) opens in Resume, an `.eml` job alert in Find, and a text, Markdown or HTML posting in Paste a job. Other files get a calm "can't import this" note. **Escape** dismisses the veil. Double-click a Tracker row or a job in the Jobs list to open it; buttons and menus inside the row still behave as they do on a single click.
+
 ## Calendar
 
 **Calendar** in the bar (‚åò6) shows your interviews, calls, and follow-ups by week or month. Click an empty hour or choose **Plan an interview** to add one. Set the date and time under **Starts** and **Ends**. New plans start with a one-hour span, and you can set an end up to one week later. The form flags overlaps with other plans or your connected calendar before you save.

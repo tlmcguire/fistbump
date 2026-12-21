@@ -258,7 +258,7 @@
         const check = el("input", {type: "checkbox", class: "jl3-check", checked: picked.has(job.id),
           "aria-label": `Select ${job.position_title} at ${job.company_name}`});
         check.addEventListener("change", () => { check.checked ? picked.add(job.id) : picked.delete(job.id); draw(); });
-        return el("article", {class: "jl3-card", "data-job": job.id},
+        return el("article", {class: "jl3-card", "data-job": job.id, "data-url": job.apply_url || job.listing_url || ""},
           el("button", {type: "button", class: "jl3-card-open", onclick: () => window.JobPage.open(job.id), "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
@@ -294,7 +294,7 @@
         check.addEventListener("click", event => event.stopPropagation());
         check.addEventListener("change", () => { check.checked ? picked.add(job.id) : picked.delete(job.id); draw(); });
         const open = () => window.JobPage.open(job.id);
-        return el("div", {class: picked.has(job.id) ? "jl3-row picked" : "jl3-row", "data-job": job.id},
+        return el("div", {class: picked.has(job.id) ? "jl3-row picked" : "jl3-row", "data-job": job.id, "data-url": job.apply_url || job.listing_url || ""},
           check,
           el("button", {type: "button", class: "jl3-open", onclick: open, "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
