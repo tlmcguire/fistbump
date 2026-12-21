@@ -3095,3 +3095,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Item 89: pay-transparency chip, note and law details */
+:root .v3 .pay-law { margin-top: 10px; font-size: 13px; }
+:root .v3 .pay-law-chip, :root .v3 .pay-law-note { margin: 6px 0 0; }
+:root .v3 .pay-law-details { margin-top: 6px; color: var(--ink-2); }
+:root .v3 .pay-law-details summary { cursor: pointer; }
+:root .v3 .pay-law-list { margin: 6px 0 0; padding-left: 18px; }
+:root .v3 .pay-law-src { margin: 6px 0 0; font-size: 12px; }
+:root .v3 .pay-law-details a { color: var(--ink); }

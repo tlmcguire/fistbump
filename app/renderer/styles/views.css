@@ -1197,3 +1197,12 @@ tr:hover .tracker-row-actions,
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Item 89: pay-transparency details in the Find detail pane */
+.pay-law { margin-top: 12px; font-size: 13px; }
+.pay-law-chip, .pay-law-note { margin: 6px 0 0; }
+.pay-law-details { margin-top: 6px; color: var(--text-muted, var(--text)); }
+.pay-law-details summary { cursor: pointer; }
+.pay-law-list { margin: 6px 0 0; padding-left: 18px; }
+.pay-law-src { margin: 6px 0 0; font-size: 12px; }
+.pay-law-details a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }

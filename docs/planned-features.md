@@ -88,7 +88,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - ★ **Company ATS auto-discovery** — probe a company's career page to detect which ATS it runs and auto-add the board; turns watchlists (25) into automatic coverage.
 - **EU connector family** — Personio, Teamtailor, Homepage (the dominant European ATSes); extends item 19.
 - **"More like this"** — similar jobs from one posting via the opt-in semantic search.
-- **Pay-transparency chip** — static reference data on salary-disclosure laws (CO/NY/CA/WA etc.) on job detail; belongs in item 41's pack.
+- **Pay-transparency chip** — static reference data on salary-disclosure laws (CO/NY/CA/WA etc.) on job detail; belongs in item 41's pack. *Promoted as item 89 — see [plans/89-pay-transparency-chip.md](plans/89-pay-transparency-chip.md).*
 
 ### Personal intelligence (own data only)
 - ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data.

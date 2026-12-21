@@ -2437,6 +2437,8 @@ window.JobParser = {
           }
           for (const note of c.notes) parts.push(el("p", {class: "note", text: note}));
           parts.push(el("p", {class: "cost-meta", text: "Estimates from average figures for one person with a modest budget, not live prices. Taxes are simplified. Use them to compare, then check the real numbers."}));
+          const law = window.Listing.payTransparency(c, safeURL);
+          if (law) parts.push(law);
           const sources = window.Listing.sources(c, safeURL);
           if (sources) parts.push(sources);
           fill(box, ...parts);

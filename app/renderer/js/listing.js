@@ -121,5 +121,33 @@ window.Listing = (() => {
       make("ul", {class: "cost-source-list"}, items));
   };
 
-  return {payLine, ago, facts, glance, fillRequirements, posting, sources};
+  //Item 89: the pay-range law behind a posting's place, as a chip, a gentle note when the posting lists no pay,
+  //and the law's details opening in place. Static reference data from the cost analysis (c.pay_transparency);
+  //information, not legal advice. Null when no law applies or the place is not known.
+  const payTransparency = (c, safeURL = url => url) => {
+    const pt = c?.pay_transparency;
+    if (!pt || !pt.jurisdiction) return null;
+    const href = safeURL(pt.source_url);
+    const lines = [
+      make("li", {text: `Law: ${pt.citation}`}),
+      make("li", {text: pt.effective ? `Effective ${pt.effective}` : "Effective date: check the official source"}),
+      make("li", {text: pt.employees_min ? `Covers employers with ${pt.employees_min} or more employees` : "Employer size: check the official source"}),
+      make("li", {text: pt.disclosure === "range_benefits" ? "The posting must include a pay range and a general description of benefits" : "The posting must include a pay range"}),
+      make("li", {text: pt.remote === "covered" ? "Remote roles: covered when the job is tied to this place" : "Remote roles: check the official source"}),
+    ];
+    if (pt.also?.length) lines.push(make("li", {text: `Also applies here: ${pt.also.join(", ")}`}));
+    const chip = pt.basis === "home" ? `${pt.jurisdiction} may require pay ranges in postings for remote roles`
+      : `${pt.jurisdiction} requires pay ranges in postings`;
+    return make("div", {class: "pay-law"},
+      make("p", {class: "pay-law-chip"}, make("span", {class: "tag", text: chip})),
+      pt.pay_listed ? null : make("p", {class: "ink-2 pay-law-note", text: "This posting lists no pay, though the law may require it. You can ask the employer."}),
+      make("details", {class: "pay-law-details"},
+        make("summary", {text: "About this law"}),
+        make("ul", {class: "pay-law-list"}, lines),
+        make("p", {class: "pay-law-src"}, "Official source: ",
+          href ? make("a", {href, target: "_blank", rel: "noopener noreferrer", text: pt.source_name}) : make("strong", {text: pt.source_name})),
+        make("p", {class: "ink-2 pay-law-src", text: `Reference data as of ${pt.as_of}. Information, not legal advice. Check the official source before relying on it.`})));
+  };
+
+  return {payLine, ago, facts, glance, fillRequirements, posting, sources, payTransparency};
 })();
