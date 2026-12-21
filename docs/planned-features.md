@@ -7,7 +7,7 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 ## Merge order of open PRs
 
-Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-22. `main` ends at migration 038.
+Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-23. `main` ends at migration 038.
 
 **Migrations** (a database already at a higher `user_version` skips any lower migration that merges later, so merge in number order or renumber at merge time):
 
@@ -19,6 +19,8 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
 | 041 | #115 (item 54) | `041_answers_library.sql` |
 | 042 | #130 (item 68) | `042_posting_lifecycle.sql` |
 | 043 | #132 (item 69) | `043_outbound_log.sql` (`IF NOT EXISTS`, safe in any order) |
+| 044 | #158 (item 95) | `044_rejection_reasons` (adds `applications.rejection_reason` and `rejection_note`; also in `columnMigrations`, so it still applies if the version has moved past 044) |
+| 045 | #160 (item 96) | `045_bullet_bank.sql` |
 
 - **Collision:** #104 and #109 both use 039. Merge one, then renumber the other to 044 or the next free number before it merges.
 - **Stacked:** #110 (item 50) is based on #109, not `main`. Merge #109 first, then retarget #110 to `main`.
@@ -36,10 +38,13 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
    - Home (`app/renderer/views/home/home.js`): #149 adds a card registry (`HomeLayout.register`). Merge #149 before or after #133 and #119; whichever merges second must register its card with `HomeLayout.register`, otherwise the card shows but sits outside the layout editor.
    - `listing.js` and `job.js` also: #151 (pay-transparency chip, beside #136's pay-vs-market chip). Locale files: #152 puts its strings at the top of each map, the others append at the end.
    - Settings and navigation: #155 adds an Achievements section; #153 adds a "Find careers board" dialog to the company view and the watchlist field.
+   - #160 and #115 (answers library) both add a table to the list in `export_import.go`: keep both lines. #160 also edits `diff-view.js` and `resume-builder.js`.
+   - #157 (Teamtailor and Pinpoint) and any other PR that adds a connector source edit the source lists in `ats.go` and `connector.go`; #153 (board discovery) could later learn the new markers (listed in `docs/plans/93-eu-connector-family.md`).
+   - #156 only fills gaps left by the desktop-feel work already on `main` (context menu, drop veil, double-click), and #159 adds a `weekly_digest` event that #138 and #118 can adopt.
    - Job comparison: #147 adds a Jobs-list compare dialog beside the existing Find compare dialog; they are independent.
    - Tauri routes and the four channel files (`tauri-bridge.js`, `api.js`, `src-tauri/src/routes.rs`, `e2e/harness.js`): #134, #147, #148, #132, #131, #142; each adds its own lines.
    - Settings, prefs and locale files (es/fr/de): nearly every PR; expect trivial conflicts, and re-run the locale parity test after each merge. `prefs.js` and Appearance settings: #129, #137.
-4. Independent of each other apart from the shared files above (#151, #152, #153, #154 and #155 added, none needs a migration): #127, #129, #133, #134, #136, #137, #138, #139, #142, #143, #145, #146, #147, #148, #149. #145 (headless CLI, `backend/cmd/fistbump-cli`) reads the agent permission table, so recheck `docs/cli.md` if #125 changes which routes each permission opens. #145 also asks for the app password when the app lock is on, so it depends on #113 (app lock): merge #113 first.
+4. Independent of each other apart from the shared files above (#151 to #157 and #159 added, none needs a migration; #158 and #160 are in the migration table): #127, #129, #133, #134, #136, #137, #138, #139, #142, #143, #145, #146, #147, #148, #149. #145 (headless CLI, `backend/cmd/fistbump-cli`) reads the agent permission table, so recheck `docs/cli.md` if #125 changes which routes each permission opens. #145 also asks for the app password when the app lock is on, so it depends on #113 (app lock): merge #113 first.
 
 Retarget, rebase and re-run `go test ./...`, `npm test` and `npx playwright test` after each merge; the "search profiles restore named filters" smoke spec is known to be flaky.
 
