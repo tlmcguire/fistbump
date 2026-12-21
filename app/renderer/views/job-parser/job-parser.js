@@ -352,7 +352,7 @@ window.JobParser = {
       };
   
       const SOURCE_NAMES = {discovery: "Native and imported jobs",greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", community: "Community", catalog: "Imported listing", pasted: "Pasted", manual: "Manual",
-        smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR", icims: "iCIMS",
+        smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", workable: "Workable", personio: "Personio", bamboohr: "BambooHR", icims: "iCIMS", teamtailor: "Teamtailor", pinpoint: "Pinpoint",
         remotive: "Remotive", arbeitnow: "Arbeitnow", himalayas: "Himalayas", usajobs: "USAJOBS", adzuna: "Adzuna", brave_web: "Public web"};
       //feeds are lists of jobs, not company boards: their results are read again from the feed, never from a board address
       const FEEDS = new Set(["remotive", "arbeitnow", "himalayas", "usajobs", "adzuna"]);
@@ -434,7 +434,7 @@ window.JobParser = {
         setLink("company-link", data.company_url);
         const watch = $("job-watch-employer");
         const boardSource = data.source || (data.board ? "greenhouse" : "");
-        watch.hidden = !data.board || !["greenhouse", "lever", "ashby", "recruitee", "workable", "smartrecruiters", "personio", "bamboohr"].includes(boardSource) ||
+        watch.hidden = !data.board || !["greenhouse", "lever", "ashby", "recruitee", "workable", "smartrecruiters", "personio", "bamboohr", "teamtailor", "pinpoint"].includes(boardSource) ||
           !window.api?.connectors?.watchBoard;
         watch.disabled = false;
         watch.textContent = "Watch employer";
