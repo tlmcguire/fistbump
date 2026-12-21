@@ -739,6 +739,7 @@
       const summary = el("p", {class: "jl3-sum", role: "status"});
       const gapsLine = el("p", {class: "tr3-gaps", hidden: true});
       const statsCharts = el("section", {class: "tr3-charts", hidden: true, "aria-label": "Search analytics"});
+      const whySection = el("div", {class: "tr3-why-wrap", hidden: true});
       const dueStrip = el("section", {class: "paper tr3-due", "aria-label": "Needs you today", hidden: true});
       const table = el("div", {class: "tr3-table-wrap"});
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
@@ -750,7 +751,7 @@
         el("div", {class: "jl3-grid"},
           el("header", {class: "jl3-head tr3-head drag", "data-tauri-drag-region": ""},
             el("h1", {class: "display-xl"}, "Your ", el("span", {class: "underlined"}, "applications", ink("underline"))),
-            summary, gapsLine, statsCharts),
+            summary, gapsLine, statsCharts, whySection),
           dueStrip,
           el("div", {class: "jl3-tools"},
             el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "Show"}, scopeButtons),
@@ -873,6 +874,13 @@
         return el("span", {class: "tr3-packet"}, input, choose, download);
       };
 
+      //item 95: what rejection.js needs from the tracker, built on demand because SORTS is declared further down
+      const rejectionHooks = () => ({
+        api, say, draw: () => draw(), colspan: Object.keys(SORTS).length + 4,
+        changed: a => { eventCache.delete(a.id); notifyAppsChanged(); refreshStats(); },
+        focusPicker: id => table.querySelector(`tr.tr3-why-row[data-for="${id}"] input[type="radio"]`)?.focus(),
+      });
+
       const row = (a, today) => {
         const pick = el("input", {type: "checkbox", class: "jl3-check", "aria-label": `Select ${a.company_name} ${a.position_title}`, checked: selected.has(a.id),
           onchange: event => {
@@ -891,6 +899,7 @@
             stage.dataset.stage = updated.status;
             applied.input.value = updated.date_applied || ""; //Applied fills today's date
             play(stage, "pop", 500);
+            window.TrackerRejection?.afterStageChange(updated, old, rejectionHooks());
             draw();
             notifyAppsChanged();
           }
@@ -930,7 +939,7 @@
                 window.CompanyDrawer?.companyName(name) || el("span", {translate: "no", text: name}),
                 el("button", {type: "button", class: "tr3-site", title: "Open the company's site", "aria-label": `Open ${name}'s site`, onclick: () => openSite(a.job_id)}, icon("external")),
                 a.archived_at ? el("span", {class: "tr3-archived", text: "Archived"}) : null))),
-          el("td", {}, stage),
+          el("td", {}, stage, window.TrackerRejection?.chip(a, rejectionHooks())),
           el("td", {class: "num"}, applied.wrap),
           el("td", {class: "num tr3-next"}, next.wrap,
             due ? el("span", {class: "tr3-due-flag"}, a.next_step_date < today ? "Overdue" : "Due today") : null,
@@ -971,17 +980,18 @@
                 say(err.message, true);
               }
             }, "tr3-danger")));
-        return expanded.has(a.id) ? [tr, timelineRow(a)] : [tr];
+        const why = window.TrackerRejection?.rows(a, rejectionHooks()) || [];
+        return expanded.has(a.id) ? [tr, ...why, timelineRow(a)] : [tr, ...why];
       };
 
       // --- the activity timeline: an expandable row of timestamped events per application ---
       const EVENT_KINDS = {
         created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
-        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+        pdf_exported: "PDF exported", next_step: "Next step", rejection_reason: "Why it stopped", archived: "Archived", restored: "Restored",
       };
       const EVENT_ICONS = {
         created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
-        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+        pdf_exported: "external", next_step: "calendar", rejection_reason: "pencil", archived: "archive", restored: "inbox",
       };
 
       //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.
@@ -1023,7 +1033,9 @@
           return el("ul", {class: "tr3-timeline"}, collapse(events).map(ev => el("li", {class: ev.batch_id ? "bulk" : ""},
             icon(EVENT_ICONS[ev.kind] || "clock", "icon tr3-ev-icon"),
             el("span", {class: "tr3-ev-kind", text: EVENT_KINDS[ev.kind] || ev.kind}),
-            ev.detail ? el("span", {class: "tr3-ev-detail", translate: "no", text: ev.detail}) : null,
+            ev.detail ? (ev.kind === "rejection_reason"
+              ? el("span", {class: "tr3-ev-detail", text: window.TrackerRejection?.eventDetail(ev.detail) || ev.detail})
+              : el("span", {class: "tr3-ev-detail", translate: "no", text: ev.detail})) : null,
             ev.count > 1 ? el("span", {class: "tr3-ev-count", text: `+${ev.count - 1} more`}) : null,
             ev.batch_id ? el("span", {class: "tr3-ev-bulk", text: "bulk"}) : null,
             el("span", {class: "tr3-ev-time", text: ago(ev.created_at)}))));
@@ -1197,6 +1209,8 @@
         gapsLine.replaceChildren(el("span", {text: "Skills these jobs ask for that your resume lacks:"}), " ",
           ...gaps.map(g => el("span", {class: "tag", translate: "no", text: `${g.skill} ${g.count}`})));
         drawCharts();
+        whySection.replaceChildren(window.TrackerRejection?.block(statsData?.by_rejection_reason) || "");
+        whySection.hidden = !whySection.childNodes.length || !rows.length;
       };
 
       const draw = () => {
@@ -1275,6 +1289,18 @@
             tailoredNames.set(id, "Tailored resume");
           }
         }));
+      };
+
+      //the stats again, after an edit that changes them (a stage move, a reason)
+      const refreshStats = () => {
+        if (!rows.length || !window.api?.applications?.stats) return;
+        const mine = loadSeq;
+        api.applications.stats().then(st => {
+          if (mine !== loadSeq) return;
+          statsData = st || null;
+          topSkillGaps = (st?.top_missing_skills || []).slice(0, 4);
+          drawStats();
+        }).catch(() => {});
       };
 
       const load = async () => {

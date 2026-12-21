@@ -107,6 +107,8 @@ erDiagram
         int tailored_resume_id FK
         text status
         text date_applied
+        text rejection_reason
+        text rejection_note
         text archived_at
     }
     application_events {
@@ -301,6 +303,8 @@ The tracker table.
 | `date_applied`, `next_step_date` | TEXT | |
 | `exported_pdf_path` | TEXT | Where the user last saved the exported PDF |
 | `notes` | TEXT | |
+| `rejection_reason` | TEXT | Why it stopped (item 95, migration 044): one id of a fixed taxonomy, enforced by a CHECK: `no_response`, `position_filled`, `not_enough_experience`, `overqualified`, `skills_mismatch`, `location_or_work_mode`, `compensation`, `timing_or_headcount`, `culture_or_fit`, `withdrew`, `other`, `unknown`. NULL until the person says. Only set while `status` is `Rejected`; the API clears it, with an activity-log entry, when the status moves away |
+| `rejection_note` | TEXT | The person's own words about the rejection, at most 1000 bytes (CHECK). Same lifetime as `rejection_reason`. Its text is never written to the activity log |
 | `archived_at` | TEXT | When the user archived the application, or NULL. Archiving does not change `status`, so a restored application returns to its stage |
 | `created_at`, `updated_at` | TEXT | |
 

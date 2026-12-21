@@ -56,6 +56,8 @@ var columnMigrations = []struct{ table, column, file string }{
 	{"saved_search_runs", "saved_count", "033_auto_save_rules.sql"},
 	{"jobs", "saved_by_rule", "033_auto_save_rules.sql"},
 	{"revisions", "source", "034_revision_source.sql"},
+	// 044 adds two columns in one transaction; the id column stands for the file.
+	{"applications", "rejection_reason", "044_rejection_reasons.sql"},
 }
 
 func ensureColumns(conn *sql.DB) error {

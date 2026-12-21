@@ -216,6 +216,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		ByRole          []roleBucket       `json:"by_role"`
 		TimeToResponse  responseSummary    `json:"time_to_response"`
 		TimeInStage     map[string]float64 `json:"time_in_stage"`
+		ByRejection     rejectionStats     `json:"by_rejection_reason"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
@@ -224,6 +225,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		ByRole:          buildByRole(apps, eventsByApp),
 		TimeToResponse:  buildTimeToResponse(apps, eventsByApp),
 		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
+		ByRejection:     buildRejectionStats(apps, eventsByApp),
 	})
 	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -50,6 +51,41 @@ func checkFields(a *models.Application) error {
 	}
 	if a.Notes, err = longText("notes", a.Notes); err != nil {
 		return err
+	}
+	return nil
+}
+
+// checkRejection validates the item-95 fields of a after a patch was merged onto it. The reason must be in
+// the taxonomy and the note is trimmed and capped; both are kept only while the application is Rejected.
+// Leaving Rejected clears them (the store logs it). Sending a value for an application that is not
+// Rejected is a 422, except in the same request that moves it away from Rejected, where a client that
+// writes the whole row back still works and the values are simply dropped.
+func checkRejection(a *models.Application, patch map[string]json.RawMessage, prevStatus string) error {
+	if a.Status != "Rejected" {
+		for _, name := range []string{"rejection_reason", "rejection_note"} {
+			raw, sent := patch[name]
+			if sent && string(raw) != "null" && prevStatus != "Rejected" {
+				return validationError(name, name+" can only be set while status is Rejected")
+			}
+		}
+		a.RejectionReason, a.RejectionNote = nil, nil
+		return nil
+	}
+	if a.RejectionReason != nil {
+		if !store.ValidRejectionReason(*a.RejectionReason) {
+			return validationError("rejection_reason", "rejection_reason must be one of "+strings.Join(store.RejectionReasons, ", "))
+		}
+	}
+	if a.RejectionNote != nil {
+		note := strings.TrimSpace(*a.RejectionNote)
+		if len(note) > store.MaxRejectionNote {
+			return validationError("rejection_note", "rejection_note is too long (1000 bytes at most)")
+		}
+		if note == "" {
+			a.RejectionNote = nil
+		} else {
+			a.RejectionNote = &note
+		}
 	}
 	return nil
 }
@@ -219,7 +255,7 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 		fields := map[string]any{
 			"status": &a.Status, "date_applied": &a.DateApplied, "next_step_date": &a.NextStepDate,
 			"notes": &a.Notes, "base_resume_id": &a.BaseResumeID, "tailored_resume_id": &a.TailoredResumeID,
-			"exported_pdf_path": &a.ExportedPDFPath,
+			"exported_pdf_path": &a.ExportedPDFPath, "rejection_reason": &a.RejectionReason, "rejection_note": &a.RejectionNote,
 		}
 		for name, raw := range patch {
 			if appReadOnly[name] {
@@ -234,6 +270,9 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		if err := checkFields(&a); err != nil {
+			return err
+		}
+		if err := checkRejection(&a, patch, prevStatus); err != nil {
 			return err
 		}
 		setAppliedDate(&a)

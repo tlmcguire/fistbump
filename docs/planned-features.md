@@ -93,7 +93,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 ### Personal intelligence (own data only)
 - ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data.
 - **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days."
-- **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing).
+- **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing). *Promoted as item 95 — see [plans/95-rejection-reason-taxonomy.md](plans/95-rejection-reason-taxonomy.md).*
 - **Stalled-application alerts** — "3 applications stuck 21+ days" → notification (pairs with the shipped notifications).
 - **Personal skill-gap trend** — missing skills across searches over time → learning priorities (extends 37).
 - **Weekly reflection card** — local weekly digest: applications, responses, new matches, momentum vs. previous weeks; exportable; one card per week, no bombardment.

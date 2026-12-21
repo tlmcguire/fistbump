@@ -268,8 +268,8 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
-| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
-| `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage`, `by_rejection_reason` | SELECT `applications` JOIN `jobs`, `application_events` |
+| `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path`, `rejection_reason`, `rejection_note` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. `rejection_reason` and `rejection_note` are accepted only while the resulting `status` is `Rejected` (see below). | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
 | `POST /v1/applications/bulk-status` | `{ "ids": [1, 2], "status": "Rejected" }` (1 to 1000 ids) | `[Application]` updated | UPDATE `applications` |
 | `POST /v1/applications/{id}/archive` | none | Application with `archived_at` set. `status` is unchanged. | UPDATE `applications.archived_at` |
@@ -292,6 +292,58 @@ or Offered; applications without a logged transition are excluded rather than gu
 applications without a log fall back to `date_applied` and their current stage. Rates round to three
 decimals, days to one.
 
+### Why applications stop (item 95)
+
+Every application carries `rejection_reason` and `rejection_note` (both `null` by default), returned by
+`GET /v1/applications`, `GET /v1/applications/{id}` and every write. The reason is one id of a fixed
+taxonomy: `no_response` (ghosted), `position_filled`, `not_enough_experience`, `overqualified`,
+`skills_mismatch`, `location_or_work_mode`, `compensation`, `timing_or_headcount`, `culture_or_fit`,
+`withdrew` (the person withdrew), `other` and `unknown` (the person does not know). The note is free
+text the person writes, trimmed, at most 1000 bytes; a blank note is stored as `null`.
+
+`PUT /v1/applications/{id}` rules:
+
+- Both fields are accepted only while the resulting `status` is `Rejected`. Sending a non-null value for
+  an application that is not Rejected is `422` with `details.field` naming it. A `null` is always fine.
+- A `rejection_reason` outside the taxonomy is `422` (`rejection_reason`); a note over 1000 bytes is `422`
+  (`rejection_note`).
+- When `status` moves away from `Rejected` (by `PUT` or `POST /v1/applications/bulk-status`) both fields are
+  cleared in the same transaction. A client that writes a whole row back while it changes the stage is not
+  an error: the values are dropped.
+- A reason is never required. Moving to `Rejected` leaves both `null`.
+
+Reason changes are written to the activity log as kind `rejection_reason`: `detail` is the new reason id,
+`(cleared)` when it is removed, or `note updated` / `note cleared` when only the note changed. The note's
+text never goes into the log.
+
+`by_rejection_reason` in `GET /v1/applications/stats` counts the applications whose current `status` is
+`Rejected` (and so follows the `archived` query like the rest of the stats):
+
+```jsonc
+"by_rejection_reason": {
+  "total": 12,
+  "reasons": [                       // most common first, ties in taxonomy order; reasons with none are left out
+    { "reason": "compensation", "count": 5, "share": 0.417,
+      "stopped_after": [             // the same split, within this reason
+        { "stage": "after_applying", "count": 2, "share": 0.4 }, { "stage": "after_interview", "count": 3, "share": 0.6 },
+        { "stage": "after_offer", "count": 0, "share": 0 },      { "stage": "unknown", "count": 0, "share": 0 } ] },
+    { "reason": "unknown", "count": 3, "share": 0.25, "stopped_after": [ /* ... */ ] }
+  ],
+  "stopped_after": [                 // always the four stages, in this order
+    { "stage": "after_applying", "count": 6, "share": 0.5 }, { "stage": "after_interview", "count": 4, "share": 0.333 },
+    { "stage": "after_offer", "count": 1, "share": 0.083 },  { "stage": "unknown", "count": 1, "share": 0.083 } ]
+}
+```
+
+A Rejected application with no reason counts under `unknown`, the same as one where the person chose
+"I don't know". `stopped_after` is the furthest stage the activity log shows the application reached
+before its last move into Rejected: `after_applying` (Applied), `after_interview` (Interviewing) or
+`after_offer` (Offered). It is `unknown` when the log does not say: an import that arrived already
+Rejected, an application rejected straight from Saved (it was never applied), or one with no log. Shares
+round to three decimals and are of `total` (of the reason's own count inside `reasons[].stopped_after`).
+The numbers are counts of the person's own applications, not a prediction; the renderer says nothing
+about a leading reason below ten rejections.
+
 `POST /v1/applications/import` is the way in for an existing spreadsheet: a Fistbump CSV export
 re-imports cleanly, and unknown statuses default to `Saved` with a warning rather than failing the
 row. A row without a company or title, or with a date that is not `YYYY-MM-DD`, is invalid and is
@@ -302,7 +354,7 @@ constraint cannot be extended without an unsafe table rebuild, and nothing reads
 stub. The whole commit is one transaction, so a failure leaves the database untouched.
 
 Every mutation writes to an append-only activity log, `application_events`: `created` on insert;
-`status`, `notes`, `resume_attached`, `next_step` and `pdf_exported` on change, each describing the
+`status`, `notes`, `resume_attached`, `next_step`, `rejection_reason` and `pdf_exported` on change, each describing the
 move (old → new) in `detail`; `archived` and `restored` on archive changes. Bulk operations write one
 event per affected application, all sharing a `batch_id` so the timeline can group them. Events are
 written server-side inside the same transaction as the change, so the log cannot drift from what
