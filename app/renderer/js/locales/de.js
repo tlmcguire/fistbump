@@ -897,4 +897,9 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+  "Download application kit": "Bewerbungspaket herunterladen",
+  "Saving the application kit…": "Bewerbungspaket wird gespeichert…",
+  "Application kit saved to {0}": "Bewerbungspaket gespeichert unter {0}",
+  "Application kit not saved.": "Das Bewerbungspaket wurde nicht gespeichert.",
+  "Application kit": "Bewerbungspaket",
 });

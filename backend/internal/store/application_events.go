@@ -20,6 +20,7 @@ const (
 	AppEventNextStep       = "next_step"
 	AppEventArchived       = "archived"
 	AppEventRestored       = "restored"
+	AppEventKitExported    = "kit_exported"
 )
 
 // AddApplicationEvent appends one event to an application's activity log. It runs on whatever
