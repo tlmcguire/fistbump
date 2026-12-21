@@ -94,10 +94,11 @@ func (l *appLock) dropSessions() {
 	l.mu.Unlock()
 }
 
-// agentLockRoute lists the agent routes that answer while the lock is closed: the lock's own.
+// agentLockRoute lists the agent routes that answer while the lock is closed: the lock's own, and the instance
+// probe a client makes before anything else (it returns no data, and still needs the instance header).
 func agentLockRoute(r *http.Request) bool {
 	switch r.URL.Path {
-	case "/v1/agent/lock", "/v1/agent/lock/unlock", "/v1/agent/lock/lock":
+	case "/v1/agent/instance", "/v1/agent/lock", "/v1/agent/lock/unlock", "/v1/agent/lock/lock":
 		return true
 	}
 	return false

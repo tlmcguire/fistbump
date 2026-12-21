@@ -60,7 +60,12 @@ func TestAgentUnlock(t *testing.T) {
 	apiJSON(t, s, http.MethodPost, "/v1/lock/enable", map[string]any{"password": "correct horse"})
 	apiJSON(t, s, http.MethodPost, "/v1/lock/lock", nil)
 
-	// Locked: agent routes answer 423 and the lock routes stay reachable.
+	// Locked: agent routes answer 423 and the lock routes stay reachable, with the instance probe.
+	probe := httptest.NewRequest(http.MethodGet, "/v1/agent/instance", nil)
+	probe.Header.Set("X-Fistbump-Instance", "test-instance")
+	if rec := httptest.NewRecorder(); func() int { h.ServeHTTP(rec, probe); return rec.Code }() != http.StatusNoContent {
+		t.Errorf("the instance probe must answer while locked")
+	}
 	if rec := call(tokenA, "", http.MethodGet, "jobs", ""); rec.Code != http.StatusLocked {
 		t.Fatalf("locked jobs: %d", rec.Code)
 	}
