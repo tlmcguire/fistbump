@@ -252,6 +252,10 @@
                 }}, ready.length ? `Import ${ready.length} row${ready.length === 1 ? "" : "s"}` : "Nothing to import") : null)));
       };
 
+      const linkedinButton = el("button", {type: "button", class: "tr3-tool", title: "Bring in the job applications from your LinkedIn data export", onclick: () => {
+        window.LinkedInImport.open({onDone: async () => { notifyAppsChanged(); await load(); }});
+      }}, "Import from LinkedIn");
+
       const {money, breakdownSankey} = window.Sankey;
 
       // --- Side-by-side offer comparison dialog (Item 13) ---
@@ -758,7 +762,7 @@
             el("label", {class: "jl3-search"}, icon("search"), search),
             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
             el("button", {type: "button", class: "tr3-tool", title: "Interviews and follow-ups by week, with clashes flagged", onclick: () => window.App.go("calendar")}, "Calendar"),
-            compareButton, exportCsvButton, importButton),
+            compareButton, exportCsvButton, importButton, linkedinButton),
           importHost,
           status,
           sheet)));
