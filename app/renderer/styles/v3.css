@@ -3095,3 +3095,15 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Item 97: the weekly review card in Settings. Calm tones only: no red, no alarm. */
+:root .v3 .digest-row { align-items: flex-start; }
+:root .v3 .digest-card { width: 100%; }
+:root .v3 .digest-span { margin: 0 0 6px; color: var(--faint); font-size: 13px; }
+:root .v3 .digest-note { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent, currentColor); border-radius: var(--radius-tile); background: var(--paper-2); }
+:root .v3 .digest-table { width: 100%; border-collapse: collapse; }
+:root .v3 .digest-table th, :root .v3 .digest-table td { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); }
+:root .v3 .digest-table th { font-size: 12px; font-weight: 600; color: var(--faint); }
+:root .v3 .digest-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+:root .v3 .digest-sub { margin: 14px 0 4px; font-weight: 600; }
+:root .v3 .digest-list { margin: 0; padding-left: 20px; }

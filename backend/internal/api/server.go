@@ -130,6 +130,9 @@ type Server struct {
 	// webhook is the outbound hook dispatcher (item 39): bus events in, one JSON
 	// POST per whitelisted event out, fire-and-forget with one retry.
 	webhook *webhookDispatcher
+	// digestMu guards digestChecked, the last time the scheduler looked at the weekly digest (item 97).
+	digestMu      sync.Mutex
+	digestChecked time.Time
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -187,6 +190,8 @@ func (s *Server) routes() []route {
 		{"GET /v1/intelligence/stories/{id}", s.intelligenceStories},
 		{"POST /v1/intelligence/export", s.intelligenceExport},
 		{"POST /v1/intelligence/import", s.intelligenceImport},
+		{"GET /v1/digest", s.digestGet},
+		{"POST /v1/digest/generate", s.digestGenerate},
 		{"GET /v1/storage", s.storage},
 		{"POST /v1/storage/cleanup", s.storageCleanup},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
@@ -411,6 +416,9 @@ func unbuiltRoutePatterns() []string {
 		// Settings
 		"GET /v1/settings",
 		"PUT /v1/settings",
+		// Weekly digest
+		"GET /v1/digest",
+		"POST /v1/digest/generate",
 		// Storage
 		"GET /v1/storage",
 		"POST /v1/storage/cleanup",

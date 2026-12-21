@@ -86,7 +86,7 @@ window.Settings = {
         agents: ["agents"],
         plugins: ["plugins"],
         calendar: ["calendar"],
-        data: ["privacy", "storage", "cleanup"],
+        data: ["privacy", "storage", "digest", "cleanup"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -99,6 +99,7 @@ window.Settings = {
         "set-ai": "ollama llama local model remote openai provider inference",
         "set-calendar": "ics outlook google apple calendar",
         "set-storage": "backup restore data folder export database",
+        "set-digest": "weekly review digest summary report progress momentum csv html",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];
@@ -956,6 +957,144 @@ window.Settings = {
       }
     });
 
+    // ---------- Weekly review (item 97) ----------
+    {
+      const select = $("digest-week");
+      const card = $("digest-card");
+      const enabledBox = $("digest-enabled");
+      const openHtml = $("digest-open-html");
+      const downloadCsv = $("digest-download-csv");
+      const digestStatus = text => setStatus("digest-status", text);
+      const MEASURES = [["applied", "Applications sent"], ["responses", "Responses"], ["interviews", "Interviews"], ["offers", "Offers"],
+        ["new_matches", "New matches"], ["tailored_resumes", "Tailored resumes"], ["follow_ups", "Follow-up drafts"]];
+      const MOMENTUM = {
+        quiet: "A quiet week. Rest is part of a search; nothing is owed.",
+        fresh: "A first look. Future reviews will compare against this one.",
+        up: "A busier week than usual. Nice rhythm.",
+        steady: "About your usual pace.",
+        lighter: "A lighter week than usual. That is fine; pace yourself.",
+      };
+      const language = () => window.I18n?.locale?.() || "en";
+      let shown = null;
+      let ready = false;
+
+      const cell = (tag, text, cls) => {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+      };
+      const signed = n => (n > 0 ? `+${n}` : String(n));
+
+      const draw = digest => {
+        shown = digest;
+        openHtml.disabled = downloadCsv.disabled = !digest;
+        if (!digest) { card.replaceChildren(); return; }
+        const note = cell("p", MOMENTUM[digest.momentum] || MOMENTUM.steady, "digest-note");
+        const table = document.createElement("table");
+        table.className = "digest-table";
+        const head = document.createElement("tr");
+        head.append(cell("th", "Measure"), cell("th", "This week", "n"), cell("th", "Last week", "n"), cell("th", "4-week average", "n"), cell("th", "Change", "n"));
+        const thead = document.createElement("thead");
+        thead.append(head);
+        const body = document.createElement("tbody");
+        MEASURES.forEach(([key, label]) => {
+          const row = document.createElement("tr");
+          row.append(cell("td", label), cell("td", String(digest.current[key]), "n"), cell("td", String(digest.previous[key]), "n"),
+            cell("td", String(digest.average_4_weeks[key]), "n"), cell("td", signed(digest.change[key]), "n"));
+          body.append(row);
+        });
+        table.append(thead, body);
+        const title = cell("p", `Week of ${digest.start} – ${digest.end}`, "digest-span");
+        const parts = [title, note, table];
+        if (digest.applied_to?.length) {
+          const list = document.createElement("ul");
+          list.className = "digest-list";
+          for (const a of digest.applied_to) list.append(cell("li", `${a.company} — ${a.title}`));
+          parts.push(cell("p", "Applied to this week", "digest-sub"), list);
+        }
+        if (!digest.closed) parts.push(cell("p", "This week is still going, so these numbers may grow.", "hint"));
+        card.replaceChildren(...parts);
+      };
+
+      const load = async week => {
+        try {
+          const digest = await api.digest.get(week, {files: true, lang: language()});
+          if (digest?.error) throw new Error(digest.error.message);
+          draw(digest);
+          digestStatus("");
+        } catch (err) {
+          draw(null);
+          digestStatus(err.message || "Could not read this week.");
+        }
+      };
+
+      const refresh = async (keep) => {
+        if (!api?.digest?.list) return;
+        const list = await api.digest.list();
+        if (list?.error) { digestStatus(list.error.message); return; }
+        ready = false;
+        enabledBox.checked = Boolean(list.enabled);
+        const seen = new Set();
+        const options = [];
+        const add = (id, span, label) => {
+          if (!id || seen.has(id)) return;
+          seen.add(id);
+          const option = document.createElement("option");
+          option.value = id;
+          option.textContent = label ? `${id} · ${label}` : span ? `${id} · ${span}` : id;
+          options.push(option);
+        };
+        add(list.current, "", "This week so far");
+        add(list.last_closed, "", "Last week");
+        for (const w of list.weeks || []) add(w.week, `${w.start} – ${w.end}`);
+        select.replaceChildren(...options);
+        select.value = keep && seen.has(keep) ? keep : list.last_closed;
+        ready = true;
+        await load(select.value);
+        //The files are written in the language the app shows now.
+        if (list.enabled) api.settings?.put?.({"digest.language": language()});
+      };
+
+      select.addEventListener("change", () => { if (ready) load(select.value); });
+      enabledBox.addEventListener("change", async () => {
+        const result = await api.settings.put({"digest.enabled": enabledBox.checked ? "on" : "off", "digest.language": language()});
+        if (result?.error) { enabledBox.checked = !enabledBox.checked; digestStatus(result.error.message); return; }
+        digestStatus(enabledBox.checked ? "Fistbump will write your review once each week." : "Weekly reviews are off. The ones already saved stay where they are.");
+      });
+      const notifyBox = $("pref-notify-digest");
+      notifyBox.checked = Boolean(window.Prefs?.get("notifyWeeklyDigest"));
+      notifyBox.addEventListener("change", () => window.Prefs?.set("notifyWeeklyDigest", notifyBox.checked));
+
+      $("digest-save").addEventListener("click", async () => {
+        const result = await api.digest.generate({week: select.value, lang: language()});
+        if (result?.error) { digestStatus(result.error.message); return; }
+        await refresh(select.value);
+        digestStatus("Saved in the digests folder of your data folder.");
+      });
+      const download = (name, text, type) => {
+        const url = URL.createObjectURL(new Blob([text], {type}));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      openHtml.addEventListener("click", () => {
+        if (!shown?.files) return;
+        const url = URL.createObjectURL(new Blob([shown.files.html], {type: "text/html;charset=utf-8"}));
+        //Some shells cannot open a page of their own; the file is then saved instead.
+        if (!window.open(url, "_blank", "noopener")) download(`Fistbump-Weekly-Review-${shown.week}.html`, shown.files.html, "text/html;charset=utf-8");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+      downloadCsv.addEventListener("click", () => {
+        if (shown?.files) download(`Fistbump-Weekly-Review-${shown.week}.csv`, shown.files.csv, "text/csv;charset=utf-8");
+      });
+      refresh().catch(err => digestStatus(err.message));
+      //Shown again each time Settings opens, so the numbers are current.
+      window.Settings.digestRefresh = () => refresh(select.value).catch(err => digestStatus(err.message));
+    }
+
     // ---------- Full JSON export & import (item 38) ----------
     $("full-export")?.addEventListener("click", async () => {
       storageStatus("Exporting everything…");
@@ -1510,6 +1649,7 @@ window.Settings = {
       showStorage();
       showAi();
       showModels();
+      window.Settings.digestRefresh?.();
     };
 
     //The backend came back after a crash. It has a new port and token, so the page asks it again.

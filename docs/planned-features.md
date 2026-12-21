@@ -96,7 +96,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing).
 - **Stalled-application alerts** — "3 applications stuck 21+ days" → notification (pairs with the shipped notifications).
 - **Personal skill-gap trend** — missing skills across searches over time → learning priorities (extends 37).
-- **Weekly reflection card** — local weekly digest: applications, responses, new matches, momentum vs. previous weeks; exportable; one card per week, no bombardment.
+- **Weekly reflection card** — local weekly digest: applications, responses, new matches, momentum vs. previous weeks; exportable; one card per week, no bombardment. *Promoted as item 97 (weekly reflection digest); see [plan 97](plans/97-weekly-reflection-digest.md).*
 - **Draft-learning loop** — bias future drafts using the recorded accept/reject/edit history; human-approved by construction.
 
 ### Automation extensions (build on the shipped automation core)
@@ -104,7 +104,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Application kit bundle** — one click → folder with tailored resume + cover letter + posting snapshot + notes.
 - **Pipeline templates** — canned stage sequences per job type.
 - **Quiet-company watchdog** — watchlisted company stopped posting → hiring-freeze signal.
-- **Scheduled local digest** — weekly HTML/CSV summary of search results, generated and stored locally.
+- **Scheduled local digest** — weekly HTML/CSV summary of search results, generated and stored locally. *Promoted as item 97, combined with the weekly reflection card; see [plan 97](plans/97-weekly-reflection-digest.md).*
 
 ### Documents & career toolkit
 - **Salary negotiation prep sheet** — from offer comparison + local AI + item 41's compensation data: counter range, script, leverage notes.

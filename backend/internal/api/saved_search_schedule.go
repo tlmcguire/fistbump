@@ -144,12 +144,14 @@ func (s *Server) RunSavedSearchSchedules(ctx context.Context) {
 	defer tick.Stop()
 	s.runDueSearch(ctx, time.Now())
 	s.runLaunchSearches(ctx)
+	s.maybeAutoDigest(ctx, time.Now())
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
 			s.runDueSearch(ctx, time.Now())
+			s.maybeAutoDigest(ctx, time.Now())
 		case <-s.scheduleWake:
 			s.runDueSearch(ctx, time.Now())
 		}

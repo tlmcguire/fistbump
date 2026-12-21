@@ -151,6 +151,7 @@ window.FistBumpAPI = {
   };
 
   window.FistBumpAPI.cost = wrap("cost", ["analyze", "compare"]);
+  window.FistBumpAPI.digest = wrap("digest", ["list", "get", "generate"]); //item 97: the weekly review
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
   window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);

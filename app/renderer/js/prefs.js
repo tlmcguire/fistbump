@@ -21,6 +21,7 @@ window.Prefs = (() => {
     notifyAgentApprovals: false, // generic notifications for pending agent proposals
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
     notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
+    notifyWeeklyDigest: false, // OS notification when a weekly review has been written (item 97)
     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
     calendarView: "week",    // the calendar shows a week | month
     calendarTarget: "ask",   // where "Add to calendar" sends a plan: ask | ics (the calendar app here) | google | outlook

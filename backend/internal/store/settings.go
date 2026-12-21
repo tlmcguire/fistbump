@@ -60,6 +60,9 @@ var knownSettings = map[string]settingDef{
 	"resume.education_layout":          {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
 	"resume.section_order":             {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
 	"resume.custom_sections":           {kind: kindString, def: "[]"},
+	// Item 97: the weekly review. Off until the person opts in; the language is the one the generated files use.
+	"digest.enabled":  {kind: kindString, def: "off", allowed: []string{"off", "on"}},
+	"digest.language": {kind: kindString, def: "en", allowed: []string{"en", "es", "fr", "de"}},
 }
 
 // SettingError names the key that failed validation.

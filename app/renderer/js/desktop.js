@@ -123,6 +123,15 @@
       key);
   });
 
+  //A weekly review was written (item 97). The event carries only the week label; one notice per week.
+  window.addEventListener("fistbump:events", async event => {
+    const detail = event.detail || {};
+    if (detail.name !== "weekly_digest") return;
+    const week = String(detail.data?.week || "");
+    await notifyOnce("notifyWeeklyDigest", "Your weekly review is ready",
+      "Open Settings → Weekly review to see how the week went.", week ? `digest:${week}` : null);
+  });
+
   //The shortcut can be taken by another app; Settings shows what the shell said.
   window.Desktop = {problem: "", trayProblem: "", sync, notifyOnce};
   async function applyShortcut() {
