@@ -135,6 +135,7 @@ erDiagram
 | `suggestions` | `revisions` | CASCADE |
 | `revisions`, `tailored_resumes`, `applications` (`base_resume_id`) | `resumes` | SET NULL |
 | `tailored_resumes` (`revision_id`) | `revisions` | SET NULL |
+| `bullet_bank` (`experience_id`) | `experiences` | SET NULL |
 | `applications` (`tailored_resume_id`) | `tailored_resumes` | SET NULL |
 
 `applications.job_id` RESTRICT keeps tracked jobs out of garbage collection. GC deletes only jobs with no application.
@@ -269,6 +270,22 @@ One proposed change inside a revision.
 Index: `idx_suggestions_revision` on `revision_id`.
 
 Final text for a suggestion: `edited_text` if edited, `proposed_text` if accepted, `original_text` if rejected. Pending suggestions block creation of a tailored resume.
+
+### `bullet_bank`
+
+The master bullet bank (item 96, migration 045): strong resume bullets saved once and reused when tailoring.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | INTEGER PK | |
+| `text` | TEXT NOT NULL | One line, at most 400 characters. Unique ignoring case (`bullet_bank_text`) |
+| `skills` | TEXT NOT NULL | JSON array of canonical skill names, default `[]` |
+| `source` | TEXT NOT NULL | `manual` (default), `resume` or `accepted_suggestion` |
+| `experience_id` | INTEGER | FK to `experiences`, SET NULL: the role it came from, kept only while the role exists |
+| `uses` | INTEGER NOT NULL | How many times the bullet was inserted into a tailoring round; default 0 |
+| `created_at`, `updated_at` | TEXT NOT NULL | RFC 3339 UTC |
+
+Index: `bullet_bank_experience` on `experience_id`. The table is part of the full export, after `experiences`.
 
 ### `tailored_resumes`
 

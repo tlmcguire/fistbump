@@ -307,3 +307,62 @@ func TestApprovalMigrationPreservesExistingAgentConnections(t *testing.T) {
 		t.Fatalf("connection after migration: mode=%q err=%v", mode, err)
 	}
 }
+
+// Item 96: migration 045 adds the bullet bank to a database that already holds data, and leaves that data alone.
+func TestBulletBankMigrationOnAnExistingDatabase(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "upgrade.db")
+	initial, err := sql.Open("sqlite", dsn(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer initial.Close()
+	migrations, err := listMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations {
+		if m.version >= 45 {
+			break
+		}
+		body, err := migrationsFS.ReadFile("migrations/" + m.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := apply(initial, m.version, string(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustExec(t, initial, "INSERT INTO profile (full_name) VALUES ('Ada')")
+	mustExec(t, initial, "INSERT INTO experiences (profile_id, company_name, job_title) VALUES (1, 'Co', 'Dev')")
+	initial.Close()
+
+	upgraded, err := Open(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer upgraded.Close()
+	var version, roles int
+	upgraded.QueryRow("PRAGMA user_version").Scan(&version)
+	upgraded.QueryRow("SELECT count(*) FROM experiences").Scan(&roles)
+	if version < 45 || roles != 1 {
+		t.Fatalf("version %d, roles %d", version, roles)
+	}
+	mustExec(t, upgraded, "INSERT INTO bullet_bank (text, source, experience_id, created_at, updated_at) VALUES ('Cut costs 20%', 'resume', 1, 'x', 'x')")
+	var skills string
+	var uses int
+	if err := upgraded.QueryRow("SELECT skills, uses FROM bullet_bank WHERE id = 1").Scan(&skills, &uses); err != nil || skills != "[]" || uses != 0 {
+		t.Errorf("defaults: skills=%q uses=%d err=%v", skills, uses, err)
+	}
+	if _, err := upgraded.Exec("INSERT INTO bullet_bank (text, created_at, updated_at) VALUES ('CUT COSTS 20%', 'x', 'x')"); err == nil {
+		t.Error("the same text in another case was accepted")
+	}
+	if _, err := upgraded.Exec("INSERT INTO bullet_bank (text, source, created_at, updated_at) VALUES ('Other', 'scraped', 'x', 'x')"); err == nil {
+		t.Error("an unknown source was accepted")
+	}
+	// deleting the role keeps the bullet
+	mustExec(t, upgraded, "DELETE FROM experiences WHERE id = 1")
+	var exp sql.NullInt64
+	if err := upgraded.QueryRow("SELECT experience_id FROM bullet_bank WHERE id = 1").Scan(&exp); err != nil || exp.Valid {
+		t.Errorf("after the role went: %v %v", exp, err)
+	}
+}

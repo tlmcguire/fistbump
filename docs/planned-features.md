@@ -128,7 +128,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 A follow-up pass after the Wave 6 planning; these complement items 44–64 rather than repeat them. Not numbered and not planned yet — promoting one gives it the next item number (66+) and a plan file under `plans/`. Same positioning: local-first, deterministic-first, opt-in AI, no listing scraping.
 - **Pay-vs-market chip** — on job detail, show "this pay is X% below/above market for your area" using the local `cost` package data already shipped; deterministic, no model.
 - **Commute / hybrid-fit filter** — filter results by real commute time from home and hybrid-days fit, built on the `places` package.
-- **Master bullet bank** — save strong bullets per skill/achievement and reuse them when tailoring; a deterministic suggestion source alongside the AI drafts.
+- **Master bullet bank** — save strong bullets per skill/achievement and reuse them when tailoring; a deterministic suggestion source alongside the AI drafts. *Promoted as item 96 — see [plans/96-master-bullet-bank.md](plans/96-master-bullet-bank.md).*
 - **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table.
 - **Per-task model routing** — pick the local model by task: a fast model for search triage, a careful one for tailoring; extends item 33's hardware advice.
 - **Offline degraded-mode banner** — a clear "offline — showing cached results" state when sources are unreachable, instead of silent empty lists.

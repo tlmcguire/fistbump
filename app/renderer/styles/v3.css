@@ -3095,3 +3095,33 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* Item 96: the master bullet bank (js/bullet-bank.js). The Resume manager, the Tailor panel and the save forms. */
+:root .bank-form { display: grid; gap: 8px; margin: 8px 0 0; }
+:root .bank-row { display: grid; gap: 3px; font-size: 13px; }
+:root .bank-row > span { font-weight: 650; color: var(--ink-2); }
+:root .bank-form :is(textarea, input, select), :root .bank-filters :is(input, select), :root .bank-role {
+  width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; color: var(--ink);
+  background: var(--paper); border: 1.5px solid var(--rule); border-radius: var(--radius-control);
+}
+:root .bank-form textarea { resize: vertical; min-height: 44px; }
+:root .bank-hint { margin: 0; }
+:root .bank-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+:root .bank-error { margin: 0; color: var(--urgent-ink); font-size: 13px; }
+:root .bank-saved { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
+:root .bank-filters { display: grid; grid-template-columns: 1fr minmax(120px, 200px); gap: 8px; margin: 10px 0; }
+:root .bank-list, :root .bank-matches { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+:root .bank-item, :root .bank-match { padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: var(--radius-control); background: var(--paper); }
+:root .bank-item-text { margin: 0; line-height: 1.4; user-select: text; }
+:root .bank-meta, :root .bank-why { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-2); }
+:root .bank-gap { font-weight: 650; color: var(--ink); }
+:root .bank-match .bank-actions { justify-content: space-between; margin-top: 8px; }
+:root .bank-role { width: auto; max-width: 65%; }
+:root .bank-line { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+:root .bank-line > .entry-text { flex: 1 1 60%; }
+:root .bank-line > .bank-form { flex: 1 1 100%; }
+:root .t3-bank { margin-top: 6px; }
+:root .t3-bank-panel { margin: 0 0 12px; padding: 10px 14px; border: 1.5px solid var(--rule); border-radius: var(--radius-control); background: var(--paper-2); color: var(--ink); }
+:root .t3-bank-panel > summary { cursor: pointer; font-weight: 650; font-size: 14px; }
+:root .bank-panel-body { margin-top: 10px; display: grid; gap: 8px; }
+:root .t3-bank-panel .hint { margin: 0; color: var(--ink-2); }

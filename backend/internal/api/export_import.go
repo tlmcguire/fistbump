@@ -27,7 +27,7 @@ const maxExportBytes = 512 << 20
 // at a table that comes earlier, so an import can insert in this order. settings is not
 // here — it is a key/value table handled separately.
 var exportTables = []string{
-	"profile", "experiences", "education", "resumes", "jobs", "revisions",
+	"profile", "experiences", "bullet_bank", "education", "resumes", "jobs", "revisions",
 	"suggestions", "tailored_resumes", "applications", "application_drafts",
 	"saved_searches", "search_shortlist", "search_profiles",
 }

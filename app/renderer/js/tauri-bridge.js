@@ -390,6 +390,15 @@
       delete: (id) => call('savedSearches:delete', id),
     },
 
+    bullets: {
+      list: (filters) => call('bullets:list', filters),
+      create: (body) => call('bullets:create', body),
+      update: (id, body) => call('bullets:update', id, body),
+      delete: (id) => call('bullets:delete', id),
+      suggest: (jobId) => call('bullets:suggest', jobId),
+      skills: (text) => call('bullets:skills', text),
+      insert: (id, body) => call('bullets:insert', id, body),
+    },
     drafts: {
       list: (jobId) => call('drafts:list', jobId),
       create: (jobId, body) => call('drafts:create', jobId, body),
