@@ -260,14 +260,11 @@ window.UI = (() => {
     return true;
   };
 
-  //The steps between a blank profile and an interview each get one moment, shown once, ever, wherever the step is finished.
+  //The first two steps of Home's journey each get one moment, shown once, ever. The later steps (tailored, sent, an
+  //interview, an offer) are achievements now: js/achievements.js shows their toast from the same catalog the gallery reads.
   const MOMENTS = {
     0: {pose: "14-writing.png", title: "Your resume is ready", text: "Every version you tailor will start from it."},
     1: {pose: "07-results-found.png", title: "A job to aim at", text: "Now we can see what it asks for and what you already have."},
-    2: {pose: "17-tailoring-in-progress.png", title: "Tailored", text: "Your resume now speaks to that job, and you approved every word."},
-    3: {pose: "20-pdf-exported.png", title: "Application sent", text: "That is the hard part. I’ll keep track of what comes next."},
-    4: {pose: "home/03-youve-got-this.png", title: "An interview", text: "They want to meet you. The tracker has practice questions for it."},
-    offer: {pose: "fun-screen/06-achievement.png", title: "An offer", text: "You earned this one. Take your time deciding."},
   };
   const moment = key => MOMENTS[key] ? milestone(`journey-${key}`, MOMENTS[key]) : false;
 

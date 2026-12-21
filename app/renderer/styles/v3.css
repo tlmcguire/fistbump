@@ -3095,3 +3095,26 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* ---------- Achievements gallery (Settings): earned in full colour, locked as quiet outlines ---------- */
+.ach-intro { margin: 0 0 4px; color: var(--ink-2); font-size: 13px; }
+.ach-count { margin: 0 0 12px; font-weight: 600; color: var(--ink); }
+.ach-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.ach { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border-radius: var(--radius-lg); }
+.ach.earned { background: var(--paper-2); color: var(--ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mark) 55%, transparent); }
+.ach.locked { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.ach-art { width: 56px; height: 56px; object-fit: contain; }
+.ach.locked .ach-art { filter: grayscale(1); opacity: 0.35; }
+.ach-text { display: grid; gap: 2px; min-width: 0; }
+.ach-text p, .ach-title { margin: 0; }
+.ach-title { font-size: 15px; font-weight: 700; }
+.ach.locked .ach-title { font-weight: 600; }
+.ach-state { font-size: 12px; font-weight: 600; color: var(--mark-ink); }
+.ach.locked .ach-state { color: var(--ink-2); font-weight: 500; }
+.ach-how { font-size: 13px; color: var(--ink-2); }
+.ach-progress { font-size: 12px; font-weight: 600; color: var(--ink); }
+:root .v3 .ach.earned .ach-title { font-family: var(--font-voice); font-weight: 400; font-size: 18px; letter-spacing: 0; }
+@media (forced-colors: active) {
+  .ach.locked { outline: 1px dashed CanvasText; }
+  .ach.earned { outline: 2px solid CanvasText; }
+}

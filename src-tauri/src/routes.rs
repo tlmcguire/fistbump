@@ -675,6 +675,7 @@ pub fn route_for_channel(
             Ok((Method::GET, format!("/v1/applications{qs}"), None))
         }
         "applications:stats" => Ok((Method::GET, "/v1/applications/stats".into(), None)),
+        "achievements:list" => Ok((Method::GET, "/v1/achievements".into(), None)),
         "applications:import" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/applications/import".into(), Some(b.clone()))),
             None => Err(bad("Expected the CSV import body.")),

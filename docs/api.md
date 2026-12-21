@@ -269,6 +269,7 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
 | `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
+| `GET /v1/achievements` | none | `[Achievement]` in catalog order: `{ id, title, description, art, earned_at, progress? }`. `earned_at` is the earliest time the stored data supports, or `null`. `progress` is `{ current, target, unit }` (`unit`: `applications` or `applications_week`) on the counting achievements. Computed on every call from saved searches, tailored resumes, drafts, applications and their activity log; nothing is stored or written. | SELECT `saved_searches`, `tailored_resumes`, `application_drafts`, `applications`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
 | `POST /v1/applications/bulk-status` | `{ "ids": [1, 2], "status": "Rejected" }` (1 to 1000 ids) | `[Application]` updated | UPDATE `applications` |
@@ -277,6 +278,8 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications/bulk-archive` | `{ "ids": [1, 2], "archived": true }` (1 to 1000 ids). `false` restores. | `[Application]` updated | UPDATE `applications.archived_at` |
 
 One job has at most one application; the database enforces it with a unique index.
+
+`GET /v1/achievements` evaluates a fixed catalog (11 milestones: first saved search, first tailored resume, first cover letter, first PDF export, first application sent, the 10th and 25th, five in one week, first follow-up, first interview, first offer) against stored data and returns every one in catalog order. `earned_at` is the earliest time the data supports (an application's sent time is its first move to Applied, Interviewing or Offered in the activity log, or its `date_applied` if that is earlier), never the time of the request, so a deleted application can only lower what is earned. The endpoint reads and never writes; the only stored piece is the `achievements.seen` setting, which the app uses so a toast shows once.
 
 `GET /v1/applications/stats` answers the tracker's analytics. `timeline` buckets applications by the
 week (Monday) of `date_applied`, oldest first, through the current week; weeks without applications
@@ -473,6 +476,7 @@ The table stores values as text. The API converts them to JSON types.
 | `ai.remote.provider` | string: `openai`, `anthropic`, `gemini` (empty means `openai`) | `""` | No |
 | `jobs.retention_days` | integer, at least 1 | `30` | Yes |
 | `jobs.trash_days` | integer, at least 1 | `7` | Yes |
+| `achievements.seen` | array of strings: the ids of achievements whose toast has shown, plus `_init` once existing achievements were marked quietly. A marker only; `GET /v1/achievements` never reads it. | `[]` | No |
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |

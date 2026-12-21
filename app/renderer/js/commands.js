@@ -14,6 +14,7 @@ window.Commands = (() => {
     {id: "settings", label: "Settings", words: "settings preferences keys sources watchlist theme motion", icon: "settings", go: a => a.openTab("tab-settings")},
     {id: "approvals", label: "Agent approvals", words: "mcp agent review inbox requests", icon: "inbox", go: () => window.AgentApprovals.open?.()},
     {id: "agents", label: "Manage connected agents", words: "mcp opencode codex tokens permissions settings", icon: "settings", go: a => a.openSettings("agents", "agent-name")},
+    {id: "achievements", label: "Achievements", words: "achievements milestones badges progress pico awards", icon: "check", go: a => a.openSettings("achievements")},
     {id: "plugins", label: "Manage plugins", words: "plugins extensions catalog install updates", icon: "settings", go: a => a.openSettings("plugins")},
     {id: "sources", label: "Manage job sources", words: "search source sources watchlist providers keys settings", icon: "search", go: a => a.openSettings("search", "job-sources")},
   ];

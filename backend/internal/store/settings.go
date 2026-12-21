@@ -60,6 +60,9 @@ var knownSettings = map[string]settingDef{
 	"resume.education_layout":          {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
 	"resume.section_order":             {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
 	"resume.custom_sections":           {kind: kindString, def: "[]"},
+	// Item 92: the ids of achievements whose toast has already shown, plus "_init" once the first check has
+	// quietly marked what was already earned. Only a marker; what is earned is always computed.
+	"achievements.seen": {kind: kindStrings, def: []string{}},
 }
 
 // SettingError names the key that failed validation.

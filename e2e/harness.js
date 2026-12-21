@@ -178,6 +178,7 @@ function routeRequest(channel, args) {
     'drafts:update': () => ['PUT', `/v1/jobs/${a0}/drafts/${a1}`, a2 || {}],
     'drafts:delete': () => ['DELETE', `/v1/jobs/${a0}/drafts/${a1}`],
     'companies:overview': () => ['GET', `/v1/companies/${encodeURIComponent(a0 || '')}/overview`],
+    'achievements:list': () => ['GET', '/v1/achievements'],
     'jobs:delete': () => ['DELETE', `/v1/jobs/${a0}`],
     'jobs:delete-preview': () => ['POST', '/v1/jobs/delete-preview', a0],
     'jobs:batch': () => ['POST', '/v1/jobs/batch', a0],
@@ -255,6 +256,7 @@ const CLIENT_SHIM = `
     shell: group('shell', { showItem: 0 }),
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
+    achievements: group('achievements', { list: 0 }),
     events: group('events', { list: 0, create: 0, update: 0, delete: 0 }),
     calendar: {
       feeds: async () => ({ count: window.__feeds ? 1 : 0 }),
