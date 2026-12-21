@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"strconv"
@@ -26,12 +29,18 @@ Usage:
 Flags for every command:
   --format json|table|csv   output format (default json)
   --data-dir PATH           Fistbump data folder (default: the app's own)
+  --password-stdin          read the app password from the first line of standard input
+                            (only used when the app lock is on and the app is locked)
 
 Environment:
   FISTBUMP_AGENT_TOKEN      token of a connection made in Settings → Connected agents
   FISTBUMP_USER_DATA        data folder, as for the app
+  FISTBUMP_APP_PASSWORD     app password for scripts (less safe than the prompt)
 
-Exit codes: 0 ok, 1 error, 2 usage, 3 app not running or locked.
+When the app lock is on and the app is locked, the CLI asks for the app password on the
+terminal with echo off. It is never accepted as an argument.
+
+Exit codes: 0 ok, 1 error, 2 usage, 3 app not running, 4 authentication failed.
 `
 
 // run executes one command line and returns the process exit code. Output goes to stdout; every
@@ -61,6 +70,9 @@ type env struct {
 	getenv  func(string) string
 	format  string
 	dataDir string
+
+	passwordStdin bool
+	cl            *client
 }
 
 func (e *env) client() (*client, error) {
@@ -68,7 +80,21 @@ func (e *env) client() (*client, error) {
 	if err != nil {
 		return nil, usageErr("Set %s to a token from Settings → Connected agents. The CLI never accepts a token as an argument", tokenEnv)
 	}
-	return newClient(e.dataDir, token), nil
+	if e.cl == nil {
+		e.cl = newClient(e.dataDir, token)
+		e.cl.unlock = func(ctx context.Context) (string, error) { return e.unlockApp(ctx, e.cl) }
+	}
+	return e.cl, nil
+}
+
+// finish ends the unlock session, if the run opened one, so no token outlives the command.
+func (e *env) finish() {
+	if e.cl != nil && e.cl.session != "" {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(e.ctx), 2*time.Second)
+		defer cancel()
+		_, _ = e.cl.send(ctx, http.MethodPost, "lock/lock", nil, nil)
+		e.cl.session = ""
+	}
 }
 
 func dispatch(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer, getenv func(string) string) error {
@@ -77,6 +103,7 @@ func dispatch(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 		return usageErr("a command is required")
 	}
 	e := &env{ctx: ctx, stdin: stdin, stdout: stdout, stderr: stderr, getenv: getenv}
+	defer e.finish()
 	cmd, rest := args[0], args[1:]
 	switch cmd {
 	case "help", "-h", "--help":
@@ -105,6 +132,7 @@ func (e *env) flags(name string) (*flag.FlagSet, *string, *string) {
 	fs.SetOutput(io.Discard)
 	format := fs.String("format", "json", "")
 	dir := fs.String("data-dir", "", "")
+	fs.BoolVar(&e.passwordStdin, "password-stdin", false, "")
 	return fs, format, dir
 }
 
@@ -285,6 +313,9 @@ func (e *env) save(args []string) error {
 	}
 	if len(pos) > 1 {
 		return usageErr("save takes one posting URL")
+	}
+	if *stdinFlag && e.passwordStdin {
+		return usageErr("--stdin and --password-stdin both read standard input; use FISTBUMP_APP_PASSWORD or the terminal prompt for the password")
 	}
 	link := ""
 	if len(pos) == 1 {
@@ -468,4 +499,79 @@ func nonNil(rows []map[string]any) []map[string]any {
 		return []map[string]any{}
 	}
 	return rows
+}
+
+const (
+	passwordEnv     = "FISTBUMP_APP_PASSWORD"
+	promptAttempts  = 3 // at a terminal; a script gets one try, so it cannot spend the app's free misses
+	needPasswordMsg = "Fistbump is locked and needs the app password. Run this in a terminal, or use --password-stdin or " + passwordEnv
+)
+
+// promptPassword asks for the password at the terminal with echo off. Tests replace it.
+var promptPassword = ttyPassword
+
+// unlockApp opens a session for this run when the app lock is closed. It returns "" when the app is
+// not locked after all. The password is read, sent once per attempt to the app's own unlock check
+// (so its wrong-password wait and lockout apply), and never printed, stored or passed on.
+func (e *env) unlockApp(ctx context.Context, c *client) (string, error) {
+	raw, err := c.send(ctx, http.MethodGet, "lock", nil, nil)
+	if err != nil {
+		var ce *cliError
+		if errors.As(err, &ce) && ce.code == exitNotRunning {
+			return "", err
+		}
+		return "", notRunningErr(lockedMsg + " (this version of Fistbump cannot unlock from the command line)")
+	}
+	var state struct{ Enabled, Locked bool }
+	if err := json.Unmarshal(raw, &state); err != nil {
+		return "", failErr("Fistbump sent a lock state this version does not understand")
+	}
+	if !state.Enabled || !state.Locked {
+		return "", nil
+	}
+	password, interactive, err := e.readPassword()
+	if err != nil {
+		return "", err
+	}
+	for attempt := 1; ; attempt++ {
+		raw, err := c.send(ctx, http.MethodPost, "lock/unlock", nil, map[string]string{"password": password})
+		if err == nil {
+			var out struct{ Token string }
+			if json.Unmarshal(raw, &out) != nil {
+				return "", failErr("Fistbump sent an unlock reply this version does not understand")
+			}
+			return out.Token, nil
+		}
+		var ce *cliError
+		if !interactive || attempt >= promptAttempts || !errors.As(err, &ce) || ce.msg != "That password is not right" {
+			return "", err
+		}
+		fmt.Fprintln(e.stderr, "That password is not right. Try again.")
+		if password, err = promptPassword("Fistbump password: "); err != nil {
+			return "", authErr("%s", needPasswordMsg)
+		}
+	}
+}
+
+// readPassword takes the password from standard input, the environment, or the terminal, in that order.
+func (e *env) readPassword() (password string, interactive bool, err error) {
+	switch {
+	case e.passwordStdin:
+		line, err := bufio.NewReaderSize(io.LimitReader(e.stdin, 4096), 4096).ReadString('\n')
+		if err != nil && line == "" {
+			return "", false, authErr("--password-stdin received no password")
+		}
+		password = strings.TrimRight(line, "\r\n")
+	case e.getenv(passwordEnv) != "":
+		password = e.getenv(passwordEnv)
+	default:
+		if password, err = promptPassword("Fistbump password: "); err != nil {
+			return "", false, authErr("%s", needPasswordMsg)
+		}
+		interactive = true
+	}
+	if password == "" {
+		return "", false, authErr("No password was entered")
+	}
+	return password, interactive, nil
 }

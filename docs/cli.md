@@ -68,9 +68,26 @@ fistbump export --out backup.json
 | 0 | Success |
 | 1 | The command ran and failed: a refused permission, a rejected token, a validation error, a file that cannot be written |
 | 2 | Usage: unknown command, bad flag, missing token variable, missing arguments |
-| 3 | The app is not running (or restarted), or it is locked |
+| 3 | The app is not running or restarted, or it is locked and cannot be unlocked from here |
+| 4 | Authentication failed: wrong or missing app password, a lockout, or no way to ask for the password |
 
 A stale connection file from a crashed session is detected and reported as exit 3, not a hang.
+
+## App password (app lock)
+
+If you turned on the app lock (Settings), a locked app answers nothing until the password is given, and the CLI asks for it. It needs a Fistbump that has the agent unlock route; an older one is reported as exit 3.
+
+- **At a terminal** the CLI prompts for the password with echo off, up to three tries, then continues. It talks to the terminal itself (`/dev/tty`), so a piped standard input does not stop the prompt. The prompt is available on macOS and Linux.
+- **`--password-stdin`** reads the password from the first line of standard input: `pass show fistbump | fistbump search "go" --password-stdin`. It cannot be combined with `save --stdin`, which also reads standard input.
+- **`FISTBUMP_APP_PASSWORD`** is for scripts and CI. It is **less safe**: environment variables are visible to the same user's other processes on some systems and are inherited by child processes. Prefer the prompt or `--password-stdin`.
+- With no terminal and neither of the two, the command exits **4** with a message; it never waits.
+- A script gets **one** try per run, so a wrong password costs one of the app's free misses, not three.
+
+Where the password is checked: by the app, through the same check the window uses. Its wrong-password wait and lockout apply to the CLI and to the window together (after five misses each further one waits 1 s, doubling to 32 s); a lockout is exit 4 with the app's own message, and the CLI does not retry it.
+
+When the lock is off, nothing changes: no prompt, no extra request. When the lock is on but the window is already open, the app answers normally and the CLI does not ask, as for any connected agent.
+
+What the password gets you: a short session for **this run only**. The app returns a token that is held in memory, tied to your connection token, valid for the app's idle-lock time (15 minutes when that is off), and ended when the command finishes. It never opens the app window, and it is never written to disk or printed. The password is never an argument (so it is not in `ps` or shell history), never printed, never written, and never sent anywhere but the local app.
 
 ## Permissions
 
@@ -87,7 +104,7 @@ A connection without the permission gets exit 1 and "This connection needs addit
 
 ## Privacy
 
-- The token is read from the environment, held in memory, never printed, logged or written to disk. Error messages never include it.
+- The connection token is read from the environment, held in memory, never printed, logged or written to disk. Error messages never include it.
 - All traffic is to `127.0.0.1` on the app's own port, with the per-launch instance check the MCP server uses, and bypasses any proxy.
 - Export files are created with owner-only permissions. They hold your job search, so keep them somewhere private.
 - Search by a connector or `discovery` makes the same outbound requests the app's own search makes; `--source catalog` stays on this computer.

@@ -23,6 +23,7 @@ const (
 	exitError      = 1
 	exitUsage      = 2
 	exitNotRunning = 3
+	exitAuth       = 4
 )
 
 // cliError carries the exit code with the message printed to stderr.
@@ -42,6 +43,10 @@ func failErr(format string, args ...any) error {
 }
 
 func notRunningErr(msg string) error { return &cliError{exitNotRunning, msg} }
+
+func authErr(format string, args ...any) error {
+	return &cliError{exitAuth, fmt.Sprintf(format, args...)}
+}
 
 const (
 	endpointName = ".agent-endpoint.json" // written by the backend; see backend/internal/agent
@@ -86,6 +91,10 @@ type client struct {
 	// baseURL overrides the discovered address; tests point it at an httptest server.
 	baseURL  string
 	instance string
+	// session is the unlock token for one run, held in memory only. unlock fetches it when the app
+	// answers 423; it is nil when the CLI has no way to ask for a password.
+	session string
+	unlock  func(ctx context.Context) (string, error)
 }
 
 func newClient(dataDir, token string) *client {
@@ -136,8 +145,42 @@ func (c *client) resolve(ctx context.Context) error {
 	return nil
 }
 
-// do sends one request to /v1/agent/<path> and returns the body of a 2xx response.
+// do sends one request to /v1/agent/<path> and returns the body of a 2xx response. When the app is
+// locked it asks c.unlock for a session once, then repeats the request.
 func (c *client) do(ctx context.Context, method, path string, query url.Values, body any) ([]byte, error) {
+	raw, err := c.send(ctx, method, path, query, body)
+	var le *lockedError
+	if !errors.As(err, &le) {
+		return raw, err
+	}
+	if c.session != "" {
+		return nil, authErr("The unlock session ended. Run the command again")
+	}
+	if c.unlock == nil {
+		return nil, notRunningErr(lockedMsg)
+	}
+	token, err := c.unlock(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if token != "" {
+		c.session = token
+	}
+	raw, err = c.send(ctx, method, path, query, body)
+	if errors.As(err, &le) {
+		return nil, authErr("Fistbump is still locked after unlocking. Run the command again")
+	}
+	return raw, err
+}
+
+const lockedMsg = "Fistbump is locked. Unlock the app, then try again"
+
+// lockedError marks the app's 423 so do can unlock and retry.
+type lockedError struct{}
+
+func (*lockedError) Error() string { return lockedMsg }
+
+func (c *client) send(ctx context.Context, method, path string, query url.Values, body any) ([]byte, error) {
 	if err := c.resolve(ctx); err != nil {
 		return nil, err
 	}
@@ -162,6 +205,9 @@ func (c *client) do(ctx context.Context, method, path string, query url.Values, 
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("X-Fistbump-Instance", c.instance)
+	if c.session != "" {
+		req.Header.Set("X-Fistbump-Unlock", c.session)
+	}
 	res, err := c.http.Do(req)
 	if err != nil {
 		return nil, notRunningErr("Could not reach Fistbump. Keep the desktop app open and try again")
@@ -183,7 +229,11 @@ func (c *client) do(ctx context.Context, method, path string, query url.Values, 
 	_ = json.Unmarshal(raw, &parsed)
 	switch {
 	case res.StatusCode == http.StatusLocked || parsed.Error.Code == "locked":
-		return nil, notRunningErr("Fistbump is locked. Unlock the app, then try again")
+		return nil, &lockedError{}
+	case res.StatusCode == http.StatusForbidden && parsed.Error.Code == "wrong_password":
+		return nil, authErr("That password is not right")
+	case res.StatusCode == http.StatusTooManyRequests && parsed.Error.Code == "too_many_attempts":
+		return nil, authErr("%s", parsed.Error.Message)
 	case res.StatusCode == http.StatusUnauthorized:
 		return nil, failErr("Fistbump rejected the token. Create a new connection in Settings → Connected agents and set %s", tokenEnv)
 	case parsed.Error.Message != "":

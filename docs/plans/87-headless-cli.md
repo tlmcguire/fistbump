@@ -1,7 +1,7 @@
 # 87. Headless CLI
 
 **Wave:** unsequenced (backlog "Platform & power users") · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/headless-cli`
-**Depends on:** the shipped agent connection (MCP server, `backend/internal/agent`, `/v1/agent/*`). Reads, but does not require, [#113 app lock] and [#125 agent access (item 64)]; see Merge notes.
+**Depends on:** the shipped agent connection (MCP server, `backend/internal/agent`, `/v1/agent/*`); for the app-password flow, [#113 app lock] and the agent-unlock PR (#150, stacked on #113). Reads [#125 agent access (item 64)]; see Merge notes.
 
 ## Goal
 `fistbump search / save / export` for scripting, over the same backend the app uses, with no new way to reach the data: a script gets exactly what a connected agent gets, under the permissions the person granted, and nothing leaves the machine by surprise.
@@ -34,13 +34,23 @@ The self-contained mode is **not built**: no lock makes it safe, so it does not 
 
 **`--hide-saved`.** The search endpoint has no saved-state flag on this base (the Find hide-seen work is in flight elsewhere). The CLI fetches saved jobs and drops results with the same normalized link (host + path). It needs the Jobs permission. When the server learns the flag, this can move server-side without changing the CLI's contract.
 
+## App lock (added)
+The app lock (#113) gates every route with `423` while closed, agent routes included, and its unlock is one process-wide flag behind the host token (`/v1/lock/*`). The CLI holds neither, and a CLI unlock through that flag would open the window for everyone. So the CLI uses **agent unlock** (#150): `POST /v1/agent/lock/unlock {password}` runs the same `verify` (wrong-password wait and lockout shared with the window) and returns a per-run session token, in memory, bound to the connection token, expiring at the idle-lock time (15 minutes when off), revoked by the Lock button, a password change, or `POST /v1/agent/lock/lock`. It never flips the global flag.
+
+CLI flow: on a `423`, `GET /v1/agent/lock`; if the lock is on and closed, read the password (`--password-stdin`, then `FISTBUMP_APP_PASSWORD`, then a no-echo prompt on `/dev/tty`), unlock, retry the request with `X-Fistbump-Unlock`, and end the session on exit. Lock off or window open: no prompt, no extra request.
+- Exit **4** (authentication): wrong password, lockout (`429`, not retried), no password source and no terminal (fails at once, never waits), a session that ended.
+- Exit **3** stays "not running", plus "locked" when the app cannot unlock from the CLI (an app without #150).
+- A script gets one try; a terminal gets three.
+- The prompt uses `syscall` termios on macOS and Linux: no new dependency (`golang.org/x/term` is not in `go.mod`). Windows has no hidden prompt: `--password-stdin` or the environment variable.
+- Never an argument; never printed, logged or written; the environment variable is documented as the less safe option.
+
 ## Scope
 In: the CLI binary, tests, `docs/cli.md`, links from the user guide and API doc.
 Out: any UI, migration, or new endpoint; the self-contained mode; fetching posting pages; shell completion; a `--token-file` option (a file is a place for a secret to sit; the environment is enough for scripts and CI secrets).
 
 ## Design
 - `main.go` (entry), `client.go` (discovery, probe, requests, error mapping), `cli.go` (argument parsing, commands), `output.go` (json/table/csv). `run(args, stdin, stdout, stderr, getenv) int` holds all behavior so tests call it directly.
-- Exit codes: 0 ok, 1 error, 2 usage (including a missing token variable), 3 app not running, stale or restarted descriptor, or locked (`423`/`code: locked`). Usage errors are raised before any connection attempt.
+- Exit codes: 0 ok, 1 error, 2 usage (including a missing token variable), 3 app not running, stale or restarted descriptor, or locked and not unlockable from the CLI, 4 authentication failed (see App lock). Usage errors are raised before any connection attempt.
 - Flags may follow positional arguments (`search "go" --limit 5`); Go's `flag` package is wrapped to allow it.
 - CSV neutralizes leading `= + - @` like the app's CSV exports. Table collapses whitespace.
 - The data folder defaults to the Tauri `app_data_dir` for the identifier `com.fistbump.desktop`, then `fistbump`; `FISTBUMP_USER_DATA` and `--data-dir` override.
@@ -58,7 +68,8 @@ None. No migration, no new route, no renderer or Tauri change (so the four chann
 
 ## Acceptance criteria
 - [x] `status`, `search`, `save`, `jobs list`, `export` work against a running app and print JSON, table or CSV.
-- [x] With the app closed, a stale descriptor, or the app locked, every command exits 3 with a clear message and prints nothing to stdout.
+- [x] With the app closed or a stale descriptor, every command exits 3 with a clear message and prints nothing to stdout.
+- [x] With the app lock on and closed, the CLI asks for the password (no echo, `--password-stdin`, or `FISTBUMP_APP_PASSWORD`), exits 4 on a wrong password, a lockout or no way to ask, and never opens the app window.
 - [x] A connection without the needed permission is refused by the backend; the CLI never prints or stores the token.
 - [x] `save` makes no request except to the local backend.
 - [x] `gofmt`, `go vet`, `go test ./...`, `npm test` pass.
@@ -66,7 +77,7 @@ None. No migration, no new route, no renderer or Tauri change (so the four chann
 ## Merge notes
 - Migrations used: **none**.
 - Shared files edited: `docs/api.md` (one paragraph under Conventions), `docs/user-guide.md` (a "Command line" section before "Small helpers"), `docs/planned-features.md` (the backlog bullet only, not the Merge order section). New: `backend/cmd/fistbump-cli/`, `docs/cli.md`, this file.
-- Depends on no open PR. It does not touch `backend/internal`, the renderer, `src-tauri` or `e2e`. It calls routes that exist on `main`.
+- **Depends on #113 (app lock) and on the agent-unlock PR (#150, stacked on #113).** Without them the CLI still works against an unlocked app; against a locked app it exits 3. It does not touch `backend/internal`, the renderer, `src-tauri` or `e2e`. It calls agent routes that exist on `main`, plus `/v1/agent/lock*` from #150 for the password flow.
 - Interacts with: #113 (app lock): a locked app answers `423`, which the CLI maps to exit 3 and the test `TestLockedAppExitsThree` covers; #125 (item 64, agent access): changes agent route registration and the scope audit, not the paths or payloads the CLI uses. If #125 narrows which routes a scope opens, `docs/cli.md`'s permission table is the one thing to recheck.
 
 ## Risks & notes
