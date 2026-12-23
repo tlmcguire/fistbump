@@ -639,6 +639,10 @@ pub fn route_for_channel(
             Some(body) => Ok((Method::POST, "/v1/jobs/batch".into(), Some(body.clone()))),
             None => Err(bad("Select a batch job action.")),
         },
+        "jobs:compare" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/jobs/compare".into(), Some(body.clone()))),
+            None => Err(bad("Choose 2 or 3 jobs to compare.")),
+        },
         "jobs:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/jobs/{id}"), None)),
             None => Err(bad("Invalid job id")),

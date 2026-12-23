@@ -266,6 +266,7 @@ func (s *Server) routes() []route {
 		{"PUT /v1/jobs/{id}", s.jobUpdate},
 		{"DELETE /v1/jobs/{id}", s.jobDelete},
 		{"POST /v1/jobs/analyze", s.jobAnalyzeText},
+		{"POST /v1/jobs/compare", s.jobCompare},
 		{"POST /v1/jobs/{id}/analyze", s.jobAnalyze},
 		{"POST /v1/cost", s.costAnalyze},
 		{"POST /v1/cost/compare", s.costCompare},

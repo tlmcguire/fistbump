@@ -2924,6 +2924,20 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Job-vs-job compare (item 83) */
+:root dialog.ask.jc-dialog { width: min(980px, calc(100vw - 36px)); max-height: 88vh; overflow-y: auto; }
+.jc-diff { margin: 4px 0 8px; }
+.jc-table th[scope="col"] small { display: block; font-weight: 400; color: var(--ink-2); }
+.jc-table tbody th { font-weight: 600; color: var(--ink-2); }
+.jc-list { margin: 0; padding-inline-start: 16px; }
+.jc-table td.jc-best { background: rgb(var(--tint) / 0.06); }
+.jc-better {
+  display: inline-block; margin-inline-start: 6px; padding: 0 6px; border: 1px solid var(--good);
+  border-radius: var(--radius-tag); color: var(--good); font-size: var(--fs-micro); font-weight: 700; vertical-align: middle;
+}
+.jc-pick-list { display: grid; gap: 4px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+:root dialog.ask.jc-pick { width: min(480px, calc(100vw - 36px)); }
+.jl3-compare:disabled { opacity: 0.55; cursor: not-allowed; }
 /* Item 80: the shortcuts button sits quietly beside the count; the shortcuts list takes focus when it opens. */
 :root .v3 .t3-keys-btn { min-height: 28px; padding: 2px 8px; font-size: 12.5px; }
 :root .v3 .t3-help:focus-visible, :root .v3 .t3-note:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }

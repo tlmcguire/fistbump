@@ -158,7 +158,7 @@ Both ideas below were promoted together as item 66, [scam and sketchy-gig red fl
 - **Reference manager** — references, who got which resume version, contact notes (extends 34's activity log).
 - **Offer decision tracker** — expiration countdowns, decision deadlines, multi-offer matrix (extends the shipped offer comparison).
 - **Bullet quantifier** — AI suggests metric placeholders in resume bullets; the user fills the numbers.
-- **Job-vs-job compare** — side-by-side of two postings (the offer-compare dialog widened).
+- **Job-vs-job compare** — side-by-side of two postings (the offer-compare dialog widened). Promoted as item 83: see [plans/83-job-vs-job-compare.md](plans/83-job-vs-job-compare.md).
 
 ### Platform & power users
 - **MCP server** — shipped on `main`: a local MCP server (`backend/internal/agent/`) exposing jobs/tracker/resume data, plus the Connected Agents settings view. Remaining work (committed-change refresh + scope-grant audit) is planned as item 64 in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).

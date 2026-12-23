@@ -132,7 +132,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
-    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications"]);
+    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare"]);
 
   window.FistBumpAPI.confirmJobDeletion = async ids => {
     const jobs = window.FistBumpAPI.jobs;

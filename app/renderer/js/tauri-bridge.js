@@ -344,6 +344,7 @@
       delete: (id) => call('jobs:delete', id),
       deletePreview: (body) => call('jobs:delete-preview', body),
       batch: (body) => call('jobs:batch', body),
+      compare: (body) => call('jobs:compare', body),
       analyze: (id) => call('jobs:analyze', id),
       analyzeText: (t) => call('jobs:analyzeText', t),
       archive: (id, opts) => call('jobs:archive', id, opts),
