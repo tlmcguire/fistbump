@@ -50,9 +50,9 @@ Items 24 (cross-search dedupe awareness), 25 (company view drawer), 31 (resume v
 
 ## Wave 6 — Brainstorm backlog (proposed)
 Items 44–64 from the December 2026 code-read brainstorm, planned with phases, build checkboxes, and acceptance criteria in [wave-6-roadmap.md](wave-6-roadmap.md). Not yet sequenced into delivery; promoting an item into a wave gives it its own `plans/NN-slug.md` plan file and a slot here.
-## Later (as decided)
+## Wave 7 — Phase K + promotions (proposed)
 
-[41 market intelligence pack & signals](41-market-intelligence-signals.md) → [42 adjacent-demand recommendations](42-adjacent-demand-recommendations.md). 42 is gated by 41's pack and occupation mapping. Personal demand trends can ship earlier through the tracker (37) without waiting for the pack.
+Phase K is the only planned phase left: [41 market intelligence pack & signals](41-market-intelligence-signals.md) (L) → [42 adjacent-demand recommendations](42-adjacent-demand-recommendations.md) (M, gated by 41's pack and occupation mapping), followed by promotions 98+ from the unnumbered backlog. Sequencing, sub-phases, and build order: [wave-7-roadmap.md](wave-7-roadmap.md). Personal demand trends can ship earlier through the tracker (37) without waiting for the pack.
 
 ## Three deltas from the earlier ordering
 
