@@ -52,6 +52,7 @@ window.SearchChecks = {
         .map(([value, text]) => el("option", {value, text})));
     frequency.value = String(schedule?.interval_hours || 0);
     const summary = el("p", {role: "status", text: schedule ? this.summary(schedule) : ""});
+    const offlineBanner = el("div", {hidden: true}); //item 78
     const resultList = el("div");
     const save = el("button", {type: "button", class: "primary"}, "Save schedule");
     const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
@@ -71,7 +72,7 @@ window.SearchChecks = {
     };
     if (window.api?.eventsBus?.available) window.addEventListener("fistbump:events", onRunEvent);
     dialog.append(el("h2", {text: entry.name}), el("p", {text: "Checks run while Fistbump is open."}),
-      frequency, summary, resultList, history, shortlist?.element, el("div", {class: "ask-actions"}, close, runNow, manage, save));
+      frequency, summary, offlineBanner, resultList, history, shortlist?.element, el("div", {class: "ask-actions"}, close, runNow, manage, save));
     dialog.addEventListener("close", () => {
       clearTimeout(poll);
       window.removeEventListener("fistbump:events", onRunEvent);
@@ -133,6 +134,11 @@ window.SearchChecks = {
           latest_changed: result?.changed_since_last_check, latest_partial: result?.partial,
         });
         resultList.replaceChildren();
+        //item 78: the last check could not reach its sources, so what is listed below is the last completed check
+        window.OfflineBanner.mount(offlineBanner, {offline: /appear to be offline/i.test(run.last_error || ""), postings: result?.postings}, {
+          from: "the last completed check", onRetry: () => runNow.click(),
+          emptyText: "You appear to be offline. There is no completed check to show yet. Try again when you are back online.",
+        });
         loadHistory();
         shortlist?.refreshEntries();
         window.dispatchEvent(new Event("fistbump:search-schedule"));

@@ -216,6 +216,8 @@
       .slice(0, MATCH_SHOWN);
     items.rateLimited = Boolean(data.rate_limited); //Greenhouse skipped some boards or descriptions
     items.nothingCached = !data.boards_searched; //no search has listed any board yet
+    items.offline = window.OfflineBanner.isOffline(data); //item 78: sources unreachable, or the browser says so
+    items.boardsCached = data.boards_cached || 0;
     return items;
   }
 
@@ -390,11 +392,31 @@
 
   const openSavedJob = id => window.JobPage.open(id);
 
+  // ---------- The cards, for the layout (item 86) ----------
+
+  //Each card Home draws has a stable id. The default order is today's layout, so nothing moves until the person
+  //edits it. A card added elsewhere registers itself the same way (see js/home-layout.js) and Home draws it.
+  function registerCards() {
+    const add = window.HomeLayout?.register;
+    if (!add) return;
+    add({id: "hero", label: "Greeting and next step", hide: false}); //it holds the page's heading, so it stays
+    add({id: "scene", label: "Pico"});
+    add({id: "agenda", label: "Today's agenda"});
+    add({id: "activity", label: "Search activity"});
+    add({id: "goal", label: "Weekly goal"});
+    add({id: "week", label: "Next 7 days"});
+    add({id: "pipe", label: "Your jobs"});
+    add({id: "matches", label: "New matches"});
+  }
+  registerCards();
+
   // ---------- The view ----------
 
   function mount(container) {
     container.classList.add("v3", "home3");
     const scroll = el("div", {class: "home3-scroll"});
+    //the Edit layout bar or panel sits above the grid and outlives every redraw of the cards
+    const grid = el("div", {class: "home3-grid"});
     container.replaceChildren(scroll);
 
     let seq = 0;
@@ -406,7 +428,7 @@
         api().jobs.list("").catch(() => []),
       ]);
       const [needs, byStage] = await Promise.all([
-        pipeline(4, apps || [], jobs || []).catch(() => []),
+        pipeline(8, apps || [], jobs || []).catch(() => []),
         stagesOf(apps || [], jobs || []).catch(() => Object.fromEntries(STAGES.map(s => [s.key, []]))),
       ]);
       if (mine !== seq) return;
@@ -424,6 +446,11 @@
     }
 
     let parts = {};
+    const editor = window.HomeLayoutEditor?.create({
+      cards: () => window.HomeLayout.list().filter(c => parts[c.id]),
+      changed: () => placeCards(lastState),
+    });
+    let lastState = null;
 
     let checksRequest = 0;
     let activityKey;
@@ -525,23 +552,46 @@
       parts = {
         hero: el("section", {class: "home3-hero", "aria-labelledby": "home-greeting"}),
         scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
+        agenda: el("section", {class: "paper home3-agenda", "aria-labelledby": "home-agenda-h"}),
         activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
+        goal: el("section", {class: "paper home3-goal", "aria-labelledby": "home-goal-h", hidden: true}),
         week: el("section", {class: "paper home3-week", "aria-labelledby": "home-week-h"}),
         pipe: el("section", {class: "home3-pipe", "aria-labelledby": "home-pipe-h"}),
         matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
       };
-      scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, parts.activity,
-        p ? [parts.week, parts.pipe, parts.matches] : howItWorks()));
+      for (const c of window.HomeLayout?.list() || []) {
+        if (c.build && !parts[c.id]) {
+          try { parts[c.id] = c.build({state, refresh}); } catch { /* one broken card does not stop Home */ }
+        }
+      }
+      lastState = state;
+      scroll.replaceChildren(...(p && editor ? [editor.node, grid] : [grid]));
+      placeCards(state);
       fillHero(state);
       fillScene(state);
+      if (p) fillAgenda(state);
       activityKey = undefined;
       renderActivity();
       loadChecks();
       if (!p) return;
+      loadGoal();
       fillWeek(state);
       fillPipe(state);
       renderMatches(p);
       window.UI?.stagger?.(scroll.querySelector(".home3-grid"), 45, 6);
+    }
+
+    //The grid holds the cards in the saved order, minus the hidden ones. The first-run screen has no layout.
+    function placeCards(state) {
+      if (!state) return;
+      if (!state.master.profile) {
+        grid.replaceChildren(parts.hero, parts.scene, parts.activity, howItWorks());
+        return;
+      }
+      const layout = window.HomeLayout.resolve(window.Prefs.get("homeLayout"), window.HomeLayout.list().filter(c => parts[c.id]).map(c => c.id));
+      const locked = id => window.HomeLayout.get(id)?.hide === false;
+      grid.replaceChildren(...layout.order.filter(id => !layout.hidden.includes(id) || locked(id)).map(id => parts[id]));
+      editor?.refresh();
     }
 
     // ----- The journey: where you are between a blank profile and an interview -----
@@ -706,6 +756,113 @@
       if (animate && bubble) window.UI?.play?.(bubble, "enter", 320);
     }
 
+    // ----- Weekly goal and streak (item 76): opt-in, local, the backend does the counting -----
+    const GOAL_PROMPT_KEY = "fistbump.goalPromptDismissed";
+    let goalSeq = 0;
+    async function loadGoal() {
+      const mine = ++goalSeq;
+      const goal = await api().applications?.goal?.().catch(() => null);
+      if (mine !== goalSeq || !goal) return;
+      fillGoal(goal);
+    }
+    async function saveGoal(n) {
+      try {
+        await api().settings.put({"goal.weekly_applications": n});
+      } catch { return; }
+      loadGoal();
+    }
+    function fillGoal(g) {
+      const section = parts.goal;
+      if (!section) return;
+      if (!g.goal) {
+        //off: one gentle, dismissible question the first time, then nothing at all
+        let dismissed = false;
+        try { dismissed = !!localStorage.getItem(GOAL_PROMPT_KEY); } catch {}
+        section.hidden = dismissed;
+        if (dismissed) return;
+        const input = el("input", {type: "number", min: "1", max: "100", step: "1", value: "5", id: "home-goal-input", "aria-label": "Applications per week"});
+        const set = () => {
+          const n = Math.round(Number(input.value));
+          if (n >= 1 && n <= 100) saveGoal(n);
+        };
+        fill(section,
+          el("div", {class: "paper-head"}, el("h2", {id: "home-goal-h", text: "Weekly goal"})),
+          el("p", {class: "ink-2", text: "Want a gentle weekly goal? Pick a number of applications to aim for. It stays on this computer, and you can turn it off any time."}),
+          el("div", {class: "home3-goal-ask"}, input,
+            el("button", {type: "button", class: "btn btn-primary", id: "home-goal-set", text: "Set goal", onclick: set}),
+            el("button", {type: "button", class: "btn", id: "home-goal-dismiss", text: "No thanks", onclick: () => {
+              try { localStorage.setItem(GOAL_PROMPT_KEY, "1"); } catch {}
+              section.hidden = true;
+            }})));
+        return;
+      }
+      section.hidden = false;
+      const pct = Math.min(100, Math.round(g.applied / g.goal * 100));
+      const bar = el("div", {class: "home3-goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(g.goal),
+        "aria-valuenow": String(Math.min(g.applied, g.goal)), "aria-label": "Applications this week"},
+        el("span"));
+      bar.firstChild.style.width = `${pct}%`;
+      fill(section,
+        el("div", {class: "paper-head"}, el("h2", {id: "home-goal-h", text: "Weekly goal"}),
+          el("a", {href: "#/jobs/settings/search/pref-weekly-goal", text: "Change goal"})),
+        el("div", {class: "home3-goal-body"},
+          g.met ? el("img", {class: "home3-goal-pico", src: `${MASCOTS}/07-results-found.png`, alt: ""}) : null,
+          el("div", {class: "home3-goal-main"},
+            el("p", {class: "home3-goal-count", id: "home-goal-count", text: `${g.applied} of ${g.goal} this week`}),
+            bar,
+            g.streak > 0 ? el("p", {class: "home3-goal-streak ink-2", id: "home-goal-streak",
+              text: g.streak === 1 ? "1 week in a row" : `${g.streak} weeks in a row`}) : null,
+            g.met ? el("p", {class: "home3-goal-line", id: "home-goal-line", text: "You hit your goal this week. Nicely done."}) : null)),
+        heatmap(g.days || []));
+    }
+
+    //A contribution-graph style grid: one square per day, a column per week (Monday first), four shades.
+    function heatmap(days) {
+      const dayLabel = iso => new Date(`${iso}T12:00`).toLocaleDateString(locale(), {weekday: "short", day: "numeric", month: "short"});
+      const tip = d => d.count === 1 ? `1 application on ${dayLabel(d.date)}` : `${d.count} applications on ${dayLabel(d.date)}`;
+      const total = days.reduce((n, d) => n + d.count, 0);
+      const busy = days.filter(d => d.count > 0);
+      const label = total === 1 ? "1 application in the last 26 weeks" : `${total} applications in the last 26 weeks`;
+      return el("div", {class: "home3-heat"},
+        el("div", {class: "home3-heat-grid", id: "home-heatmap", role: "img", "aria-label": label},
+          days.map(d => el("span", {class: `home3-heat-cell lv${d.level}`, "data-date": d.date, "data-count": String(d.count), title: tip(d)}))),
+        el("div", {class: "home3-heat-foot"},
+          el("span", {class: "ink-2", text: label}),
+          el("span", {class: "home3-heat-legend", "aria-hidden": "true"},
+            el("span", {text: "Less"}), [0, 1, 2, 3, 4].map(n => el("span", {class: `home3-heat-cell lv${n}`})), el("span", {text: "More"}))),
+        el("details", {class: "home3-heat-table"},
+          el("summary", {text: "View as table"}),
+          busy.length ? el("table", {},
+            el("thead", {}, el("tr", {}, el("th", {text: "Day"}), el("th", {text: "Applications"}))),
+            el("tbody", {}, busy.map(d => el("tr", {}, el("td", {text: dayLabel(d.date)}), el("td", {translate: "no", text: String(d.count)})))))
+            : el("p", {class: "ink-2", text: "No applications in this window yet."})));
+    }
+
+    // ----- Today's agenda with effort (item 58) -----
+    //Every item that needs you, each with how long it usually takes (from its type), and a switch between the
+    //urgent-first order and the shortest-first order so the day can be planned around the time there is.
+    function fillAgenda(state) {
+      const items = state.needs || [];
+      parts.agenda.hidden = !items.length;
+      if (!items.length) return;
+      const sort = window.Prefs?.get("agendaSort") === "effort" ? "effort" : "priority";
+      const shown = sort === "effort" ? window.Hints.byEffort(items) : items;
+      const total = window.Hints.totalEffort(items);
+      const choice = (value, text) => el("button", {type: "button", class: "agenda-sort", "aria-pressed": String(sort === value), "data-sort": value, text,
+        onclick: () => { window.Prefs.set("agendaSort", value); fillAgenda(state); }});
+      fill(parts.agenda,
+        el("div", {class: "paper-head"}, el("h2", {id: "home-agenda-h", text: "Today's agenda"}),
+          el("span", {class: "aside", title: "Estimated time for everything on the agenda", text: window.Hints.effortLabel(total)})),
+        el("div", {class: "agenda-sorts", role: "group", "aria-label": "Sort the agenda"}, choice("priority", "Most urgent first"), choice("effort", "Shortest first")),
+        el("ul", {class: "agenda-list"}, shown.map(item => {
+          const e = window.Hints.effort(item.kind);
+          return el("li", {}, el("button", {type: "button", class: "agenda-row", "data-kind": item.kind, onclick: item.onclick},
+            el("span", {class: "agenda-text"}, el("b", {translate: "no", text: item.title}), el("span", {class: "ink-2", text: item.detail})),
+            el("span", {class: `agenda-effort agenda-${e.band}`, "data-minutes": String(e.minutes), title: "About how long this usually takes", text: window.Hints.effortLabel(e.minutes)}),
+            el("span", {class: "ink-2 num", text: item.aside})));
+        })));
+    }
+
     // ----- Next seven days -----
     function fillWeek(state) {
       const cols = weekColumns(state.apps, state.jobs);
@@ -817,9 +974,16 @@
           : items.nothingCached ? "Run a search and matches show up here. Home reuses what that search loaded, so it never adds load on the job boards."
           : items.rateLimited ? "Job boards are limiting requests right now. Try again in a minute or two."
           : `No strong matches for ${matchScope(p)} right now.`;
+        //item 78: say so when these are saved results and the connection is down; Try again asks again
+        const banner = el("div", {class: "home3-offline"});
+        const offline = window.OfflineBanner.mount(banner, {offline: items.offline, boards_cached: items.boardsCached}, {
+          shown: items.length, onRetry: () => renderMatches(p, true),
+          emptyText: "You appear to be offline. Nothing is saved on this computer yet. Matches show up once you are back online and have run a search.",
+        });
         fill(section, head(matchScope(p)),
-          items.length ? el("div", {class: "ruled"}, items.slice(0, 3).map(matchRow)) : el("p", {class: "ink-2 home3-empty", text: note}),
-          items.length ? null : retry(items.rateLimited && !items.length ? RATE_WAIT : 0));
+          offline ? banner : null,
+          items.length ? el("div", {class: "ruled"}, items.slice(0, 3).map(matchRow)) : offline ? null : el("p", {class: "ink-2 home3-empty", text: note}),
+          items.length || offline ? null : retry(items.rateLimited && !items.length ? RATE_WAIT : 0));
         if (animate) window.UI?.stagger?.(section.querySelector(".ruled") || section, 55, 6);
       };
       if (!force && matchCache && matchCache.key === key && Date.now() - matchCache.at < MATCH_TTL) return show(matchCache.items);
@@ -827,7 +991,7 @@
       if (!matchLoad || matchLoad.key !== key || force) matchLoad = {key, promise: findMatches(p)};
       const load = matchLoad;
       load.promise.then(items => {
-        if (items.length || !(items.rateLimited || items.nothingCached)) matchCache = {key, at: Date.now(), items};
+        if (!items.offline && (items.length || !(items.rateLimited || items.nothingCached))) matchCache = {key, at: Date.now(), items};
         else matchLoad = null;
         show(items, true);
       }, error => {

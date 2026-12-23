@@ -97,15 +97,17 @@ func excerptOf(content string) string {
 
 // LibraryTailored lists every tailored resume, newest first, with its job and application, for the library.
 // A search matches the job's title and company and the resume's own text.
-func (s *Store) LibraryTailored(ctx context.Context, search string) ([]models.TailoredEntry, error) {
+func (s *Store) LibraryTailored(ctx context.Context, search string, trackID int64) ([]models.TailoredEntry, error) {
 	query := `SELECT t.id, t.job_id, j.position_title, j.company_name, t.created_at, t.content,
   a.id, a.status, j.trashed_at IS NOT NULL, j.archived_at IS NOT NULL
   FROM tailored_resumes t
   JOIN jobs j ON j.id = t.job_id
-  LEFT JOIN applications a ON a.job_id = j.id`
-	var args []any
+  LEFT JOIN applications a ON a.job_id = j.id
+  LEFT JOIN resumes br ON br.id = t.base_resume_id
+  WHERE (? = 0 OR COALESCE(br.track_id, 1) = ?)`
+	args := []any{trackID, trackID}
 	if search = strings.TrimSpace(search); search != "" {
-		query += ` WHERE j.position_title LIKE ? ESCAPE '\' OR j.company_name LIKE ? ESCAPE '\' OR t.content LIKE ? ESCAPE '\'`
+		query += ` AND (j.position_title LIKE ? ESCAPE '\' OR j.company_name LIKE ? ESCAPE '\' OR t.content LIKE ? ESCAPE '\')`
 		p := likePattern(search)
 		args = append(args, p, p, p)
 	}

@@ -118,6 +118,9 @@ erDiagram
         text batch_id
         text created_at
     }
+    career_tracks {
+        int id PK
+        text name
     interview_reflections {
         int id PK
         int application_id FK
@@ -142,6 +145,7 @@ erDiagram
 | `experiences`, `education`, `resumes` | `profile` | CASCADE |
 | `applications` | `profile` | CASCADE |
 | `application_events` | `applications` | CASCADE |
+| `resumes.track_id` | `career_tracks` | no foreign key (added with ALTER TABLE); deleting a track moves its resumes to track 1 |
 | `interview_reflections` | `applications` | CASCADE (`event_id` has no foreign key: calendar plans are not exported) |
 | `revisions`, `tailored_resumes` | `jobs` | CASCADE |
 | `applications` | `jobs` | **RESTRICT**: a job with an application cannot be deleted |

@@ -60,16 +60,16 @@ Response-rate analytics (item 37) measures per-search; extend it to per-*source*
 ## Phase M — Post-application intelligence
 Everything here reads data Fistbump already has and proposes an action the user approves. None of it auto-sends anything.
 
-### 48. Inbound email → stage suggestion — effort M
+### 48. Inbound email → stage suggestion — effort M — **shipped**
 `.eml` drop-import already routes to Find. Extend it to read a recruiter reply and *propose* a tracker stage move ("this looks like an interview invite → move to Interviewing?"). Approval-gated, so it fits principle #1.
 **Build**
-- [ ] Parse `.eml` headers/body for stage signals (invite, rejection, offer, update).
-- [ ] Propose the stage move as a reviewable suggestion on the application.
-- [ ] Apply only on user accept; log it in the activity log (item 34).
+- [x] Parse `.eml` headers/body for stage signals (invite, rejection, offer, update).
+- [x] Propose the stage move as a reviewable suggestion on the application.
+- [x] Apply only on user accept; log it in the activity log (item 34).
 **Acceptance**
-- [ ] No stage changes without an explicit accept.
-- [ ] Ambiguous emails produce "needs review," never a guessed move.
-- [ ] The suggestion shows its evidence (the matched phrase) in the payload preview.
+- [x] No stage changes without an explicit accept.
+- [x] Ambiguous emails produce "needs review," never a guessed move.
+- [x] The suggestion shows its evidence (the matched phrase) in the payload preview.
 
 ### 49. Post-interview reflection capture — effort M — **shipped**
 A 30-second structured note after each interview (what was asked, how it went, what to study), stored per application. Feeds the interview-stage prep pack and the career record.
@@ -107,38 +107,38 @@ Follow-up-due notifications (item 15) exist. Add configurable per-stage cadence 
 ## Phase N — Resume depth
 The master resume is the source of truth; these items make tailoring deeper and the resume healthier, all deterministic or user-approved.
 
-### 52. Career-track resumes — effort M
+### 52. Career-track resumes — effort M — **shipped**
 One master resume today. Make career tracks first-class: multiple master resumes (e.g., "backend" vs "platform lead"), each with its own tailoring lineage and version history. The `resumes` table already exists.
 **Build**
-- [ ] A track concept linking resumes; pick the active track.
-- [ ] Scope tailoring, the library, and versions to a track.
-- [ ] Migrate the current single resume into a default track.
+- [x] A track concept linking resumes; pick the active track.
+- [x] Scope tailoring, the library, and versions to a track.
+- [x] Migrate the current single resume into a default track.
 **Acceptance**
-- [ ] Existing data imports cleanly into a default track with no loss.
-- [ ] Tailoring and the library show resumes for the active track.
-- [ ] Version history stays per-resume within a track.
+- [x] Existing data imports cleanly into a default track with no loss.
+- [x] Tailoring and the library show resumes for the active track.
+- [x] Version history stays per-resume within a track.
 
-### 53. Resume health score — effort M
+### 53. Resume health score — effort M — **shipped**
 `backend/internal/pdf/audit.go` ships a fit audit. Extend to a deterministic 0–100 health score with reasons: date gaps, tense consistency, bullet length, keyword density vs. the target posting, ATS-hostile patterns. Shown on the Resume view.
 **Build**
-- [ ] Deterministic checks in `analyze`/`pdf` (no model).
-- [ ] A score + reason list on the Resume view.
-- [ ] Keep the analysis inside the 1.5s budget (NFR-3).
+- [x] Deterministic checks in `analyze`/`pdf` (no model).
+- [x] A score + reason list on the Resume view.
+- [x] Keep the analysis inside the 1.5s budget (NFR-3).
 **Acceptance**
-- [ ] The score is reproducible for the same resume + posting.
-- [ ] Each deducted point has a visible reason.
-- [ ] Analysis stays under 1.5s on the reference hardware.
+- [x] The score is reproducible for the same resume + posting.
+- [x] Each deducted point has a visible reason.
+- [x] Analysis stays under 1.5s on the reference hardware.
 
-### 54. Application answers library — effort M
+### 54. Application answers library — effort M — **shipped**
 Cover-letter/Q&A drafts shipped as one-off text. Make them a durable asset: managed, versioned answers to common application questions (why this company, visa status, availability) that drafts can pull from.
 **Build**
-- [ ] An answers store (question, answer, tags, version).
-- [ ] Pick answers when generating a draft; edit in place.
-- [ ] Manage them in a Settings or Library surface.
+- [x] An answers store (question, answer, tags, version).
+- [x] Pick answers when generating a draft; edit in place.
+- [x] Manage them in a Settings or Library surface.
 **Acceptance**
-- [ ] A saved answer is offered when a matching question appears in a draft.
-- [ ] Edits to an answer are versioned, not destructive.
-- [ ] Answers stay local and export in the JSON backup.
+- [x] A saved answer is offered when a matching question appears in a draft.
+- [x] Edits to an answer are versioned, not destructive.
+- [x] Answers stay local and export in the JSON backup.
 
 ### 55. Markdown/HTML resume export — effort S — **shipped**
 PDF and DOCX export ship. Add Markdown and HTML export of a tailored resume for people who keep editing elsewhere or paste into web forms. Reuses the existing export pipeline.
@@ -154,52 +154,52 @@ PDF and DOCX export ship. Add Markdown and HTML export of a tailored resume for 
 ## Phase O — Time & energy
 Job searching is stressful; these items reduce noise and respect the user's time. All local; opt-in where they touch notifications.
 
-### 56. Vacation mode with auto-resume — effort S
+### 56. Vacation mode with auto-resume — effort S — **shipped**
 "Pause all scheduled checks" exists as a bare toggle (`search.schedules_paused`). Add a resume date ("back Dec 28") so schedules auto-resume, plus a note about what was missed.
 **Build**
-- [ ] A resume date alongside the pause toggle.
-- [ ] Auto-resume schedules at the date; surface a "while you were away" summary.
-- [ ] Persist the setting and restore on launch.
+- [x] A resume date alongside the pause toggle.
+- [x] Auto-resume schedules at the date; surface a "while you were away" summary.
+- [x] Persist the setting and restore on launch.
 **Acceptance**
-- [ ] Schedules stay paused until the resume date, then resume without manual action.
-- [ ] The missed-run summary lists what would have run.
-- [ ] Works across relaunch and sleep/wake.
+- [x] Schedules stay paused until the resume date, then resume without manual action.
+- [x] The missed-run summary lists what would have run.
+- [x] Works across relaunch and sleep/wake.
 
-### 57. Quiet hours & digest batching — effort S
+### 57. Quiet hours & digest batching — effort S — **shipped**
 Notifications (item 15) ship. Add a quiet-hours window and batch non-urgent events into one digest instead of pinging each time.
 **Build**
-- [ ] Quiet-hours setting; suppress non-urgent notifications in the window.
-- [ ] Batch queued non-urgent events into a single digest notification.
-- [ ] Urgent events (interview invites) can bypass, per user choice.
+- [x] Quiet-hours setting; suppress non-urgent notifications in the window.
+- [x] Batch queued non-urgent events into a single digest notification.
+- [x] Urgent events (interview invites) can bypass, per user choice.
 **Acceptance**
-- [ ] No non-urgent notification fires inside quiet hours.
-- [ ] Batched events arrive as one digest, not N pings.
-- [ ] The user can mark an event type as always-urgent.
+- [x] No non-urgent notification fires inside quiet hours.
+- [x] Batched events arrive as one digest, not N pings.
+- [x] The user can mark an event type as always-urgent.
 
-### 58. Daily agenda with effort estimates — effort S
+### 58. Daily agenda with effort estimates — effort S — **shipped**
 Home already says "the one thing to do next." Add an estimated effort per item (5-min follow-up vs. 45-min tailoring) so the day is plannable.
 **Build**
-- [ ] Effort class per action type (deterministic mapping).
-- [ ] Show effort on Home agenda items and let the user sort by it.
-- [ ] Localizable labels.
+- [x] Effort class per action type (deterministic mapping).
+- [x] Show effort on Home agenda items and let the user sort by it.
+- [x] Localizable labels.
 **Acceptance**
-- [ ] Every agenda item shows an effort hint.
-- [ ] Sorting by effort reorders the agenda correctly.
-- [ ] The hint is derived from the action type, not a model.
+- [x] Every agenda item shows an effort hint.
+- [x] Sorting by effort reorders the agenda correctly.
+- [x] The hint is derived from the action type, not a model.
 
 ## Phase P — Data & resilience
 Local-first means the user owns the data. These items make storage visible, backups verifiable, and the supply chain auditable.
 
-### 59. Storage dashboard — effort S
+### 59. Storage dashboard — effort S — **shipped**
 NFR-5 caps install size, but users can't see what's eating disk. A Settings panel showing model weights, `embedding_cache`, `listing_index`, and tailored resumes, with one-click cleanup.
 **Build**
-- [ ] Measure sizes of models, embedding cache, listing index, and tailored resumes.
-- [ ] A Storage panel in Settings with per-category sizes.
-- [ ] Safe cleanup actions (cache/model) with confirmation.
+- [x] Measure sizes of models, embedding cache, listing index, and tailored resumes.
+- [x] A Storage panel in Settings with per-category sizes.
+- [x] Safe cleanup actions (cache/model) with confirmation.
 **Acceptance**
-- [ ] Sizes reflect real on-disk usage.
-- [ ] Cleanup removes only safe-to-remove caches and never resumes/applications.
-- [ ] The panel works offline.
+- [x] Sizes reflect real on-disk usage.
+- [x] Cleanup removes only safe-to-remove caches and never resumes/applications.
+- [x] The panel works offline.
 
 ### 60. Backup restore drill — effort S — **shipped**
 Sealed intel backups and JSON export (item 38) ship. Add a "test my backup" that restores the JSON export into a scratch DB and verifies counts, without touching real data.
