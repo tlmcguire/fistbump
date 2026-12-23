@@ -110,8 +110,11 @@ window.AppLock = (() => {
         try { await api().lock.change(cur.input.value, next.input.value); cur.input.value = next.input.value = ""; say("Password changed."); }
         catch (error) { say(error.message, true); }
       }});
+      //Turning the lock off has its own field, so it is clear the password is asked for again.
+      const off = field("Enter your password again", "lock-off", "current-password");
       const remove = el("button", {type: "button", class: "quiet", text: "Turn off app lock", onclick: async () => {
-        try { state = await api().lock.disable(cur.input.value); say("App lock is off."); draw(); }
+        if (!off.input.value) return say("Enter your password again to turn off the app lock.", true);
+        try { state = await api().lock.disable(off.input.value); say("App lock is off."); draw(); }
         catch (error) { say(error.message, true); }
       }});
       host.replaceChildren(
@@ -121,7 +124,11 @@ window.AppLock = (() => {
           el("button", {type: "button", id: "lock-now", text: "Lock now", onclick: lockNow})),
         el("div", {class: "setting"}, el("div", {class: "setting-text"},
           el("span", {class: "setting-label", text: "Lock after inactivity"})), auto),
-        el("div", {class: "lock-fields"}, cur.row, next.row, el("div", {class: "lock-actions"}, change, remove)), status);
+        el("div", {class: "lock-fields"}, cur.row, next.row, el("div", {class: "lock-actions"}, change)),
+        el("div", {class: "setting"}, el("div", {class: "setting-text"},
+          el("span", {class: "setting-label", text: "Turn off app lock"}),
+          el("p", {text: "Unlocking FistBump is not enough to turn the lock off. You have to enter your password a second time here."}))),
+        el("div", {class: "lock-fields"}, off.row, el("div", {class: "lock-actions"}, remove)), status);
     };
     draw();
   };
@@ -133,12 +140,20 @@ window.AppLock = (() => {
     //the bridge installs window.api; the e2e harness installs it a moment after the page scripts run
     for (let i = 0; i < 100 && !(window.api?.lock && window.FistBumpAPI?.lock); i++) await new Promise(r => setTimeout(r, 50));
     started = true;
-    try { state = await api().lock.status(); } catch { return; }
+    await load();
+  };
+  const load = async () => {
+    const host = document.getElementById("app-lock-settings");
+    try { state = await api().lock.status(); } catch { if (host) mountError(host); return; }
     if (state.locked) { show(); return; }
     await readAutoLock();
-    const host = document.getElementById("app-lock-settings");
     if (host) mountSettings(host);
   };
+  //A card that cannot reach the backend says so instead of staying empty.
+  const mountError = host => host.replaceChildren(
+    el("div", {class: "setting"}, el("div", {class: "setting-text"},
+      el("p", {class: "setting-status is-error", role: "alert", text: "Could not load the app lock settings."})),
+      el("button", {type: "button", text: "Try again", onclick: load})));
   //window.api is installed by the bridge script, which loads before this one runs.
   window.addEventListener("DOMContentLoaded", () => start());
   if (document.readyState !== "loading") start();

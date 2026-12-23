@@ -29,9 +29,40 @@ test('app lock: turn on in Settings, locks on reload, wrong password refused, ri
   const open = await window.evaluate(async () => Array.isArray(await window.FistBumpAPI.jobs.list('')));
   expect(open).toBe(true);
 
-  // turn it off again: the password is asked for
+  // turn it off again: the password is asked for a second time, in its own field
   await window.evaluate(() => window.App.openSettings('data'));
-  await card.getByLabel('Current password').fill('correct horse');
   await card.getByRole('button', { name: 'Turn off app lock' }).click();
+  await expect(card.locator('.setting-status')).toContainText('again');
+  await card.getByLabel('Enter your password again').fill('correct horse');
+  await card.getByRole('button', { name: 'Turn off app lock' }).click();
+  await expect(card).toContainText('Password protection');
+});
+
+test('app lock: the Settings card says when it cannot load, and Try again recovers', async ({ window }) => {
+  await window.addInitScript(() => {
+    let real;
+    Object.defineProperty(window, 'AppLockTestFail', { value: { on: true } });
+    Object.defineProperty(window, 'FistBumpAPI', {
+      configurable: true,
+      get: () => real,
+      set: (value) => {
+        real = value;
+        let lock;
+        Object.defineProperty(real, 'lock', {
+          configurable: true,
+          get: () => lock,
+          set: (group) => {
+            lock = { ...group, status: () => (window.AppLockTestFail.on ? Promise.reject(new Error('down')) : group.status()) };
+          },
+        });
+      },
+    });
+  });
+  await window.reload();
+  await window.evaluate(() => window.App.openSettings('data'));
+  const card = window.locator('#app-lock-settings');
+  await expect(card).toContainText('Could not load the app lock settings.');
+  await window.evaluate(() => { window.AppLockTestFail.on = false; });
+  await card.getByRole('button', { name: 'Try again' }).click();
   await expect(card).toContainText('Password protection');
 });
