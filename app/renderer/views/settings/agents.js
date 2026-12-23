@@ -131,16 +131,36 @@ window.AgentSettings = {
       dialog.showModal();
     };
 
+    //"Last used 5 minutes ago · search · Completed": when the token last authenticated, and what it last asked for
+    const lastUse = (connection, action) => {
+      if (!connection.last_used_at) return "Waiting for the first authenticated request.";
+      const at = new Date(connection.last_used_at);
+      const minutes = Math.round((Date.now() - at.getTime()) / 60000);
+      const rtf = new Intl.RelativeTimeFormat(undefined, {numeric: "auto"});
+      const when = minutes < 1 ? "just now"
+        : minutes < 60 ? rtf.format(-minutes, "minute")
+          : minutes < 60 * 24 ? rtf.format(-Math.round(minutes / 60), "hour")
+            : at.toLocaleString();
+      const what = action ? ` · ${action.action.replace(/^[A-Z]+ \/v1\/agent\//, "").replace(/\{id\}/g, "#").replaceAll("/", " ")} · ${action.outcome}` : "";
+      return `Last used ${when}${what}`;
+    };
+
     const render = async ({focusConnection} = {}) => {
       loadInboxSetting();
       try {
-        const connections = await request(() => api.agents.list());
+        const [connections, activityRows] = await Promise.all([
+          request(() => api.agents.list()),
+          api.agents.activity ? request(() => api.agents.activity()).catch(() => []) : Promise.resolve([]),
+        ]);
+        //the activity log is newest first: the first row per connection is its last action
+        const lastAction = new Map();
+        for (const row of activityRows || []) if (!lastAction.has(row.connection_id)) lastAction.set(row.connection_id, row);
         const {el} = window.DomHelpers;
         list.replaceChildren(...connections.map(connection => {
           const revoke = el("button", {type: "button"}, "Revoke");
           const edit = el("button", {type: "button", "aria-label": `Edit permissions for ${connection.name}`,
             "data-agent-edit": connection.id, onclick: () => editScopes(connection, edit)}, "Edit permissions");
-          const granted = (connection.scopes || []).map(scope => capabilities[scope]?.[0]).filter(Boolean);
+          const granted = (connection.scopes || []).filter(scope => capabilities[scope]);
           revoke.addEventListener("click", async () => {
             revoke.disabled = true;
             try {
@@ -156,11 +176,12 @@ window.AgentSettings = {
           return el("div", {class: "setting"},
             el("div", {class: "setting-text"},
               el("span", {class: "setting-label", text: connection.name}),
-              el("p", {text: labels[connection.mode]}),
-              granted.length ? el("p", {text: granted.join(" · ")}) : null,
-              el("p", {text: connection.last_used_at
-                ? `Last used ${new Date(connection.last_used_at).toLocaleString()}`
-                : "Waiting for the first authenticated request."})),
+              el("p", {text: `Job sources: ${labels[connection.mode]}`}),
+              granted.length
+                ? el("ul", {class: "agent-capabilities", "aria-label": `Permissions for ${connection.name}`},
+                  granted.map(scope => el("li", {title: capabilities[scope][1], text: capabilities[scope][0]})))
+                : el("p", {class: "agent-capabilities-none", text: "No other permissions."}),
+              el("p", {class: "agent-last-use", text: lastUse(connection, lastAction.get(connection.id))})),
             el("div", {class: "setting-actions"}, edit, revoke));
         }));
         if (focusConnection) list.querySelector(`[data-agent-edit="${focusConnection}"]`)?.focus();
