@@ -105,6 +105,7 @@
           render();
           loadAnalysis(mine);
           loadCost(mine);
+          loadMarket(mine);
           loadSimilar(mine);
           loadSemanticRelated(mine);
           loadDuplicate(mine);
@@ -325,6 +326,20 @@
         comfortable: "good", okay: "warn", tight: "urgent", short: "urgent",
         strong: "good", decent: "warn", basic: "urgent"};
       const LIFE = {comfortable: "Comfortable", okay: "Workable", tight: "Tight", short: "Short"};
+      async function loadMarket(mine) {
+        const {job} = current;
+        try {
+          const sig = await window.Market.signals(job.position_title || "", job.raw_text || "", job.location || "", []);
+          if (mine !== seq) return;
+          const host = document.getElementById("job3-market");
+          if (!host) return;
+          const ls = window.Market.lines(sig);
+          if (!ls.length) { host.hidden = true; return; }
+          fill(host, ls.map(line => el("p", {class: "ink-2 job3-market-line", text: line})));
+          host.hidden = false;
+        } catch { /* market lines are additive; the rest of the page stands */ }
+      }
+
       async function loadCost(mine) {
         const {job} = current;
         if (!job.raw_text && !job.pay_min && !job.position_title) return;
@@ -363,6 +378,7 @@
               ` ${(c.lifestyle.headline || "").replace(/^[A-Za-z]+:\s*/, "")}`) : null, //the tag already says the verdict
             el("p", {class: "ink-2 job3-est", text: "Estimates from average figures, not live prices."}),
             window.Listing.payTransparency(c, safeURL),
+            el("div", {class: "job3-market", id: "job3-market"}),
             window.Listing.sources(c, safeURL));
           parts.pay.hidden = false;
         } catch {
