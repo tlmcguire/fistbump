@@ -5,12 +5,14 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
 func (s *Server) settingsGet(w http.ResponseWriter, r *http.Request) error {
+	s.endVacation(r.Context())
 	values, err := s.store.GetSettings(r.Context())
 	if err != nil {
 		return err
@@ -148,7 +150,16 @@ func (s *Server) settingsPut(w http.ResponseWriter, r *http.Request) error {
 	}
 	var paused string
 	_ = json.Unmarshal(body["search.schedules_paused"], &paused)
+	if paused == "on" {
+		// a new pause starts without the last trip's summary
+		if _, ok := body["search.schedules_away_summary"]; !ok {
+			_ = s.store.PutSettings(r.Context(), map[string]json.RawMessage{"search.schedules_away_summary": json.RawMessage(`""`)})
+		}
+	}
 	if paused == "off" && before["search.schedules_paused"] == "on" {
+		// resumed by hand: say what was missed, drop the resume date, then let the scheduler catch up
+		_, _ = s.store.RecordAwaySummary(r.Context(), time.Now())
+		_ = s.store.PutSettings(r.Context(), map[string]json.RawMessage{"search.schedules_resume_on": json.RawMessage(`""`)})
 		select {
 		case s.scheduleWake <- struct{}{}:
 		default:

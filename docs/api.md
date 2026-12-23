@@ -501,6 +501,8 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
+| `search.schedules_resume_on` | string: a local date `YYYY-MM-DD`, or `""` | `""` | No. With `search.schedules_paused` on, checks stay paused until that day, then resume on their own (the first check after the day starts, so a laptop that slept through it resumes on wake). Empty means paused until turned off. Item 56 |
+| `search.schedules_away_summary` | string: JSON `{ resumed_at, total_runs, missed: [{ search_id, name, runs, due_since }] }`, or `""` | `""` | No. Written when schedules resume (by date or by hand) and some checks had come due while paused; the app shows it as "While you were away" and clears it on Dismiss or the next pause |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
 | `intelligence.tailor` | string: `off`, `on`. When `on` (and learning is on), the on-device model reads a short profile of the person when it tailors. A remote provider never does, whatever this says. | `"on"` | No |
 | `intelligence.learning` | string: `off`, `on`. When `on`, the Intelligence page and startup learn from new jobs and applications. | `"on"` | No |

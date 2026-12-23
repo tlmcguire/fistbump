@@ -2877,6 +2877,11 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
 
+/* Vacation mode (item 56) */
+:root .v3 .auto-away { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; font-size: 13px; }
+:root .v3 .auto-away-summary { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line, rgba(21,26,74,0.16)); border-radius: 10px; font-size: 13.5px; }
+:root .v3 .auto-away-summary p { margin: 4px 0; }
+:root .v3 .auto-away-summary ul { margin: 4px 0 8px; padding-left: 1.2rem; }
 /* Resume health (item 53) */
 :root .v3 .health { display: grid; gap: 10px; }
 :root .v3 .health-pick { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 650; }

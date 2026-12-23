@@ -154,16 +154,16 @@ PDF and DOCX export ship. Add Markdown and HTML export of a tailored resume for 
 ## Phase O — Time & energy
 Job searching is stressful; these items reduce noise and respect the user's time. All local; opt-in where they touch notifications.
 
-### 56. Vacation mode with auto-resume — effort S
+### 56. Vacation mode with auto-resume — effort S — **shipped**
 "Pause all scheduled checks" exists as a bare toggle (`search.schedules_paused`). Add a resume date ("back Dec 28") so schedules auto-resume, plus a note about what was missed.
 **Build**
-- [ ] A resume date alongside the pause toggle.
-- [ ] Auto-resume schedules at the date; surface a "while you were away" summary.
-- [ ] Persist the setting and restore on launch.
+- [x] A resume date alongside the pause toggle.
+- [x] Auto-resume schedules at the date; surface a "while you were away" summary.
+- [x] Persist the setting and restore on launch.
 **Acceptance**
-- [ ] Schedules stay paused until the resume date, then resume without manual action.
-- [ ] The missed-run summary lists what would have run.
-- [ ] Works across relaunch and sleep/wake.
+- [x] Schedules stay paused until the resume date, then resume without manual action.
+- [x] The missed-run summary lists what would have run.
+- [x] Works across relaunch and sleep/wake.
 
 ### 57. Quiet hours & digest batching — effort S
 Notifications (item 15) ship. Add a quiet-hours window and batch non-urgent events into one digest instead of pinging each time.
