@@ -176,16 +176,16 @@ Notifications (item 15) ship. Add a quiet-hours window and batch non-urgent even
 - [x] Batched events arrive as one digest, not N pings.
 - [x] The user can mark an event type as always-urgent.
 
-### 58. Daily agenda with effort estimates — effort S
+### 58. Daily agenda with effort estimates — effort S — **shipped**
 Home already says "the one thing to do next." Add an estimated effort per item (5-min follow-up vs. 45-min tailoring) so the day is plannable.
 **Build**
-- [ ] Effort class per action type (deterministic mapping).
-- [ ] Show effort on Home agenda items and let the user sort by it.
-- [ ] Localizable labels.
+- [x] Effort class per action type (deterministic mapping).
+- [x] Show effort on Home agenda items and let the user sort by it.
+- [x] Localizable labels.
 **Acceptance**
-- [ ] Every agenda item shows an effort hint.
-- [ ] Sorting by effort reorders the agenda correctly.
-- [ ] The hint is derived from the action type, not a model.
+- [x] Every agenda item shows an effort hint.
+- [x] Sorting by effort reorders the agenda correctly.
+- [x] The hint is derived from the action type, not a model.
 
 ## Phase P — Data & resilience
 Local-first means the user owns the data. These items make storage visible, backups verifiable, and the supply chain auditable.

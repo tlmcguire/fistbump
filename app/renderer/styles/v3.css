@@ -2877,6 +2877,17 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
 
+/* Home agenda with effort (item 58) */
+:root .v3 .home3-agenda[hidden] { display: none; }
+:root .v3 .agenda-sorts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+:root .v3 .agenda-sort { padding: 3px 12px; border-radius: 999px; font-size: 12.5px; }
+:root .v3 .agenda-sort[aria-pressed="true"] { font-weight: 700; background: color-mix(in oklab, currentColor 14%, transparent); }
+:root .v3 .agenda-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+:root .v3 .agenda-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; text-align: left; background: transparent; border-radius: 10px; }
+:root .v3 .agenda-text { display: grid; min-width: 0; }
+:root .v3 .agenda-text b, :root .v3 .agenda-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .v3 .agenda-effort { padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; background: color-mix(in oklab, currentColor 10%, transparent); }
+:root .v3 .agenda-deep { background: color-mix(in oklab, #a15c00 22%, transparent); }
 /* Quiet hours (item 57) */
 .quiet-times { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; font-size: 13px; }
 .quiet-times label { display: inline-flex; align-items: center; gap: 6px; }

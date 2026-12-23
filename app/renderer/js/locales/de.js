@@ -1,5 +1,14 @@
 // German. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("de", {
+  "Today's agenda": "Heutige Agenda",
+  "Estimated time for everything on the agenda": "Geschätzte Zeit für die gesamte Agenda",
+  "Most urgent first": "Dringendes zuerst",
+  "Shortest first": "Kürzestes zuerst",
+  "Sort the agenda": "Agenda sortieren",
+  "About how long this usually takes": "Ungefähre übliche Dauer",
+  "{0} min": "{0} Min.",
+  "{0} h": "{0} Std.",
+  "{0} h {1} min": "{0} Std. {1} Min.",
   "Test my backup": "Mein Backup testen",
   "Restores a backup into a scratch database and checks that every table comes back with the same rows. Your real data is only read, never changed. Choose a full export file, or test your current data.": "Stellt ein Backup in einer temporären Datenbank wieder her und prüft, dass jede Tabelle mit denselben Zeilen zurückkommt. Ihre echten Daten werden nur gelesen, nie verändert. Wählen Sie eine vollständige Exportdatei oder testen Sie Ihre aktuellen Daten.",
   "Test a file…": "Datei testen…",
