@@ -1014,6 +1014,11 @@ window.I18n.add("es", {
   "They want to meet you. The tracker has practice questions for it.": "Quieren conocerte. El seguimiento tiene preguntas de práctica.",
   "An offer": "Una oferta",
   "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
+  "Download application kit": "Descargar el paquete de la solicitud",
+  "Saving the application kit…": "Guardando el paquete de la solicitud…",
+  "Application kit saved to {0}": "Paquete de la solicitud guardado en {0}",
+  "Application kit not saved.": "No se guardó el paquete de la solicitud.",
+  "Application kit": "Paquete de la solicitud",
   // item 88: company ATS auto-discovery
   "Find careers board": "Buscar tablero de empleo",
   "Find board": "Buscar tablero",

@@ -150,7 +150,7 @@ Both ideas below were promoted together as item 66, [scam and sketchy-gig red fl
 
 ### Automation extensions (build on the shipped automation core)
 - ★ **Interview-stage auto-prep** — tracker moves to *Interviewing* → auto-generate the prep pack (posting, tailored version used, company notes, question bank); extends the shipped interview-prep drafts and notifications.
-- **Application kit bundle** — one click → folder with tailored resume + cover letter + posting snapshot + notes.
+- **Application kit bundle** — one click → folder with tailored resume + cover letter + posting snapshot + notes. *Promoted as item 90 — see [plan 90](plans/90-application-kit-bundle.md).*
 - **Pipeline templates** — canned stage sequences per job type.
 - **Quiet-company watchdog** — watchlisted company stopped posting → hiring-freeze signal.
 - **Scheduled local digest** — weekly HTML/CSV summary of search results, generated and stored locally.

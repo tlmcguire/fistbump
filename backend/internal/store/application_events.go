@@ -20,6 +20,7 @@ const (
 	AppEventNextStep       = "next_step"
 	AppEventArchived       = "archived"
 	AppEventRestored       = "restored"
+	AppEventKitExported    = "kit_exported"
 	AppEventEmail          = "email_suggestion" // a stage move the user accepted from a suggestion read out of an email (item 48)
 )
 

@@ -371,6 +371,7 @@
     applications: {
       submittedPacket: id => call('applications:submittedPacket', id),
       recordPacket: (id, archive) => call('applications:recordPacket', id, {archive}),
+      exportKit: id => call('applications:exportKit', id),
       list: (filters) => call('applications:list', filters),
       stats: () => call('applications:stats'),
       goal: () => call('applications:goal'),

@@ -220,6 +220,7 @@
         const trend = fit && fit.total ? window.Hints?.fitTrend(window.Hints.recordFit(localStorage, job.id, fit.percent), window.I18n?.locale?.()) : "";
         const sub = fit === null ? "Comparing with your resume…"
           : fit.total ? `${fit.have} of ${fit.total} required skills are on your resume${trend ? `, ${trend}` : ""}` : "This posting lists no required skills to compare";
+        const kitStatus = el("p", {class: "job3-kit-status ink-2", role: "status"});
         const actions = [
           stage === "tailored" && !pending ? el("button", {type: "button", class: "btn", text: "Open tailored resume", onclick: tailor}) : null,
           job.company_name ? el("button", {type: "button", class: "btn", text: "Company dossier", onclick: () => window.CompanyDrawer.open(job.company_name)}) : null,
@@ -230,6 +231,21 @@
           job.trashed_at ? null : job.archived_at
             ? el("button", {type: "button", class: "btn", text: "Unarchive", onclick: () => act(() => api().jobs.unarchive(job.id))})
             : el("button", {type: "button", class: "btn", text: "Archive", onclick: () => act(() => api().jobs.archive(job.id, {archive_application: Boolean(app)}), {leftList: true})}),
+          app ? el("button", {type: "button", class: "btn job3-kit", text: "Download application kit", onclick: async event => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            kitStatus.classList.remove("error");
+            kitStatus.textContent = "Saving the application kit…";
+            try {
+              const result = await api().applications.exportKit(app.id);
+              kitStatus.textContent = result?.saved ? `Application kit saved to ${result.path}` : "Application kit not saved.";
+            } catch (error) {
+              kitStatus.classList.add("error");
+              kitStatus.textContent = error.message;
+            } finally {
+              button.disabled = false;
+            }
+          }}) : null,
           job.trashed_at || app ? null : el("button", {type: "button", class: "btn job3-danger", text: "Move to Trash", onclick: trash}),
           el("button", {type: "button", class: "btn job3-danger", text: "Delete now", onclick: remove}),
         ].filter(Boolean);
@@ -240,7 +256,7 @@
           el("p", {class: "ink-2 job3-fit-sub", text: sub}),
           el("button", {type: "button", class: "btn btn-primary job3-go", text: step.label, onclick: step.run}),
           el("details", {class: "job3-more"}, el("summary", {class: "btn btn-text", text: "More actions"}),
-            el("div", {class: "job3-more-list"}, actions)));
+            el("div", {class: "job3-more-list"}, actions, kitStatus)));
       }
 
       // ---------- Where it stands ----------

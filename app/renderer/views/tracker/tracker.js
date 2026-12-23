@@ -961,6 +961,18 @@
               draw();
             }, expanded.has(a.id) ? "tr3-history-open" : ""),
             packetControls(a),
+            iconButton("file", "Download application kit", async () => {
+              say("Saving the application kit…");
+              try {
+                const result = await api.applications.exportKit(a.id);
+                if (result?.saved) {
+                  say(`Application kit saved to ${result.path}`);
+                  eventCache.delete(a.id);
+                } else say("Application kit not saved.");
+              } catch (err) {
+                say(err.message, true);
+              }
+            }, "tr3-kit"),
             el("button", {type: "button", class: "tr3-mini", title: "Edit or print the interview prep sheet", onclick: () => openPrepSheet(a)}, "Prep"),
             el("button", {type: "button", class: "tr3-mini", title: "Open this job in Tailor for resume, cover letter, and Q&A", onclick: () => window.App.ensure("tailor").then(() => window.Tailor?.open?.(a.job_id))}, "Tailor"),
             iconButton("archive", a.archived_at ? "Unarchive" : "Archive", async () => {
@@ -996,10 +1008,11 @@
       const EVENT_KINDS = {
         created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
         pdf_exported: "PDF exported", email_suggestion: "From an email", next_step: "Next step", archived: "Archived", restored: "Restored", calendar: "Calendar invite",
+        kit_exported: "Application kit",
       };
       const EVENT_ICONS = {
         created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
-        pdf_exported: "external", email_suggestion: "inbox", next_step: "calendar", archived: "archive", restored: "inbox", calendar: "calendar",
+        pdf_exported: "external", email_suggestion: "inbox", next_step: "calendar", archived: "archive", restored: "inbox", calendar: "calendar", kit_exported: "file",
       };
 
       //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.

@@ -312,7 +312,7 @@ const CLIENT_SHIM = `
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, similarApplications: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, compare: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
     cost: group('cost', { analyze: 0, compare: 0 }),
     models: group('models', { list: 0, get: 0, download: 0, downloadStatus: 0, cancelDownload: 0, delete: 0 }),
-    applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, journey: 0, stats: 0, goal: 0, emailSuggestion: 0, emailStage: 0, importCSV: 'applications:import' }),
+    applications: group('applications', { submittedPacket: 0, recordPacket: 0, exportKit: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, journey: 0, stats: 0, goal: 0, emailSuggestion: 0, emailStage: 0, importCSV: 'applications:import' }),
   };
 })();
 `;
@@ -429,6 +429,19 @@ async function startHarness(dataDir) {
         const buf = Buffer.from(await r.arrayBuffer());
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ data_base64: buf.toString('base64') }));
+        return;
+      }
+      // Item 90: the desktop shell asks where to save the kit; the harness saves it under the data
+      // folder instead and answers the same {saved, path} the shell does.
+      if (channel === 'applications:exportKit') {
+        const r = await fetch(`${apiBase}/v1/applications/${args[0]}/kit`, { headers: { Authorization: authHeader } });
+        res.writeHead(200, { 'content-type': 'application/json' });
+        if (!r.ok) { res.end(await r.text()); return; }
+        const dir = path.join(dataDir, 'kits');
+        fs.mkdirSync(dir, { recursive: true });
+        const file = path.join(dir, `kit-${args[0]}.zip`);
+        fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+        res.end(JSON.stringify({ saved: true, path: file, disposition: r.headers.get('content-disposition'), nosniff: r.headers.get('x-content-type-options') }));
         return;
       }
       // Item 32: a mock provider endpoint so e2e exercises the native Anthropic and Gemini

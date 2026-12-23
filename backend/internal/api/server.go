@@ -301,6 +301,7 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},
 		{"PUT /v1/applications/{id}/submitted-packet", s.recordSubmittedPacket},
 		{"GET /v1/applications/{id}/ics", s.appExportICS},
+		{"GET /v1/applications/{id}/kit", s.appKit},
 		{"GET /v1/applications/{id}", s.appGet},
 		{"GET /v1/applications/{id}/events", s.appEvents},
 		{"GET /v1/applications/{id}/journey", s.appJourney},
