@@ -227,6 +227,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		TimeInStage     map[string]float64 `json:"time_in_stage"`
 		BySpeed         []speedBucket      `json:"by_speed"`
 		SpeedBasis      speedBasis         `json:"speed_basis"`
+		BySource        []sourceBucket     `json:"by_source"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
@@ -238,6 +239,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
 		BySpeed:         bySpeed,
 		SpeedBasis:      basis,
+		BySource:        s.bySource(ctx, apps, eventsByApp),
 	})
 	return nil
 }

@@ -1892,6 +1892,18 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-role-name { min-width: 64px; font-weight: 650; }
 :root .v3 .tr3-role-bar { flex: 1; min-width: 60px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--on-canvas) 14%, transparent); overflow: hidden; }
 :root .v3 .tr3-role-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); opacity: 0.75; }
+:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--ink-2); }
+/* Item 84: source attribution. Same bars as By role; a small sample is drawn fainter, never hidden. */
+:root .v3 .tr3-sources { min-width: 320px; max-width: 560px; flex: 1 1 320px; }
+:root .v3 .tr3-source-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
+:root .v3 .tr3-source-name { min-width: 110px; }
+:root .v3 .tr3-source-row.is-small .tr3-role-fill { opacity: 0.35; }
+:root .v3 .tr3-source-lead { color: var(--ink); font-weight: 600; }
+:root .v3 .tr3-source-table { margin-top: 6px; }
+:root .v3 .tr3-chart-table, :root .v3 .tr3-source-details { flex-basis: 100%; font-size: 12.5px; }
+:root .v3 .tr3-chart-table summary, :root .v3 .tr3-source-details summary { cursor: pointer; color: var(--ink-2); }
+:root .v3 .tr3-chart-table table, :root .v3 .tr3-source-details table { border-collapse: collapse; margin-top: 8px; }
+:root .v3 .tr3-chart-table th, :root .v3 .tr3-chart-table td, :root .v3 .tr3-source-details th, :root .v3 .tr3-source-details td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--paper-2); }
 :root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--on-canvas-2); }
 :root .v3 .tr3-chart-table { flex-basis: 100%; font-size: 12.5px; }
 :root .v3 .tr3-chart-table summary { cursor: pointer; color: var(--on-canvas-2); }

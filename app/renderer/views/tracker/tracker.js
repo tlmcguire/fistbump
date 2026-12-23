@@ -1232,6 +1232,62 @@
           el("td", {text: String(b.responded)}),
           el("td", {text: pct(b.response_rate)}))))) : null;
 
+      //item 84: where the jobs come from. Families are fixed words from the backend; a board's own
+      //name never reaches the page. Brand names stay as they are; the generic ones translate.
+      const SOURCE_NAMES = {
+        greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", smartrecruiters: "SmartRecruiters",
+        recruitee: "Recruitee", personio: "Personio", bamboohr: "BambooHR", icims: "iCIMS",
+        feeds: "Job feeds", catalog: "Catalog", community: "Community", pasted: "Pasted or manual", other: "Other sources",
+      };
+      const sourceName = key => SOURCE_NAMES[key] || SOURCE_NAMES.other;
+      const fitText = b => b.avg_fit == null ? "no fit yet" : `${Math.round(b.avg_fit)}% fit`;
+
+      //a plain line only when one source clearly leads: at least 10 applications there, and a reply
+      //rate 15 points above the other sources pooled (which need 5 applications to compare against)
+      const sourceLead = sources => {
+        const pool = list => list.reduce((acc, b) => ({applied: acc.applied + b.applied, responded: acc.responded + b.responded}),
+          {applied: 0, responded: 0});
+        let best = null;
+        for (const b of sources) {
+          if (b.applied < 10) continue;
+          const rest = pool(sources.filter(o => o !== b));
+          if (rest.applied < 5) continue;
+          const restRate = rest.responded / rest.applied;
+          if (b.response_rate - restRate >= 0.15 && (!best || b.response_rate > best.b.response_rate)) best = {b, restRate};
+        }
+        return best;
+      };
+
+      const sourceBlock = sources => {
+        const lead = sourceLead(sources);
+        return el("div", {class: "tr3-chart-block tr3-sources"},
+          el("h2", {class: "tr3-chart-title", text: "Where your jobs come from"}),
+          el("div", {class: "tr3-roles"}, sources.map(b => el("div", {class: "tr3-source-row" + (b.small_sample ? " is-small" : "")},
+            el("span", {class: "tr3-role-name tr3-source-name", text: sourceName(b.source)}),
+            el("span", {class: "tr3-role-bar"},
+              el("span", {class: "tr3-role-fill", style: `width: ${Math.round(b.response_rate * 100)}%`})),
+            el("span", {class: "tr3-role-count"},
+              el("span", {text: b.jobs === 1 ? "1 job" : `${b.jobs} jobs`}), " · ",
+              el("span", {text: fitText(b)}), " · ",
+              el("span", {text: `${b.applied} applied`}), " · ",
+              el("span", {text: `${pct(b.response_rate)} replied`}),
+              b.small_sample && b.applied > 0 ? el("span", {class: "tr3-source-small"}, " · ", el("span", {text: "small sample"})) : null)))),
+          lead ? el("p", {class: "tr3-chart-note tr3-source-lead",
+            text: `${sourceName(lead.b.source)} leads: ${pct(lead.b.response_rate)} of ${lead.b.applied} applications got a reply, against ${pct(lead.restRate)} elsewhere.`}) : null,
+          el("p", {class: "tr3-chart-note", text: "Average fit counts saved jobs that list required skills. Rates under 5 applications are a small sample."}));
+      };
+
+      const sourceTable = sources => el("table", {class: "tr3-source-table"},
+        el("thead", {}, headerRow(["Source", "Jobs saved", "Avg fit", "Applied", "Responded", "Rate", "Offers"])),
+        el("tbody", {}, sources.map(b => el("tr", {},
+          el("td", {text: sourceName(b.source)}),
+          el("td", {text: String(b.jobs)}),
+          el("td", {text: b.avg_fit == null ? "–" : `${Math.round(b.avg_fit)}%`}),
+          el("td", {text: String(b.applied)}),
+          el("td", {text: String(b.responded)}),
+          el("td", {text: b.applied ? pct(b.response_rate) : "–"}),
+          el("td", {text: String(b.offers)})))));
+
       const drawCharts = () => {
         const timeline = statsData?.timeline || [];
         const roles = statsData?.by_role || [];
@@ -1239,6 +1295,7 @@
         const resumes = statsData?.by_resume || [];
         //worth showing once there is something to compare: two versions, or a resume next to "none recorded"
         const showResumes = resumes.length > 1;
+        const sources = statsData?.by_source || [];
         if (!rows.length || !timeline.length) {
           statsCharts.hidden = true;
           statsCharts.replaceChildren();
@@ -1258,10 +1315,12 @@
             resumes.some(r => r.applications < 5)
               ? el("p", {class: "tr3-chart-note", text: "Rates on fewer than 5 applications move a lot with each reply."}) : null) : null,
           speed.length ? speedBlock(speed, statsData.speed_basis?.excluded || 0) : null,
+          sources.length ? sourceBlock(sources) : null,
           el("p", {class: "tr3-chart-note", text: ttr.count
             ? `Average ${ttr.avg_days} days from applying to first response`
             : "First-response timing needs stage moves recorded in the history"}),
-          chartTable(timeline, roles, showResumes ? resumes : [], speed));
+          chartTable(timeline, roles, showResumes ? resumes : [], speed),
+          sources.length ? el("details", {class: "tr3-source-details"}, el("summary", {text: "View sources as table"}), sourceTable(sources)) : null);
       };
 
       const drawStats = () => {

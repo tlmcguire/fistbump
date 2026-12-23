@@ -291,6 +291,7 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `PUT /v1/reflections/{id}` | `{ "rating"?, "asked"?, "how_it_went"?, "study"? }`; the interview cannot change | `200` Reflection. `404` unknown id | UPDATE `interview_reflections` |
 | `DELETE /v1/reflections/{id}` | none | `204`. `404` unknown id | DELETE `interview_reflections` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage`, `by_source` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `POST /v1/calendar/import/preview` | `{ "ics" }`: the text of a `.ics` file, at most 1 MiB and 200 events. | `{ events, warnings, cap }`. Each event: `{ index, event, kind, guess_company, guess_role, match, candidates, already_imported, existing_event_id? }`. `event` is the parsed VEVENT (`uid`, `summary`, `start`, `end`, `all_day`, `floating`, `location`, `description`, `url`, `organizer_name`, `organizer_email`, `cancelled`); `match` and `candidates` are existing applications whose company matches the guess (`application_id`, `job_id`, `company_name`, `position_title`, `status`, `archived`). Nothing is written. `422` for a file that is not a calendar or is over the caps. | SELECT only |
 | `POST /v1/calendar/import/apply` | `{ "ics", "decisions": [{ "uid", "action": "match"\|"create"\|"skip", "application_id"?, "company"?, "title"?, "kind"? }] }`. The server re-parses `ics`; a decision names an event by `uid`. | `{ created_events, updated_events, removed_events, created_applications, skipped, application_ids }`. One transaction, validated first. `match` adds the event to that application, `create` makes a job stub (source `manual`) and an application in `Interviewing`, `skip` writes nothing. `409` without a master resume when creating. | INSERT/UPDATE `events`, INSERT `jobs`, `applications`, `application_events` |
 | `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage`, `by_speed`, `speed_basis` | SELECT `applications` JOIN `jobs`, `application_events` |
@@ -334,6 +335,17 @@ or Offered; applications without a logged transition are excluded rather than gu
 applications without a log fall back to `date_applied` and their current stage. Rates round to three
 decimals, days to one.
 
+`by_source` (item 84) groups the saved jobs and the applications by source family, most applications
+first: `greenhouse`, `lever`, `ashby`, `workable`, `smartrecruiters`, `recruitee`, `personio`,
+`bamboohr`, `icims`, `feeds` (Arbeitnow, Remotive, Himalayas, USAJobs, Adzuna), `catalog`,
+`community`, `pasted` (pasted, manual and imported jobs) and `other`. Only the family is reported,
+never a board token or company. Each entry has `jobs` (saved, not trashed), `fit_jobs` and `avg_fit`
+(the mean required-skill fit in percent, over saved jobs that list at least one required technical
+skill; `null` with no resume or no such job), `applied` (applications past Saved, or with a date
+applied), `responded` (reached Interviewing or Offered, the same test as `timeline`),
+`response_rate`, `offers` (Offered now or by a logged move) and `small_sample`, true under 5
+applied. It is computed from local rows with the same analysis the Skills view uses; no model, no
+network. Applications follow the `archived` query; jobs are always every saved job.
 `by_speed` (item 79) groups applications by whole days from the posting date to `date_applied`:
 `bucket` is `0` (same day), `1-3`, `4-7`, `8-14` or `15+`, with `applications`, `responded` (counted
 exactly as in `timeline`) and `response_rate`. Only non-empty buckets appear, shortest gap first. The
