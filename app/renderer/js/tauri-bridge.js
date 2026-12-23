@@ -127,10 +127,19 @@
       importText: (text) => call('resume:importText', text),
       importApply: (body) => call('resume:importApply', body),
       audit: (style) => call('resume:audit', style),
+      health: (jobId) => call('resume:health', jobId),
       export: (format, style) => call('resume:export', format, style),
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
+    lock: {
+      status: () => call('lock:status'),
+      enable: (password) => call('lock:enable', password),
+      unlock: (password) => call('lock:unlock', password),
+      lock: () => call('lock:lock'),
+      change: (current, password) => call('lock:change', current, password),
+      disable: (password) => call('lock:disable', password),
+    },
     resumes: {
       list: () => call('resumes:list'),
       get: (id) => call('resumes:get', id),
@@ -247,6 +256,13 @@
       backupDrill: (body) => call('backup:drill', body),
     },
 
+    // Item 70: the database integrity check and guided repair.
+    integrity: {
+      status: () => call('integrity:status'),
+      check: (body) => call('integrity:check', body),
+      repair: (body) => call('integrity:repair', body),
+    },
+
     app: {
       info: () => call('app:info'),
       checkForUpdates: () => call('app:check-updates'),
@@ -281,6 +297,8 @@
       create: (b) => call('events:create', b),
       update: (id, b) => call('events:update', id, b),
       delete: (id) => call('events:delete', id),
+      previewIcs: (body) => call('events:previewIcs', body),
+      applyIcs: (body) => call('events:applyIcs', body),
     },
     calendar: {
       feeds: () => call('calendar:feeds'),
@@ -321,11 +339,13 @@
       list: (q, opts) => call('jobs:list', q, opts),
       get: (id) => call('jobs:get', id),
       similar: (id) => call('jobs:similar', id),
+      similarApplications: (id) => call('jobs:similarApplications', id),
       semanticRelated: (id) => call('jobs:semanticRelated', id),
       update: (id, b) => call('jobs:update', id, b),
       delete: (id) => call('jobs:delete', id),
       deletePreview: (body) => call('jobs:delete-preview', body),
       batch: (body) => call('jobs:batch', body),
+      compare: (body) => call('jobs:compare', body),
       analyze: (id) => call('jobs:analyze', id),
       analyzeText: (t) => call('jobs:analyzeText', t),
       archive: (id, opts) => call('jobs:archive', id, opts),
@@ -353,9 +373,11 @@
       recordPacket: (id, archive) => call('applications:recordPacket', id, {archive}),
       list: (filters) => call('applications:list', filters),
       stats: () => call('applications:stats'),
+      goal: () => call('applications:goal'),
       create: (body) => call('applications:create', body),
       get: (id) => call('applications:get', id),
       events: (id) => call('applications:events', id),
+      journey: (id) => call('applications:journey', id),
       update: (id, patch) => call('applications:update', id, patch),
       delete: (id) => call('applications:delete', id),
       bulkStatus: (ids, status) => call('applications:bulkStatus', ids, status),
@@ -363,6 +385,8 @@
       unarchive: (id) => call('applications:unarchive', id),
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
       importCSV: body => call('applications:import', body),
+      emailSuggestion: body => call('applications:emailSuggestion', body),
+      emailStage: (id, body) => call('applications:emailStage', id, body),
     },
 
     plugins: {
@@ -403,6 +427,12 @@
       create: (jobId, body) => call('drafts:create', jobId, body),
       update: (jobId, did, body) => call('drafts:update', jobId, did, body),
       delete: (jobId, did) => call('drafts:delete', jobId, did),
+    },
+
+    //item 91: LinkedIn data export. files are [{name, bytes}]; the zip is read by the backend, in memory.
+    linkedin: {
+      preview: (files) => call('linkedin:preview', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)}))}),
+      apply: (files, sections) => call('linkedin:apply', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)})), sections}),
     },
 
     companies: {

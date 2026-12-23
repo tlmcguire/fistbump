@@ -84,6 +84,7 @@ type Config struct {
 
 // Server holds the dependencies handlers need. Handlers are methods on it so they can reach them.
 type Server struct {
+	lock              appLock
 	communityListings func(context.Context) ([]communityListing, error)
 	db                *sql.DB
 	store             *store.Store
@@ -134,6 +135,8 @@ type Server struct {
 	// webhook is the outbound hook dispatcher (item 39): bus events in, one JSON
 	// POST per whitelisted event out, fire-and-forget with one retry.
 	webhook *webhookDispatcher
+	// integrityMu keeps an integrity check from running beside a repair (item 70, integrity.go).
+	integrityMu sync.Mutex
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -146,6 +149,12 @@ type route struct {
 func (s *Server) routes() []route {
 	return []route{
 		{"GET /v1/health", s.health},
+		{"GET /v1/lock", s.lockStatus},
+		{"POST /v1/lock/enable", s.lockEnable},
+		{"POST /v1/lock/unlock", s.lockUnlock},
+		{"POST /v1/lock/lock", s.lockNow},
+		{"POST /v1/lock/change", s.lockChange},
+		{"POST /v1/lock/disable", s.lockDisable},
 		{"GET /v1/agent-connections", s.agentConnectionList},
 		{"POST /v1/agent-connections", s.agentConnectionCreate},
 		{"PUT /v1/agent-connections/{id}", s.agentConnectionUpdate},
@@ -194,6 +203,9 @@ func (s *Server) routes() []route {
 		{"POST /v1/intelligence/import", s.intelligenceImport},
 		{"GET /v1/storage", s.storage},
 		{"POST /v1/storage/cleanup", s.storageCleanup},
+		{"GET /v1/integrity", s.integrityGet},
+		{"POST /v1/integrity/check", s.integrityCheck},
+		{"POST /v1/integrity/repair", s.integrityRepair},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
 		{"GET /v1/connectors/link", s.greenhouseLink},
 		{"GET /v1/saved-search-schedules", s.savedScheduleList},
@@ -229,6 +241,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/resume/import/apply", s.resumeImportApply},
 		{"GET /v1/resume/preview", s.resumePreview},
 		{"GET /v1/resume/audit", s.resumeAudit},
+		{"GET /v1/resume/health", s.resumeHealth},
 		{"POST /v1/resume/export", s.resumeExport},
 		{"GET /v1/resumes", s.resumeList},
 		{"POST /v1/resumes", s.resumeCreate},
@@ -253,10 +266,12 @@ func (s *Server) routes() []route {
 		{"POST /v1/jobs/batch", s.jobBatch},
 		{"GET /v1/jobs/{id}", s.jobGet},
 		{"GET /v1/jobs/{id}/similar", s.jobSimilar},
+		{"GET /v1/jobs/{id}/similar-applications", s.jobSimilarApplications},
 		{"GET /v1/jobs/{id}/semantic-related", s.jobSemanticRelated},
 		{"PUT /v1/jobs/{id}", s.jobUpdate},
 		{"DELETE /v1/jobs/{id}", s.jobDelete},
 		{"POST /v1/jobs/analyze", s.jobAnalyzeText},
+		{"POST /v1/jobs/compare", s.jobCompare},
 		{"POST /v1/jobs/{id}/analyze", s.jobAnalyze},
 		{"POST /v1/cost", s.costAnalyze},
 		{"POST /v1/cost/compare", s.costCompare},
@@ -276,13 +291,19 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications", s.appList},
 		{"GET /v1/applications/export", s.appExportCSV},
 		{"POST /v1/applications/import", s.appImportCSV},
+		{"POST /v1/calendar/import/preview", s.calendarImportPreview},
+		{"POST /v1/calendar/import/apply", s.calendarImportApply},
+		{"POST /v1/applications/email-suggestion", s.emailStageSuggest},
+		{"POST /v1/applications/{id}/email-stage", s.emailStageApply},
 		{"GET /v1/applications/stats", s.appStats},
+		{"GET /v1/applications/goal", s.appGoal},
 		{"POST /v1/applications", s.appCreate},
 		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},
 		{"PUT /v1/applications/{id}/submitted-packet", s.recordSubmittedPacket},
 		{"GET /v1/applications/{id}/ics", s.appExportICS},
 		{"GET /v1/applications/{id}", s.appGet},
 		{"GET /v1/applications/{id}/events", s.appEvents},
+		{"GET /v1/applications/{id}/journey", s.appJourney},
 		{"GET /v1/applications/{id}/reflections", s.reflectionList},
 		{"POST /v1/applications/{id}/reflections", s.reflectionCreate},
 		{"PUT /v1/reflections/{id}", s.reflectionUpdate},
@@ -324,6 +345,8 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/models/{id}", s.modelDelete},
 		{"GET /v1/export/full", s.exportFull},
 		{"POST /v1/import/full", s.importFull},
+		{"POST /v1/import/linkedin/preview", s.linkedInPreview},
+		{"POST /v1/import/linkedin/apply", s.linkedInApply},
 		{"POST /v1/backup/drill", s.backupDrill},
 		{"POST /v1/automation/webhook/test", s.webhookTest},
 	}
@@ -527,8 +550,9 @@ func New(cfg Config) *Server {
 
 	// Logging is outermost so it sees every final status, including 401s and recovered panics.
 	// The token check wraps the whole mux, so unknown paths ask for a token too.
-	desktop := s.requireToken(mux)
-	agents := s.agentHandler(cfg.AgentInstance)
+	s.lock.load(s.store)
+	desktop := s.requireToken(s.requireUnlocked(mux))
+	agents := s.requireUnlocked(s.agentHandler(cfg.AgentInstance))
 	s.handler = logRequests(recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/agent/") {
 			agents.ServeHTTP(w, r)
