@@ -171,6 +171,16 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 		return a.ExternalID < b.ExternalID
 	})
 
+	// Item 82: postings the person asked to hide never reach the count or the page.
+	if q.Hide != nil {
+		kept := candidates[:0]
+		for _, p := range candidates {
+			if !q.HidesPosting(p) {
+				kept = append(kept, p)
+			}
+		}
+		candidates = kept
+	}
 	// The same role posted in several places is one result. The best-ranked copy stays and counts the rest.
 	candidates = foldDuplicates(candidates)
 	if q.SkillScore != nil && !newest {

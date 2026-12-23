@@ -10,7 +10,7 @@ import (
 
 // Only these desktop handlers accept a workflow credential. Keep connection management,
 // storage reset, credential settings and external submission outside this router.
-func (s *Server) registerAgentWorkflow(mux *http.ServeMux) {
+func (s *Server) registerAgentWorkflow(mux *agentRouter) {
 	for _, route := range []struct {
 		pattern string
 		scope   string
@@ -91,7 +91,7 @@ func (s *Server) registerAgentWorkflow(mux *http.ServeMux) {
 		{"PUT /v1/agent/jobs/{id}/drafts/{did}", store.AgentScopeDrafts, s.draftUpdate},
 		{"DELETE /v1/agent/jobs/{id}/drafts/{did}", store.AgentScopeDrafts, s.draftDelete},
 	} {
-		mux.Handle(route.pattern, s.agentAccess("", route.h, route.scope))
+		s.agentRoute(mux, route.pattern, "", route.h, route.scope)
 	}
 }
 
