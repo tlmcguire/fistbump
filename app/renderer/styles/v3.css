@@ -2877,6 +2877,18 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
 
+/* App lock */
+#lock-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px;
+  background: var(--canvas-deep, #0b113b); }
+#lock-screen .lock-card { display: grid; gap: 12px; width: min(380px, 100%); padding: 28px; border-radius: 14px;
+  background: var(--paper, #fff8ea); color: var(--ink, #151a4a); }
+#lock-screen h1 { margin: 0; font-size: 22px; }
+#lock-screen .lock-hint { margin: 0; font-size: 14px; opacity: 0.8; }
+#lock-screen input { padding: 10px 12px; font-size: 16px; }
+#lock-screen .lock-say { min-height: 1.3em; margin: 0; font-size: 13.5px; color: #b3261e; }
+.lock-fields { display: grid; gap: 10px; max-width: 360px; padding: 4px 0; }
+.lock-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.lock-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Backup restore drill (item 60) */
 :root .v3 .drill-result:empty { display: none; }
 :root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }
