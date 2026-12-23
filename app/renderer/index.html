@@ -956,6 +956,48 @@
                             <p class="group-note">What leaves your computer: a job search asks public job boards for postings, a model is downloaded from the model library, and a remote provider only sees what you send it.</p>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-digest">
+                            <h2 id="set-digest">Weekly review</h2>
+                            <div class="settings-card">
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="digest-enabled">Write a weekly review</label>
+                                        <p>Once a week, the first time Fistbump is open after the week ends, it saves a short summary of your week as a web page and a spreadsheet in your data folder. Off until you turn it on. Nothing leaves this computer.</p>
+                                    </div>
+                                    <input id="digest-enabled" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-notify-digest">Tell me when a review is ready</label>
+                                        <p>One quiet notice per week.</p>
+                                    </div>
+                                    <input id="pref-notify-digest" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting digest-row">
+                                    <div class="setting-text">
+                                        <label for="digest-week">Week</label>
+                                        <p>Weeks run Monday to Sunday.</p>
+                                    </div>
+                                    <select id="digest-week"></select>
+                                </div>
+                                <div class="setting digest-row" id="digest-card-row">
+                                    <div id="digest-card" class="digest-card" aria-live="polite"></div>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Save or share this week</span>
+                                        <p>Open the page to print it, or download the spreadsheet.</p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <button type="button" id="digest-save">Save this week</button>
+                                        <button type="button" id="digest-open-html" disabled>Open HTML</button>
+                                        <button type="button" id="digest-download-csv" disabled>Download CSV</button>
+                                    </div>
+                                </div>
+                                <p id="digest-status" class="setting-status" role="status"></p>
+                            </div>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-cleanup" data-settings-search-group>
                             <h2 id="set-cleanup">Clean up</h2>
                             <div class="settings-card">

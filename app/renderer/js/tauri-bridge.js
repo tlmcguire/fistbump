@@ -248,6 +248,13 @@
       testWebhook: () => call('automation:testWebhook'),
     },
 
+    //item 97: the weekly review
+    digest: {
+      list: () => call('digest:list'),
+      get: (week, options) => call('digest:get', week, options),
+      generate: (body) => call('digest:generate', body),
+    },
+
     storage: {
       report: () => call('storage:report'),
       cleanup: (payload) => call('storage:cleanup', payload),

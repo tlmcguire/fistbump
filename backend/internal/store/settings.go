@@ -81,6 +81,9 @@ var knownSettings = map[string]settingDef{
 	// Item 92: the ids of achievements whose toast has already shown, plus "_init" once the first check has
 	// quietly marked what was already earned. Only a marker; what is earned is always computed.
 	"achievements.seen": {kind: kindStrings, def: []string{}},
+	// Item 97: the weekly review. Off until the person opts in; the language is the one the generated files use.
+	"digest.enabled":  {kind: kindString, def: "off", allowed: []string{"off", "on"}},
+	"digest.language": {kind: kindString, def: "en", allowed: []string{"en", "es", "fr", "de"}},
 }
 
 // SettingError names the key that failed validation.

@@ -840,6 +840,26 @@ pub fn route_for_channel(
             )),
             None => Err(bad("Choose a source to test.")),
         },
+        // Item 97: the weekly review. The week is an ISO label such as 2026-W51; the backend validates it.
+        "digest:list" => Ok((Method::GET, "/v1/digest".into(), None)),
+        "digest:get" => match a0.and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+            Some(week) => {
+                let mut qs = format!("?week={}", seg(week));
+                if a1.and_then(|v| v.as_object()).and_then(|o| o.get("files")).and_then(|v| v.as_bool()) == Some(true) {
+                    qs.push_str("&include=files");
+                }
+                if let Some(lang) = a1.and_then(|v| v.as_object()).and_then(|o| o.get("lang")).and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                    qs.push_str(&format!("&lang={}", seg(lang)));
+                }
+                Ok((Method::GET, format!("/v1/digest{qs}"), None))
+            }
+            None => Err(bad("Choose a week.")),
+        },
+        "digest:generate" => Ok((
+            Method::POST,
+            "/v1/digest/generate".into(),
+            Some(as_object(a0).cloned().unwrap_or_else(|| json!({}))),
+        )),
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
         "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
         // Item 70: the database integrity check. A repair names one problem and must say confirm.

@@ -2969,6 +2969,17 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Item 97: the weekly review card in Settings. Calm tones only: no red, no alarm. */
+:root .v3 .digest-row { align-items: flex-start; }
+:root .v3 .digest-card { width: 100%; }
+:root .v3 .digest-span { margin: 0 0 6px; color: var(--faint); font-size: 13px; }
+:root .v3 .digest-note { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent, currentColor); border-radius: var(--radius-tile); background: var(--paper-2); }
+:root .v3 .digest-table { width: 100%; border-collapse: collapse; }
+:root .v3 .digest-table th, :root .v3 .digest-table td { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); }
+:root .v3 .digest-table th { font-size: 12px; font-weight: 600; color: var(--faint); }
+:root .v3 .digest-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+:root .v3 .digest-sub { margin: 14px 0 4px; font-weight: 600; }
+:root .v3 .digest-list { margin: 0; padding-left: 20px; }
 /* ---------- Achievements gallery (Settings): earned in full colour, locked as quiet outlines ---------- */
 .ach-intro { margin: 0 0 4px; color: var(--ink-2); font-size: 13px; }
 .ach-count { margin: 0 0 12px; font-weight: 600; color: var(--ink); }

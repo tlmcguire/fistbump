@@ -573,6 +573,8 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
+| `digest.enabled` | string: `off`, `on`. When `on`, the scheduler writes the last closed week's digest files once, the first time the app runs after the week ends (item 97). | `"off"` | No |
+| `digest.language` | string: `en`, `es`, `fr`, `de`. The language of the automatically written digest files. The app sets it to the interface language. | `"en"` | No |
 | `search.schedules_resume_on` | string: a local date `YYYY-MM-DD`, or `""` | `""` | No. With `search.schedules_paused` on, checks stay paused until that day, then resume on their own (the first check after the day starts, so a laptop that slept through it resumes on wake). Empty means paused until turned off. Item 56 |
 | `search.schedules_away_summary` | string: JSON `{ resumed_at, total_runs, missed: [{ search_id, name, runs, due_since }] }`, or `""` | `""` | No. Written when schedules resume (by date or by hand) and some checks had come due while paused; the app shows it as "While you were away" and clears it on Dismiss or the next pause |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
@@ -617,6 +619,24 @@ The whitelist and its publishers:
 | `follow-up-due` | reserved — no backend publisher yet | — |
 
 A loopback address needs nothing; a remote address is refused quietly by the dispatcher unless `automation.webhook_allow_remote` is `on`. Nothing is signed in v1 — keep the address local.
+
+## Weekly digest (`digest.go`, `digest_render.go`)
+
+Item 97. A deterministic card per Monday-start (UTC) week, built from data already on this computer. Weeks are ISO labels (`2026-W51`, Monday to Sunday). Nothing calls a model or the network.
+
+| Route | Request | Response |
+|-------|---------|----------|
+| `GET /v1/digest` | none | `{ "enabled": false, "current": "2026-W52", "last_closed": "2026-W51", "weeks": [{ "week", "start", "end" }] }`: the weeks that have stored files, newest first |
+| `GET /v1/digest?week=2026-W51[&include=files][&lang=fr]` | `week` is required for the card; `include=files` adds the HTML and CSV text in `lang` (`en`, `es`, `fr`, `de`; default `digest.language`) | The card (below). `422` for a malformed week or one that has not started |
+| `POST /v1/digest/generate` | `{ "week"?: "2026-W51", "lang"?: "de" }`. The default week is the last closed one. | `201` with the card, `stored: true`. Writes `digests/<week>.html` and `.csv` in the data folder and keeps the newest 26 weeks. Works whether or not `digest.enabled` is on: asking is the opt-in. |
+
+The card: `{ week, start, end, closed, current, previous, average_4_weeks, change, momentum, applied_to, stored, files?, generated_at? }`. `current` and `previous` hold `applied`, `responses`, `interviews`, `offers`, `new_matches`, `tailored_resumes`, `follow_ups`; `average_4_weeks` is the mean of the four weeks before this one (one decimal); `change` is `current - previous` (never a percentage, so a zero previous week is not a division).
+
+- `applied`: applications (archived included) whose `date_applied` is in the week. `responses`: those that reached Interviewing or Offered, the same definition as the stats timeline. `interviews` and `offers`: applications that moved into that stage during the week, from the activity log.
+- `new_matches`: the sum of `new_count` over error-free saved-search runs finished in the week (run history is capped per search, so old weeks can undercount). `tailored_resumes`: created that week. `follow_ups`: follow-up email drafts written that week.
+- `momentum` is one of `fresh`, `quiet`, `lighter`, `steady`, `up`, from this week's effort (everything except new matches) against the previous week and the four-week average. The wording is fixed and gentle; there is no failure state.
+- The HTML is one self-contained page: inline CSS, no scripts, no remote assets, every value escaped, printable. The CSV guards every text cell against spreadsheet formulas (a leading `=`, `+`, `-`, `@` or whitespace control gets a `'` prefix); counts are plain numbers.
+- Automatic writing: the existing saved-search scheduler checks at most once an hour, and only when `digest.enabled` is `on`, whether the last closed week has files; if not it writes them. It never backfills older weeks. A newly written digest publishes the content-free event `weekly_digest` (`{ "week": "2026-W51" }`) on the event bus.
 
 ## Storage (`storage.go`)
 
@@ -705,6 +725,7 @@ Settings values keep the table's own storage shape: string settings are stored a
 | Models | 8 |
 | Settings | 2 |
 | Automation hooks | 1 |
+| Weekly digest | 2 |
 | Storage | 2 |
 | Database integrity | 3 |
 | Full export & import | 2 |
