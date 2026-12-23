@@ -26,6 +26,7 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
 - **Stacked:** #110 (item 50) is based on #109, not `main`. Merge #109 first, then retarget #110 to `main`.
 - **Stacked:** #150 (agent unlock for the CLI) is based on `feat/app-lock` (#113), not `main`. Merge #113 first, then retarget #150 to `main`. #145 (headless CLI) needs both #113 and #150 for its password prompt. After #125 and #150 are both on `main`, add the three `/v1/agent/lock*` routes to #125's open-by-design route list.
 - Every other open PR needs no migration.
+- `fix/app-lock-settings` (App lock card error state and turn-off section): no migration, not stacked, touches only `app-lock.js` and its e2e spec. Merge at any point.
 
 **Suggested order**
 1. No migration and no shared hot files: #105, #106, #107, #126 (chores and fixes), then #122, #123, #124, #125, #121, #120.
