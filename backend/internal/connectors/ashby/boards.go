@@ -38,7 +38,7 @@ var catalog = []Category{
 		ID: "developer_tools", Parent: ptr("technical"),
 		Boards: []Board{
 			{"linear", "Linear"}, {"vercel", "Vercel"}, {"supabase", "Supabase"},
-			{"replit", "Replit"}, {"raycast", "Raycast"}, {"posthog", "PostHog"},
+			{"replit", "Replit"}, {"posthog", "PostHog"},
 			{"resend", "Resend"}, {"railway", "Railway"}, {"render", "Render"},
 			{"clerk", "Clerk"}, {"workos", "WorkOS"}, {"stytch", "Stytch"},
 			{"mintlify", "Mintlify"},
@@ -57,7 +57,6 @@ var catalog = []Category{
 	{
 		ID: "design_creative", Parent: ptr("technical"),
 		Boards: []Board{
-
 			{"gamma", "Gamma"}, {"krea", "Krea"},
 		},
 	},
@@ -74,7 +73,7 @@ var catalog = []Category{
 	{
 		ID: "enterprise_software", Parent: ptr("technical"),
 		Boards: []Board{
-			{"notion", "Notion"}, {"vanta", "Vanta"}, {"deel", "Deel"},
+			{"notion", "Notion"}, {"vanta", "Vanta"},
 			{"ashby", "Ashby"}, {"attio", "Attio"},
 			{"zapier", "Zapier"},
 			{"plain", "Plain"},
@@ -214,7 +213,6 @@ var catalog = []Category{
 		ID: "productivity_collaboration", Parent: ptr("technical"),
 		Boards: []Board{
 			{"notion", "Notion"}, {"linear", "Linear"},
-			{"raycast", "Raycast"},
 			{"attio", "Attio"}, {"zapier", "Zapier"}, {"gamma", "Gamma"},
 		},
 	},
@@ -266,11 +264,8 @@ var catalog = []Category{
 		},
 	},
 	{
-		ID: "retail_ecommerce",
-		Boards: []Board{
-
-			{"violet", "Violet"},
-		},
+		ID:     "retail_ecommerce",
+		Boards: []Board{},
 	},
 	{
 		ID: "transportation_logistics",
@@ -301,7 +296,6 @@ var catalog = []Category{
 	{
 		ID: "food_agriculture",
 		Boards: []Board{
-
 			{"owner", "Owner.com"},
 			{"snackpass", "Snackpass"}, {"sunday", "sunday"},
 		},
@@ -309,7 +303,6 @@ var catalog = []Category{
 	{
 		ID: "travel_hospitality",
 		Boards: []Board{
-
 			{"duffel", "Duffel"},
 		},
 	},
@@ -329,7 +322,6 @@ var catalog = []Category{
 	{
 		ID: "manufacturing",
 		Boards: []Board{
-
 			{"atomic", "Atomic Industries"},
 
 			{"standardbots", "Standard Bots"},
@@ -338,7 +330,6 @@ var catalog = []Category{
 	{
 		ID: "labs",
 		Boards: []Board{
-
 			{"latch", "LatchBio"},
 			{"futurehouse", "FutureHouse"},
 
@@ -348,7 +339,6 @@ var catalog = []Category{
 	{
 		ID: "quantum_computing",
 		Boards: []Board{
-
 			{"sandboxaq", "SandboxAQ"},
 		},
 	},
@@ -361,7 +351,6 @@ var catalog = []Category{
 	{
 		ID: "government_civic",
 		Boards: []Board{
-
 			{"flock", "Flock Safety"}, {"skydio", "Skydio"},
 			{"opengov", "OpenGov"},
 		},
@@ -400,10 +389,7 @@ var catalog = []Category{
 	},
 	{
 		ID: "ecommerce_enablement", Parent: ptr("technical"),
-		Boards: []Board{
-
-			{"violet", "Violet"},
-		},
+		Boards: []Board{},
 	},
 	{
 		ID: "marketplace_gig", Parent: ptr("technical"),
@@ -416,16 +402,12 @@ var catalog = []Category{
 	{
 		ID: "pet_veterinary",
 		Boards: []Board{
-
 			{"smalls", "Smalls"},
 		},
 	},
 	{
-		ID: "architecture_civil",
-		Boards: []Board{
-
-			{"gendo", "Gendo"},
-		},
+		ID:     "architecture_civil",
+		Boards: []Board{},
 	},
 	{
 		ID: "aviation_maritime",
