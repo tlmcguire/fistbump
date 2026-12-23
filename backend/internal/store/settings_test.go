@@ -61,6 +61,8 @@ func TestSettingsRejects(t *testing.T) {
 		"string not list": {"connectors.greenhouse.boards": `"acme"`},
 		"null list":       {"connectors.greenhouse.boards": `null`},
 		"below minimum":   {"jobs.retention_days": `0`},
+		"cadence zero":    {"followup.applied_days": `0`},
+		"nudge bad enum":  {"followup.nudge_notifications": `"maybe"`},
 	} {
 		if err := ValidateSettings(raw(in)); err == nil {
 			t.Errorf("%s: accepted", name)
