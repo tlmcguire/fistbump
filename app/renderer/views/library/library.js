@@ -33,10 +33,11 @@ window.Library = (() => {
     container.classList.add("v3", "lib3");
     const search = el("input", {type: "search", id: "library-search", placeholder: "Search resumes", autocomplete: "off", "aria-label": "Search tailored resumes"});
     const sortSelect = el("select", {"aria-label": "Sort"}, [["newest", "Newest first"], ["oldest", "Oldest first"], ["company", "Company A to Z"]].map(([v, t]) => el("option", {value: v, text: t})));
+    const trackHost = el("div", {class: "tracks-host"});
     const filters = el("div", {class: "lib3-filters", role: "group", "aria-label": "Show"});
     const count = el("p", {class: "hint lib3-count", role: "status", "aria-live": "polite"});
     const list = el("ul", {class: "lib3-list", "aria-label": "Tailored resumes"});
-    const listPane = el("div", {class: "lib3-listpane"}, el("div", {class: "lib3-tools"}, search, sortSelect), filters, count, list);
+    const listPane = el("div", {class: "lib3-listpane"}, trackHost, el("div", {class: "lib3-tools"}, search, sortSelect), filters, count, list);
     const preview = el("section", {class: "lib3-preview", "aria-label": "Preview"});
     const leave = () => { location.hash = "#/list"; };
     container.replaceChildren(el("div", {class: "lib3-head"},
@@ -158,7 +159,7 @@ window.Library = (() => {
     async function load() {
       const mine = ++seq;
       try {
-        const rows = await api().tailored.library(search.value.trim());
+        const rows = await api().tailored.library(search.value.trim(), await window.Tracks?.filterId());
         if (mine !== seq) return;
         entries = rows || [];
       } catch (e) {
@@ -173,6 +174,7 @@ window.Library = (() => {
     sortSelect.addEventListener("change", () => drawList(true));
     drawFilters();
     load();
+    window.Tracks?.mount(trackHost, () => load());
     return load; //drawn again each time the view is shown
   }
 

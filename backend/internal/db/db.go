@@ -56,6 +56,8 @@ var columnMigrations = []struct{ table, column, file string }{
 	{"saved_search_runs", "saved_count", "033_auto_save_rules.sql"},
 	{"jobs", "saved_by_rule", "033_auto_save_rules.sql"},
 	{"revisions", "source", "034_revision_source.sql"},
+	// 044 adds two columns in one transaction; the id column stands for the file.
+	{"applications", "rejection_reason", "044_rejection_reasons.sql"},
 }
 
 func ensureColumns(conn *sql.DB) error {
@@ -101,7 +103,7 @@ func hasColumn(conn *sql.DB, table, column string) (bool, error) {
 // cacheMigrations only create tables with IF NOT EXISTS, so they are run on every open as well as in
 // order. That repairs a database whose user_version another build moved past them (an experimental build
 // that shared the data folder did), which would otherwise never get its tables.
-var cacheMigrations = []string{"002_greenhouse_cache.sql", "003_logo_cache.sql", "006_saved_searches.sql", "007_application_drafts.sql", "030_embedding_cache.sql", "031_listing_index.sql"}
+var cacheMigrations = []string{"002_greenhouse_cache.sql", "003_logo_cache.sql", "006_saved_searches.sql", "007_application_drafts.sql", "030_embedding_cache.sql", "031_listing_index.sql", "043_outbound_log.sql"}
 
 func ensureCaches(conn *sql.DB) error {
 	for _, name := range cacheMigrations {

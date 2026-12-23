@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 )
@@ -285,6 +286,10 @@ func (s *Server) storageCleanup(w http.ResponseWriter, r *http.Request) error {
 		// Item 24: safety net for search_seen. Deleting a saved search cascades its
 		// rows away, but cleanup also sweeps any orphan an older database left behind.
 		if _, err := s.store.PurgeOrphanSearchSeen(r.Context()); err != nil {
+			return err
+		}
+		// Item 68: lifecycle rows no search has seen for a year carry no signal.
+		if _, err := s.store.PurgeOldPostingLifecycle(r.Context(), time.Now().AddDate(-1, 0, 0)); err != nil {
 			return err
 		}
 	}

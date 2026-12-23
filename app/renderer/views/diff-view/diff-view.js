@@ -230,7 +230,7 @@
 
       // ---------- data ----------
       const loadPickers = async () => {
-        const [jobs, versions] = await Promise.all([attempt(() => api.jobs.list("")), attempt(() => api.resumes.list())]);
+        const [jobs, versions] = await Promise.all([attempt(() => api.jobs.list("")), attempt(async () => api.resumes.list(await window.Tracks?.filterId()))]);
         savedJobs = jobs?.value || [];
         fill(jobSelect,
           el("option", {value: ""}, "Choose a saved job"),
@@ -244,7 +244,9 @@
         fill(baseSelect,
           el("option", {value: ""}, "Master resume"),
           (versions?.value || []).map(v => el("option", {value: v.id}, v.version_label)));
-        baseSelect.value = [...baseSelect.options].some(o => o.value === want) ? want : "";
+        //inside a career track the default base is that track's latest version, not the master
+        const fallback = (await window.Tracks?.filterId()) && versions?.value?.[0] ? String(versions.value[0].id) : "";
+        baseSelect.value = [...baseSelect.options].some(o => o.value === want) && (want !== "" || carried !== undefined) ? want : fallback;
         jobSelect.value = jobId ? String(jobId) : "";
       };
 
@@ -898,7 +900,10 @@
               : {value: await run(), elapsed: null};
             const actualEngine = value?.engine || "";
             const usedRealAI = actualEngine === "local" || actualEngine === "remote";
-            if (isAI) {
+            if (actualEngine === "answers") {
+              const note = "Used your saved answer. Edit the wording here, or manage it in Settings > Saved answers.";
+              if (statusEl) statusEl.textContent = note; else say(note);
+            } else if (isAI) {
               const msg = usedRealAI
                 ? `Done with ${actualEngine} AI in ${elapsed}.`
                 : "AI drafts need a rebuilt backend (npm run build:go), so Instant mode was used.";
@@ -1394,9 +1399,18 @@
             roundActions),
           rev.status === "failed" ? problemPanel(explain(rev.error)) : null,
           busy && writing(rev),
+          rev.status === "done" && !draft && bankPanel(rev),
           rev.status === "done" && proof(rev));
         if (!busy && (rev.status !== "done" || !rev.suggestions?.length)) play(stage, "enter", 220);
       };
+
+      //Item 96, the bullet bank (js/bullet-bank.js): the panel ranks saved bullets for this job, and Insert adds one as a
+      //pending suggestion of this round, so it is reviewed like the rest. After an insert the round is read again.
+      const bankPanel = rev => window.BulletBank?.panel({jobId, revision: rev, experiences: masterData?.experiences || [], onInserted: async () => {
+        const r = await attempt(() => api.revisions.get(rev.id));
+        if (r && r.value.id === revId) show(r.value);
+      }});
+      const bankSave = s => window.BulletBank?.fromSuggestion(s);
 
       //the wait: Pico thinking, a clock, and cards taking shape
       const writing = rev => {
@@ -1707,7 +1721,8 @@
               el("div", {class: "tailor-actions t3-acts"},
                 act("Accept", "A", () => api.suggestions.accept(rev.id, s.id), !decided),
                 act("Reject", "R", () => api.suggestions.reject(rev.id, s.id), false),
-                el("button", {type: "button", class: decided ? "btn btn-text" : "btn", "aria-label": T("Edit change {0}", n), "aria-keyshortcuts": "E", onclick: () => edit(rev, s, node, paint, drawBar)}, "Edit", el("kbd", {text: "E", "aria-hidden": "true"}))));
+                el("button", {type: "button", class: decided ? "btn btn-text" : "btn", "aria-label": T("Edit change {0}", n), "aria-keyshortcuts": "E", onclick: () => edit(rev, s, node, paint, drawBar)}, "Edit", el("kbd", {text: "E", "aria-hidden": "true"}))),
+              s.state === "accepted" || s.state === "edited" ? bankSave(s) : null);
             const chipList = node.querySelector(".brings-in");
             chipList.replaceChildren(...bringsIn(s).map(g => el("li", {class: "chip gap", text: g})));
             chipList.hidden = !chipList.children.length;

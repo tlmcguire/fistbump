@@ -646,6 +646,38 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .signal[data-level="bad"], .signal[data-level="low"] { color: var(--due); }
 .signal[data-level="none"] { color: var(--faint); font-weight: 500; }
 .signal[data-kind="fit"] { background: rgb(var(--tint) / 0.1); }
+/* Item 44: the "why this matched" chips. A quiet accent tint reads them as evidence, not a
+   judgement, and --accent is defined in every theme, so the tint is theme-safe everywhere. */
+.signal[data-kind="match"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* Item 45: the quiet relevance vote under a search result. Same language as the signal pills:
+   tinted until chosen, then the accent. The pressed state is also aria-pressed, and the icon
+   comes from the app's own sprite, so every theme reads it. */
+.result-votes { display: flex; gap: 4px; margin-top: 4px; }
+.result-vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-tile);
+  background: rgb(var(--tint) / 0.07);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.result-vote:hover { color: var(--text); background: rgb(var(--tint) / 0.14); }
+.result-vote:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .result-vote { transition: none; } }
+.result-vote.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
+}
+.result-vote:disabled { opacity: 0.6; cursor: default; }
+.result-vote .icon { width: 14px; height: 14px; }
 
 .gap-line { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
 .result-extras { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
@@ -1198,6 +1230,21 @@ tr:hover .tracker-row-actions,
   overflow-wrap: anywhere;
 }
 
+/* Item 88: the "Find careers board" dialog. */
+dialog.board-finder { width: min(560px, calc(100vw - 48px)); max-height: 86vh; overflow-y: auto; }
+.board-finder-form { display: flex; flex-direction: column; gap: 8px; }
+.board-finder-form h2 { margin: 0; font-size: 17px; }
+.board-finder-form label { font-size: 12px; color: var(--muted); }
+.board-finder-status { min-height: 1.2em; font-size: 13px; margin: 0; }
+.board-finder-results { display: flex; flex-direction: column; gap: 10px; }
+.board-finder-match { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.board-finder-match p { margin: 0; font-size: 13px; }
+.board-finder-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.board-finder-badge { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: rgb(var(--tint) / 0.14); }
+.board-finder-badge.conf-low { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.board-finder-evidence { margin: 2px 0; padding-left: 18px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.board-finder-sample { overflow-wrap: anywhere; }
+.board-finder-done { font-size: 13px; }
 /* Item 89: pay-transparency details in the Find detail pane */
 .pay-law { margin-top: 12px; font-size: 13px; }
 .pay-law-chip, .pay-law-note { margin: 6px 0 0; }

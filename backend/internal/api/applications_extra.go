@@ -210,7 +210,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 
 	bySpeed, basis := buildBySpeed(apps, eventsByApp, s.postingStamps(ctx, apps))
 	labels := map[int64]string{}
-	if resumes, err := s.store.ListResumes(ctx); err == nil {
+	if resumes, err := s.store.ListResumes(ctx, 0); err == nil {
 		for _, rv := range resumes {
 			labels[rv.ID] = rv.VersionLabel
 		}
@@ -228,6 +228,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		BySpeed         []speedBucket      `json:"by_speed"`
 		SpeedBasis      speedBasis         `json:"speed_basis"`
 		BySource        []sourceBucket     `json:"by_source"`
+		ByRejection     rejectionStats     `json:"by_rejection_reason"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
@@ -240,6 +241,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		BySpeed:         bySpeed,
 		SpeedBasis:      basis,
 		BySource:        s.bySource(ctx, apps, eventsByApp),
+		ByRejection:     buildRejectionStats(apps, eventsByApp),
 	})
 	return nil
 }

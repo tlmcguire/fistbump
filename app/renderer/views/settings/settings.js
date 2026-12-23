@@ -85,13 +85,15 @@ window.Settings = {
         ai: ["ai"],
         agents: ["agents"],
         plugins: ["plugins"],
+        achievements: ["achievements"],
         calendar: ["calendar"],
-        data: ["privacy", "lock", "storage", "cleanup", "integrity"],
+        data: ["privacy", "lock", "answers", "outbound", "storage", "digest", "cleanup", "integrity"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
       const aliases = {
         "set-agents": "mcp opencode codex claude desktop agent token connection permissions",
+        "set-achievements": "milestones badges progress pico awards collection",
         "set-plugins": "extensions catalog add-ons install enable update remove",
         "set-keys": "keyboard hotkeys shortcuts command",
         "set-appearance": "theme font contrast motion accessibility navigation",
@@ -101,6 +103,9 @@ window.Settings = {
         "set-storage": "backup restore data folder export database",
         "set-lock": "password protect privacy lock screen pin passcode security idle auto-lock",
         "set-integrity": "integrity check repair corrupt damaged database health sqlite",
+        "set-digest": "weekly review digest summary report progress momentum csv html",
+        "set-answers": "application questions visa sponsorship availability why this company reusable answers library notes",
+        "set-outbound": "network outbound requests audit log privacy internet sent received hosts",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];
@@ -165,6 +170,7 @@ window.Settings = {
       window.Settings.openCategory = (requested, control) => {
         category = Object.hasOwn(categories, requested) ? requested : "appearance";
         if (category === "plugins") refreshPlugins?.();
+        if (category === "achievements") window.Achievements?.mount?.();
         search.value = "";
         filter();
         pane.scrollTop = 0;
@@ -818,6 +824,11 @@ window.Settings = {
       }
     };
     window.addEventListener("fistbump:watchlist", showWatchlist);
+    $("watchlist-find")?.addEventListener("click", () => {
+      const text = ($("watchlist-input")?.value || "").trim();
+      const address = window.BoardFinder?.looksLikeAddress(text);
+      window.BoardFinder?.open({company: address ? "" : text, url: address ? text : ""});
+    });
     $("watchlist-add")?.addEventListener("click", async () => {
       const input = $("watchlist-input");
       const parsed = parseBoardEntry(input?.value);
@@ -840,6 +851,75 @@ window.Settings = {
         if (/^(greenhouse|lever|ashby):/.test(parsed)) window.Community?.share([parsed]); //only these are shared
       } catch (err) {
         setStatus("watchlist-status", err.message);
+      }
+    });
+
+    // ---------- Item 47: skill aliases ----------
+
+    // alias -> skill, exactly as the settings hold them. The backend merges these into the skill
+    // dictionary (built-in spellings win a collision), so gap analysis and skill-first search know
+    // them from the next search. Everything stays on this computer.
+    let skillAliases = {};
+    const renderAliases = () => {
+      const list = $("alias-list");
+      if (!list) return;
+      list.replaceChildren(...Object.entries(skillAliases).map(([alias, skill]) => {
+        const li = document.createElement("li");
+        li.className = "chip";
+        li.append(`${alias} → ${skill} `);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "filter-chip-x";
+        rm.append(window.UI.icon("x"));
+        rm.setAttribute("aria-label", `Remove the alias ${alias}`);
+        rm.addEventListener("click", async () => {
+          const next = window.SkillAliases.remove(skillAliases, alias);
+          try {
+            const res = await api?.settings?.put?.({"search.skill_aliases": next});
+            if (res?.error) throw new Error(res.error.message);
+            skillAliases = next;
+            renderAliases();
+            setStatus("alias-status", `Removed ${alias}.`);
+          } catch (err) {
+            setStatus("alias-status", err.message);
+          }
+        });
+        li.append(rm);
+        return li;
+      }));
+    };
+    const showAliases = async () => {
+      if (!api?.settings?.get) return;
+      try {
+        const vals = await api.settings.get();
+        const m = vals?.["search.skill_aliases"];
+        skillAliases = (m && typeof m === "object" && !Array.isArray(m)) ? m : {};
+        renderAliases();
+      } catch {
+        // settings unavailable
+      }
+    };
+    $("alias-add")?.addEventListener("click", async () => {
+      const aliasInput = $("alias-input");
+      const skillInput = $("alias-skill-input");
+      const alias = String(aliasInput?.value || "").trim();
+      const skill = String(skillInput?.value || "").trim();
+      const result = window.SkillAliases.add(skillAliases, alias, skill);
+      if (result.error) {
+        setStatus("alias-status", result.error);
+        return;
+      }
+      const next = result.map;
+      try {
+        const res = await api?.settings?.put?.({"search.skill_aliases": next});
+        if (res?.error) throw new Error(res.error.message);
+        skillAliases = next;
+        if (aliasInput) aliasInput.value = "";
+        if (skillInput) skillInput.value = "";
+        renderAliases();
+        setStatus("alias-status", `${alias} now counts as ${skill}.`);
+      } catch (err) {
+        setStatus("alias-status", err.message);
       }
     });
 
@@ -980,6 +1060,107 @@ window.Settings = {
       window.JobParser?.resetForm?.();
       setStatus("history-status", "Search form cleared. Fistbump will open with it blank.", {cleaned: true});
     });
+
+    // ---------- What left my machine (item 69) ----------
+
+    // Each request that left this computer, grouped by where it went. Only the host, a coarse path,
+    // the purpose, the method, the answer and the byte counts are kept (see backend/internal/outbound).
+    const outboundStatus = text => setStatus("outbound-status", text);
+    const outboundBytes = bytes => (Number.isFinite(bytes) && bytes >= 0 ? formatBytes(bytes) : "\u2014");
+    const outboundTime = at => {
+      const date = new Date(at);
+      return Number.isNaN(date.getTime()) ? "" : date.toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
+    };
+    const outboundEl = (tag, text, className) => {
+      const el = document.createElement(tag);
+      if (text !== undefined) el.textContent = text;
+      if (className) el.className = className;
+      return el;
+    };
+
+    const outboundEntryRow = entry => {
+      const row = document.createElement("tr");
+      const answer = entry.failed ? (entry.status ? `Failed (${entry.status})` : "Failed") : String(entry.status || "");
+      const time = outboundEl("td");
+      time.append(outboundEl("time", outboundTime(entry.at)));
+      time.querySelector("time").dateTime = entry.at;
+      const request = outboundEl("td");
+      request.append(outboundEl("span", entry.method, "outbound-method"), " ", outboundEl("code", entry.path));
+      request.setAttribute("translate", "no");
+      row.append(time, outboundEl("td", entry.purpose), request, outboundEl("td", answer),
+        outboundEl("td", outboundBytes(entry.sent)), outboundEl("td", outboundBytes(entry.received)));
+      return row;
+    };
+
+    const outboundGroup = group => {
+      const details = outboundEl("details", undefined, "outbound-group");
+      const summary = document.createElement("summary");
+      const host = outboundEl("span", group.host, "outbound-host");
+      host.setAttribute("translate", "no");
+      const purposes = outboundEl("span", group.purposes.join(" · "), "outbound-purposes");
+      const count = group.count === 1 ? "1 request" : `${group.count} requests`;
+      const totals = outboundEl("span", `${count} · ${outboundBytes(group.sent)} sent · ${outboundBytes(group.received)} received`, "outbound-totals");
+      const last = outboundEl("span", `Last ${outboundTime(group.last_at)}`, "outbound-last");
+      summary.append(host, purposes, totals, last);
+      const table = document.createElement("table");
+      table.className = "outbound-table";
+      const head = document.createElement("tr");
+      for (const label of ["Time", "Purpose", "Request", "Answer", "Sent", "Received"]) head.append(outboundEl("th", label));
+      const thead = document.createElement("thead");
+      thead.append(head);
+      const tbody = document.createElement("tbody");
+      tbody.append(...group.entries.map(outboundEntryRow));
+      table.append(thead, tbody);
+      details.append(summary, table);
+      if (group.entries.length < group.count) {
+        details.append(outboundEl("p", `Showing the latest ${group.entries.length} of ${group.count}.`, "hint"));
+      }
+      return details;
+    };
+
+    const showOutbound = async () => {
+      const list = $("outbound-groups");
+      const summary = $("outbound-summary");
+      if (!api?.outbound) {
+        summary.textContent = "Available in the app.";
+        return;
+      }
+      let report;
+      try {
+        report = await api.outbound.list();
+      } catch (err) {
+        outboundStatus(err.message || "Could not read the log.");
+        return;
+      }
+      if (report?.error) {
+        outboundStatus(report.error.message);
+        return;
+      }
+      const groups = report.groups || [];
+      $("outbound-clear").disabled = groups.length === 0;
+      if (!groups.length) {
+        summary.textContent = "Nothing has left this computer since the log was last cleared.";
+        list.replaceChildren();
+        return;
+      }
+      summary.textContent = groups.length === 1
+        ? `${report.total} requests to 1 destination. The log keeps the latest ${report.limit}.`
+        : `${report.total} requests to ${groups.length} destinations. The log keeps the latest ${report.limit}.`;
+      list.replaceChildren(...groups.map(outboundGroup));
+    };
+
+    $("outbound-refresh").addEventListener("click", async () => {
+      outboundStatus("");
+      await showOutbound();
+    });
+    confirmFirst($("outbound-clear"), "Clear the log?", async () => {
+      const result = await api?.outbound?.clear();
+      if (result?.error) {
+        outboundStatus(result.error.message);
+        return;
+      }
+      outboundStatus("Log cleared.");
+    }, showOutbound);
 
     // ---------- Storage ----------
 
@@ -1309,12 +1490,151 @@ window.Settings = {
           }
         }
         showWatchlist();
+        showAliases();
         window.dispatchEvent(new CustomEvent("fistbump:storage-cleaned", {detail: {clearListing: false, invalidateMatches: true}}));
         storageStatus("Backup restored (resume profile, custom sections, watchlist, saved searches, and search profiles).");
       } catch (err) {
         storageStatus(err.message || "Could not restore backup.");
       }
     });
+
+    // ---------- Weekly review (item 97) ----------
+    {
+      const select = $("digest-week");
+      const card = $("digest-card");
+      const enabledBox = $("digest-enabled");
+      const openHtml = $("digest-open-html");
+      const downloadCsv = $("digest-download-csv");
+      const digestStatus = text => setStatus("digest-status", text);
+      const MEASURES = [["applied", "Applications sent"], ["responses", "Responses"], ["interviews", "Interviews"], ["offers", "Offers"],
+        ["new_matches", "New matches"], ["tailored_resumes", "Tailored resumes"], ["follow_ups", "Follow-up drafts"]];
+      const MOMENTUM = {
+        quiet: "A quiet week. Rest is part of a search; nothing is owed.",
+        fresh: "A first look. Future reviews will compare against this one.",
+        up: "A busier week than usual. Nice rhythm.",
+        steady: "About your usual pace.",
+        lighter: "A lighter week than usual. That is fine; pace yourself.",
+      };
+      const language = () => window.I18n?.locale?.() || "en";
+      let shown = null;
+      let ready = false;
+
+      const cell = (tag, text, cls) => {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+      };
+      const signed = n => (n > 0 ? `+${n}` : String(n));
+
+      const draw = digest => {
+        shown = digest;
+        openHtml.disabled = downloadCsv.disabled = !digest;
+        if (!digest) { card.replaceChildren(); return; }
+        const note = cell("p", MOMENTUM[digest.momentum] || MOMENTUM.steady, "digest-note");
+        const table = document.createElement("table");
+        table.className = "digest-table";
+        const head = document.createElement("tr");
+        head.append(cell("th", "Measure"), cell("th", "This week", "n"), cell("th", "Last week", "n"), cell("th", "4-week average", "n"), cell("th", "Change", "n"));
+        const thead = document.createElement("thead");
+        thead.append(head);
+        const body = document.createElement("tbody");
+        MEASURES.forEach(([key, label]) => {
+          const row = document.createElement("tr");
+          row.append(cell("td", label), cell("td", String(digest.current[key]), "n"), cell("td", String(digest.previous[key]), "n"),
+            cell("td", String(digest.average_4_weeks[key]), "n"), cell("td", signed(digest.change[key]), "n"));
+          body.append(row);
+        });
+        table.append(thead, body);
+        const title = cell("p", `Week of ${digest.start} – ${digest.end}`, "digest-span");
+        const parts = [title, note, table];
+        if (digest.applied_to?.length) {
+          const list = document.createElement("ul");
+          list.className = "digest-list";
+          for (const a of digest.applied_to) list.append(cell("li", `${a.company} — ${a.title}`));
+          parts.push(cell("p", "Applied to this week", "digest-sub"), list);
+        }
+        if (!digest.closed) parts.push(cell("p", "This week is still going, so these numbers may grow.", "hint"));
+        card.replaceChildren(...parts);
+      };
+
+      const load = async week => {
+        try {
+          const digest = await api.digest.get(week, {files: true, lang: language()});
+          if (digest?.error) throw new Error(digest.error.message);
+          draw(digest);
+          digestStatus("");
+        } catch (err) {
+          draw(null);
+          digestStatus(err.message || "Could not read this week.");
+        }
+      };
+
+      const refresh = async (keep) => {
+        if (!api?.digest?.list) return;
+        const list = await api.digest.list();
+        if (list?.error) { digestStatus(list.error.message); return; }
+        ready = false;
+        enabledBox.checked = Boolean(list.enabled);
+        const seen = new Set();
+        const options = [];
+        const add = (id, span, label) => {
+          if (!id || seen.has(id)) return;
+          seen.add(id);
+          const option = document.createElement("option");
+          option.value = id;
+          option.textContent = label ? `${id} · ${label}` : span ? `${id} · ${span}` : id;
+          options.push(option);
+        };
+        add(list.current, "", "This week so far");
+        add(list.last_closed, "", "Last week");
+        for (const w of list.weeks || []) add(w.week, `${w.start} – ${w.end}`);
+        select.replaceChildren(...options);
+        select.value = keep && seen.has(keep) ? keep : list.last_closed;
+        ready = true;
+        await load(select.value);
+        //The files are written in the language the app shows now.
+        if (list.enabled) api.settings?.put?.({"digest.language": language()});
+      };
+
+      select.addEventListener("change", () => { if (ready) load(select.value); });
+      enabledBox.addEventListener("change", async () => {
+        const result = await api.settings.put({"digest.enabled": enabledBox.checked ? "on" : "off", "digest.language": language()});
+        if (result?.error) { enabledBox.checked = !enabledBox.checked; digestStatus(result.error.message); return; }
+        digestStatus(enabledBox.checked ? "Fistbump will write your review once each week." : "Weekly reviews are off. The ones already saved stay where they are.");
+      });
+      const notifyBox = $("pref-notify-digest");
+      notifyBox.checked = Boolean(window.Prefs?.get("notifyWeeklyDigest"));
+      notifyBox.addEventListener("change", () => window.Prefs?.set("notifyWeeklyDigest", notifyBox.checked));
+
+      $("digest-save").addEventListener("click", async () => {
+        const result = await api.digest.generate({week: select.value, lang: language()});
+        if (result?.error) { digestStatus(result.error.message); return; }
+        await refresh(select.value);
+        digestStatus("Saved in the digests folder of your data folder.");
+      });
+      const download = (name, text, type) => {
+        const url = URL.createObjectURL(new Blob([text], {type}));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      openHtml.addEventListener("click", () => {
+        if (!shown?.files) return;
+        const url = URL.createObjectURL(new Blob([shown.files.html], {type: "text/html;charset=utf-8"}));
+        //Some shells cannot open a page of their own; the file is then saved instead.
+        if (!window.open(url, "_blank", "noopener")) download(`Fistbump-Weekly-Review-${shown.week}.html`, shown.files.html, "text/html;charset=utf-8");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+      downloadCsv.addEventListener("click", () => {
+        if (shown?.files) download(`Fistbump-Weekly-Review-${shown.week}.csv`, shown.files.csv, "text/csv;charset=utf-8");
+      });
+      refresh().catch(err => digestStatus(err.message));
+      //Shown again each time Settings opens, so the numbers are current.
+      window.Settings.digestRefresh = () => refresh(select.value).catch(err => digestStatus(err.message));
+    }
 
     // ---------- Full JSON export & import (item 38) ----------
     $("full-export")?.addEventListener("click", async () => {
@@ -1917,12 +2237,15 @@ window.Settings = {
     window.Settings.refresh = () => {
       refreshAgents();
       showWatchlist();
+      showAliases();
       showSources();
       showHistory();
       showStorage();
       showIntegrity();
+      showOutbound();
       showAi();
       showModels();
+      window.Settings.digestRefresh?.();
     };
 
     //The backend came back after a crash. It has a new port and token, so the page asks it again.

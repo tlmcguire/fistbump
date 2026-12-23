@@ -50,7 +50,7 @@ const VIEWS = {
     container: "view-tracker",
     mount: container => window.Tracker.mount(container),
     redraw: true,
-    scripts: ["views/tracker/tracker.js"],
+    scripts: ["views/tracker/rejection.js", "views/tracker/tracker.js"],
   },
 
   //the calendar: interviews and follow-ups by week or month, at #/calendar. Drawn again each time it is shown.

@@ -108,6 +108,8 @@ erDiagram
         int tailored_resume_id FK
         text status
         text date_applied
+        text rejection_reason
+        text rejection_note
         text archived_at
     }
     application_events {
@@ -118,6 +120,9 @@ erDiagram
         text batch_id
         text created_at
     }
+    career_tracks {
+        int id PK
+        text name
     interview_reflections {
         int id PK
         int application_id FK
@@ -142,12 +147,14 @@ erDiagram
 | `experiences`, `education`, `resumes` | `profile` | CASCADE |
 | `applications` | `profile` | CASCADE |
 | `application_events` | `applications` | CASCADE |
+| `resumes.track_id` | `career_tracks` | no foreign key (added with ALTER TABLE); deleting a track moves its resumes to track 1 |
 | `interview_reflections` | `applications` | CASCADE (`event_id` has no foreign key: calendar plans are not exported) |
 | `revisions`, `tailored_resumes` | `jobs` | CASCADE |
 | `applications` | `jobs` | **RESTRICT**: a job with an application cannot be deleted |
 | `suggestions` | `revisions` | CASCADE |
 | `revisions`, `tailored_resumes`, `applications` (`base_resume_id`) | `resumes` | SET NULL |
 | `tailored_resumes` (`revision_id`) | `revisions` | SET NULL |
+| `bullet_bank` (`experience_id`) | `experiences` | SET NULL |
 | `applications` (`tailored_resume_id`) | `tailored_resumes` | SET NULL |
 
 `applications.job_id` RESTRICT keeps tracked jobs out of garbage collection. GC deletes only jobs with no application.
@@ -283,6 +290,22 @@ Index: `idx_suggestions_revision` on `revision_id`.
 
 Final text for a suggestion: `edited_text` if edited, `proposed_text` if accepted, `original_text` if rejected. Pending suggestions block creation of a tailored resume.
 
+### `bullet_bank`
+
+The master bullet bank (item 96, migration 045): strong resume bullets saved once and reused when tailoring.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | INTEGER PK | |
+| `text` | TEXT NOT NULL | One line, at most 400 characters. Unique ignoring case (`bullet_bank_text`) |
+| `skills` | TEXT NOT NULL | JSON array of canonical skill names, default `[]` |
+| `source` | TEXT NOT NULL | `manual` (default), `resume` or `accepted_suggestion` |
+| `experience_id` | INTEGER | FK to `experiences`, SET NULL: the role it came from, kept only while the role exists |
+| `uses` | INTEGER NOT NULL | How many times the bullet was inserted into a tailoring round; default 0 |
+| `created_at`, `updated_at` | TEXT NOT NULL | RFC 3339 UTC |
+
+Index: `bullet_bank_experience` on `experience_id`. The table is part of the full export, after `experiences`.
+
 ### `tailored_resumes`
 
 The reviewed output of a revision.
@@ -314,6 +337,8 @@ The tracker table.
 | `date_applied`, `next_step_date` | TEXT | |
 | `exported_pdf_path` | TEXT | Where the user last saved the exported PDF |
 | `notes` | TEXT | |
+| `rejection_reason` | TEXT | Why it stopped (item 95, migration 044): one id of a fixed taxonomy, enforced by a CHECK: `no_response`, `position_filled`, `not_enough_experience`, `overqualified`, `skills_mismatch`, `location_or_work_mode`, `compensation`, `timing_or_headcount`, `culture_or_fit`, `withdrew`, `other`, `unknown`. NULL until the person says. Only set while `status` is `Rejected`; the API clears it, with an activity-log entry, when the status moves away |
+| `rejection_note` | TEXT | The person's own words about the rejection, at most 1000 bytes (CHECK). Same lifetime as `rejection_reason`. Its text is never written to the activity log |
 | `archived_at` | TEXT | When the user archived the application, or NULL. Archiving does not change `status`, so a restored application returns to its stage |
 | `created_at`, `updated_at` | TEXT | |
 
@@ -388,6 +413,32 @@ Item 24, cross-search dedupe awareness, from `036_search_seen.sql`. One row per 
 
 Primary key: `(search_id, posting_key)`. Deleting a saved search cascades its rows away; the storage cleanup also runs a sweep that removes any orphan an older database may have left.
 
+### `search_feedback`
+
+Item 45, explicit relevance feedback, from `046_search_feedback.sql`. One row per listing the person voted on in a search: `polarity` is 1 (more like this) or -1 (fewer), and `posting_key` is the listing's stable identity — the same `source/board/external_id` shape `search_seen` uses — so the same listing keeps its vote across searches and launches. The next relevance search reads the votes before ranking: a voted-up listing moves ahead of the rest, a voted-down one behind, and everything else keeps its ranked order. A vote never removes a listing; clearing a vote deletes the row so it ranks as if never answered. Saying it again replaces the earlier answer. The table is read and written only locally — no vote is ever sent to a provider.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `posting_key` | TEXT | NOT NULL, the primary key; at most 200 characters |
+| `polarity` | INTEGER | NOT NULL, checked to be 1 or -1 |
+| `updated_at` | TEXT | UTC stamp, second precision; moved when the vote is replaced |
+### `posting_lifecycle`
+
+Item 68, posting lifecycle signals, from `042_posting_lifecycle.sql`. One row per posting key (the `search_seen` key) recording what every search that returned the posting has observed. Live searches and saved-search checks upsert a sighting for each posting they return; a complete saved-search check (no errors, not rate-limited, not partial, no further page, same keywords, work mode and companies as the check before) marks the postings its previous check had and it no longer returns as vanished. Nothing is fetched for it. The migration seeds rows from `search_seen` (earliest first sighting, latest last sighting per key) so postings searches have been seeing for months keep their age.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `posting_key` | TEXT | Primary key |
+| `role_key` | TEXT | NOT NULL, default `''`; `lower(company\|title\|location)` with spaces collapsed, `''` when company or title is unknown. Partial index where not empty; spots the same role under a new ID |
+| `first_seen_at`, `last_seen_at` | TEXT | UTC stamps, second precision. A repost under a new ID inherits the role's earliest `first_seen_at` |
+| `content_hash` | TEXT | NOT NULL, default `''`; SHA-256 of the parsed requirement lines and required/preferred tech skills, `''` when the text named none |
+| `requirements_changed_at` | TEXT | Nullable; set when a sighting's non-empty hash differs from the stored non-empty hash |
+| `reposted_at` | TEXT | Nullable; set when a key is seen again after vanishing or 21+ days unseen, or a new key's role matches a key that vanished or went quiet |
+| `repost_count` | INTEGER | NOT NULL, default 0 |
+| `vanished_at` | TEXT | Nullable; set by a complete check that no longer returns the posting (only if no search saw it after that check began), cleared by any later sighting |
+
+Storage cleanup deletes rows no search has seen for a year.
+
 ### Personal intelligence (`intel_signals`, `intel_skills`, `intel_preferences`, `intel_mutes`, `intel_wins`, `intel_meta`)
 
 From `037_intelligence.sql`. What Fistbump learns about the person's taste and skills. The pure-Go SQLite driver has no whole-file encryption, so each row keeps its content in a `sealed` BLOB: AES-256-GCM, nonce first, written by `internal/secure`. Only ids, kinds and timestamps are readable. The `dedupe` and `key_hash` columns hold keyed HMAC hashes, never the words they stand for.
@@ -424,3 +475,19 @@ Archived jobs are never collected. Cascades then remove the job's revisions, sug
 | Job_Postings | `jobs` |
 | Tailored_Resumes | `revisions`, `suggestions`, `tailored_resumes` |
 | Application_Pipeline | `applications` |
+
+### `outbound_log`
+
+Item 69, "What left my machine", from `043_outbound_log.sql`. One row per HTTP request that left this computer, written by `internal/outbound` (the backend's own requests) and by `POST /v1/outbound-log` (the desktop shell's). The file uses `CREATE TABLE IF NOT EXISTS` and is also in `cacheMigrations`, so it runs on every open. The writer keeps the newest 2000 rows. No column ever holds a query string, a body, a header, a key or a token.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | INTEGER | primary key, autoincrement; the trim keeps the newest 2000 ids |
+| `at` | TEXT | UTC, RFC 3339 with nanoseconds |
+| `host` | TEXT | NOT NULL; lower-case host name, no user info or port; indexed |
+| `path` | TEXT | path class: at most three plain-word segments, others `:id`, deeper paths `/…` |
+| `purpose` | TEXT | e.g. `AI provider`, `Job search: Greenhouse`, `Other` |
+| `method` | TEXT | HTTP method |
+| `status` | INTEGER | HTTP status, 0 when no answer came |
+| `sent`, `received` | INTEGER | body bytes; -1 when not known |
+| `failed` | INTEGER | 1 when the request or the response body failed |

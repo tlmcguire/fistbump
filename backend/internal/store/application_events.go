@@ -12,15 +12,17 @@ import (
 // The kinds of application_events rows. Events are written server-side only, in the same
 // transaction as the change they describe, so the log cannot drift from what actually happened.
 const (
-	AppEventCreated        = "created"
-	AppEventStatus         = "status"
-	AppEventNotes          = "notes"
-	AppEventResumeAttached = "resume_attached"
-	AppEventPDFExported    = "pdf_exported"
-	AppEventNextStep       = "next_step"
-	AppEventArchived       = "archived"
-	AppEventRestored       = "restored"
-	AppEventEmail          = "email_suggestion" // a stage move the user accepted from a suggestion read out of an email (item 48)
+	AppEventCreated         = "created"
+	AppEventStatus          = "status"
+	AppEventNotes           = "notes"
+	AppEventResumeAttached  = "resume_attached"
+	AppEventPDFExported     = "pdf_exported"
+	AppEventNextStep        = "next_step"
+	AppEventArchived        = "archived"
+	AppEventRestored        = "restored"
+	AppEventKitExported     = "kit_exported"
+	AppEventEmail           = "email_suggestion" // a stage move the user accepted from a suggestion read out of an email (item 48)
+	AppEventRejectionReason = "rejection_reason"
 )
 
 // AddApplicationEvent appends one event to an application's activity log. It runs on whatever
@@ -114,6 +116,20 @@ func (s *Store) applicationDiffEvents(ctx context.Context, old, next models.Appl
 			detail = *next.NextStepDate
 		}
 		out = append(out, appEventDiff{AppEventNextStep, detail})
+	}
+	if !sameString(old.RejectionReason, next.RejectionReason) {
+		detail := "(cleared)"
+		if next.RejectionReason != nil {
+			detail = *next.RejectionReason
+		}
+		out = append(out, appEventDiff{AppEventRejectionReason, detail})
+	} else if !sameString(old.RejectionNote, next.RejectionNote) {
+		// The note's text is the person's own and stays out of the log; only the fact it changed.
+		detail := "note updated"
+		if next.RejectionNote == nil {
+			detail = "note cleared"
+		}
+		out = append(out, appEventDiff{AppEventRejectionReason, detail})
 	}
 	exported := next.ExportedPDFPath != nil && *next.ExportedPDFPath != ""
 	hadExport := old.ExportedPDFPath != nil && *old.ExportedPDFPath != ""

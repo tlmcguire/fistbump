@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"html"
 	"io"
 	"net/http"
@@ -100,13 +101,15 @@ type Client struct {
 	cache map[string]kept
 }
 
-func NewClient() *Client { return &Client{HTTP: &http.Client{Timeout: timeout}} }
+func NewClient() *Client {
+	return &Client{HTTP: &http.Client{Timeout: timeout, Transport: outbound.Labeled("Job feeds", nil)}}
+}
 
 func (c *Client) httpClient() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return &http.Client{Timeout: timeout}
+	return &http.Client{Timeout: timeout, Transport: outbound.Labeled("Job feeds", nil)}
 }
 
 func (c *Client) host(source, def string) string {

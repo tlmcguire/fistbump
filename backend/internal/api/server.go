@@ -18,9 +18,11 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/analyze"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/ats"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/discover"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
 	"github.com/tlmcguire/fistbump/backend/internal/plugins"
 	"github.com/tlmcguire/fistbump/backend/internal/secure"
@@ -76,6 +78,8 @@ type Config struct {
 	PDF func(markdown, fileName string) ([]byte, error)
 	// PDFStyled turns resume Markdown into a PDF using a named style ("classic", "modern", etc.).
 	PDFStyled func(markdown, fileName, style string) ([]byte, error)
+	// Outbound is the "What left my machine" log (item 69). Nil means a log over DB.
+	Outbound *outbound.Log
 	// BaseContext is the parent of every background round. Cancel it to stop them at shutdown.
 	// Nil means context.Background().
 	BaseContext context.Context
@@ -102,6 +106,9 @@ type Server struct {
 	pluginStatsMu     sync.Mutex
 	pluginStats       map[string]plugins.Stat
 	webHTTP           *http.Client
+	// discoverVerify and discoverHTTP let tests stand in for the board readers and the careers page fetch.
+	discoverVerify discover.Verifier
+	discoverHTTP   *http.Client
 	// The newer ATS readers, the aggregator feeds and the person's own keys for them (sources.go). Keys stay in memory.
 	sourcesMu  sync.RWMutex
 	atsClients map[string]*ats.Client
@@ -133,6 +140,11 @@ type Server struct {
 	webhook *webhookDispatcher
 	// integrityMu keeps an integrity check from running beside a repair (item 70, integrity.go).
 	integrityMu sync.Mutex
+	// digestMu guards digestChecked, the last time the scheduler looked at the weekly digest (item 97).
+	digestMu      sync.Mutex
+	digestChecked time.Time
+	// outLog is the "What left my machine" log (item 69).
+	outLog *outbound.Log
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -166,6 +178,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/catalog/alerts/import", s.importDesktopAlert},
 		{"POST /v1/catalog/{id}/save", s.catalogSave},
 		{"POST /v1/connectors/watchlist", s.agentWatchBoard},
+		{"POST /v1/connectors/discover", s.connectorsDiscover},
 		{"GET /v1/connectors", s.connectorList},
 		{"POST /v1/connectors/greenhouse/fetch", s.greenhouseFetch},
 		{"GET /v1/connectors/search/progress", s.searchProgress},
@@ -173,6 +186,7 @@ func (s *Server) routes() []route {
 		{"PUT /v1/connectors/sources/keys", s.setSourceKeys},
 		{"POST /v1/connectors/sources/test", s.testSource},
 		{"POST /v1/connectors/location-radius", s.locationRadius},
+		{"POST /v1/search/feedback", s.searchFeedback},
 		{"GET /v1/connectors/greenhouse/categories", s.categoryList},
 		{"GET /v1/connectors/greenhouse/logo", s.companyLogo},
 		{"GET /v1/intelligence", s.intelligenceGet},
@@ -196,11 +210,16 @@ func (s *Server) routes() []route {
 		{"GET /v1/intelligence/stories/{id}", s.intelligenceStories},
 		{"POST /v1/intelligence/export", s.intelligenceExport},
 		{"POST /v1/intelligence/import", s.intelligenceImport},
+		{"GET /v1/digest", s.digestGet},
+		{"POST /v1/digest/generate", s.digestGenerate},
 		{"GET /v1/storage", s.storage},
 		{"POST /v1/storage/cleanup", s.storageCleanup},
 		{"GET /v1/integrity", s.integrityGet},
 		{"POST /v1/integrity/check", s.integrityCheck},
 		{"POST /v1/integrity/repair", s.integrityRepair},
+		{"GET /v1/outbound-log", s.outboundLogList},
+		{"POST /v1/outbound-log", s.outboundLogReport},
+		{"DELETE /v1/outbound-log", s.outboundLogClear},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
 		{"GET /v1/connectors/link", s.greenhouseLink},
 		{"GET /v1/saved-search-schedules", s.savedScheduleList},
@@ -238,6 +257,10 @@ func (s *Server) routes() []route {
 		{"GET /v1/resume/audit", s.resumeAudit},
 		{"GET /v1/resume/health", s.resumeHealth},
 		{"POST /v1/resume/export", s.resumeExport},
+		{"GET /v1/career-tracks", s.trackList},
+		{"POST /v1/career-tracks", s.trackCreate},
+		{"PUT /v1/career-tracks/{id}", s.trackRename},
+		{"DELETE /v1/career-tracks/{id}", s.trackDelete},
 		{"GET /v1/resumes", s.resumeList},
 		{"POST /v1/resumes", s.resumeCreate},
 		{"GET /v1/resumes/{id}", s.resumeGetOne},
@@ -271,9 +294,22 @@ func (s *Server) routes() []route {
 		{"POST /v1/cost", s.costAnalyze},
 		{"POST /v1/cost/compare", s.costCompare},
 		{"POST /v1/jobs/{id}/archive", s.jobArchive},
+		{"GET /v1/bullets", s.bulletList},
+		{"POST /v1/bullets", s.bulletCreate},
+		{"POST /v1/bullets/skills", s.bulletSkills},
+		{"POST /v1/bullets/suggest", s.bulletSuggest},
+		{"PUT /v1/bullets/{id}", s.bulletUpdate},
+		{"DELETE /v1/bullets/{id}", s.bulletDelete},
+		{"POST /v1/bullets/{id}/insert", s.bulletInsert},
 		{"POST /v1/jobs/{id}/unarchive", s.jobUnarchive},
 		{"POST /v1/jobs/{id}/trash", s.jobTrash},
 		{"POST /v1/jobs/{id}/restore", s.jobRestore},
+		{"GET /v1/answers", s.answerList},
+		{"GET /v1/answers/match", s.answerMatch},
+		{"POST /v1/answers", s.answerCreate},
+		{"GET /v1/answers/{id}", s.answerGet},
+		{"PUT /v1/answers/{id}", s.answerUpdate},
+		{"DELETE /v1/answers/{id}", s.answerDelete},
 		{"GET /v1/jobs/{id}/drafts", s.draftList},
 		{"POST /v1/jobs/{id}/drafts", s.draftCreate},
 		{"PUT /v1/jobs/{id}/drafts/{did}", s.draftUpdate},
@@ -292,10 +328,12 @@ func (s *Server) routes() []route {
 		{"POST /v1/applications/{id}/email-stage", s.emailStageApply},
 		{"GET /v1/applications/stats", s.appStats},
 		{"GET /v1/applications/goal", s.appGoal},
+		{"GET /v1/achievements", s.achievementList},
 		{"POST /v1/applications", s.appCreate},
 		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},
 		{"PUT /v1/applications/{id}/submitted-packet", s.recordSubmittedPacket},
 		{"GET /v1/applications/{id}/ics", s.appExportICS},
+		{"GET /v1/applications/{id}/kit", s.appKit},
 		{"GET /v1/applications/{id}", s.appGet},
 		{"GET /v1/applications/{id}/events", s.appEvents},
 		{"GET /v1/applications/{id}/journey", s.appJourney},
@@ -340,6 +378,8 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/models/{id}", s.modelDelete},
 		{"GET /v1/export/full", s.exportFull},
 		{"POST /v1/import/full", s.importFull},
+		{"POST /v1/import/linkedin/preview", s.linkedInPreview},
+		{"POST /v1/import/linkedin/apply", s.linkedInApply},
 		{"POST /v1/backup/drill", s.backupDrill},
 		{"POST /v1/automation/webhook/test", s.webhookTest},
 	}
@@ -437,6 +477,9 @@ func unbuiltRoutePatterns() []string {
 		// Settings
 		"GET /v1/settings",
 		"PUT /v1/settings",
+		// Weekly digest
+		"GET /v1/digest",
+		"POST /v1/digest/generate",
 		// Storage
 		"GET /v1/storage",
 		"POST /v1/storage/cleanup",
@@ -479,6 +522,10 @@ func New(cfg Config) *Server {
 		s.dataKeySource = "memory"
 	}
 	s.intel = store.NewIntel(s.store, cipher)
+	s.outLog = cfg.Outbound
+	if s.outLog == nil {
+		s.outLog = outbound.NewLog(cfg.DB)
+	}
 	s.remote = cfg.Remote
 	if s.remote == nil {
 		s.remote = ai.NewRemote()

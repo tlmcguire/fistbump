@@ -2,6 +2,7 @@ package cost
 
 import (
 	"context"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"log/slog"
 	"net/http"
 	"time"
@@ -18,7 +19,7 @@ func RefreshNow(ctx context.Context, dataDir, feedURL string, client *http.Clien
 	if feedURL == "" {
 		return false
 	}
-	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	reqCtx, cancel := context.WithTimeout(outbound.WithPurpose(ctx, "Cost-of-living data"), 10*time.Second)
 	defer cancel()
 	body, err := catalogfeed.Get(reqCtx, client, feedURL, 256<<10)
 	if err != nil {

@@ -75,6 +75,7 @@ function routeRequest(channel, args) {
   };
   const map = {
     'connectors:list': () => ['GET', '/v1/connectors'],
+    'connectors:discover': () => ['POST', '/v1/connectors/discover', a0],
     'connectors:location-radius': () => ['POST', '/v1/connectors/location-radius', a0],
     'connectors:categories': () => ['GET', '/v1/connectors/greenhouse/categories'],
     'resume:get': () => ['GET', '/v1/resume'],
@@ -97,7 +98,11 @@ function routeRequest(channel, args) {
     'lock:lock': () => ['POST', '/v1/lock/lock', {}],
     'lock:change': () => ['POST', '/v1/lock/change', { current: a0, password: a1 }],
     'lock:disable': () => ['POST', '/v1/lock/disable', { password: a0 }],
-    'resumes:list': () => ['GET', '/v1/resumes'],
+    'resumes:list': () => ['GET', a0 > 0 ? `/v1/resumes?track=${a0}` : '/v1/resumes'],
+    'tracks:list': () => ['GET', '/v1/career-tracks'],
+    'tracks:create': () => ['POST', '/v1/career-tracks', a0],
+    'tracks:rename': () => ['PUT', `/v1/career-tracks/${a0}`, { name: a1 }],
+    'tracks:delete': () => ['DELETE', `/v1/career-tracks/${a0}`],
     'resumes:get': () => ['GET', `/v1/resumes/${a0}`],
     'resumes:create': () => ['POST', '/v1/resumes', a0],
     'resumes:update': () => ['PUT', `/v1/resumes/${a0}`, a1],
@@ -134,10 +139,22 @@ function routeRequest(channel, args) {
     'intelligence:importBackup': () => ['POST', '/v1/intelligence/import', a0],
     'automation:testWebhook': () => ['POST', '/v1/automation/webhook/test'],
     'settings:put': () => ['PUT', '/v1/settings', a0],
+    // Item 45: relevance feedback on search results, stored locally and applied to the next
+    // relevance search. It is never sent to a provider.
+    'search:feedback': () => ['POST', '/v1/search/feedback', a0],
+    'digest:list': () => ['GET', '/v1/digest'],
+    'digest:get': () => ['GET', `/v1/digest?week=${encodeURIComponent(a0)}${a1 && a1.files ? '&include=files' : ''}${a1 && a1.lang ? `&lang=${encodeURIComponent(a1.lang)}` : ''}`],
+    'digest:generate': () => ['POST', '/v1/digest/generate', a0 || {}],
     'storage:report': () => ['GET', '/v1/storage'],
     'storage:cleanup': () => ['POST', '/v1/storage/cleanup', a0],
+    'outbound:list': () => ['GET', '/v1/outbound-log'],
+    'outbound:clear': () => ['DELETE', '/v1/outbound-log'],
+    // Test-only: report a request the way the desktop shell does, so the item 69 spec has known rows.
+    'test:outboundReport': () => ['POST', '/v1/outbound-log', a0],
     'export:full': () => ['GET', '/v1/export/full'],
     'import:full': () => ['POST', '/v1/import/full', a0],
+    'linkedin:preview': () => ['POST', '/v1/import/linkedin/preview', { files: a0.files }],
+    'linkedin:apply': () => ['POST', '/v1/import/linkedin/apply', { files: a0.files, sections: a0.sections }],
     'integrity:status': () => ['GET', '/v1/integrity'],
     'integrity:check': () => ['POST', '/v1/integrity/check', {full: a0?.full !== false}],
     'integrity:repair': () => ['POST', '/v1/integrity/repair', a0],
@@ -193,11 +210,25 @@ function routeRequest(channel, args) {
     'events:delete': () => ['DELETE', `/v1/events/${a0}`],
     'events:previewIcs': () => ['POST', '/v1/calendar/import/preview', a0],
     'events:applyIcs': () => ['POST', '/v1/calendar/import/apply', a0],
+    'bullets:list': () => ['GET', `/v1/bullets${qs(a0, ['skill', 'q'])}`],
+    'bullets:create': () => ['POST', '/v1/bullets', a0],
+    'bullets:update': () => ['PUT', `/v1/bullets/${a0}`, a1],
+    'bullets:delete': () => ['DELETE', `/v1/bullets/${a0}`],
+    'bullets:suggest': () => ['POST', '/v1/bullets/suggest', { job_id: a0 }],
+    'bullets:skills': () => ['POST', '/v1/bullets/skills', { text: a0 }],
+    'bullets:insert': () => ['POST', `/v1/bullets/${a0}/insert`, a1],
     'drafts:list': () => ['GET', `/v1/jobs/${a0}/drafts`],
     'drafts:create': () => ['POST', `/v1/jobs/${a0}/drafts`, a1 || {}],
     'drafts:update': () => ['PUT', `/v1/jobs/${a0}/drafts/${a1}`, a2 || {}],
+    'answers:list': () => ['GET', '/v1/answers'],
+    'answers:get': () => ['GET', `/v1/answers/${a0}`],
+    'answers:create': () => ['POST', '/v1/answers', a0],
+    'answers:update': () => ['PUT', `/v1/answers/${a0}`, a1],
+    'answers:delete': () => ['DELETE', `/v1/answers/${a0}`],
+    'answers:match': () => ['GET', `/v1/answers/match?q=${encodeURIComponent(a0 || '')}`],
     'drafts:delete': () => ['DELETE', `/v1/jobs/${a0}/drafts/${a1}`],
     'companies:overview': () => ['GET', `/v1/companies/${encodeURIComponent(a0 || '')}/overview`],
+    'achievements:list': () => ['GET', '/v1/achievements'],
     'jobs:delete': () => ['DELETE', `/v1/jobs/${a0}`],
     'jobs:delete-preview': () => ['POST', '/v1/jobs/delete-preview', a0],
     'jobs:batch': () => ['POST', '/v1/jobs/batch', a0],
@@ -229,7 +260,7 @@ function routeRequest(channel, args) {
     'suggestions:edit': () => ['POST', `/v1/revisions/${a0}/suggestions/${a1}/edit`, { edited_text: a2 }],
     'tailored:create': () => ['POST', '/v1/tailored-resumes', { revision_id: a0 }],
     'tailored:createBlank': () => ['POST', '/v1/tailored-resumes', a1 ? { job_id: a0, base_resume_id: a1 } : { job_id: a0 }],
-    'tailored:library': () => ['GET', `/v1/tailored-library?q=${encodeURIComponent(a0 || '')}`],
+    'tailored:library': () => ['GET', `/v1/tailored-library?q=${encodeURIComponent(a0 || '')}${a1 > 0 ? `&track=${a1}` : ''}`],
     'tailored:list': () => ['GET', a0 ? `/v1/tailored-resumes?job_id=${a0}` : '/v1/tailored-resumes'],
     'applications:list': () => ['GET', `/v1/applications${qs(a0, ['status', 'q', 'archived'])}`],
     'plugins:list': () => ['GET', '/v1/plugins'],
@@ -257,6 +288,7 @@ const CLIENT_SHIM = `
     });
     return res.json();
   };
+  const toB64 = bytes => { let s = ''; const v = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes.buffer ? bytes.buffer : bytes, bytes.byteOffset || 0, bytes.byteLength); for (let i = 0; i < v.length; i += 0x8000) s += String.fromCharCode(...v.subarray(i, i + 0x8000)); return btoa(s); };
   const group = (prefix, map) => Object.fromEntries(
     Object.entries(map).map(([k, ch]) => [k, (...a) => call(ch || prefix + ':' + k, ...a)])
   );
@@ -268,20 +300,25 @@ const CLIENT_SHIM = `
     agents: group('agents', { list: 0, create: 0, updateScopes: 0, approvals: 0, approvalCount: 0, activity: 0, decide: 0 }),
     plugins: group('plugins', { list: 0, catalog: 0, install: 0, toggle: 0, remove: 0 }),
     sources: group('sources', { status: 0, test: 0, setKeys: 0 }),
-    connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
+    connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', discover: 0, logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
     catalog: group('catalog', { collections: 0, previewAlert: 0, importAlert: 0 }),
     searchProfiles: group('searchProfiles', { list: 0, create: 0, update: 0, delete: 0 }),
     savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, update: 0, rules: 0, markSeen: 0, delete: 0 }),
     resume: group('resume', { get: 0, putProfile: 0, preview: 0, audit: 0, health: 0, createExperience: 'experiences:create', updateExperience: 'experiences:update', deleteExperience: 'experiences:delete', createEducation: 'education:create', updateEducation: 'education:update', deleteEducation: 'education:delete', importFile: 0, importData: 0, importText: 0, importApply: 0, export: 0, previewPdf: 0 }),
     lock: group('lock', { status: 0, enable: 0, unlock: 0, lock: 0, change: 0, disable: 0 }),
+    tracks: group('tracks', { list: 0, create: 0, rename: 0, delete: 0 }),
     resumes: group('resumes', { list: 0, get: 0, create: 0, update: 0, delete: 0, diff: 0 }),
     revisions: group('revisions', { create: 0, queue: 0, list: 0, get: 0, cancel: 0, delete: 0 }),
     suggestions: group('suggestions', { accept: 0, reject: 0, edit: 0 }),
     tailored: group('tailored', { create: 0, createBlank: 0, list: 0, library: 0, get: 0, update: 0, diff: 0, delete: 0, export: 0, previewPdf: 0 }),
     ai: group('ai', { status: 0, setMode: 0, setRemote: 0, clearRemote: 0, test: 0, mockProvider: 'ai:mockProvider', mockRequests: 'ai:mockRequests' }),
     shell: group('shell', { showItem: 0 }),
+    answers: group('answers', { list: 0, get: 0, create: 0, update: 0, delete: 0, match: 0 }),
+    bullets: group('bullets', { list: 0, create: 0, update: 0, delete: 0, suggest: 0, skills: 0, insert: 0 }),
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
+    achievements: group('achievements', { list: 0 }),
+    linkedin: { preview: async (files) => call('linkedin:preview', { files: files.map(f => ({ name: f.name, data_base64: toB64(f.bytes) })) }), apply: async (files, sections) => call('linkedin:apply', { files: files.map(f => ({ name: f.name, data_base64: toB64(f.bytes) })), sections }) },
     events: group('events', { list: 0, create: 0, update: 0, delete: 0, previewIcs: 0, applyIcs: 0 }),
     reflections: group('reflections', { list: 0, create: 0, update: 0, delete: 0 }),
     calendar: {
@@ -298,16 +335,19 @@ const CLIENT_SHIM = `
       boards: async () => ({ version: 1, boards: [{ ats: 'greenhouse', token: 'stripe', company: 'Stripe' }] }),
     },
     settings: group('settings', { get: 0, put: 0 }),
+    search: group('search', { feedback: 0 }),
     intelligence: group('intelligence', { get: 0, brief: 0, forget: 0, setLearning: 0, putSkill: 0, deleteSkill: 0, putPreference: 0, deletePreference: 0, feedback: 0, putMute: 0, deleteMute: 0, putWin: 0, deleteWin: 0, useWin: 0, dismissWin: 0, putCareer: 0, packet: 0, explain: 0, stories: 0, exportBackup: 0, importBackup: 0 }),
     automation: group('automation', { testWebhook: 0 }),
+    digest: group('digest', { list: 0, get: 0, generate: 0 }),
     storage: group('storage', { report: 0, cleanup: 0, exportFull: 'export:full', importFull: 'import:full', backupDrill: 'backup:drill' }),
     integrity: group('integrity', { status: 0, check: 0, repair: 0 }),
+    outbound: group('outbound', { list: 0, clear: 0 }),
     desktop: { setShortcut: async () => ({ ok: true }), setTray: async () => ({ ok: true }), notify: async (title, body) => { window.__notifications = window.__notifications || []; window.__notifications.push({ title, body }); return { ok: true }; }, requestPermission: async () => ({ state: 'Granted' }), autostart: async () => ({ enabled: localStorage.getItem('e2e-autostart') === 'on' }), setAutostart: async on => { localStorage.setItem('e2e-autostart', on ? 'on' : 'off'); return { enabled: Boolean(on) }; }, onFocusSearch: () => {}, onDeepLink: () => {}, setMenuState: async () => ({ ok: true }), onMenu: cb => { window.__menu = cb; } },
     app: { ...group('app', { info: 0, checkForUpdates: 'app:check-updates', showDataFolder: 'app:show-data-folder', openReleases: 'app:open-releases', downloadUpdate: 'app:download-update', cancelUpdate: 'app:cancel-update', openUpdate: 'app:open-update', installUpdate: 'app:install-update' }), onUpdateProgress: () => {}, onOpenSettings: () => {} },
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, similarApplications: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, compare: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
     cost: group('cost', { analyze: 0, compare: 0 }),
     models: group('models', { list: 0, get: 0, download: 0, downloadStatus: 0, cancelDownload: 0, delete: 0 }),
-    applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, journey: 0, stats: 0, goal: 0, emailSuggestion: 0, emailStage: 0, importCSV: 'applications:import' }),
+    applications: group('applications', { submittedPacket: 0, recordPacket: 0, exportKit: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, journey: 0, stats: 0, goal: 0, emailSuggestion: 0, emailStage: 0, importCSV: 'applications:import' }),
   };
 })();
 `;
@@ -424,6 +464,19 @@ async function startHarness(dataDir) {
         const buf = Buffer.from(await r.arrayBuffer());
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ data_base64: buf.toString('base64') }));
+        return;
+      }
+      // Item 90: the desktop shell asks where to save the kit; the harness saves it under the data
+      // folder instead and answers the same {saved, path} the shell does.
+      if (channel === 'applications:exportKit') {
+        const r = await fetch(`${apiBase}/v1/applications/${args[0]}/kit`, { headers: { Authorization: authHeader } });
+        res.writeHead(200, { 'content-type': 'application/json' });
+        if (!r.ok) { res.end(await r.text()); return; }
+        const dir = path.join(dataDir, 'kits');
+        fs.mkdirSync(dir, { recursive: true });
+        const file = path.join(dir, `kit-${args[0]}.zip`);
+        fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+        res.end(JSON.stringify({ saved: true, path: file, disposition: r.headers.get('content-disposition'), nosniff: r.headers.get('x-content-type-options') }));
         return;
       }
       // Item 32: a mock provider endpoint so e2e exercises the native Anthropic and Gemini

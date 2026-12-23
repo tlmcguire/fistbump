@@ -361,6 +361,51 @@ func init() {
 	}
 }
 
+// userAliasKeys are the normalized dictionary keys added from the person's own aliases, so a
+// later apply can replace that set without ever touching a built-in spelling.
+var userAliasKeys = map[string]bool{}
+
+// ApplyUserAliases merges the person's own aliases into the dictionary (item 47). pairs maps each
+// alias the person typed to the skill it means ("our CMS" -> "Contentful"), and feeds gap
+// analysis, skill-first search and text scanning. The built-in dictionary always wins: an alias
+// that collides with a built-in spelling is left alone. Each alias resolves to the very
+// canonical name its target does, so a posting that says the alias and a resume that says the
+// skill canonicalize identically and the gap closes. Call it again to replace the set; the
+// previous set is removed first. Deterministic, no model, nothing leaves the machine.
+func ApplyUserAliases(pairs map[string]string) {
+	for k := range userAliasKeys {
+		delete(aliases, k)
+		delete(index, k)
+		delete(userAliasKeys, k)
+	}
+	for rawAlias, rawCanon := range pairs {
+		alias, canon := strings.TrimSpace(rawAlias), strings.TrimSpace(rawCanon)
+		if alias == "" || canon == "" {
+			continue
+		}
+		k := key(alias)
+		if k == "" {
+			continue
+		}
+		if _, builtin := aliases[k]; builtin {
+			continue // a built-in spelling wins, and a re-applied alias is already in
+		}
+		target := Canon(canon) // resolve through the dictionary so both sides canonicalize alike
+		if target == "" {
+			continue
+		}
+		aliases[k] = entry{canon: target}
+		index[k] = entry{canon: target}
+		userAliasKeys[k] = true
+	}
+	// maxWords is the longest index key in words; the scan lookahead depends on it, so recompute
+	// after the set changes.
+	maxWords = 0
+	for k := range index {
+		maxWords = max(maxWords, strings.Count(k, " ")+1)
+	}
+}
+
 // key normalizes a skill name the way text is tokenized: lower case, words joined by one space, so
 // "Object-Oriented", "object oriented" and "object  oriented" are the same key.
 func key(s string) string {

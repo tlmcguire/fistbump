@@ -23,14 +23,14 @@ func (e *AppConflictError) Error() string {
 func (e *AppConflictError) Is(target error) bool { return target == ErrConflict }
 
 const appCols = `a.id, a.job_id, a.profile_id, a.base_resume_id, a.tailored_resume_id, a.status, a.date_applied,
-  a.next_step_date, a.exported_pdf_path, a.notes, a.archived_at, a.created_at, a.updated_at, j.company_name, j.position_title, (SELECT sha256 FROM submitted_packets WHERE application_id = a.id)`
+  a.next_step_date, a.exported_pdf_path, a.notes, a.rejection_reason, a.rejection_note, a.archived_at, a.created_at, a.updated_at, j.company_name, j.position_title, (SELECT sha256 FROM submitted_packets WHERE application_id = a.id)`
 
 const appFrom = ` FROM applications a JOIN jobs j ON j.id = a.job_id`
 
 func scanApplication(row scanner) (models.Application, error) {
 	var a models.Application
 	err := row.Scan(&a.ID, &a.JobID, &a.ProfileID, &a.BaseResumeID, &a.TailoredResumeID, &a.Status, &a.DateApplied,
-		&a.NextStepDate, &a.ExportedPDFPath, &a.Notes, &a.ArchivedAt, &a.CreatedAt, &a.UpdatedAt, &a.CompanyName, &a.PositionTitle, &a.SubmittedPacketSHA256)
+		&a.NextStepDate, &a.ExportedPDFPath, &a.Notes, &a.RejectionReason, &a.RejectionNote, &a.ArchivedAt, &a.CreatedAt, &a.UpdatedAt, &a.CompanyName, &a.PositionTitle, &a.SubmittedPacketSHA256)
 	return a, mapErr(err)
 }
 
@@ -173,8 +173,9 @@ func (s *Store) UpdateApplication(ctx context.Context, id int64, a models.Applic
 	}
 	err = s.WithTx(ctx, func(tx *Store) error {
 		res, err := tx.db.ExecContext(ctx, `UPDATE applications SET base_resume_id = ?, tailored_resume_id = ?, status = ?,
-  date_applied = ?, next_step_date = ?, exported_pdf_path = ?, notes = ?, updated_at = ? WHERE id = ?`,
-			a.BaseResumeID, a.TailoredResumeID, a.Status, a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes, now(), id)
+  date_applied = ?, next_step_date = ?, exported_pdf_path = ?, notes = ?, rejection_reason = ?, rejection_note = ?, updated_at = ? WHERE id = ?`,
+			a.BaseResumeID, a.TailoredResumeID, a.Status, a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes,
+			a.RejectionReason, a.RejectionNote, now(), id)
 		if err != nil {
 			return mapErr(err)
 		}
@@ -208,7 +209,9 @@ func (s *Store) DeleteApplication(ctx context.Context, id int64) error {
 func (s *Store) setStatus(ctx context.Context, id int64, status string) error {
 	res, err := s.db.ExecContext(ctx, `UPDATE applications SET status = ?,
   date_applied = CASE WHEN ? = 'Applied' THEN COALESCE(date_applied, ?) ELSE date_applied END,
-  updated_at = ? WHERE id = ?`, status, status, today(), now(), id)
+  rejection_reason = CASE WHEN ? = 'Rejected' THEN rejection_reason END,
+  rejection_note = CASE WHEN ? = 'Rejected' THEN rejection_note END,
+  updated_at = ? WHERE id = ?`, status, status, today(), status, status, now(), id)
 	if err != nil {
 		return mapErr(err)
 	}
@@ -291,10 +294,20 @@ func (s *Store) bulk(ctx context.Context, ids []int64, fn func(tx *Store, id int
 func (s *Store) BulkStatus(ctx context.Context, ids []int64, status string) ([]models.Application, error) {
 	batch := NewBatchID()
 	return s.bulk(ctx, ids, func(tx *Store, id int64) error {
+		old, err := tx.GetApplication(ctx, id)
+		if err != nil {
+			return err
+		}
 		if err := tx.setStatus(ctx, id, status); err != nil {
 			return err
 		}
-		return tx.AddApplicationEvent(ctx, id, AppEventStatus, "moved to "+status, batch)
+		if err := tx.AddApplicationEvent(ctx, id, AppEventStatus, "moved to "+status, batch); err != nil {
+			return err
+		}
+		if status != "Rejected" && (old.RejectionReason != nil || old.RejectionNote != nil) {
+			return tx.AddApplicationEvent(ctx, id, AppEventRejectionReason, "(cleared)", batch)
+		}
+		return nil
 	})
 }
 

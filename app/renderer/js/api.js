@@ -112,6 +112,15 @@ window.FistBumpAPI = {
         throw new Error("Connection error");
       }
       return this.request(() => window.api.connectors.search(query));
+    },
+
+    // Item 45: relevance feedback on a search result. The vote is stored on this computer and
+    // applied to the next run of a relevance search; it is never sent to a provider.
+    async searchFeedback(vote) {
+      if (!window.api?.search?.feedback) {
+        throw new Error("Connection error");
+      }
+      return this.request(() => window.api.search.feedback(vote));
     }
   };
 
@@ -130,6 +139,10 @@ window.FistBumpAPI = {
   //handles job management in phase 4
   window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "disable"]);
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
+  //item 88: find which ATS a company uses; it only reads, the person confirms before anything is added
+  window.FistBumpAPI.discoverBoard = body => window.FistBumpAPI.request(() => window.api.connectors.discover(body));
+  //item 69: the log of requests that left this computer
+  window.FistBumpAPI.outbound = wrap("outbound", ["list", "clear"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
     "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare"]);
@@ -154,13 +167,30 @@ window.FistBumpAPI = {
   };
 
   window.FistBumpAPI.cost = wrap("cost", ["analyze", "compare"]);
+  window.FistBumpAPI.digest = wrap("digest", ["list", "get", "generate"]); //item 97: the weekly review
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
+  window.FistBumpAPI.answers = wrap("answers", ["list", "get", "create", "update", "delete", "match"]);
+  window.FistBumpAPI.bullets = wrap("bullets", ["list", "create", "update", "delete", "suggest", "skills", "insert"]);
   window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);
+  window.FistBumpAPI.linkedin = wrap("linkedin", ["preview", "apply"]);
+  window.FistBumpAPI.achievements = wrap("achievements", ["list"]);
+  //a change that can earn something has Achievements look once, a moment later (one toast at most, never a burst)
+  for (const [group, names] of Object.entries({savedSearches: ["create"], tailored: ["create", "createBlank"], drafts: ["create"], applications: ["update", "bulkStatus", "importCSV"]})) {
+    for (const name of names) {
+      const plain = window.api?.[group]?.[name];
+      if (typeof plain !== "function") continue;
+      window.api[group][name] = async (...args) => {
+        const out = await plain(...args);
+        window.Achievements?.soon?.();
+        return out;
+      };
+    }
+  }
 
   //phase 7: the application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "goal", "create", "get", "update", "delete",
-    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "events", "journey", "importCSV", "emailSuggestion", "emailStage"]);
+    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "exportKit", "events", "journey", "importCSV", "emailSuggestion", "emailStage"]);
   //moving an application to Applied or Offered is a milestone; a cue plays if sound cues are on
   for (const name of ["create", "update"]) {
     const plain = window.FistBumpAPI.applications[name];
@@ -168,9 +198,7 @@ window.FistBumpAPI = {
       const app = await plain(...args);
       if (args.some(a => a && typeof a === "object" && "status" in a)) {
         window.Sound?.cue(app?.status === "Offered" ? "offer" : app?.status === "Applied" ? "sent" : "");
-        if (app?.status === "Offered") window.UI?.moment?.("offer");
-        else if (app?.status === "Applied") window.UI?.moment?.(3);
-        else if (app?.status === "Interviewing") window.UI?.moment?.(4);
+        window.Achievements?.soon?.(); //Applied, Interviewing and Offered are achievements (js/achievements.js)
       }
       return app;
     };
@@ -188,6 +216,7 @@ window.FistBumpAPI = {
     const plain = window.FistBumpAPI.jobs.create;
     window.FistBumpAPI.jobs.create = async (...args) => { const out = await plain(...args); window.Sound?.cue("saved"); return out; };
   }
+  window.FistBumpAPI.tracks = wrap("tracks", ["list", "create", "rename", "delete"]);
   window.FistBumpAPI.tailored = wrap("tailored", ["create", "createBlank", "list", "library", "get", "update", "diff", "delete", "export", "exportPacket", "previewPdf"]);
   window.FistBumpAPI.sources = wrap("sources", ["status", "test", "setKeys"]);
   window.FistBumpAPI.ai = wrap("ai", ["status", "setMode", "setRemote", "clearRemote", "test"]);

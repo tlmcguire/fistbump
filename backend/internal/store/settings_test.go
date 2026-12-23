@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -65,6 +67,52 @@ func TestSettingsRejects(t *testing.T) {
 		"nudge bad enum":  {"followup.nudge_notifications": `"maybe"`},
 	} {
 		if err := ValidateSettings(raw(in)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// Item 47: the skill aliases setting is an object of alias -> skill, validated and round-tripped.
+func TestSkillAliasesSetting(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+
+	got, err := s.GetSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, ok := got["search.skill_aliases"].(map[string]string); !ok || len(m) != 0 {
+		t.Errorf("default skill aliases = %#v, want an empty map", got["search.skill_aliases"])
+	}
+
+	if err := s.PutSettings(ctx, raw(map[string]string{
+		"search.skill_aliases": `{"our cms":"contentful","build pipeline":"kubernetes"}`,
+	})); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.GetSettings(ctx)
+	m, ok := got["search.skill_aliases"].(map[string]string)
+	if !ok || m["our cms"] != "contentful" || m["build pipeline"] != "kubernetes" {
+		t.Errorf("after put: %#v", got["search.skill_aliases"])
+	}
+
+	var tooMany strings.Builder
+	tooMany.WriteString("{")
+	for i := 0; i < 201; i++ {
+		if i > 0 {
+			tooMany.WriteString(",")
+		}
+		fmt.Fprintf(&tooMany, `"a%d":"b"`, i)
+	}
+	tooMany.WriteString("}")
+
+	for name, in := range map[string]string{
+		"not an object": `["our cms"]`,
+		"empty alias":   `{"":"contentful"}`,
+		"empty skill":   `{"our cms":""}`,
+		"too many":      tooMany.String(),
+	} {
+		if err := ValidateSettings(raw(map[string]string{"search.skill_aliases": in})); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}

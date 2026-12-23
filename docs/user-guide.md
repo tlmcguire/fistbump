@@ -53,6 +53,8 @@ The first time you open Fistbump, Pico walks you through a short setup: bring in
 
 Home shows what needs you today, your next seven days (follow-ups, interviews and closing dates), every job by stage, and new postings that match your target roles. Start with your resume.
 
+**Make Home your own.** Press **Edit layout** at the top right of Home. Every card is listed with **Move up**, **Move down**, **Pin to top** and **Hide**, all plain buttons you can reach with Tab, and each change is announced ("Moved Next 7 days to position 2 of 6"). You can also drag a card by its grip, but dragging is only a shortcut: nothing needs it. Hidden cards wait under **Hidden cards**, each with a **Restore** button, and **Reset to default** puts Home back exactly as it first looked. The greeting card holds the page's heading, so it can move but not hide. Press **Done** or Esc to leave. Nothing changes until you edit, the layout is saved on this computer as you go, and a card added in a later version appears in its usual place instead of being lost.
+
 ### 1. Build your master resume
 
 1. Click **Resume** in the navigation bar. The **Ready to tailor?** panel lists what is still missing; click **Add** beside an item to go straight to its field.
