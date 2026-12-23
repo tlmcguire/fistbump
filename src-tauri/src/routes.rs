@@ -817,6 +817,12 @@ pub fn route_for_channel(
             None => Err(bad("Invalid import document")),
         },
 
+        "backup:drill" => Ok((
+            Method::POST,
+            "/v1/backup/drill".into(),
+            Some(as_object(a0).cloned().unwrap_or_else(|| serde_json::json!({}))),
+        )),
+
         "searchProfiles:list" => Ok((Method::GET, "/v1/search-profiles".into(), None)),
         "searchProfiles:create" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/search-profiles".into(), Some(body.clone()))),
@@ -951,6 +957,22 @@ pub fn route_for_channel(
             _ => Err(bad("Name the company to look up.")),
         },
 
+        "reflections:list" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/reflections"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "reflections:create" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/applications/{id}/reflections"), Some(body.clone()))),
+            _ => Err(bad("Invalid reflection")),
+        },
+        "reflections:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/reflections/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid reflection")),
+        },
+        "reflections:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/reflections/{id}"), None)),
+            None => Err(bad("Invalid reflection id")),
+        },
         "events:list" => {
             let qs = build_query(a0, &["from", "to"]);
             Ok((Method::GET, format!("/v1/events{qs}"), None))

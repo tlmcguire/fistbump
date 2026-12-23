@@ -1,0 +1,15 @@
+{
+  "id": "contract-presets",
+  "name": "Contract and part-time presets",
+  "description": "Fill the Find form for remote contract work, part-time roles, or early-career roles that skip senior titles. You still press Search yourself.",
+  "publisher": "Example Author",
+  "version": "1.0.0",
+  "released": "2026-12-19",
+  "homepage": "https://github.com/tlmcguire/fistbump/tree/main/plugins-example/contract-presets",
+  "min_app_version": "0.8.0",
+  "commands": [
+    {"id": "remote-contract", "label": "Load remote contract filters", "keywords": ["freelance", "contractor"], "preset": {"work_mode": "Remote", "employment_type": "contract"}},
+    {"id": "part-time", "label": "Load part-time filters", "keywords": ["flexible", "hours"], "preset": {"employment_type": "part_time"}},
+    {"id": "early-career", "label": "Load early-career filters", "keywords": ["junior", "graduate"], "preset": {"exclude": ["senior", "staff", "principal", "director"], "employment_type": "full_time"}}
+  ]
+}
