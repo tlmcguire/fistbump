@@ -104,8 +104,7 @@
           current = {job, app, rounds: rounds || [], latest, pending, master};
           render();
           loadAnalysis(mine);
-          loadCost(mine);
-          loadMarket(mine);
+          loadCost(mine).then(() => loadMarket(mine));
           loadSimilar(mine);
           loadSemanticRelated(mine);
           loadDuplicate(mine);
