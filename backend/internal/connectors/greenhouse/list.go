@@ -87,7 +87,7 @@ func (c *Client) listBoard(ctx context.Context, board string) ([]Listing, error)
 	defer release()
 	res, err := hc.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrorUpstream, err)
+		return nil, fmt.Errorf("%w: %w", ErrorUpstream, err)
 	}
 	defer res.Body.Close()
 
