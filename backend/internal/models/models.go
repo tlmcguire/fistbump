@@ -265,6 +265,8 @@ type Application struct {
 	SubmittedPacketSHA256 *string `json:"submitted_packet_sha256,omitempty"`
 	ExportedPDFPath       *string `json:"exported_pdf_path"`
 	Notes                 *string `json:"notes"`
+	RejectionReason       *string `json:"rejection_reason"` // taxonomy id; only while Rejected
+	RejectionNote         *string `json:"rejection_note"`   // the person's own words; only while Rejected
 	ArchivedAt            *string `json:"archived_at"`
 	CreatedAt             string  `json:"created_at"`
 	UpdatedAt             string  `json:"updated_at"`
@@ -278,7 +280,7 @@ type Application struct {
 type ApplicationEvent struct {
 	ID            int64  `json:"id"`
 	ApplicationID int64  `json:"application_id"`
-	Kind          string `json:"kind"` // created, status, notes, resume_attached, pdf_exported, next_step, archived, restored, kit_exported
+	Kind          string `json:"kind"` // created, status, notes, resume_attached, pdf_exported, next_step, rejection_reason, archived, restored, kit_exported
 	Detail        string `json:"detail"`
 	BatchID       string `json:"batch_id,omitempty"`
 	CreatedAt     string `json:"created_at"`

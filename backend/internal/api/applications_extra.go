@@ -228,6 +228,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		BySpeed         []speedBucket      `json:"by_speed"`
 		SpeedBasis      speedBasis         `json:"speed_basis"`
 		BySource        []sourceBucket     `json:"by_source"`
+		ByRejection     rejectionStats     `json:"by_rejection_reason"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
@@ -240,6 +241,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		BySpeed:         bySpeed,
 		SpeedBasis:      basis,
 		BySource:        s.bySource(ctx, apps, eventsByApp),
+		ByRejection:     buildRejectionStats(apps, eventsByApp),
 	})
 	return nil
 }

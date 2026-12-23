@@ -143,7 +143,7 @@ Both ideas below were promoted together as item 66, [scam and sketchy-gig red fl
 - **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days." *Promoted as item 79; see [plans/79-time-to-apply-analytics.md](plans/79-time-to-apply-analytics.md).*
 - ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data. Promoted as item 67, [resume-version performance](plans/67-resume-version-performance.md) (shipped).
 - **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days."
-- **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing).
+- **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing). *Promoted as item 95 — see [plans/95-rejection-reason-taxonomy.md](plans/95-rejection-reason-taxonomy.md).*
 - **Stalled-application alerts** — "3 applications stuck 21+ days" → notification (pairs with the shipped notifications).
 - **Personal skill-gap trend** — missing skills across searches over time → learning priorities (extends 37).
 - **Weekly reflection card** — local weekly digest: applications, responses, new matches, momentum vs. previous weeks; exportable; one card per week, no bombardment. *Promoted as item 97 (weekly reflection digest); see [plan 97](plans/97-weekly-reflection-digest.md).*
