@@ -725,6 +725,7 @@ pub fn route_for_channel(
         "market:occupation" => match as_object(a0) {
             Some(b) => Ok((Method::GET, format!("/v1/market/occupation/{}", b.get("soc").and_then(|v| v.as_str()).unwrap_or("")), None)),
             None => Err(bad("Invalid occupation")),
+        },
         "market:signals" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/market/signals".into(), Some(b.clone()))),
             None => Err(bad("Invalid posting")),
@@ -732,7 +733,7 @@ pub fn route_for_channel(
         "market:refresh" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/market/refresh".into(), Some(b.clone()))),
             None => Err(bad("Invalid refresh")),
-
+        },
         "applications:list" => {
             let qs = build_query(a0, &["status", "q", "archived"]);
             Ok((Method::GET, format!("/v1/applications{qs}"), None))
