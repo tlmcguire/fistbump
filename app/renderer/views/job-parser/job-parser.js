@@ -972,6 +972,8 @@ window.JobParser = {
               body.append(badge);
             }
           }
+          const flagChip = window.Listing?.flagChip?.(result.red_flags);
+          if (flagChip) body.append(flagChip);
           const oldNote = window.Hints?.stale(result);
           if (oldNote) {
             const old = el("small", "Old listing");

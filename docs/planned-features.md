@@ -124,6 +124,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Theme/hover/focus micro-audit** — hover-state consistency across the 23 themes, focus-ring thickness per theme, High-Contrast focus rings, icon-set consistency check.
 
 ### Trust & safety
+Both ideas below were promoted together as item 66, [scam and sketchy-gig red flags](plans/66-posting-red-flags.md) (shipped).
 - **Sketchy "AI trainer" gig detection** (user-reported) — postings claiming to "train AI" or "rate conversations" that are really sketchy: unverifiable employers, pay-bait ("up to $X/hr"), requests for upfront payment or sensitive personal info, tasks rating sexual or offensive content. Deterministic red-flag heuristics plus optional local-AI classification; warning chip on job detail and search results with "why flagged" transparency. Shares its mechanism with the scam heuristics below.
 - **Scam-posting heuristics** — free-mail domains, "training fee" language, company-domain mismatch → local warning chip.
 
