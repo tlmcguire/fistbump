@@ -5,6 +5,49 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 **Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Wave 1 (automation core) then shipped the rest of Phase E — items 14, 15, 16, 17, 18 and 40 — plus quick wins 20, 26 and 28, on `feat/wave1-automation-core`. Wave 3 (UX & AI feel) and Wave 4 (tracker CRM) shipped next, on `feat/wave3-ux-ai-feel` and `feat/wave4-tracker-crm`. Wave 5's fill-in items — 24, 25, 31, 32, 38 and 39 — completed the sequence on `feat/wave5-fill-in`. Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
+## Merge order of open PRs
+
+Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-23. `main` ends at migration 038.
+
+**Migrations** (a database already at a higher `user_version` skips any lower migration that merges later, so merge in number order or renumber at merge time):
+
+| Number | PR | File |
+| --- | --- | --- |
+| 039 | #104 (items 44–47) | `039_search_feedback.sql` |
+| 039 | #109 (item 49), and #110 stacked on it | `039_interview_reflections.sql` |
+| 040 | #112 (item 52) | `040_career_tracks.sql` |
+| 041 | #115 (item 54) | `041_answers_library.sql` |
+| 042 | #130 (item 68) | `042_posting_lifecycle.sql` |
+| 043 | #132 (item 69) | `043_outbound_log.sql` (`IF NOT EXISTS`, safe in any order) |
+| 044 | #158 (item 95) | `044_rejection_reasons` (adds `applications.rejection_reason` and `rejection_note`; also in `columnMigrations`, so it still applies if the version has moved past 044) |
+| 045 | #160 (item 96) | `045_bullet_bank.sql` |
+
+- **Collision:** #104 and #109 both use 039. Merge one, then renumber the other to 044 or the next free number before it merges.
+- **Stacked:** #110 (item 50) is based on #109, not `main`. Merge #109 first, then retarget #110 to `main`.
+- **Stacked:** #150 (agent unlock for the CLI) is based on `feat/app-lock` (#113), not `main`. Merge #113 first, then retarget #150 to `main`. #145 (headless CLI) needs both #113 and #150 for its password prompt. After #125 and #150 are both on `main`, add the three `/v1/agent/lock*` routes to #125's open-by-design route list.
+- Every other open PR needs no migration.
+
+**Suggested order**
+1. No migration and no shared hot files: #105, #106, #107, #126 (chores and fixes), then #122, #123, #124, #125, #121, #120.
+2. Migrations in number order: #104 or #109 (then #110), #112, #115, #130, #132 (renumber as above).
+3. Feature PRs that edit shared files, in any order, resolving conflicts as they come:
+   - `app/renderer/views/tracker/tracker.js`: #108, #110, #128, #135, #140, #146, #148 (each a new function plus a small hook).
+   - `app/renderer/views/job-parser/job-parser.js` (also the uncommitted Boolean search bar on `feat/boolean-search-bar`): #127, #141, #143. #143 also touches `backend/internal/connectors/connector.go`, as do #127 and the Boolean search bar.
+   - `app/renderer/js/listing.js`, the job page (`views/job/job.js`) and the Find detail pane: #127, #130, #134, #136.
+   - Stats response in `backend/internal/api/applications_*.go`: #128, #133, #140, #146 (each adds its own field; #148 adds a separate `/journey` route).
+   - Home (`app/renderer/views/home/home.js`): #149 adds a card registry (`HomeLayout.register`). Merge #149 before or after #133 and #119; whichever merges second must register its card with `HomeLayout.register`, otherwise the card shows but sits outside the layout editor.
+   - `listing.js` and `job.js` also: #151 (pay-transparency chip, beside #136's pay-vs-market chip). Locale files: #152 puts its strings at the top of each map, the others append at the end.
+   - Settings and navigation: #155 adds an Achievements section; #153 adds a "Find careers board" dialog to the company view and the watchlist field.
+   - #160 and #115 (answers library) both add a table to the list in `export_import.go`: keep both lines. #160 also edits `diff-view.js` and `resume-builder.js`.
+   - #157 (Teamtailor and Pinpoint) and any other PR that adds a connector source edit the source lists in `ats.go` and `connector.go`; #153 (board discovery) could later learn the new markers (listed in `docs/plans/93-eu-connector-family.md`).
+   - #156 only fills gaps left by the desktop-feel work already on `main` (context menu, drop veil, double-click), and #159 adds a `weekly_digest` event that #138 and #118 can adopt.
+   - Job comparison: #147 adds a Jobs-list compare dialog beside the existing Find compare dialog; they are independent.
+   - Tauri routes and the four channel files (`tauri-bridge.js`, `api.js`, `src-tauri/src/routes.rs`, `e2e/harness.js`): #134, #147, #148, #132, #131, #142; each adds its own lines.
+   - Settings, prefs and locale files (es/fr/de): nearly every PR; expect trivial conflicts, and re-run the locale parity test after each merge. `prefs.js` and Appearance settings: #129, #137.
+4. Independent of each other apart from the shared files above (#151 to #157 and #159 added, none needs a migration; #158 and #160 are in the migration table): #127, #129, #133, #134, #136, #137, #138, #139, #142, #143, #145, #146, #147, #148, #149. #145 (headless CLI, `backend/cmd/fistbump-cli`) reads the agent permission table, so recheck `docs/cli.md` if #125 changes which routes each permission opens. #145 also asks for the app password when the app lock is on, so it depends on #113 (app lock): merge #113 first.
+
+Retarget, rebase and re-run `go test ./...`, `npm test` and `npx playwright test` after each merge; the "search profiles restore named filters" smoke spec is known to be flaky.
+
 ## Top priority — next up
 Plan: [plans/65-salary-breakdown-sankey.md](plans/65-salary-breakdown-sankey.md) · tracker slot: [wave overview](plans/wave-overview.md).
 
@@ -71,9 +114,9 @@ Ideas captured in a December 2026 brainstorm against v0.9.2 and Wave 1, plus a d
 
 ### Desktop feel (from the native-feel audit)
 What already earns the "real app" label is verified on main: overlay titlebar with repositioned traffic lights and Sidebar vibrancy (macOS), Mica + custom window controls (Windows), frameless chrome, press states, View Transitions, FLIP reordering, `countTo` count-ups, tooltip shortcut hints, selection-greying on window blur, window-state persistence, styled scrollbars. The residue:
-- **Context menus beyond links** — right-click on tracker rows (stage/copy/delete), job cards (save/open/copy link), text selections. The existing link-only HTML menu (`tauri-bridge.js`) already has the right bones (role=menu, Escape/blur/click-out).
-- **File-drop affordance** — drop routing is smart (.eml → Find import, resumes → Resume view, postings → paste tab) but invisible until you drop; add a drag-enter veil ("Drop to import") keyed to the extension, highlighting the destination view.
-- **Double-click conventions** — double-click a row opens it; double-click the titlebar toggles maximize (the titlebar half lands with item 43). Zero `dblclick` handlers today.
+- **Context menus beyond links** — right-click on tracker rows (stage/copy/delete), job cards (save/open/copy link), text selections. The existing link-only HTML menu (`tauri-bridge.js`) already has the right bones (role=menu, Escape/blur/click-out). *Promoted as item 94 ([plan](plans/94-desktop-feel-interactions.md)); the core already shipped in c5ad5f5, item 94 completes it.*
+- **File-drop affordance** — drop routing is smart (.eml → Find import, resumes → Resume view, postings → paste tab) but invisible until you drop; add a drag-enter veil ("Drop to import") keyed to the extension, highlighting the destination view. *Promoted as item 94 ([plan](plans/94-desktop-feel-interactions.md)); the core already shipped in c5ad5f5, item 94 completes it.*
+- **Double-click conventions** — double-click a row opens it; double-click the titlebar toggles maximize (the titlebar half lands with item 43). Zero `dblclick` handlers today. *Promoted as item 94 ([plan](plans/94-desktop-feel-interactions.md)); the core already shipped in c5ad5f5, item 94 completes it.*
 - **Keyboard-depth audit** — arrow navigation in menus/lists/dialogs, Escape layering (palette > dialog > menu), focus traps, focus-visible coverage (13 rules — verify every interactive control), ⌘F behavior, and window-state restore verification across platforms/monitors.
 - **Motion coverage verification** — `countTo` coverage across all stats, slight overshoot on transient surfaces (menus/toasts/dialogs), soft highlight on rows arriving from the auto-tailor queue.
 - **Sound-cue expansion** — opt-in toggle/undo/palette cues beyond the milestone tones (`sound.js`), staying very quiet.
@@ -87,6 +130,8 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - ★ **Posting lifecycle signals** — ghost-job/repost detection (live 90+ days, reappearing after vanishing), posting-change watchdog (content hash → "requirements changed"), posting-vanished detection ("likely filled", pairs with the shipped notifications).
 - ★ **Company ATS auto-discovery** — probe a company's career page to detect which ATS it runs and auto-add the board; turns watchlists (25) into automatic coverage. *Promoted as item 88 — see [plans/88-company-ats-auto-discovery.md](plans/88-company-ats-auto-discovery.md).*
 - **EU connector family** — Personio, Teamtailor, Homepage (the dominant European ATSes); extends item 19.
+- ★ **Company ATS auto-discovery** — probe a company's career page to detect which ATS it runs and auto-add the board; turns watchlists (25) into automatic coverage.
+- **EU connector family** — Personio, Teamtailor, Homepage (the dominant European ATSes); extends item 19. **Promoted as item 93** ([plan](plans/93-eu-connector-family.md)): Teamtailor and Pinpoint ship; Homerun has no keyless public feed, so it stays out.
 - **"More like this"** — similar jobs from one posting via the opt-in semantic search.
 - **Pay-transparency chip** — static reference data on salary-disclosure laws (CO/NY/CA/WA etc.) on job detail; belongs in item 41's pack.
 
@@ -166,4 +211,5 @@ A fourth pass. Each idea was checked against the code first, and anything that a
 - **Resume layout templates** — several ATS-safe layout templates to choose from when tailoring, keeping parsing clean; no layout templates exist.
 - **Customizable keyboard shortcuts** — rebind keybindings for common actions for power users; no shortcut remapping exists.
 - **Theme auto-scheduling** — switch themes automatically by time of day (day/night) on top of the 23 manual themes; no time-based scheduling exists.
+- **Hide saved and seen jobs in search** — Promoted as item 82: two opt-in filters in the Find panel, "Hide jobs I've saved" and "Hide jobs I've already seen", with an "N hidden · Show them" note and a "Saved" tag linking to the job. Plan: [plans/82-hide-saved-and-seen-jobs.md](plans/82-hide-saved-and-seen-jobs.md).
 - **Pico tone & verbosity setting** — let the person choose how much Pico speaks and how chatty he is, from quiet to lively; no tone/verbosity setting exists.

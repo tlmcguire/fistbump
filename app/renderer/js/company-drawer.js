@@ -68,8 +68,8 @@ window.CompanyDrawer = (() => {
 
     const historyBlock = (history) => {
       const jobs = history.jobs || [];
-      const apps = history.applications || [];
-      if (!jobs.length && !apps.length) {
+      const apps = history.dossierShown ? [] : history.applications || []; //the dossier above lists the applications
+      if (!jobs.length && !apps.length && !history.dossierShown) {
         return el("p", {class: "ink-2 company-drawer-empty",
           text: "No saved jobs or applications for this company yet."});
       }
@@ -91,6 +91,46 @@ window.CompanyDrawer = (() => {
             el("span", {class: "company-drawer-stage", text: app.status || "Saved"}),
             app.date_applied ? el("span", {class: "ink-2 company-drawer-date", text: String(app.date_applied).slice(0, 10)}) : null,
             app.archived_at ? el("span", {class: "company-drawer-archived", text: "Archived"}) : null))));
+      }
+      return section;
+    };
+
+    //Item 50: everything Fistbump holds about this company, from local data only: every application with its
+    //stage and stage moves, the notes, and the reflections written after interviews.
+    const dossierBlock = dossier => {
+      const apps = dossier?.applications || [];
+      const notes = dossier?.reflections || [];
+      if (!apps.length && !notes.length && !dossier?.watched) return null;
+      const day = value => String(value || "").slice(0, 10);
+      const openJob = jobId => { close(); window.JobPage?.open(jobId); };
+      const s = dossier.summary || {};
+      const parts = [
+        `${s.applications || 0} ${s.applications === 1 ? "application" : "applications"}`,
+        s.interviewing ? `${s.interviewing} interviewing` : "", s.offered ? `${s.offered} offered` : "",
+        s.rejected ? `${s.rejected} not moving forward` : "",
+        notes.length ? `${notes.length} ${notes.length === 1 ? "reflection" : "reflections"}` : "",
+      ].filter(Boolean);
+      const section = el("section", {class: "company-drawer-section company-dossier", "aria-label": "Dossier"});
+      section.append(el("h3", {text: "Dossier"}),
+        el("p", {class: "ink-2", text: `${parts.join(" · ")}${dossier.watched ? " · On your watchlist" : ""}`}));
+      for (const a of apps) {
+        section.append(el("div", {class: "company-dossier-app"},
+          el("div", {class: "company-dossier-line"},
+            el("button", {type: "button", class: "company-dossier-open", translate: "no", onclick: () => openJob(a.job_id), text: a.position_title || "Untitled role"}),
+            el("span", {class: "company-drawer-stage", text: a.status || "Saved"}),
+            a.archived ? el("span", {class: "company-drawer-archived", text: "Archived"}) : null,
+            a.next_step_date ? el("span", {class: "ink-2 company-drawer-date", text: `Next step ${day(a.next_step_date)}`}) : null),
+          (a.moves || []).length ? el("ol", {class: "company-dossier-moves ink-2"}, a.moves.map(m =>
+            el("li", {text: `${day(m.created_at)} · ${m.detail || "Stage changed"}`}))) : null,
+          a.notes ? el("p", {class: "ink-2 company-dossier-notes", text: a.notes.length > 200 ? `${a.notes.slice(0, 200)}…` : a.notes}) : null));
+      }
+      if (notes.length) {
+        section.append(el("h4", {text: "After your interviews"}), el("ul", {class: "company-drawer-list"}, notes.map(n =>
+          el("li", {},
+            el("span", {translate: "no", text: `${n.event_title || "Interview"} · ${day(n.event_at)}`}),
+            n.rating ? el("span", {class: "company-drawer-stage", text: `${n.rating}/5`}) : null,
+            n.study ? el("span", {class: "ink-2", text: `Study: ${n.study}`}) : null,
+            el("button", {type: "button", class: "company-dossier-open", onclick: () => { const a = apps.find(x => x.id === n.application_id); if (a) openJob(a.job_id); }, text: "Open job"})))));
       }
       return section;
     };
@@ -147,7 +187,7 @@ window.CompanyDrawer = (() => {
       el("div", {class: "company-drawer-head"},
         el("h2", {class: "visually-hidden", text: `Company: ${overview.company || company}`}),
         el("button", {type: "button", class: "company-drawer-close", "aria-label": "Close", onclick: close}, "×")),
-      identity, roles, historyBlock(overview.history || {}));
+      identity, dossierBlock(overview.dossier), roles, historyBlock({...(overview.history || {}), dossierShown: Boolean(overview.dossier?.applications?.length)}));
   };
 
   return {open, companyName};

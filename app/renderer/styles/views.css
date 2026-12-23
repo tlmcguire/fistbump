@@ -1213,3 +1213,8 @@ dialog.board-finder { width: min(560px, calc(100vw - 48px)); max-height: 86vh; o
 .board-finder-evidence { margin: 2px 0; padding-left: 18px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .board-finder-sample { overflow-wrap: anywhere; }
 .board-finder-done { font-size: 13px; }
+.company-dossier-app { padding: 6px 0; border-top: 1px dashed var(--rule); }
+.company-dossier-line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 13px; }
+.company-dossier-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.company-dossier-moves { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 12.5px; }
+.company-dossier-notes { margin: 4px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
