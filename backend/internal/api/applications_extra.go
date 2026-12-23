@@ -208,6 +208,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		eventsByApp[ev.ApplicationID] = append(eventsByApp[ev.ApplicationID], ev)
 	}
 
+	bySpeed, basis := buildBySpeed(apps, eventsByApp, s.postingStamps(ctx, apps))
 	labels := map[int64]string{}
 	if resumes, err := s.store.ListResumes(ctx); err == nil {
 		for _, rv := range resumes {
@@ -224,6 +225,8 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		ByResume        []resumeBucket     `json:"by_resume"`
 		TimeToResponse  responseSummary    `json:"time_to_response"`
 		TimeInStage     map[string]float64 `json:"time_in_stage"`
+		BySpeed         []speedBucket      `json:"by_speed"`
+		SpeedBasis      speedBasis         `json:"speed_basis"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
@@ -233,6 +236,8 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		ByResume:        buildByResume(apps, eventsByApp, labels),
 		TimeToResponse:  buildTimeToResponse(apps, eventsByApp),
 		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
+		BySpeed:         bySpeed,
+		SpeedBasis:      basis,
 	})
 	return nil
 }

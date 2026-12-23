@@ -1164,7 +1164,7 @@
 
       //the accessible fallback: the same numbers as a real table
       const headerRow = labels => el("tr", {}, labels.map(label => el("th", {text: label})));
-      const chartTable = (buckets, roles, resumes = []) => el("details", {class: "tr3-chart-table"},
+      const chartTable = (buckets, roles, resumes = [], speedRows = []) => el("details", {class: "tr3-chart-table"},
         el("summary", {text: "View as table"}),
         el("table", {},
           el("thead", {}, headerRow(["Week", "Applied", "Responded", "Rate"])),
@@ -1180,6 +1180,7 @@
             el("td", {text: String(r.applications)}),
             el("td", {text: String(r.responded)}),
             el("td", {text: pct(r.response_rate)}))))) : null,
+        speedTable(speedRows),
         resumes.length ? el("table", {},
           el("thead", {}, headerRow(["Resume", "Applications", "Responded", "Rate"])),
           el("tbody", {}, resumes.map(r => el("tr", {},
@@ -1188,9 +1189,52 @@
             el("td", {text: String(r.responded)}),
             el("td", {text: pct(r.response_rate)}))))) : null);
 
+      //item 79: response rate by days from the posting to the application. Bars show the rate, the
+      //label carries the counts; the insight needs 10+ applications and a clearly leading bucket.
+      const SPEED_LABELS = {"0": "Same day", "1-3": "1 to 3 days", "4-7": "4 to 7 days", "8-14": "8 to 14 days", "15+": "15 or more days"};
+      const SPEED_INSIGHTS = {
+        "0": "Your replies lean toward applications sent the same day the posting appeared.",
+        "1-3": "Your replies lean toward applications sent within 1 to 3 days of the posting.",
+        "4-7": "Your replies lean toward applications sent 4 to 7 days after the posting.",
+        "8-14": "Your replies lean toward applications sent 8 to 14 days after the posting.",
+        "15+": "Your replies lean toward applications sent 15 or more days after the posting.",
+      };
+      const speedInsight = speed => {
+        const total = speed.reduce((n, b) => n + b.applications, 0);
+        if (total < 10) return "Too few applications to call a pattern yet, so only the counts are shown.";
+        const ranked = speed.filter(b => b.applications >= 3).sort((a, b) => b.response_rate - a.response_rate);
+        if (ranked.length >= 2 && ranked[0].responded > 0 && ranked[0].response_rate - ranked[1].response_rate >= 0.15) {
+          return SPEED_INSIGHTS[ranked[0].bucket];
+        }
+        return "No timing stands out yet, so the numbers are shown without a conclusion.";
+      };
+      const speedBlock = (speed, excluded) => {
+        const max = Math.max(1, ...speed.map(b => b.applications));
+        return el("div", {class: "tr3-chart-block"},
+          el("h2", {class: "tr3-chart-title", text: "By speed to apply"}),
+          el("div", {class: "tr3-roles"}, speed.map(b => el("div", {class: "tr3-role-row"},
+            el("span", {class: "tr3-role-name", text: SPEED_LABELS[b.bucket] || b.bucket}),
+            el("span", {class: "tr3-role-bar"},
+              el("span", {class: "tr3-role-fill", style: `width: ${Math.round((b.applications / max) * 100)}%`})),
+            el("span", {class: "tr3-role-count", text: `${b.applications} · ${pct(b.response_rate)}`})))),
+          el("p", {class: "tr3-chart-note tr3-speed-insight", text: speedInsight(speed)}),
+          el("p", {class: "tr3-chart-note", text: "Days are counted from when a search first saw the posting, or when you saved the job."}),
+          excluded ? el("p", {class: "tr3-chart-note", text: excluded === 1
+            ? "1 application left out: no applied date or posting date to compare."
+            : `${excluded} applications left out: no applied date or posting date to compare.`}) : null);
+      };
+      const speedTable = speed => speed.length ? el("table", {class: "tr3-speed-table"},
+        el("thead", {}, headerRow(["Applied after", "Applications", "Responded", "Rate"])),
+        el("tbody", {}, speed.map(b => el("tr", {},
+          el("td", {text: SPEED_LABELS[b.bucket] || b.bucket}),
+          el("td", {text: String(b.applications)}),
+          el("td", {text: String(b.responded)}),
+          el("td", {text: pct(b.response_rate)}))))) : null;
+
       const drawCharts = () => {
         const timeline = statsData?.timeline || [];
         const roles = statsData?.by_role || [];
+        const speed = statsData?.by_speed || [];
         const resumes = statsData?.by_resume || [];
         //worth showing once there is something to compare: two versions, or a resume next to "none recorded"
         const showResumes = resumes.length > 1;
@@ -1212,10 +1256,11 @@
             el("h2", {class: "tr3-chart-title", text: "By resume version"}), resumeList(resumes),
             resumes.some(r => r.applications < 5)
               ? el("p", {class: "tr3-chart-note", text: "Rates on fewer than 5 applications move a lot with each reply."}) : null) : null,
+          speed.length ? speedBlock(speed, statsData.speed_basis?.excluded || 0) : null,
           el("p", {class: "tr3-chart-note", text: ttr.count
             ? `Average ${ttr.avg_days} days from applying to first response`
             : "First-response timing needs stage moves recorded in the history"}),
-          chartTable(timeline, roles, showResumes ? resumes : []));
+          chartTable(timeline, roles, showResumes ? resumes : [], speed));
       };
 
       const drawStats = () => {

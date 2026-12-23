@@ -136,6 +136,8 @@ Both ideas below were promoted together as item 66, [scam and sketchy-gig red fl
 - **Pay-transparency chip** — static reference data on salary-disclosure laws (CO/NY/CA/WA etc.) on job detail; belongs in item 41's pack.
 
 ### Personal intelligence (own data only)
+- ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data.
+- **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days." *Promoted as item 79; see [plans/79-time-to-apply-analytics.md](plans/79-time-to-apply-analytics.md).*
 - ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data. Promoted as item 67, [resume-version performance](plans/67-resume-version-performance.md) (shipped).
 - **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days."
 - **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing).

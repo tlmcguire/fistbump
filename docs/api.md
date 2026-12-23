@@ -291,6 +291,7 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `PUT /v1/reflections/{id}` | `{ "rating"?, "asked"?, "how_it_went"?, "study"? }`; the interview cannot change | `200` Reflection. `404` unknown id | UPDATE `interview_reflections` |
 | `DELETE /v1/reflections/{id}` | none | `204`. `404` unknown id | DELETE `interview_reflections` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage`, `by_speed`, `speed_basis` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `GET /v1/applications/goal` | none | `{ "goal": 5, "week": "2026-12-14", "applied": 3, "met": false, "streak": 2, "days": [{ "date": "2026-06-22", "count": 0, "level": 0 }] }` | Reads `goal.weekly_applications` from `settings` and counts applications (archived included) by the Monday (UTC) of `date_applied`. See the note below the table. |
 | `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `by_resume`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
@@ -330,6 +331,15 @@ or Offered; applications without a logged transition are excluded rather than gu
 `time_in_stage` averages how long applications spend in each stage, from the activity log;
 applications without a log fall back to `date_applied` and their current stage. Rates round to three
 decimals, days to one.
+
+`by_speed` (item 79) groups applications by whole days from the posting date to `date_applied`:
+`bucket` is `0` (same day), `1-3`, `4-7`, `8-14` or `15+`, with `applications`, `responded` (counted
+exactly as in `timeline`) and `response_rate`. Only non-empty buckets appear, shortest gap first. The
+posting date is the earliest time a saved search first saw the listing (`first_seen_at`), else the
+job's `created_at`; connectors' own posted dates are not stored, so they are not a source.
+`speed_basis` says what was used: `first_seen` and `job_saved` count the applications placed with
+each source, and `excluded` counts those left out for no `date_applied`, no posting date, or an
+application dated before the posting (a negative gap is excluded, never clamped).
 
 `POST /v1/applications/import` is the way in for an existing spreadsheet: a Fistbump CSV export
 re-imports cleanly, and unknown statuses default to `Saved` with a warning rather than failing the
