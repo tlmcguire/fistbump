@@ -17,6 +17,8 @@ JSON field names match column names in [schema.md](schema.md). The "DB" column l
 - stderr: logs. Request logs never include `Authorization` or request bodies for secret-bearing routes.
 - The process exits when stdin closes.
 
+**Other callers.** The command line ([cli.md](cli.md)) is a second front end for the agent routes (`/v1/agent/...`): it reads `.agent-endpoint.json` from the data directory, checks `X-Fistbump-Instance`, and sends a connection token created in Settings. It adds no routes.
+
 **Formats**
 - Integer ids. Dates are `YYYY-MM-DD`. Timestamps are RFC 3339 UTC.
 - SQL `NULL` is JSON `null`. JSON columns (`skills`, `target_positions`, and others) are JSON arrays.
@@ -124,6 +126,7 @@ The master resume is `profile` plus `experiences` plus `education`. One profile 
 | `POST /v1/resume/experiences` | Experience without read-only fields or `profile_id`. `company_name` and `job_title` required. A `null` `end_date` means the role is current. | `201` Experience. `sort_order` defaults to the next value. `409` if no profile exists. | INSERT `experiences` |
 | `PUT /v1/resume/experiences/{id}` | Experience fields (full replace) | Experience. `404` if missing. | UPDATE `experiences` |
 | `DELETE /v1/resume/experiences/{id}` | none | `204` | DELETE `experiences` |
+| `GET /v1/resume/health[?job_id=N]` | none | `{ "score": 0-100, "reasons": [{ "code", "message", "points" }], "job_id" }`. Deterministic, no model: contact details, summary, skills, date gaps, tense, bullet length, measurable results, ATS-hostile characters, and with `job_id` the posting's required skills. `score` is 100 minus the sum of `points`; reasons are ordered by points. `422` bad `job_id`, `404` unknown job | SELECT profile, experiences, jobs |
 | `GET /v1/resume/education` | none | `[Education]` ordered by `sort_order` | SELECT `education` |
 | `POST /v1/resume/education` | Education without read-only fields or `profile_id`. `institution` required. | `201` Education. `409` if no profile exists. | INSERT `education` |
 | `PUT /v1/resume/education/{id}` | Education fields (full replace) | Education | UPDATE `education` |
@@ -498,6 +501,8 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
+| `search.schedules_resume_on` | string: a local date `YYYY-MM-DD`, or `""` | `""` | No. With `search.schedules_paused` on, checks stay paused until that day, then resume on their own (the first check after the day starts, so a laptop that slept through it resumes on wake). Empty means paused until turned off. Item 56 |
+| `search.schedules_away_summary` | string: JSON `{ resumed_at, total_runs, missed: [{ search_id, name, runs, due_since }] }`, or `""` | `""` | No. Written when schedules resume (by date or by hand) and some checks had come due while paused; the app shows it as "While you were away" and clears it on Dismiss or the next pause |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
 | `intelligence.tailor` | string: `off`, `on`. When `on` (and learning is on), the on-device model reads a short profile of the person when it tailors. A remote provider never does, whatever this says. | `"on"` | No |
 | `intelligence.learning` | string: `off`, `on`. When `on`, the Intelligence page and startup learn from new jobs and applications. | `"on"` | No |

@@ -231,6 +231,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/resume/import/apply", s.resumeImportApply},
 		{"GET /v1/resume/preview", s.resumePreview},
 		{"GET /v1/resume/audit", s.resumeAudit},
+		{"GET /v1/resume/health", s.resumeHealth},
 		{"POST /v1/resume/export", s.resumeExport},
 		{"GET /v1/resumes", s.resumeList},
 		{"POST /v1/resumes", s.resumeCreate},
