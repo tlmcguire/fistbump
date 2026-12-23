@@ -3,4 +3,6 @@ package item103
 
 import "strings"
 
-func IsScam(text, domain string) bool { return strings.Contains(strings.ToLower(text), "training fee") || strings.Contains(domain, "@gmail.com") }
+func IsScam(text, domain string) bool {
+	return strings.Contains(strings.ToLower(text), "training fee") || strings.Contains(domain, "@gmail.com")
+}
