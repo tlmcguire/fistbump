@@ -126,6 +126,7 @@
       importText: (text) => call('resume:importText', text),
       importApply: (body) => call('resume:importApply', body),
       audit: (style) => call('resume:audit', style),
+      health: (jobId) => call('resume:health', jobId),
       export: (format, style) => call('resume:export', format, style),
       previewPdf: (style) => call('resume:previewPdf', style),
     },

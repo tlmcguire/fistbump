@@ -118,16 +118,16 @@ One master resume today. Make career tracks first-class: multiple master resumes
 - [ ] Tailoring and the library show resumes for the active track.
 - [ ] Version history stays per-resume within a track.
 
-### 53. Resume health score — effort M
+### 53. Resume health score — effort M — **shipped**
 `backend/internal/pdf/audit.go` ships a fit audit. Extend to a deterministic 0–100 health score with reasons: date gaps, tense consistency, bullet length, keyword density vs. the target posting, ATS-hostile patterns. Shown on the Resume view.
 **Build**
-- [ ] Deterministic checks in `analyze`/`pdf` (no model).
-- [ ] A score + reason list on the Resume view.
-- [ ] Keep the analysis inside the 1.5s budget (NFR-3).
+- [x] Deterministic checks in `analyze`/`pdf` (no model).
+- [x] A score + reason list on the Resume view.
+- [x] Keep the analysis inside the 1.5s budget (NFR-3).
 **Acceptance**
-- [ ] The score is reproducible for the same resume + posting.
-- [ ] Each deducted point has a visible reason.
-- [ ] Analysis stays under 1.5s on the reference hardware.
+- [x] The score is reproducible for the same resume + posting.
+- [x] Each deducted point has a visible reason.
+- [x] Analysis stays under 1.5s on the reference hardware.
 
 ### 54. Application answers library — effort M
 Cover-letter/Q&A drafts shipped as one-off text. Make them a durable asset: managed, versioned answers to common application questions (why this company, visa status, availability) that drafts can pull from.
