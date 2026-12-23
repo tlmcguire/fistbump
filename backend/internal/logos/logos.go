@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"io"
 	"net"
 	"net/http"
@@ -102,12 +103,13 @@ func safeClient() *http.Client {
 	}
 	return &http.Client{
 		Timeout: timeout,
-		Transport: &http.Transport{
+		// Not http.DefaultTransport, so it is recorded here (item 69).
+		Transport: outbound.Labeled("Company logos", outbound.Wrap(&http.Transport{
 			Proxy:               nil, // a proxy would connect on our behalf and skip the address check
 			DialContext:         dialer.DialContext,
 			TLSHandshakeTimeout: 4 * time.Second,
 			MaxIdleConnsPerHost: 2,
-		},
+		})),
 		// Sites often hop http to https and apex to www. The address check covers every hop.
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 || (req.URL.Scheme != "https" && req.URL.Scheme != "http") {

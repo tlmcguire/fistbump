@@ -53,6 +53,8 @@ The first time you open Fistbump, Pico walks you through a short setup: bring in
 
 Home shows what needs you today, your next seven days (follow-ups, interviews and closing dates), every job by stage, and new postings that match your target roles. Start with your resume.
 
+**Make Home your own.** Press **Edit layout** at the top right of Home. Every card is listed with **Move up**, **Move down**, **Pin to top** and **Hide**, all plain buttons you can reach with Tab, and each change is announced ("Moved Next 7 days to position 2 of 6"). You can also drag a card by its grip, but dragging is only a shortcut: nothing needs it. Hidden cards wait under **Hidden cards**, each with a **Restore** button, and **Reset to default** puts Home back exactly as it first looked. The greeting card holds the page's heading, so it can move but not hide. Press **Done** or Esc to leave. Nothing changes until you edit, the layout is saved on this computer as you go, and a card added in a later version appears in its usual place instead of being lost.
+
 ### 1. Build your master resume
 
 1. Click **Resume** in the navigation bar. The **Ready to tailor?** panel lists what is still missing; click **Add** beside an item to go straight to its field.
@@ -124,6 +126,7 @@ The comparison is deliberately forgiving, because a resume is not a list of ever
 1. Open the saved job and click **Tailor resume**.
 2. Pick the base resume if you want one other than your master resume, and click **Generate suggestions**. Before you generate, the page tells you how many required skills are already on your resume and which gap matters most.
 3. Your resume appears as a page with each suggestion in place: added words highlighted, removed words struck through, and a note in the margin saying why. **Accept** it, **Reject** it, or **Edit** it to write your own wording. The whole loop is on the keyboard: **J** and **K** (or the arrow keys) move between changes, **A** accepts, **R** rejects, **E** or **Enter** edits the focused change, **Esc** cancels, and **?** shows or hides the key list. While editing, **Esc** cancels and **⌘/Ctrl + Enter** saves. Nothing changes in your resume until you accept a suggestion.
+   - **With a screen reader:** each change is a named group that ends with its state (for example "Experience · Analyst: suggested change, Accepted"), and its buttons are named "Accept change 3", "Reject change 3" and "Edit change 3". While a model writes, the finished sentences of its draft are read out a few seconds apart, never word by word, and the wait screen says what it is doing once. Every decision is announced with the count ("Accepted. 3 of 12 decided"); the last one moves focus to **Build tailored resume**. Saving or cancelling an edit puts focus back on the change, and **Keyboard shortcuts** opens the key list and returns focus when it closes. Screen readers in browse mode keep single letters for themselves: press **Tab** to reach Accept, Reject and Edit on each change, or switch to focus mode to use the letters.
 4. When you have decided on all of them, click **Build tailored resume**.
 5. The **Changes** tab shows the differences against your base resume, and the **PDF preview** tab shows the PDF exactly as it will be saved.
 
@@ -234,13 +237,14 @@ Copy the folder back into the same place to restore your resume, saved jobs, app
 In **Settings**, under **Appearance & accessibility**, you can choose from 11 style themes, 12 monthly seasonal themes with custom offline SVG artwork, or **Auto (Current Month)** so the app automatically matches the current month. The rest mixes with any theme:
 
 - **Day or night**: every theme comes in Night, Darker (the panels turn to dark paper with light ink, for dark rooms) and Day. **Match system** follows your computer's light and dark appearance as it changes.
+- **Theme schedule**: switch between a **day theme** and a **night theme** on its own. **Set times** picks when day and night start (night can start after midnight, and a "day" can run overnight if you work nights); **Match system** uses the day theme while your computer is light and the night theme while it is dark. **Also switch Day and Night** turns the page to Day in the day part and to Night (or Darker, if you chose it) in the night part; turn it off to change only the theme. The switch happens on its own at the time you set, with a slow fade (none under Reduce motion), and catches up as soon as you come back to the window after the computer slept. A line under the choice says which theme is on now and until when. Picking a theme by hand from the swatches turns the schedule off, and Settings says so; choose Set times or Match system to turn it on again.
 - **Accent color**: the theme's own, or one of six for every theme.
 - **Paper**: cream, white, or tinted with the accent.
 - **Ink marks**: the hand-drawn underlines, circles and stars, or off.
 - **Navigation bar**: at the top of the window (the default) or at the bottom.
 - **Motion** offers Full, Gentle (short fades), None, and Match system. Match system responds when your computer’s reduced-motion preference changes. With reduced motion enabled, Windows and Linux use Gentle and macOS uses None.
 
-**Text size**, **Increase contrast** and **Underline links** apply across every theme. The **View** menu has Day or Night, the navigation bar and text size too.
+**Text size** (Small 90%, Default 100%, Large 115% or Larger 130%) scales the whole window together, so type, spacing and layout keep their proportions. A sample line under the setting shows the size and its percentage, the choice is remembered, and it is in place from the first moment the app opens. **Increase contrast** and **Underline links** apply across every theme. The **View** menu has Day or Night, the navigation bar and text size too.
 
 ## The menu bar
 
@@ -317,6 +321,10 @@ Use **Check catalog for updates** to refresh the catalog. Use the installed plug
 **Jobs → Tailored resumes** is every resume you have tailored. Search by job, company or any words in the resume, filter by Applied or Not applied yet, and pick one to see the PDF it would export.
 
 Open a reviewed tailored resume and choose **Export packet** to save a ZIP with the PDF, DOCX, listing snapshot, latest drafts, and a manifest linking the files to their Fistbump records. After you apply, choose **Attach packet** on the Tracker row to store the ZIP you used. **Packet ZIP** downloads the same bytes from your local data.
+
+## Command line
+
+For scripts, the `fistbump` command line searches, saves and exports through the running app, using a token from **Settings → Connected agents**. It never fetches a posting's page and never opens your data on its own. See [cli.md](cli.md).
 
 ## Small helpers
 

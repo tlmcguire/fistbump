@@ -177,6 +177,9 @@ func (s *Server) agentRouteTable() []agentRouteInfo {
 func (s *Server) registerAgentRoutes(mux *agentRouter) {
 	s.registerAgentWorkflow(mux)
 	s.agentRoute(mux, "GET /v1/agent/status", "", s.agentStatus)
+	s.agentRoute(mux, "GET /v1/agent/lock", "", s.agentLockStatus)
+	s.agentRoute(mux, "POST /v1/agent/lock/unlock", "", s.agentLockUnlock)
+	s.agentRoute(mux, "POST /v1/agent/lock/lock", "", s.agentLockEnd)
 	s.agentRoute(mux, "GET /v1/agent/sources", "", s.agentListSources)
 	s.agentRoute(mux, "POST /v1/agent/watchlist", "automate", s.agentWatchBoard)
 	s.agentRoute(mux, "POST /v1/agent/approvals/watch-board", "review", s.agentProposeWatchBoard)

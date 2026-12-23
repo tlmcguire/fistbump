@@ -84,3 +84,16 @@ func (s *Store) PurgeOrphanSearchSeen(ctx context.Context) (int64, error) {
 	n, _ := res.RowsAffected()
 	return n, nil
 }
+
+// PurgeOldPostingLifecycle removes posting_lifecycle rows no search has seen since before.
+// Item 68: the table grows with every posting any search returns; a year-old sighting
+// carries no signal worth keeping. It returns how many were removed.
+func (s *Store) PurgeOldPostingLifecycle(ctx context.Context, before time.Time) (int64, error) {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM posting_lifecycle WHERE last_seen_at < ?`,
+		before.UTC().Format(stampLayout))
+	if err != nil {
+		return 0, mapErr(err)
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}

@@ -27,7 +27,7 @@ const maxExportBytes = 512 << 20
 // at a table that comes earlier, so an import can insert in this order. settings is not
 // here — it is a key/value table handled separately.
 var exportTables = []string{
-	"profile", "experiences", "education", "resumes", "jobs", "revisions",
+	"profile", "experiences", "education", "career_tracks", "answers", "answer_versions", "resumes", "jobs", "revisions",
 	"suggestions", "tailored_resumes", "applications", "application_drafts", "interview_reflections",
 	"saved_searches", "search_shortlist", "search_profiles",
 }
@@ -447,6 +447,20 @@ func (s *Server) commitImport(ctx context.Context, data map[string]json.RawMessa
 			}
 			if skip {
 				continue
+			}
+			// A new database already holds the seeded "Main" track. While no resume uses it, the file's
+			// version replaces it, so a restore keeps a renamed default track.
+			if id, ok := row["id"].(float64); ok && table == "career_tracks" && id == 1 && existing[1] {
+				res, err := tx.ExecContext(ctx, `UPDATE career_tracks SET name = ?, created_at = COALESCE(?, created_at)
+					WHERE id = 1 AND name = 'Main' AND NOT EXISTS (SELECT 1 FROM resumes)`, row["name"], row["created_at"])
+				if err != nil {
+					rolledBack = true
+					return 0, 0, fmt.Errorf("import failed on %s: %w; nothing was changed", table, err)
+				}
+				if n, _ := res.RowsAffected(); n == 1 {
+					imported++
+					continue
+				}
 			}
 			if id, ok := row["id"].(float64); ok && existing[int64(id)] {
 				conflicts++

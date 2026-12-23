@@ -59,8 +59,18 @@ type ResumeVersion struct {
 	VersionLabel   string  `json:"version_label"`
 	TargetPosition *string `json:"target_position"`
 	Content        string  `json:"content,omitempty"`
+	TrackID        int64   `json:"track_id"`
 	CreatedAt      string  `json:"created_at"`
 	UpdatedAt      string  `json:"updated_at"`
+}
+
+// CareerTrack is a named lineage of saved resumes (item 52). Track 1 is the default and cannot be removed.
+type CareerTrack struct {
+	ID            int64  `json:"id"`
+	Name          string `json:"name"`
+	ResumeCount   int    `json:"resume_count"`
+	TailoredCount int    `json:"tailored_count"`
+	CreatedAt     string `json:"created_at"`
 }
 
 // CustomSection is a user-defined optional resume section (Projects, Certifications, Awards, etc.).
@@ -145,6 +155,31 @@ type Job struct {
 	TrashedAt         *string  `json:"trashed_at"`
 	// SavedByRule marks a job a saved-search auto-save rule intake (item 17).
 	SavedByRule bool `json:"saved_by_rule"`
+
+	// Lifecycle is the item 68 posting lifecycle signals of the job's board posting; nil when none apply.
+	Lifecycle *PostingLifecycle `json:"lifecycle,omitempty"`
+}
+
+// Posting lifecycle signals (item 68). Each is worked out from what searches have already
+// returned, never from an extra request.
+const (
+	SignalReposted            = "reposted"             // came back after vanishing or a long gap, or under a new ID
+	SignalLongLive            = "long_live"            // seen live for 90 days or more
+	SignalRequirementsChanged = "requirements_changed" // its parsed requirements changed recently
+	SignalVanished            = "vanished"             // a complete check that had it no longer returns it
+)
+
+// PostingLifecycle is what Fistbump has observed about one posting over time. Signals lists
+// the signals that apply now, in the order above; the timestamps say when each was observed.
+type PostingLifecycle struct {
+	Signals               []string `json:"signals"`
+	FirstSeenAt           string   `json:"first_seen_at"`
+	LastSeenAt            string   `json:"last_seen_at"`
+	LiveDays              int      `json:"live_days"`
+	RepostedAt            string   `json:"reposted_at,omitempty"`
+	RepostCount           int      `json:"repost_count,omitempty"`
+	RequirementsChangedAt string   `json:"requirements_changed_at,omitempty"`
+	VanishedAt            string   `json:"vanished_at,omitempty"`
 }
 
 // Revision is one round of suggestions for a job. The suggestions are read separately.
@@ -245,7 +280,7 @@ type Application struct {
 type ApplicationEvent struct {
 	ID            int64  `json:"id"`
 	ApplicationID int64  `json:"application_id"`
-	Kind          string `json:"kind"` // created, status, notes, resume_attached, pdf_exported, next_step, rejection_reason, archived, restored
+	Kind          string `json:"kind"` // created, status, notes, resume_attached, pdf_exported, next_step, rejection_reason, archived, restored, kit_exported
 	Detail        string `json:"detail"`
 	BatchID       string `json:"batch_id,omitempty"`
 	CreatedAt     string `json:"created_at"`

@@ -120,6 +120,9 @@ erDiagram
         text batch_id
         text created_at
     }
+    career_tracks {
+        int id PK
+        text name
     interview_reflections {
         int id PK
         int application_id FK
@@ -144,6 +147,7 @@ erDiagram
 | `experiences`, `education`, `resumes` | `profile` | CASCADE |
 | `applications` | `profile` | CASCADE |
 | `application_events` | `applications` | CASCADE |
+| `resumes.track_id` | `career_tracks` | no foreign key (added with ALTER TABLE); deleting a track moves its resumes to track 1 |
 | `interview_reflections` | `applications` | CASCADE (`event_id` has no foreign key: calendar plans are not exported) |
 | `revisions`, `tailored_resumes` | `jobs` | CASCADE |
 | `applications` | `jobs` | **RESTRICT**: a job with an application cannot be deleted |
@@ -392,6 +396,23 @@ Item 24, cross-search dedupe awareness, from `036_search_seen.sql`. One row per 
 
 Primary key: `(search_id, posting_key)`. Deleting a saved search cascades its rows away; the storage cleanup also runs a sweep that removes any orphan an older database may have left.
 
+### `posting_lifecycle`
+
+Item 68, posting lifecycle signals, from `042_posting_lifecycle.sql`. One row per posting key (the `search_seen` key) recording what every search that returned the posting has observed. Live searches and saved-search checks upsert a sighting for each posting they return; a complete saved-search check (no errors, not rate-limited, not partial, no further page, same keywords, work mode and companies as the check before) marks the postings its previous check had and it no longer returns as vanished. Nothing is fetched for it. The migration seeds rows from `search_seen` (earliest first sighting, latest last sighting per key) so postings searches have been seeing for months keep their age.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `posting_key` | TEXT | Primary key |
+| `role_key` | TEXT | NOT NULL, default `''`; `lower(company\|title\|location)` with spaces collapsed, `''` when company or title is unknown. Partial index where not empty; spots the same role under a new ID |
+| `first_seen_at`, `last_seen_at` | TEXT | UTC stamps, second precision. A repost under a new ID inherits the role's earliest `first_seen_at` |
+| `content_hash` | TEXT | NOT NULL, default `''`; SHA-256 of the parsed requirement lines and required/preferred tech skills, `''` when the text named none |
+| `requirements_changed_at` | TEXT | Nullable; set when a sighting's non-empty hash differs from the stored non-empty hash |
+| `reposted_at` | TEXT | Nullable; set when a key is seen again after vanishing or 21+ days unseen, or a new key's role matches a key that vanished or went quiet |
+| `repost_count` | INTEGER | NOT NULL, default 0 |
+| `vanished_at` | TEXT | Nullable; set by a complete check that no longer returns the posting (only if no search saw it after that check began), cleared by any later sighting |
+
+Storage cleanup deletes rows no search has seen for a year.
+
 ### Personal intelligence (`intel_signals`, `intel_skills`, `intel_preferences`, `intel_mutes`, `intel_wins`, `intel_meta`)
 
 From `037_intelligence.sql`. What Fistbump learns about the person's taste and skills. The pure-Go SQLite driver has no whole-file encryption, so each row keeps its content in a `sealed` BLOB: AES-256-GCM, nonce first, written by `internal/secure`. Only ids, kinds and timestamps are readable. The `dedupe` and `key_hash` columns hold keyed HMAC hashes, never the words they stand for.
@@ -428,3 +449,19 @@ Archived jobs are never collected. Cascades then remove the job's revisions, sug
 | Job_Postings | `jobs` |
 | Tailored_Resumes | `revisions`, `suggestions`, `tailored_resumes` |
 | Application_Pipeline | `applications` |
+
+### `outbound_log`
+
+Item 69, "What left my machine", from `043_outbound_log.sql`. One row per HTTP request that left this computer, written by `internal/outbound` (the backend's own requests) and by `POST /v1/outbound-log` (the desktop shell's). The file uses `CREATE TABLE IF NOT EXISTS` and is also in `cacheMigrations`, so it runs on every open. The writer keeps the newest 2000 rows. No column ever holds a query string, a body, a header, a key or a token.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | INTEGER | primary key, autoincrement; the trim keeps the newest 2000 ids |
+| `at` | TEXT | UTC, RFC 3339 with nanoseconds |
+| `host` | TEXT | NOT NULL; lower-case host name, no user info or port; indexed |
+| `path` | TEXT | path class: at most three plain-word segments, others `:id`, deeper paths `/…` |
+| `purpose` | TEXT | e.g. `AI provider`, `Job search: Greenhouse`, `Other` |
+| `method` | TEXT | HTTP method |
+| `status` | INTEGER | HTTP status, 0 when no answer came |
+| `sent`, `received` | INTEGER | body bytes; -1 when not known |
+| `failed` | INTEGER | 1 when the request or the response body failed |

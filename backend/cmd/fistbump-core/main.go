@@ -27,6 +27,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/cost"
 	"github.com/tlmcguire/fistbump/backend/internal/db"
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"github.com/tlmcguire/fistbump/backend/internal/pdf"
 	"github.com/tlmcguire/fistbump/backend/internal/secure"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -122,6 +123,11 @@ func run() error {
 	roundsCtx, stopRounds := context.WithCancel(context.Background())
 	defer stopRounds()
 
+	// Item 69: record every request that leaves this computer, before anything sends one.
+	outLog := outbound.NewLog(conn)
+	outLog.Start(roundsCtx)
+	outbound.Install(outLog.Record)
+
 	// Refresh cost-of-living, pay, tax, and benefits source citations in-app every 30 days.
 	cost.StartUpdater(roundsCtx, *dataDir, "")
 	// Refresh public ATS board catalog in-app every 30 days.
@@ -205,6 +211,7 @@ func run() error {
 	rand.Read(nonce)
 	instance := hex.EncodeToString(nonce)
 	handler := api.New(api.Config{
+		Outbound:      outLog,
 		AgentInstance: instance,
 		DataKey:       dataKey,
 		DataKeySource: keySource,
@@ -234,6 +241,8 @@ func run() error {
 	}
 	go handler.RunSavedSearchSchedules(roundsCtx)
 	go handler.RunJobAlertInbox(roundsCtx)
+	// Item 70: the database integrity check, at most once a day.
+	go handler.RunIntegrityCheck(roundsCtx)
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 
 	serveErr := make(chan error, 1)

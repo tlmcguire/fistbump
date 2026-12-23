@@ -136,26 +136,42 @@ async fn fetch(url: &str) -> Result<String, String> {
         .user_agent(concat!("Fistbump/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| format!("Could not start a connection: {e}"))?;
+    // Item 69: only the calendar's host is noted; its address is its password.
+    let noted_url = reqwest::Url::parse(&url)
+        .map(|u| crate::outbound::origin_only(&u))
+        .unwrap_or_default();
+    let noted = |status: u16, received: u64, failed: bool| {
+        crate::outbound::note(&noted_url, "Calendar feed", "GET", status, Some(0), Some(received), failed);
+    };
     let mut response = client.get(url).send().await.map_err(|_| {
+        noted(0, 0, true);
         "Could not reach that calendar. Check the address and your connection.".to_string()
     })?;
+    let status = response.status().as_u16();
     if !response.status().is_success() {
+        noted(status, 0, true);
         return Err(format!(
             "The calendar answered {}. The address may have been reset.",
             response.status()
         ));
     }
     let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|_| "The calendar stopped answering.".to_string())?
-    {
+    loop {
+        let chunk = match response.chunk().await {
+            Ok(Some(chunk)) => chunk,
+            Ok(None) => break,
+            Err(_) => {
+                noted(status, bytes.len() as u64, true);
+                return Err("The calendar stopped answering.".to_string());
+            }
+        };
         if chunk.len() > MAX_BYTES - bytes.len() {
+            noted(status, bytes.len() as u64, true);
             return Err("That calendar is too large to check.".into());
         }
         bytes.extend_from_slice(&chunk);
     }
+    noted(status, bytes.len() as u64, false);
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 

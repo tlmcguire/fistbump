@@ -3,6 +3,7 @@ pub mod calendar;
 pub mod commands;
 pub mod desktop;
 pub mod menus;
+pub mod outbound;
 pub mod relay;
 mod reset;
 pub mod routes;
