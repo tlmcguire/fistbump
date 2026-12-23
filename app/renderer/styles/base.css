@@ -647,6 +647,11 @@ label.sort select {
   color: var(--mark);
 }
 
+/*item 82: how many results the hide options left out, and the saved tag that opens its job */
+.result-hidden { margin: 0; font-size: 12px; color: var(--muted); }
+.result-hidden .link-button { font-size: 12px; font-weight: 500; }
+.result-state.result-saved[role="link"] { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
 .check-seen-row { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .check-seen { color: var(--muted); font-size: 12px; white-space: nowrap; }
 

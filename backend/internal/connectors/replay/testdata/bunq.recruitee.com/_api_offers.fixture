@@ -1,0 +1,3285 @@
+{
+ "offers": [
+  {
+   "dynamic_fields": [],
+   "location": "Paris, Île-de-France, France",
+   "position": 1682,
+   "careers_url": "https://careers.bunq.com/o/branch-manager-france",
+   "min_hours_per_week": "40",
+   "hybrid": true,
+   "city": "Paris",
+   "options_cv": "off",
+   "locations": [
+    {
+     "id": 39996,
+     "name": "Paris",
+     "state": "Île-de-France",
+     "country": "France",
+     "city": "Paris",
+     "translations": {
+      "en": {
+       "name": "Paris",
+       "city": "Paris",
+       "postal_code": null,
+       "street": null,
+       "note": null
+      }
+     },
+     "country_code": "FR",
+     "state_code": "IDF",
+     "postal_code": null,
+     "street": null,
+     "note": null
+    }
+   ],
+   "sharing_title": "Branch Manager, France",
+   "options_salutation": "off",
+   "published_at": "2026-12-15 10:26:39 UTC",
+   "close_at": null,
+   "title": "Branch Manager, France",
+   "education_code": "professional",
+   "country": "France",
+   "updated_at": "2026-12-18 16:00:57 UTC",
+   "state_code": "IDF",
+   "locations_question_required": true,
+   "salary": {
+    "max": null,
+    "min": null,
+    "period": null,
+    "currency": null
+   },
+   "open_questions": [
+    {
+     "id": 4565072,
+     "position": 1,
+     "options": {},
+     "required": true,
+     "body": "What country do you currently live in?",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What country do you currently live in?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565073,
+     "position": 2,
+     "options": {},
+     "required": false,
+     "body": "<p>For this role, we’re not sponsoring visas at the moment.</p>\n<p><br />But no worries, you can explore exciting opportunities in the Netherlands or Türkiye instead! Check them out at <strong><strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong></strong>🌍✨<br /></p>\n",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>For this role, we’re not sponsoring visas at the moment.</p>\n<p><br />But no worries, you can explore exciting opportunities in the Netherlands or Türkiye instead! Check them out at <strong><strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong></strong>🌍✨<br /></p>\n"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565074,
+     "position": 3,
+     "options": {},
+     "required": true,
+     "body": "Are you eligible to work in the country you're applying to, without requiring sponsorship or a visa?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Are you eligible to work in the country you're applying to, without requiring sponsorship or a visa?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037070,
+       "position": 0,
+       "body": "I do not require visa sponsorship",
+       "translations": {
+        "en": {
+         "body": "I do not require visa sponsorship"
+        }
+       }
+      },
+      {
+       "id": 7037071,
+       "position": 1,
+       "body": "I require visa sponsorship",
+       "translations": {
+        "en": {
+         "body": "I require visa sponsorship"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565075,
+     "position": 4,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565076,
+     "position": 5,
+     "options": {},
+     "required": true,
+     "body": "How do you assess your writing and speaking English skills?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you assess your writing and speaking English skills?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037072,
+       "position": 0,
+       "body": "Beginner",
+       "translations": {
+        "en": {
+         "body": "Beginner"
+        }
+       }
+      },
+      {
+       "id": 7037073,
+       "position": 1,
+       "body": "Intermediate",
+       "translations": {
+        "en": {
+         "body": "Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7037074,
+       "position": 2,
+       "body": "Upper Intermediate",
+       "translations": {
+        "en": {
+         "body": "Upper Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7037075,
+       "position": 3,
+       "body": "Advanced",
+       "translations": {
+        "en": {
+         "body": "Advanced"
+        }
+       }
+      },
+      {
+       "id": 7037076,
+       "position": 4,
+       "body": "Native",
+       "translations": {
+        "en": {
+         "body": "Native"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565077,
+     "position": 6,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /></strong></p><strong><p>🇫🇷 France: an indefinite contract. </p></strong>\n<p><strong><br /></strong><strong><br /></strong></p>\n\n\n<p><strong><br />💡 <strong>This role will be remote within the country you have applied to, but we'd love for you to join us in our Amsterdam office as well ✈️ You will spend the first 3 weeks of your onboarding in Amsterdam, and two weeks per quarter after 🌈</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>\n<p><br /></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /></strong></p><strong><p>🇫🇷 France: an indefinite contract. </p></strong>\n<p><strong><br /></strong><strong><br /></strong></p>\n\n\n<p><strong><br />💡 <strong>This role will be remote within the country you have applied to, but we'd love for you to join us in our Amsterdam office as well ✈️ You will spend the first 3 weeks of your onboarding in Amsterdam, and two weeks per quarter after 🌈</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>\n<p><br /></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565078,
+     "position": 7,
+     "options": {},
+     "required": true,
+     "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037077,
+       "position": 0,
+       "body": "Yes, I agree with the proposed setup.",
+       "translations": {
+        "en": {
+         "body": "Yes, I agree with the proposed setup."
+        }
+       }
+      },
+      {
+       "id": 7037078,
+       "position": 1,
+       "body": "No, I do not agree with the initial 3 weeks in Amsterdam office and then hybrid setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the initial 3 weeks in Amsterdam office and then hybrid setup"
+        }
+       }
+      },
+      {
+       "id": 7037079,
+       "position": 2,
+       "body": "No, I do not agree with the contract duration / setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the contract duration / setup"
+        }
+       }
+      },
+      {
+       "id": 7037080,
+       "position": 3,
+       "body": "No, I do not agree with the working hours setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the working hours setup"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565079,
+     "position": 8,
+     "options": {},
+     "required": true,
+     "body": "What are your salary expectations? (gross, annual, in EUR/GBP)",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What are your salary expectations? (gross, annual, in EUR/GBP)"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565080,
+     "position": 9,
+     "options": {},
+     "required": false,
+     "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, mentioning <strong>EUR </strong>or <strong>GBP</strong>!</p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, mentioning <strong>EUR </strong>or <strong>GBP</strong>!</p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565081,
+     "position": 10,
+     "options": {},
+     "required": true,
+     "body": "Have you previously worked at bunq?",
+     "kind": "boolean",
+     "translations": {
+      "en": {
+       "body": "Have you previously worked at bunq?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565082,
+     "position": 11,
+     "options": {},
+     "required": false,
+     "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4565083,
+     "position": 12,
+     "options": {},
+     "required": true,
+     "body": "How do you usually approach your work, its impact, and solving challenges?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you usually approach your work, its impact, and solving challenges?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037083,
+       "position": 0,
+       "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects",
+       "translations": {
+        "en": {
+         "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects"
+        }
+       }
+      },
+      {
+       "id": 7037084,
+       "position": 1,
+       "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed",
+       "translations": {
+        "en": {
+         "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed"
+        }
+       }
+      },
+      {
+       "id": 7037085,
+       "position": 2,
+       "body": "I work mostly on my own, support team goals, and deal with common issues",
+       "translations": {
+        "en": {
+         "body": "I work mostly on my own, support team goals, and deal with common issues"
+        }
+       }
+      },
+      {
+       "id": 7037086,
+       "position": 3,
+       "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes",
+       "translations": {
+        "en": {
+         "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes"
+        }
+       }
+      },
+      {
+       "id": 7037087,
+       "position": 4,
+       "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems",
+       "translations": {
+        "en": {
+         "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems"
+        }
+       }
+      },
+      {
+       "id": 7037088,
+       "position": 5,
+       "body": "I lead projects across teams, align people, and create tools that help others solve problems faster",
+       "translations": {
+        "en": {
+         "body": "I lead projects across teams, align people, and create tools that help others solve problems faster"
+        }
+       }
+      },
+      {
+       "id": 7037089,
+       "position": 6,
+       "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change",
+       "translations": {
+        "en": {
+         "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565084,
+     "position": 13,
+     "options": {},
+     "required": true,
+     "body": "Which of the following statements best describes your approach to using AI in a professional context?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which of the following statements best describes your approach to using AI in a professional context?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037090,
+       "position": 0,
+       "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment.",
+       "translations": {
+        "en": {
+         "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment."
+        }
+       }
+      },
+      {
+       "id": 7037091,
+       "position": 1,
+       "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks.",
+       "translations": {
+        "en": {
+         "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks."
+        }
+       }
+      },
+      {
+       "id": 7037092,
+       "position": 2,
+       "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team.",
+       "translations": {
+        "en": {
+         "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team."
+        }
+       }
+      },
+      {
+       "id": 7037093,
+       "position": 3,
+       "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI.",
+       "translations": {
+        "en": {
+         "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565085,
+     "position": 14,
+     "options": {},
+     "required": true,
+     "body": "How familiar and practised are you with being the primary named contact for a financial regulator?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How familiar and practised are you with being the primary named contact for a financial regulator?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037095,
+       "position": 0,
+       "body": "I've been the primary named contact for a regulator, including handling pushback and inspections",
+       "translations": {
+        "en": {
+         "body": "I've been the primary named contact for a regulator, including handling pushback and inspections"
+        }
+       }
+      },
+      {
+       "id": 7037096,
+       "position": 1,
+       "body": "I've worked closely with regulators as part of a team, and stepped in as the contact when needed",
+       "translations": {
+        "en": {
+         "body": "I've worked closely with regulators as part of a team, and stepped in as the contact when needed"
+        }
+       }
+      },
+      {
+       "id": 7037097,
+       "position": 2,
+       "body": "I've worked with regulators, but someone else was always the named contact",
+       "translations": {
+        "en": {
+         "body": "I've worked with regulators, but someone else was always the named contact"
+        }
+       }
+      },
+      {
+       "id": 7037123,
+       "position": 3,
+       "body": "I haven't worked directly with financial regulators",
+       "translations": {
+        "en": {
+         "body": "I haven't worked directly with financial regulators"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565086,
+     "position": 15,
+     "options": {},
+     "required": true,
+     "body": "How familiar and practised are you with delivering a regulated entity setup, license change or passporting project to a fixed regulatory deadline?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How familiar and practised are you with delivering a regulated entity setup, license change or passporting project to a fixed regulatory deadline?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037098,
+       "position": 0,
+       "body": "I've contributed to one without owning a workstream",
+       "translations": {
+        "en": {
+         "body": "I've contributed to one without owning a workstream"
+        }
+       }
+      },
+      {
+       "id": 7037099,
+       "position": 1,
+       "body": "I've led a major workstream within one",
+       "translations": {
+        "en": {
+         "body": "I've led a major workstream within one"
+        }
+       }
+      },
+      {
+       "id": 7037100,
+       "position": 2,
+       "body": "I've owned one end to end, including the full task register",
+       "translations": {
+        "en": {
+         "body": "I've owned one end to end, including the full task register"
+        }
+       }
+      },
+      {
+       "id": 7037101,
+       "position": 3,
+       "body": "I haven't worked on one",
+       "translations": {
+        "en": {
+         "body": "I haven't worked on one"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565087,
+     "position": 16,
+     "options": {},
+     "required": true,
+     "body": "How would you rate your practical proficiency with building AI agents or automations that handle recurring work?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How would you rate your practical proficiency with building AI agents or automations that handle recurring work?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037103,
+       "position": 0,
+       "body": "I've designed and run AI agents that replaced recurring manual work",
+       "translations": {
+        "en": {
+         "body": "I've designed and run AI agents that replaced recurring manual work"
+        }
+       }
+      },
+      {
+       "id": 7037104,
+       "position": 1,
+       "body": "I don't use AI tools in my work",
+       "translations": {
+        "en": {
+         "body": "I don't use AI tools in my work"
+        }
+       }
+      },
+      {
+       "id": 7037124,
+       "position": 2,
+       "body": "I use AI chat tools for answers and drafting, but haven't built anything",
+       "translations": {
+        "en": {
+         "body": "I use AI chat tools for answers and drafting, but haven't built anything"
+        }
+       }
+      },
+      {
+       "id": 7037125,
+       "position": 3,
+       "body": "I've built simple AI automations and use AI daily to research and draft",
+       "translations": {
+        "en": {
+         "body": "I've built simple AI automations and use AI daily to research and draft"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565088,
+     "position": 17,
+     "options": {},
+     "required": true,
+     "body": "Please indicate your proficiency in French (speaking, reading, writing):",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Please indicate your proficiency in French (speaking, reading, writing):"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037105,
+       "position": 0,
+       "body": "No proficiency - I do not speak or understand the language.",
+       "translations": {
+        "en": {
+         "body": "No proficiency - I do not speak or understand the language."
+        }
+       }
+      },
+      {
+       "id": 7037106,
+       "position": 1,
+       "body": "Basic - I can understand and use simple phrases; limited for work. (A1–A2)",
+       "translations": {
+        "en": {
+         "body": "Basic - I can understand and use simple phrases; limited for work. (A1–A2)"
+        }
+       }
+      },
+      {
+       "id": 7037107,
+       "position": 2,
+       "body": "Conversational - I can hold everyday conversations and handle routine tasks. (B1–B2)",
+       "translations": {
+        "en": {
+         "body": "Conversational - I can hold everyday conversations and handle routine tasks. (B1–B2)"
+        }
+       }
+      },
+      {
+       "id": 7037108,
+       "position": 3,
+       "body": "Fluent / Professional - I can work, present, write, and negotiate comfortably. (C1)",
+       "translations": {
+        "en": {
+         "body": "Fluent / Professional - I can work, present, write, and negotiate comfortably. (C1)"
+        }
+       }
+      },
+      {
+       "id": 7037109,
+       "position": 4,
+       "body": "Native / Bilingual - Mother tongue or equivalent; full professional and cultural fluency. (C2)",
+       "translations": {
+        "en": {
+         "body": "Native / Bilingual - Mother tongue or equivalent; full professional and cultural fluency. (C2)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4565089,
+     "position": 18,
+     "options": {},
+     "required": true,
+     "body": "How did you first hear about this role?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How did you first hear about this role?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7037110,
+       "position": 0,
+       "body": "I found it myself on bunq's careers website",
+       "translations": {
+        "en": {
+         "body": "I found it myself on bunq's careers website"
+        }
+       }
+      },
+      {
+       "id": 7037111,
+       "position": 1,
+       "body": "A current bunq employee told me about it",
+       "translations": {
+        "en": {
+         "body": "A current bunq employee told me about it"
+        }
+       }
+      },
+      {
+       "id": 7037112,
+       "position": 2,
+       "body": "A former bunq employee referred me",
+       "translations": {
+        "en": {
+         "body": "A former bunq employee referred me"
+        }
+       }
+      },
+      {
+       "id": 7037113,
+       "position": 3,
+       "body": "A bunq recruiter reached out to me",
+       "translations": {
+        "en": {
+         "body": "A bunq recruiter reached out to me"
+        }
+       }
+      },
+      {
+       "id": 7037114,
+       "position": 4,
+       "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)",
+       "translations": {
+        "en": {
+         "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)"
+        }
+       }
+      },
+      {
+       "id": 7037115,
+       "position": 5,
+       "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)",
+       "translations": {
+        "en": {
+         "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)"
+        }
+       }
+      },
+      {
+       "id": 7037116,
+       "position": 6,
+       "body": "News or media coverage",
+       "translations": {
+        "en": {
+         "body": "News or media coverage"
+        }
+       }
+      },
+      {
+       "id": 7037117,
+       "position": 7,
+       "body": "At an event where bunq was present",
+       "translations": {
+        "en": {
+         "body": "At an event where bunq was present"
+        }
+       }
+      },
+      {
+       "id": 7037118,
+       "position": 8,
+       "body": "Through my university (ad, newsletter, event)",
+       "translations": {
+        "en": {
+         "body": "Through my university (ad, newsletter, event)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "mailbox_email": "job.cmd65@bunq.recruitee.com",
+   "careers_apply_url": "https://careers.bunq.com/o/branch-manager-france/c/new",
+   "options_phone": "required",
+   "guid": "cmd65",
+   "experience_code": "experienced",
+   "company_name": "bunq",
+   "min_hours": 40,
+   "country_code": "FR",
+   "cover_image": null,
+   "slug": "branch-manager-france",
+   "created_at": "2026-12-10 16:12:27 UTC",
+   "locations_question": "What is your preferred work location?",
+   "description": "<p style=\"text-align:start;\">At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. In France, that means becoming a bank that's truly here, not just on paper.</p><p style=\"text-align:start;\">That's where you come in. As our&nbsp;<strong>Branch Manager, France</strong>, you'll lead our switch to a full French branch and be the person the French regulator knows by name. You'll hold the accountability that AI can't: your name on the branch, the relationship with the regulator, and the calls that don't have a rulebook answer. This is a first-line role with no commercial mandate, so your focus is getting the branch live and keeping it compliant.</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><strong>Take Ownership 🚀</strong></p><p style=\"text-align:start;\">You'll turn France into a full local branch and keep it running smoothly. Here's how you'll do it:</p><ul><li><p>Deliver France's switch to a full branch, owning the full task plan through to sign-off from Compliance and Risk. </p></li><li><p>Be the named contact for the ACPR, build the relationship early, and localize our AML framework through gap analysis with our local Head of Legal and Compliance. </p></li><li><p>Design the branch's regulatory reporting as automated AI workflows with human checks built in, and train the local team on the setup.</p></li></ul>",
+   "sharing_description": "At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. In France, that means becoming a bank that's truly here, not just on paper. ",
+   "options_photo": "off",
+   "sharing_image": null,
+   "max_hours": 40,
+   "location_question_visible": false,
+   "locations_question_type": "single_choice",
+   "remote": false,
+   "tags": [],
+   "state_name": "Île-de-France",
+   "max_hours_per_week": "40",
+   "highlight": null,
+   "on_site": false,
+   "id": 2867588,
+   "employment_type_code": "fulltime_permanent",
+   "category_code": "banking",
+   "translations": {
+    "en": {
+     "description": "<p style=\"text-align:start;\">At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. In France, that means becoming a bank that's truly here, not just on paper.</p><p style=\"text-align:start;\">That's where you come in. As our&nbsp;<strong>Branch Manager, France</strong>, you'll lead our switch to a full French branch and be the person the French regulator knows by name. You'll hold the accountability that AI can't: your name on the branch, the relationship with the regulator, and the calls that don't have a rulebook answer. This is a first-line role with no commercial mandate, so your focus is getting the branch live and keeping it compliant.</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><strong>Take Ownership 🚀</strong></p><p style=\"text-align:start;\">You'll turn France into a full local branch and keep it running smoothly. Here's how you'll do it:</p><ul><li><p>Deliver France's switch to a full branch, owning the full task plan through to sign-off from Compliance and Risk. </p></li><li><p>Be the named contact for the ACPR, build the relationship early, and localize our AML framework through gap analysis with our local Head of Legal and Compliance. </p></li><li><p>Design the branch's regulatory reporting as automated AI workflows with human checks built in, and train the local team on the setup.</p></li></ul>",
+     "title": "Branch Manager, France",
+     "highlight": null,
+     "requirements": "<ul><li><p>You've been the primary named contact for a financial regulator, and know what the ACPR expects in practice.</p></li><li><p>You've delivered a regulated entity setup, license change or passporting project to a hard external deadline.</p></li><li><p>You know French AML/CFT requirements in depth, and can turn requirements into controls through gap analysis.</p></li><li><p>You build AI agents and automated workflows that do recurring work, and you critically check what they produce.</p></li><li><p>You speak French fluently, as all regulator meetings are held in French.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>We give you the space and the tools you need to succeed 💪<br>🤟 Great, international colleagues who share your mindset<br>🌟 Make lasting impact by working on complex &amp; exciting challenges<br>👩‍💻 Remote setup: after 3 weeks onboarding in Amsterdam office, work 2 weeks a quarter in AMS - the rest of time you can work in France.<br>📚 We support growth with bunq Academy and €1500 annual learning budget<br>🚌 Travel expenses are covered for Amsterdam headquarters visits<br>💻 A MacBook so you can Get Shit Done with us<br>💸 Monthly contribution to your phone and internet bills (for countries not listed below)<br>🧘 €60 monthly allowance that rolls over monthly and resets annually, replacing the phone/internet line above <br>🍹 Frequent epic events, including an annual bunq weekend away</p><p style=\"min-height: 1.7em;\"></p><p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace.</em></p><p style=\"min-height: 1.7em;\"></p>",
+     "sharing_image": null,
+     "sharing_title": "Branch Manager, France",
+     "sharing_description": "At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. In France, that means becoming a bank that's truly here, not just on paper. ",
+     "locations_question": "What is your preferred work location?"
+    }
+   },
+   "options_title": "off",
+   "status": "published",
+   "postal_code": null,
+   "department": "Support & Operations",
+   "requirements": "<ul><li><p>You've been the primary named contact for a financial regulator, and know what the ACPR expects in practice.</p></li><li><p>You've delivered a regulated entity setup, license change or passporting project to a hard external deadline.</p></li><li><p>You know French AML/CFT requirements in depth, and can turn requirements into controls through gap analysis.</p></li><li><p>You build AI agents and automated workflows that do recurring work, and you critically check what they produce.</p></li><li><p>You speak French fluently, as all regulator meetings are held in French.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>We give you the space and the tools you need to succeed 💪<br>🤟 Great, international colleagues who share your mindset<br>🌟 Make lasting impact by working on complex &amp; exciting challenges<br>👩‍💻 Remote setup: after 3 weeks onboarding in Amsterdam office, work 2 weeks a quarter in AMS - the rest of time you can work in France.<br>📚 We support growth with bunq Academy and €1500 annual learning budget<br>🚌 Travel expenses are covered for Amsterdam headquarters visits<br>💻 A MacBook so you can Get Shit Done with us<br>💸 Monthly contribution to your phone and internet bills (for countries not listed below)<br>🧘 €60 monthly allowance that rolls over monthly and resets annually, replacing the phone/internet line above <br>🍹 Frequent epic events, including an annual bunq weekend away</p><p style=\"min-height: 1.7em;\"></p><p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace.</em></p><p style=\"min-height: 1.7em;\"></p>",
+   "options_cover_letter": "off"
+  },
+  {
+   "dynamic_fields": [],
+   "location": "Amsterdam, Noord-Holland, Netherlands",
+   "position": 1679,
+   "careers_url": "https://careers.bunq.com/o/finance-ai-automation-analyst",
+   "min_hours_per_week": "40",
+   "hybrid": true,
+   "city": "Amsterdam",
+   "options_cv": "off",
+   "locations": [
+    {
+     "id": 39979,
+     "name": "Amsterdam",
+     "state": "Noord-Holland",
+     "country": "Netherlands",
+     "city": "Amsterdam",
+     "translations": {
+      "en": {
+       "name": "Amsterdam",
+       "city": "Amsterdam",
+       "postal_code": null,
+       "street": null,
+       "note": null
+      }
+     },
+     "country_code": "NL",
+     "state_code": "NH",
+     "postal_code": null,
+     "street": null,
+     "note": null
+    }
+   ],
+   "sharing_title": "Finance AI & Automation Analyst",
+   "options_salutation": "off",
+   "published_at": "2026-12-09 10:27:30 UTC",
+   "close_at": null,
+   "title": "Finance AI & Automation Analyst",
+   "education_code": "professional",
+   "country": "Netherlands",
+   "updated_at": "2026-12-18 16:11:32 UTC",
+   "state_code": "NH",
+   "locations_question_required": true,
+   "salary": {
+    "max": null,
+    "min": null,
+    "period": null,
+    "currency": null
+   },
+   "open_questions": [
+    {
+     "id": 4559911,
+     "position": 1,
+     "options": {},
+     "required": true,
+     "body": "What country do you currently live in?",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What country do you currently live in?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559912,
+     "position": 2,
+     "options": {},
+     "required": false,
+     "body": "<p>💡 Each country has different rules for eligibility to work without requiring sponsorship.</p>\n<p><br />🇳🇱 <strong>Netherlands</strong>: You must be a Dutch/EU/EEA/Swiss citizen, or hold a valid Dutch residence permit with full work rights (e.g., refugee status, spousal visa, or permanent residence).<br /></p>\n\n<p><br /><strong>For this role, we are not sponsoring visas at the moment. But take a look at <strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong>- you might find another exciting role that’s a great fit! <strong>🌈</strong></strong></p>\n<p><strong><br /></strong><br /></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>💡 Each country has different rules for eligibility to work without requiring sponsorship.</p>\n<p><br />🇳🇱 <strong>Netherlands</strong>: You must be a Dutch/EU/EEA/Swiss citizen, or hold a valid Dutch residence permit with full work rights (e.g., refugee status, spousal visa, or permanent residence).<br /></p>\n\n<p><br /><strong>For this role, we are not sponsoring visas at the moment. But take a look at <strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong>- you might find another exciting role that’s a great fit! <strong>🌈</strong></strong></p>\n<p><strong><br /></strong><br /></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559913,
+     "position": 3,
+     "options": {},
+     "required": true,
+     "body": "Which visa situation fits you best?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which visa situation fits you best?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028661,
+       "position": 0,
+       "body": "NL: I am a EU/EEA/Swiss citizen",
+       "translations": {
+        "en": {
+         "body": "NL: I am a EU/EEA/Swiss citizen"
+        }
+       }
+      },
+      {
+       "id": 7028662,
+       "position": 1,
+       "body": "NL: I am on a spousal visa / search year visa / under the reduced salary criterion",
+       "translations": {
+        "en": {
+         "body": "NL: I am on a spousal visa / search year visa / under the reduced salary criterion"
+        }
+       }
+      },
+      {
+       "id": 7028663,
+       "position": 2,
+       "body": "NL: I require visa sponsorship and I am under 29 years of age",
+       "translations": {
+        "en": {
+         "body": "NL: I require visa sponsorship and I am under 29 years of age"
+        }
+       }
+      },
+      {
+       "id": 7028664,
+       "position": 3,
+       "body": "NL: I require visa sponsorship and I am over 29 years of age",
+       "translations": {
+        "en": {
+         "body": "NL: I require visa sponsorship and I am over 29 years of age"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559914,
+     "position": 4,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559915,
+     "position": 5,
+     "options": {},
+     "required": true,
+     "body": "How do you assess your writing and speaking English skills?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you assess your writing and speaking English skills?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028665,
+       "position": 0,
+       "body": "Beginner",
+       "translations": {
+        "en": {
+         "body": "Beginner"
+        }
+       }
+      },
+      {
+       "id": 7028666,
+       "position": 1,
+       "body": "Intermediate",
+       "translations": {
+        "en": {
+         "body": "Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7028667,
+       "position": 2,
+       "body": "Upper Intermediate",
+       "translations": {
+        "en": {
+         "body": "Upper Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7028668,
+       "position": 3,
+       "body": "Advanced",
+       "translations": {
+        "en": {
+         "body": "Advanced"
+        }
+       }
+      },
+      {
+       "id": 7028669,
+       "position": 4,
+       "body": "Native",
+       "translations": {
+        "en": {
+         "body": "Native"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559916,
+     "position": 6,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /><br />🇳🇱 Netherlands: A first contract of 9 months, extended with a second contract of 12 months, followed by an indefinite contract. <br /><br />💡 For the first 3 months, all new hires are required to be in the office 5 days a week to complete the onboarding process, get to know everyone, and immerse <strong>themselves in the culture of bunq. After that, the work arrangement will be hybrid, with 3 days in the office and 2 days working from home.</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /><br />🇳🇱 Netherlands: A first contract of 9 months, extended with a second contract of 12 months, followed by an indefinite contract. <br /><br />💡 For the first 3 months, all new hires are required to be in the office 5 days a week to complete the onboarding process, get to know everyone, and immerse <strong>themselves in the culture of bunq. After that, the work arrangement will be hybrid, with 3 days in the office and 2 days working from home.</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559917,
+     "position": 7,
+     "options": {},
+     "required": true,
+     "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028670,
+       "position": 0,
+       "body": "Yes, I agree with the proposed setup.",
+       "translations": {
+        "en": {
+         "body": "Yes, I agree with the proposed setup."
+        }
+       }
+      },
+      {
+       "id": 7028671,
+       "position": 1,
+       "body": "No, I do not agree with the initial in-office and then hybrid setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the initial in-office and then hybrid setup"
+        }
+       }
+      },
+      {
+       "id": 7028672,
+       "position": 2,
+       "body": "No, I do not agree with the contract duration / setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the contract duration / setup"
+        }
+       }
+      },
+      {
+       "id": 7028673,
+       "position": 3,
+       "body": "No, I do not agree with the working hours setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the working hours setup"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559918,
+     "position": 8,
+     "options": {},
+     "required": true,
+     "body": "What are your salary expectations? (gross, annual, in EUR)",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What are your salary expectations? (gross, annual, in EUR)"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559919,
+     "position": 9,
+     "options": {},
+     "required": false,
+     "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, in <strong>EUR</strong>!</p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, in <strong>EUR</strong>!</p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559920,
+     "position": 10,
+     "options": {},
+     "required": true,
+     "body": "Have you previously worked at bunq?",
+     "kind": "boolean",
+     "translations": {
+      "en": {
+       "body": "Have you previously worked at bunq?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559921,
+     "position": 11,
+     "options": {},
+     "required": false,
+     "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc</em><em>. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc</em><em>. This is part of our commitment to a secure and trustworthy workplace</em></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559922,
+     "position": 12,
+     "options": {},
+     "required": true,
+     "body": "How do you usually approach your work, its impact, and solving challenges?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you usually approach your work, its impact, and solving challenges?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028676,
+       "position": 0,
+       "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects",
+       "translations": {
+        "en": {
+         "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects"
+        }
+       }
+      },
+      {
+       "id": 7028677,
+       "position": 1,
+       "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed",
+       "translations": {
+        "en": {
+         "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed"
+        }
+       }
+      },
+      {
+       "id": 7028678,
+       "position": 2,
+       "body": "I work mostly on my own, support team goals, and deal with common issues",
+       "translations": {
+        "en": {
+         "body": "I work mostly on my own, support team goals, and deal with common issues"
+        }
+       }
+      },
+      {
+       "id": 7028679,
+       "position": 3,
+       "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes",
+       "translations": {
+        "en": {
+         "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes"
+        }
+       }
+      },
+      {
+       "id": 7028680,
+       "position": 4,
+       "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems",
+       "translations": {
+        "en": {
+         "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems"
+        }
+       }
+      },
+      {
+       "id": 7028681,
+       "position": 5,
+       "body": "I lead projects across teams, align people, and create tools that help others solve problems faster",
+       "translations": {
+        "en": {
+         "body": "I lead projects across teams, align people, and create tools that help others solve problems faster"
+        }
+       }
+      },
+      {
+       "id": 7028682,
+       "position": 6,
+       "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change",
+       "translations": {
+        "en": {
+         "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559923,
+     "position": 13,
+     "options": {},
+     "required": true,
+     "body": "Which of the following statements best describes your approach to using AI in a professional context?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which of the following statements best describes your approach to using AI in a professional context?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028683,
+       "position": 0,
+       "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment.",
+       "translations": {
+        "en": {
+         "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment."
+        }
+       }
+      },
+      {
+       "id": 7028684,
+       "position": 1,
+       "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks.",
+       "translations": {
+        "en": {
+         "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks."
+        }
+       }
+      },
+      {
+       "id": 7028685,
+       "position": 2,
+       "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team.",
+       "translations": {
+        "en": {
+         "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team."
+        }
+       }
+      },
+      {
+       "id": 7028686,
+       "position": 3,
+       "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI.",
+       "translations": {
+        "en": {
+         "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559924,
+     "position": 14,
+     "options": {},
+     "required": true,
+     "body": "How familiar and practised are you with building financial models or automations in code (e.g. Python, SQL)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How familiar and practised are you with building financial models or automations in code (e.g. Python, SQL)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028687,
+       "position": 0,
+       "body": "I've built financial models in Excel only",
+       "translations": {
+        "en": {
+         "body": "I've built financial models in Excel only"
+        }
+       }
+      },
+      {
+       "id": 7028688,
+       "position": 1,
+       "body": "I've built and maintained financial models or automations in code that others rely on",
+       "translations": {
+        "en": {
+         "body": "I've built and maintained financial models or automations in code that others rely on"
+        }
+       }
+      },
+      {
+       "id": 7028689,
+       "position": 2,
+       "body": "I've built financial models or automations in code for projects, studies or my team",
+       "translations": {
+        "en": {
+         "body": "I've built financial models or automations in code for projects, studies or my team"
+        }
+       }
+      },
+      {
+       "id": 7028690,
+       "position": 3,
+       "body": "I haven't built financial models or automations",
+       "translations": {
+        "en": {
+         "body": "I haven't built financial models or automations"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559925,
+     "position": 15,
+     "options": {},
+     "required": true,
+     "body": "How would you rate your practical proficiency with building AI tools or workflows (e.g. Claude Code projects, AI agents, MCP servers)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How would you rate your practical proficiency with building AI tools or workflows (e.g. Claude Code projects, AI agents, MCP servers)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028691,
+       "position": 0,
+       "body": "I've built AI tools or workflows that others use",
+       "translations": {
+        "en": {
+         "body": "I've built AI tools or workflows that others use"
+        }
+       }
+      },
+      {
+       "id": 7028692,
+       "position": 1,
+       "body": "I've built simple AI workflows or automations for my own work",
+       "translations": {
+        "en": {
+         "body": "I've built simple AI workflows or automations for my own work"
+        }
+       }
+      },
+      {
+       "id": 7028693,
+       "position": 2,
+       "body": "I use AI chat tools, but haven't built anything with them",
+       "translations": {
+        "en": {
+         "body": "I use AI chat tools, but haven't built anything with them"
+        }
+       }
+      },
+      {
+       "id": 7028694,
+       "position": 3,
+       "body": "I don't use AI tools",
+       "translations": {
+        "en": {
+         "body": "I don't use AI tools"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559926,
+     "position": 16,
+     "options": {},
+     "required": true,
+     "body": "How familiar are you with how interest rates affect a bank's income and deposits?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How familiar are you with how interest rates affect a bank's income and deposits?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028696,
+       "position": 0,
+       "body": "I've modeled or analyzed it professionally",
+       "translations": {
+        "en": {
+         "body": "I've modeled or analyzed it professionally"
+        }
+       }
+      },
+      {
+       "id": 7032234,
+       "position": 1,
+       "body": "I've built a model or scenario analysis on it in my studies or projects",
+       "translations": {
+        "en": {
+         "body": "I've built a model or scenario analysis on it in my studies or projects"
+        }
+       }
+      },
+      {
+       "id": 7032235,
+       "position": 2,
+       "body": "I'm not familiar with it",
+       "translations": {
+        "en": {
+         "body": "I'm not familiar with it"
+        }
+       }
+      },
+      {
+       "id": 7032236,
+       "position": 3,
+       "body": "I understand the theory, but haven't modeled it",
+       "translations": {
+        "en": {
+         "body": "I understand the theory, but haven't modeled it"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559928,
+     "position": 17,
+     "options": {},
+     "required": true,
+     "body": "How did you first hear about this role?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How did you first hear about this role?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028703,
+       "position": 0,
+       "body": "I found it myself on bunq's careers website",
+       "translations": {
+        "en": {
+         "body": "I found it myself on bunq's careers website"
+        }
+       }
+      },
+      {
+       "id": 7028704,
+       "position": 1,
+       "body": "A current bunq employee told me about it",
+       "translations": {
+        "en": {
+         "body": "A current bunq employee told me about it"
+        }
+       }
+      },
+      {
+       "id": 7028705,
+       "position": 2,
+       "body": "A former bunq employee referred me",
+       "translations": {
+        "en": {
+         "body": "A former bunq employee referred me"
+        }
+       }
+      },
+      {
+       "id": 7028706,
+       "position": 3,
+       "body": "A bunq recruiter reached out to me",
+       "translations": {
+        "en": {
+         "body": "A bunq recruiter reached out to me"
+        }
+       }
+      },
+      {
+       "id": 7028707,
+       "position": 4,
+       "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)",
+       "translations": {
+        "en": {
+         "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)"
+        }
+       }
+      },
+      {
+       "id": 7028708,
+       "position": 5,
+       "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)",
+       "translations": {
+        "en": {
+         "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)"
+        }
+       }
+      },
+      {
+       "id": 7028709,
+       "position": 6,
+       "body": "News or media coverage",
+       "translations": {
+        "en": {
+         "body": "News or media coverage"
+        }
+       }
+      },
+      {
+       "id": 7028710,
+       "position": 7,
+       "body": "At an event where bunq was present",
+       "translations": {
+        "en": {
+         "body": "At an event where bunq was present"
+        }
+       }
+      },
+      {
+       "id": 7028711,
+       "position": 8,
+       "body": "Through my university (ad, newsletter, event)",
+       "translations": {
+        "en": {
+         "body": "Through my university (ad, newsletter, event)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "mailbox_email": "job.cpbnl@bunq.recruitee.com",
+   "careers_apply_url": "https://careers.bunq.com/o/finance-ai-automation-analyst/c/new",
+   "options_phone": "required",
+   "guid": "cpbnl",
+   "experience_code": "experienced",
+   "company_name": "bunq",
+   "min_hours": 40,
+   "country_code": "NL",
+   "cover_image": null,
+   "slug": "finance-ai-automation-analyst",
+   "created_at": "2026-12-08 20:56:42 UTC",
+   "locations_question": "What is your preferred work location?",
+   "description": "<p style=\"text-align:start;\">At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. The savings rates our users see depend on getting our numbers right, and on getting them fast. That's why our Finance team runs AI-first.</p><p style=\"text-align:start;\">That's where you come in. As our&nbsp;<strong>Finance AI &amp; Automation Analyst</strong>&nbsp;specialist, you'll own the model behind our net interest income (NII), turn rate decisions into clear numbers for Product and management, and automate how Finance works. AI does a lot of the work here, but setting the assumptions and making sure it never uses the wrong numbers is your job.</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><strong>Take Ownership 🚀</strong></p><p style=\"text-align:start;\">You'll own the numbers behind our savings rates, and the automation that produces them. Here's how you'll do it:</p><ul><li><p>Own our NII model, deliver the weekly budget vs. actual analysis and the monthly forecast, and explain the numbers so Product and management can act on them.</p></li><li><p>Turn savings rate scenarios into their effect on income, deposits and the leverage ratio, and give Finance's sign-off on unit economics proposals.</p></li><li><p>Build and maintain Finance's AI and automation, from the NII model's code to our Finance MCP server, and check every number it produces. </p></li></ul>",
+   "sharing_description": "At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. The savings rates our users see depend on getting our numbers right, and on ",
+   "options_photo": "off",
+   "sharing_image": null,
+   "max_hours": 40,
+   "location_question_visible": false,
+   "locations_question_type": "single_choice",
+   "remote": false,
+   "tags": [],
+   "state_name": "Noord-Holland",
+   "max_hours_per_week": "40",
+   "highlight": null,
+   "on_site": false,
+   "id": 2861327,
+   "employment_type_code": "fulltime_permanent",
+   "category_code": "banking",
+   "translations": {
+    "en": {
+     "description": "<p style=\"text-align:start;\">At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. The savings rates our users see depend on getting our numbers right, and on getting them fast. That's why our Finance team runs AI-first.</p><p style=\"text-align:start;\">That's where you come in. As our&nbsp;<strong>Finance AI &amp; Automation Analyst</strong>&nbsp;specialist, you'll own the model behind our net interest income (NII), turn rate decisions into clear numbers for Product and management, and automate how Finance works. AI does a lot of the work here, but setting the assumptions and making sure it never uses the wrong numbers is your job.</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><strong>Take Ownership 🚀</strong></p><p style=\"text-align:start;\">You'll own the numbers behind our savings rates, and the automation that produces them. Here's how you'll do it:</p><ul><li><p>Own our NII model, deliver the weekly budget vs. actual analysis and the monthly forecast, and explain the numbers so Product and management can act on them.</p></li><li><p>Turn savings rate scenarios into their effect on income, deposits and the leverage ratio, and give Finance's sign-off on unit economics proposals.</p></li><li><p>Build and maintain Finance's AI and automation, from the NII model's code to our Finance MCP server, and check every number it produces. </p></li></ul>",
+     "title": "Finance AI & Automation Analyst",
+     "highlight": null,
+     "requirements": "<ul><li><p>You have a strong grasp of finance, and can judge the commercial trade-offs behind rate decisions.</p></li><li><p>You build models and automations in code yourself (e.g. Python, SQL, Claude Code), and you never take AI output at face value.</p></li><li><p>You pick up new concepts fast, from new AI tools to new treasury topics.</p></li><li><p>You explain numbers and model logic in plain words to colleagues outside Finance.</p></li><li><p>You're based in Amsterdam, with the rest of the FP&amp;A team.</p></li><li><p>Bonus: SQL and Looker, econometrics or regression, or knowledge of bank regulation such as the leverage ratio or IRRBB.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><em>Curious to see how we make life easy? - try the <a rel=\"noopener\" target=\"_blank\" href=\"https://app.adjust.com/1tyd4x67?fallback=https%3A%2F%2Fwww.bunq.com%2F&redirect_macos=https%3A%2F%2Fwww.bunq.com%2F\">bunq app</a>, it only takes 5 minutes to sign up.</em></p><p style=\"min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>We give you the space and the tools you need to succeed 💪<br>🤟 Great, international colleagues who share your mindset<br>👩‍💻 Hybrid setup: after 3 months in-office, work 2 days remote, 3 days in-office weekly.<br>🧳 Digital Nomad Program: After your first year, enjoy up to 20 days per year to work while traveling, combining flexibility with strong team collaboration<br>🚀 We reward tenure with a dedicated travel budget: €1.5k after 2 years and €3k after 4 years to visit another core office.<br>📚 We support growth with bunq Academy and €1500 annual learning budget<br>🚌 Travel expenses are covered whether you come walking or by bike, bus or car (though we prefer green choices 🌳)<br>💻 A MacBook so you can Get Shit Done with us<br>🥦 Delicious lunches from our fabulous in-house chefs with vegan and vegetarian options<br>💰 An optional pension plan with monthly contribution from bunq<br>🧘 €60 monthly allowance via Alleo by Epassi, rolling over monthly and resetting annually<br>🍻 Friday drinks and other celebrations - bunq style﻿</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "sharing_image": null,
+     "sharing_title": "Finance AI & Automation Analyst",
+     "sharing_description": "At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. The savings rates our users see depend on getting our numbers right, and on ",
+     "locations_question": "What is your preferred work location?"
+    }
+   },
+   "options_title": "off",
+   "status": "published",
+   "postal_code": null,
+   "department": "Finance & Treasury",
+   "requirements": "<ul><li><p>You have a strong grasp of finance, and can judge the commercial trade-offs behind rate decisions.</p></li><li><p>You build models and automations in code yourself (e.g. Python, SQL, Claude Code), and you never take AI output at face value.</p></li><li><p>You pick up new concepts fast, from new AI tools to new treasury topics.</p></li><li><p>You explain numbers and model logic in plain words to colleagues outside Finance.</p></li><li><p>You're based in Amsterdam, with the rest of the FP&amp;A team.</p></li><li><p>Bonus: SQL and Looker, econometrics or regression, or knowledge of bank regulation such as the leverage ratio or IRRBB.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><em>Curious to see how we make life easy? - try the <a rel=\"noopener\" target=\"_blank\" href=\"https://app.adjust.com/1tyd4x67?fallback=https%3A%2F%2Fwww.bunq.com%2F&redirect_macos=https%3A%2F%2Fwww.bunq.com%2F\">bunq app</a>, it only takes 5 minutes to sign up.</em></p><p style=\"min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>We give you the space and the tools you need to succeed 💪<br>🤟 Great, international colleagues who share your mindset<br>👩‍💻 Hybrid setup: after 3 months in-office, work 2 days remote, 3 days in-office weekly.<br>🧳 Digital Nomad Program: After your first year, enjoy up to 20 days per year to work while traveling, combining flexibility with strong team collaboration<br>🚀 We reward tenure with a dedicated travel budget: €1.5k after 2 years and €3k after 4 years to visit another core office.<br>📚 We support growth with bunq Academy and €1500 annual learning budget<br>🚌 Travel expenses are covered whether you come walking or by bike, bus or car (though we prefer green choices 🌳)<br>💻 A MacBook so you can Get Shit Done with us<br>🥦 Delicious lunches from our fabulous in-house chefs with vegan and vegetarian options<br>💰 An optional pension plan with monthly contribution from bunq<br>🧘 €60 monthly allowance via Alleo by Epassi, rolling over monthly and resetting annually<br>🍻 Friday drinks and other celebrations - bunq style﻿</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+   "options_cover_letter": "off"
+  },
+  {
+   "dynamic_fields": [],
+   "location": "İstanbul, İstanbul, Türkiye",
+   "position": 1678,
+   "careers_url": "https://careers.bunq.com/o/reporting-agent-3",
+   "min_hours_per_week": "40",
+   "hybrid": true,
+   "city": "İstanbul",
+   "options_cv": "off",
+   "locations": [
+    {
+     "id": 39977,
+     "name": "Istanbul",
+     "state": "İstanbul",
+     "country": "Türkiye",
+     "city": "İstanbul",
+     "translations": {
+      "en": {
+       "name": "Istanbul",
+       "city": "İstanbul",
+       "postal_code": null,
+       "street": null,
+       "note": null
+      }
+     },
+     "country_code": "TR",
+     "state_code": "34",
+     "postal_code": null,
+     "street": null,
+     "note": null
+    }
+   ],
+   "sharing_title": "Reporting Agent",
+   "options_salutation": "off",
+   "published_at": "2026-12-09 10:28:00 UTC",
+   "close_at": null,
+   "title": "Reporting Agent",
+   "education_code": "professional",
+   "country": "Türkiye",
+   "updated_at": "2026-12-17 13:44:13 UTC",
+   "state_code": "34",
+   "locations_question_required": true,
+   "salary": {
+    "max": null,
+    "min": null,
+    "period": null,
+    "currency": null
+   },
+   "open_questions": [
+    {
+     "id": 4559716,
+     "position": 1,
+     "options": {},
+     "required": true,
+     "body": "What country do you currently live in?",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What country do you currently live in?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559717,
+     "position": 2,
+     "options": {},
+     "required": false,
+     "body": "<p>💡 Each country has different rules for eligibility to work without requiring sponsorship.<br /><br /></p>\n\n<p>🇹🇷 <strong>Turkey</strong>: You must be a Turkish citizen, hold a Turquoise Card, refugee status, or a permanent residency/work permit (student/family/temporary residencies are not eligible to work without company sponsorship).</p>\n<p><br /><strong>For this role, we are not sponsoring visas at the moment. But take a look at <strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong>- you might find another exciting role that’s a great fit! <strong>🌈</strong></strong></p>\n<p><strong><br /></strong><br /></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>💡 Each country has different rules for eligibility to work without requiring sponsorship.<br /><br /></p>\n\n<p>🇹🇷 <strong>Turkey</strong>: You must be a Turkish citizen, hold a Turquoise Card, refugee status, or a permanent residency/work permit (student/family/temporary residencies are not eligible to work without company sponsorship).</p>\n<p><br /><strong>For this role, we are not sponsoring visas at the moment. But take a look at <strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong>- you might find another exciting role that’s a great fit! <strong>🌈</strong></strong></p>\n<p><strong><br /></strong><br /></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559718,
+     "position": 3,
+     "options": {},
+     "required": true,
+     "body": "Which visa situation fits you best?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which visa situation fits you best?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028408,
+       "position": 0,
+       "body": "TR: I am Turkish citizen",
+       "translations": {
+        "en": {
+         "body": "TR: I am Turkish citizen"
+        }
+       }
+      },
+      {
+       "id": 7028409,
+       "position": 1,
+       "body": "TR: I have a Turkish permanent residency / working permit / Turquoise Card / official refugee or subsidiary protection status",
+       "translations": {
+        "en": {
+         "body": "TR: I have a Turkish permanent residency / working permit / Turquoise Card / official refugee or subsidiary protection status"
+        }
+       }
+      },
+      {
+       "id": 7028410,
+       "position": 2,
+       "body": "TR: I need visa sponsorship / I have a short-term, long-term, family or student permit",
+       "translations": {
+        "en": {
+         "body": "TR: I need visa sponsorship / I have a short-term, long-term, family or student permit"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559719,
+     "position": 4,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559720,
+     "position": 5,
+     "options": {},
+     "required": true,
+     "body": "How do you assess your writing and speaking English skills?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you assess your writing and speaking English skills?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028411,
+       "position": 0,
+       "body": "Beginner",
+       "translations": {
+        "en": {
+         "body": "Beginner"
+        }
+       }
+      },
+      {
+       "id": 7028412,
+       "position": 1,
+       "body": "Intermediate",
+       "translations": {
+        "en": {
+         "body": "Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7028413,
+       "position": 2,
+       "body": "Upper Intermediate",
+       "translations": {
+        "en": {
+         "body": "Upper Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7028414,
+       "position": 3,
+       "body": "Advanced",
+       "translations": {
+        "en": {
+         "body": "Advanced"
+        }
+       }
+      },
+      {
+       "id": 7028415,
+       "position": 4,
+       "body": "Native",
+       "translations": {
+        "en": {
+         "body": "Native"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559721,
+     "position": 6,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /><br />🇹🇷 Turkey: A first contract of 9 months, extended with a second contract of 12 months, <strong>followed by</strong> an indefinite contract. <br /><br />💡 For the first 3 months, all new hires are required to be in the office 5 days a week to complete the onboarding process, get to know everyone, and immerse <strong>themselves in the culture of bunq. After that, the work arrangement will be hybrid, with 3 days in the office and 2 days working from home.</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /><br />🇹🇷 Turkey: A first contract of 9 months, extended with a second contract of 12 months, <strong>followed by</strong> an indefinite contract. <br /><br />💡 For the first 3 months, all new hires are required to be in the office 5 days a week to complete the onboarding process, get to know everyone, and immerse <strong>themselves in the culture of bunq. After that, the work arrangement will be hybrid, with 3 days in the office and 2 days working from home.</strong></strong></p>\n<p><strong><strong><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong><br /></strong></strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559722,
+     "position": 7,
+     "options": {},
+     "required": true,
+     "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028416,
+       "position": 0,
+       "body": "Yes, I agree with the proposed setup.",
+       "translations": {
+        "en": {
+         "body": "Yes, I agree with the proposed setup."
+        }
+       }
+      },
+      {
+       "id": 7028417,
+       "position": 1,
+       "body": "No, I do not agree with the initial in-office and then hybrid setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the initial in-office and then hybrid setup"
+        }
+       }
+      },
+      {
+       "id": 7028418,
+       "position": 2,
+       "body": "No, I do not agree with the contract duration / setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the contract duration / setup"
+        }
+       }
+      },
+      {
+       "id": 7028419,
+       "position": 3,
+       "body": "No, I do not agree with the working hours setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the working hours setup"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559723,
+     "position": 8,
+     "options": {},
+     "required": true,
+     "body": "What are your salary expectations? (gross, annual, in EUR)",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What are your salary expectations? (gross, annual, in EUR)"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559724,
+     "position": 9,
+     "options": {},
+     "required": false,
+     "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, in <strong>EUR</strong>!</p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, in <strong>EUR</strong>!</p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559725,
+     "position": 10,
+     "options": {},
+     "required": true,
+     "body": "Have you previously worked at bunq?",
+     "kind": "boolean",
+     "translations": {
+      "en": {
+       "body": "Have you previously worked at bunq?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559726,
+     "position": 11,
+     "options": {},
+     "required": false,
+     "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559727,
+     "position": 12,
+     "options": {},
+     "required": true,
+     "body": "How do you usually approach your work, its impact, and solving challenges?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you usually approach your work, its impact, and solving challenges?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028422,
+       "position": 0,
+       "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects",
+       "translations": {
+        "en": {
+         "body": "I don’t have formal work experience yet, but I’ve practiced through studies or small projects"
+        }
+       }
+      },
+      {
+       "id": 7028423,
+       "position": 1,
+       "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed",
+       "translations": {
+        "en": {
+         "body": "I successfully handle defined tasks, follow processes, and ask for guidance when needed"
+        }
+       }
+      },
+      {
+       "id": 7028424,
+       "position": 2,
+       "body": "I work mostly on my own, support team goals, and deal with common issues",
+       "translations": {
+        "en": {
+         "body": "I work mostly on my own, support team goals, and deal with common issues"
+        }
+       }
+      },
+      {
+       "id": 7028425,
+       "position": 3,
+       "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes",
+       "translations": {
+        "en": {
+         "body": "I deliver projects from start to finish, tie my work to team results, and suggest fixes"
+        }
+       }
+      },
+      {
+       "id": 7028426,
+       "position": 4,
+       "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems",
+       "translations": {
+        "en": {
+         "body": "I turn bigger goals into initiatives, improve how we work, and prevent problems"
+        }
+       }
+      },
+      {
+       "id": 7028427,
+       "position": 5,
+       "body": "I lead projects across teams, align people, and create tools that help others solve problems faster",
+       "translations": {
+        "en": {
+         "body": "I lead projects across teams, align people, and create tools that help others solve problems faster"
+        }
+       }
+      },
+      {
+       "id": 7028428,
+       "position": 6,
+       "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change",
+       "translations": {
+        "en": {
+         "body": "I redesign systems across departments, focus on long-term goals, and drive strategic change"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559728,
+     "position": 13,
+     "options": {},
+     "required": true,
+     "body": "Which of the following statements best describes your approach to using AI in a professional context?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which of the following statements best describes your approach to using AI in a professional context?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028429,
+       "position": 0,
+       "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment.",
+       "translations": {
+        "en": {
+         "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment."
+        }
+       }
+      },
+      {
+       "id": 7028430,
+       "position": 1,
+       "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks.",
+       "translations": {
+        "en": {
+         "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks."
+        }
+       }
+      },
+      {
+       "id": 7028431,
+       "position": 2,
+       "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team.",
+       "translations": {
+        "en": {
+         "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team."
+        }
+       }
+      },
+      {
+       "id": 7028432,
+       "position": 3,
+       "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI.",
+       "translations": {
+        "en": {
+         "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559729,
+     "position": 14,
+     "options": {},
+     "required": true,
+     "body": "How familiar and practised are you with investigating financial activity or assessing the risk of users or transactions (e.g. AML, fraud, KYC, transaction monitoring)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How familiar and practised are you with investigating financial activity or assessing the risk of users or transactions (e.g. AML, fraud, KYC, transaction monitoring)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028433,
+       "position": 0,
+       "body": "I've investigated cases and decided whether activity was suspicious and needed reporting",
+       "translations": {
+        "en": {
+         "body": "I've investigated cases and decided whether activity was suspicious and needed reporting"
+        }
+       }
+      },
+      {
+       "id": 7028434,
+       "position": 1,
+       "body": "I've handled alerts or reviews in a financial crime, fraud or KYC team",
+       "translations": {
+        "en": {
+         "body": "I've handled alerts or reviews in a financial crime, fraud or KYC team"
+        }
+       }
+      },
+      {
+       "id": 7028435,
+       "position": 2,
+       "body": "I've handled customer cases at a bank or fintech, and escalated activity that looked suspicious",
+       "translations": {
+        "en": {
+         "body": "I've handled customer cases at a bank or fintech, and escalated activity that looked suspicious"
+        }
+       }
+      },
+      {
+       "id": 7028436,
+       "position": 3,
+       "body": "I haven't worked on financial investigations or risk assessment",
+       "translations": {
+        "en": {
+         "body": "I haven't worked on financial investigations or risk assessment"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559730,
+     "position": 15,
+     "options": {},
+     "required": true,
+     "body": "When you notice the same problem coming back in a process, what do you usually do?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "When you notice the same problem coming back in a process, what do you usually do?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028437,
+       "position": 0,
+       "body": "I flag it, but leave the fix to others",
+       "translations": {
+        "en": {
+         "body": "I flag it, but leave the fix to others"
+        }
+       }
+      },
+      {
+       "id": 7028438,
+       "position": 1,
+       "body": "I propose a fix and see it through",
+       "translations": {
+        "en": {
+         "body": "I propose a fix and see it through"
+        }
+       }
+      },
+      {
+       "id": 7028439,
+       "position": 2,
+       "body": "I propose a fix and hand it to the person who owns the process",
+       "translations": {
+        "en": {
+         "body": "I propose a fix and hand it to the person who owns the process"
+        }
+       }
+      },
+      {
+       "id": 7028440,
+       "position": 3,
+       "body": "I work around it and carry on, since changing the process isn't my role",
+       "translations": {
+        "en": {
+         "body": "I work around it and carry on, since changing the process isn't my role"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559731,
+     "position": 16,
+     "options": {},
+     "required": true,
+     "body": "How would you rate your practical proficiency with using AI tools in your work?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How would you rate your practical proficiency with using AI tools in your work?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028442,
+       "position": 0,
+       "body": "I use AI daily to simplify routine work, and I check what it produces",
+       "translations": {
+        "en": {
+         "body": "I use AI daily to simplify routine work, and I check what it produces"
+        }
+       }
+      },
+      {
+       "id": 7028443,
+       "position": 1,
+       "body": "I've only tried AI tools a few times",
+       "translations": {
+        "en": {
+         "body": "I've only tried AI tools a few times"
+        }
+       }
+      },
+      {
+       "id": 7028465,
+       "position": 2,
+       "body": "I flag it, but leave the fix to others",
+       "translations": {
+        "en": {
+         "body": "I flag it, but leave the fix to others"
+        }
+       }
+      },
+      {
+       "id": 7028466,
+       "position": 3,
+       "body": "I propose a fix and hand it to the person who owns the process",
+       "translations": {
+        "en": {
+         "body": "I propose a fix and hand it to the person who owns the process"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559732,
+     "position": 17,
+     "options": {},
+     "required": true,
+     "body": "Please indicate your proficiency in English (speaking, reading, writing):",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Please indicate your proficiency in English (speaking, reading, writing):"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028444,
+       "position": 0,
+       "body": "No proficiency - I do not speak or understand the language.",
+       "translations": {
+        "en": {
+         "body": "No proficiency - I do not speak or understand the language."
+        }
+       }
+      },
+      {
+       "id": 7028445,
+       "position": 1,
+       "body": "Basic - I can understand and use simple phrases; limited for work. (A1–A2)",
+       "translations": {
+        "en": {
+         "body": "Basic - I can understand and use simple phrases; limited for work. (A1–A2)"
+        }
+       }
+      },
+      {
+       "id": 7028446,
+       "position": 2,
+       "body": "Conversational - I can hold everyday conversations and handle routine tasks. (B1–B2)",
+       "translations": {
+        "en": {
+         "body": "Conversational - I can hold everyday conversations and handle routine tasks. (B1–B2)"
+        }
+       }
+      },
+      {
+       "id": 7028447,
+       "position": 3,
+       "body": "Fluent / Professional - I can work, present, write, and negotiate comfortably. (C1)",
+       "translations": {
+        "en": {
+         "body": "Fluent / Professional - I can work, present, write, and negotiate comfortably. (C1)"
+        }
+       }
+      },
+      {
+       "id": 7028448,
+       "position": 4,
+       "body": "Native / Bilingual - Mother tongue or equivalent; full professional and cultural fluency. (C2)",
+       "translations": {
+        "en": {
+         "body": "Native / Bilingual - Mother tongue or equivalent; full professional and cultural fluency. (C2)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559733,
+     "position": 18,
+     "options": {},
+     "required": true,
+     "body": "How did you first hear about this role?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How did you first hear about this role?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028449,
+       "position": 0,
+       "body": "I found it myself on bunq's careers website",
+       "translations": {
+        "en": {
+         "body": "I found it myself on bunq's careers website"
+        }
+       }
+      },
+      {
+       "id": 7028450,
+       "position": 1,
+       "body": "A current bunq employee told me about it",
+       "translations": {
+        "en": {
+         "body": "A current bunq employee told me about it"
+        }
+       }
+      },
+      {
+       "id": 7028451,
+       "position": 2,
+       "body": "A former bunq employee referred me",
+       "translations": {
+        "en": {
+         "body": "A former bunq employee referred me"
+        }
+       }
+      },
+      {
+       "id": 7028452,
+       "position": 3,
+       "body": "A bunq recruiter reached out to me",
+       "translations": {
+        "en": {
+         "body": "A bunq recruiter reached out to me"
+        }
+       }
+      },
+      {
+       "id": 7028453,
+       "position": 4,
+       "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)",
+       "translations": {
+        "en": {
+         "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)"
+        }
+       }
+      },
+      {
+       "id": 7028454,
+       "position": 5,
+       "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)",
+       "translations": {
+        "en": {
+         "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)"
+        }
+       }
+      },
+      {
+       "id": 7028455,
+       "position": 6,
+       "body": "News or media coverage",
+       "translations": {
+        "en": {
+         "body": "News or media coverage"
+        }
+       }
+      },
+      {
+       "id": 7028456,
+       "position": 7,
+       "body": "At an event where bunq was present",
+       "translations": {
+        "en": {
+         "body": "At an event where bunq was present"
+        }
+       }
+      },
+      {
+       "id": 7028457,
+       "position": 8,
+       "body": "Through my university (ad, newsletter, event)",
+       "translations": {
+        "en": {
+         "body": "Through my university (ad, newsletter, event)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "mailbox_email": "job.tepal@bunq.recruitee.com",
+   "careers_apply_url": "https://careers.bunq.com/o/reporting-agent-3/c/new",
+   "options_phone": "required",
+   "guid": "tepal",
+   "experience_code": "experienced",
+   "company_name": "bunq",
+   "min_hours": 40,
+   "country_code": "TR",
+   "cover_image": null,
+   "slug": "reporting-agent-3",
+   "created_at": "2026-12-08 17:34:11 UTC",
+   "locations_question": "What is your preferred work location?",
+   "description": "<p style=\"text-align:start;\">At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. That means a bank where fraudsters and criminals are flagged, reported and stopped fast. As we launch in more countries, the number of cases we need to report is growing quickly.</p><p style=\"text-align:start;\">That's where you come in. As our&nbsp;<strong>Reporting Agent</strong>, you'll decide whether suspicious activity needs to be reported to the authorities, and make sure every report is accurate and on time. AI helps with the routine work, but the call on whether to report a user is yours.</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><strong>Take Ownership 🚀</strong></p><p style=\"text-align:start;\">You'll help keep bunq and its users safe from financial crime. Here's how you'll do it:</p><ul><li><p>Investigate high-risk users and activity, decide whether to report, and draft, review and submit reports to financial intelligence units across our markets. </p></li><li><p>Check every report against the checklist before it goes out, reconciling amounts and transactions so nothing gets returned. </p></li><li><p>Spot problems that keep coming back, propose fixes, and use AI to simplify the routine parts of the work.</p></li></ul>",
+   "sharing_description": "At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. That means a bank where fraudsters and criminals are flagged, reported and s",
+   "options_photo": "off",
+   "sharing_image": null,
+   "max_hours": 40,
+   "location_question_visible": false,
+   "locations_question_type": "single_choice",
+   "remote": false,
+   "tags": [],
+   "state_name": "İstanbul",
+   "max_hours_per_week": "40",
+   "highlight": null,
+   "on_site": false,
+   "id": 2861202,
+   "employment_type_code": "fulltime_permanent",
+   "category_code": "banking",
+   "translations": {
+    "en": {
+     "description": "<p style=\"text-align:start;\">At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. That means a bank where fraudsters and criminals are flagged, reported and stopped fast. As we launch in more countries, the number of cases we need to report is growing quickly.</p><p style=\"text-align:start;\">That's where you come in. As our&nbsp;<strong>Reporting Agent</strong>, you'll decide whether suspicious activity needs to be reported to the authorities, and make sure every report is accurate and on time. AI helps with the routine work, but the call on whether to report a user is yours.</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><strong>Take Ownership 🚀</strong></p><p style=\"text-align:start;\">You'll help keep bunq and its users safe from financial crime. Here's how you'll do it:</p><ul><li><p>Investigate high-risk users and activity, decide whether to report, and draft, review and submit reports to financial intelligence units across our markets. </p></li><li><p>Check every report against the checklist before it goes out, reconciling amounts and transactions so nothing gets returned. </p></li><li><p>Spot problems that keep coming back, propose fixes, and use AI to simplify the routine parts of the work.</p></li></ul>",
+     "title": "Reporting Agent",
+     "highlight": null,
+     "requirements": "<ul><li><p>You've investigated financial activity or assessed the risk of users or transactions, and can explain your decisions clearly.</p></li><li><p>You're precise, and catch errors before they go out.</p></li><li><p>You spot the same problem coming back and propose a fix instead of working around it.</p></li><li><p>You use AI tools to simplify your routine work, and you check what they produce.</p></li><li><p>You are fluent in English.</p></li><li><p>Bonus: experience with FIU reporting, knowing how money laundering, fraud and sanctions cases differ, or speaking Dutch, Italian, Spanish or Portuguese.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>🤟 Great, international colleagues who share your mindset<br>👩‍💻 Hybrid setup: after 3 months in-office, work 2 days remote, 3 days in-office weekly.<br>🧳 Digital Nomad Program: After your first year, enjoy up to 20 days per year to work while traveling, combining flexibility with strong team collaboration<br>🚀 We reward tenure with a dedicated travel budget: €1.5k after 2 years and €3k after 4 years to visit another core office<br>📚 We support growth with bunq Academy and €1500 annual learning budget<br>💻 A MacBook so you can Get Shit Done with us<br>🥦 Delicious lunches from our fabulous in-house chefs with vegan and vegetarian options<br>⚕️ Private health insurance, just in case<br>🍻 Friday drinks and other celebrations - bunq style﻿</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "sharing_image": null,
+     "sharing_title": "Reporting Agent",
+     "sharing_description": "At bunq, we're on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. That means a bank where fraudsters and criminals are flagged, reported and s",
+     "locations_question": "What is your preferred work location?"
+    }
+   },
+   "options_title": "off",
+   "status": "published",
+   "postal_code": null,
+   "department": "Support & Operations",
+   "requirements": "<ul><li><p>You've investigated financial activity or assessed the risk of users or transactions, and can explain your decisions clearly.</p></li><li><p>You're precise, and catch errors before they go out.</p></li><li><p>You spot the same problem coming back and propose a fix instead of working around it.</p></li><li><p>You use AI tools to simplify your routine work, and you check what they produce.</p></li><li><p>You are fluent in English.</p></li><li><p>Bonus: experience with FIU reporting, knowing how money laundering, fraud and sanctions cases differ, or speaking Dutch, Italian, Spanish or Portuguese.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>🤟 Great, international colleagues who share your mindset<br>👩‍💻 Hybrid setup: after 3 months in-office, work 2 days remote, 3 days in-office weekly.<br>🧳 Digital Nomad Program: After your first year, enjoy up to 20 days per year to work while traveling, combining flexibility with strong team collaboration<br>🚀 We reward tenure with a dedicated travel budget: €1.5k after 2 years and €3k after 4 years to visit another core office<br>📚 We support growth with bunq Academy and €1500 annual learning budget<br>💻 A MacBook so you can Get Shit Done with us<br>🥦 Delicious lunches from our fabulous in-house chefs with vegan and vegetarian options<br>⚕️ Private health insurance, just in case<br>🍻 Friday drinks and other celebrations - bunq style﻿</p><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;\"><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+   "options_cover_letter": "off"
+  },
+  {
+   "dynamic_fields": [],
+   "location": "Mexico, Ciudad de México, Mexico",
+   "position": 1677,
+   "careers_url": "https://careers.bunq.com/o/head-of-regulatory-affairs-mexico",
+   "min_hours_per_week": "40",
+   "hybrid": true,
+   "city": "Mexico",
+   "options_cv": "off",
+   "locations": [
+    {
+     "id": 283189,
+     "name": "Mexico City",
+     "state": "Ciudad de México",
+     "country": "Mexico",
+     "city": "Mexico",
+     "translations": {
+      "en": {
+       "name": "Mexico City",
+       "city": "Mexico",
+       "postal_code": null,
+       "street": null,
+       "note": null
+      }
+     },
+     "country_code": "MX",
+     "state_code": "CMX",
+     "postal_code": null,
+     "street": null,
+     "note": null
+    }
+   ],
+   "sharing_title": "Head of Regulatory Affairs, Mexico",
+   "options_salutation": "off",
+   "published_at": "2026-12-09 17:46:23 UTC",
+   "close_at": null,
+   "title": "Head of Regulatory Affairs, Mexico",
+   "education_code": "bachelor_degree",
+   "country": "Mexico",
+   "updated_at": "2026-12-16 21:49:20 UTC",
+   "state_code": "CMX",
+   "locations_question_required": true,
+   "salary": {
+    "max": null,
+    "min": null,
+    "period": null,
+    "currency": null
+   },
+   "open_questions": [
+    {
+     "id": 4559595,
+     "position": 1,
+     "options": {},
+     "required": true,
+     "body": "What country do you currently live in?",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What country do you currently live in?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559596,
+     "position": 2,
+     "options": {},
+     "required": false,
+     "body": "<p>For this role, we’re not sponsoring visas at the moment.</p>\n<p><br />But no worries, you can explore exciting opportunities in the Netherlands or Türkiye instead! Check them out at <strong><strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong></strong>🌍✨<br /></p>\n",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>For this role, we’re not sponsoring visas at the moment.</p>\n<p><br />But no worries, you can explore exciting opportunities in the Netherlands or Türkiye instead! Check them out at <strong><strong><a target=\"_blank\" href=\"http://careers.bunq.com/\" rel=\"noopener\">careers.bunq.com</a> </strong></strong>🌍✨<br /></p>\n"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559597,
+     "position": 3,
+     "options": {},
+     "required": true,
+     "body": "Are you eligible to work in the country you're applying to, without requiring sponsorship or a visa?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Are you eligible to work in the country you're applying to, without requiring sponsorship or a visa?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028154,
+       "position": 0,
+       "body": "I do not require visa sponsorship",
+       "translations": {
+        "en": {
+         "body": "I do not require visa sponsorship"
+        }
+       }
+      },
+      {
+       "id": 7028155,
+       "position": 1,
+       "body": "I require visa sponsorship",
+       "translations": {
+        "en": {
+         "body": "I require visa sponsorship"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559598,
+     "position": 4,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 Important Info: At bunq, our working language is English. Fluency in both writing and speaking English is a must for all roles in all locations.</strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559599,
+     "position": 5,
+     "options": {},
+     "required": true,
+     "body": "How do you assess your writing and speaking English skills?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you assess your writing and speaking English skills?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028156,
+       "position": 0,
+       "body": "Beginner",
+       "translations": {
+        "en": {
+         "body": "Beginner"
+        }
+       }
+      },
+      {
+       "id": 7028157,
+       "position": 1,
+       "body": "Intermediate",
+       "translations": {
+        "en": {
+         "body": "Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7028158,
+       "position": 2,
+       "body": "Upper Intermediate",
+       "translations": {
+        "en": {
+         "body": "Upper Intermediate"
+        }
+       }
+      },
+      {
+       "id": 7028159,
+       "position": 3,
+       "body": "Advanced",
+       "translations": {
+        "en": {
+         "body": "Advanced"
+        }
+       }
+      },
+      {
+       "id": 7028160,
+       "position": 4,
+       "body": "Native",
+       "translations": {
+        "en": {
+         "body": "Native"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559600,
+     "position": 6,
+     "options": {},
+     "required": false,
+     "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /><br /></strong></p>\n<p><strong>🇬🇧 UK: A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. </strong><strong><br /></strong></p>\n<p><strong><br /></strong></p>\n<p><strong><br /></strong></p>\n<p><strong><br /></strong></p><strong>\n<p>🇮🇪 Ireland: A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. <br />🇩🇪 Germany: A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. <br />🇧🇪 Belgium: an indefinite contract. <br />🇫🇷 France: an indefinite contract. </p>\n<p>🇮🇹 Italy: an indefinite contract. <br />🇪🇸 Spain: an indefinite contract.</p>\n<p>🇲🇽 Mexico: <strong>A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. </strong></p>\n</strong>\n<p><strong><br /></strong><strong><br /></strong><strong><br /></strong></p>\n\n\n<p><strong><strong><br />💡 <strong>This role will be remote within the country you have applied to, but we'd love for you to join us in our Amsterdam office as well ✈️ You will spend the first 3 weeks of your onboarding in Amsterdam, and two weeks per quarter after 🌈</strong></strong></strong></p>\n<p><br /></p>\n<p><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><strong>💡 If successful in the hiring process, the contractual arrangement would look like this: <br /><br /></strong></p>\n<p><strong>🇬🇧 UK: A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. </strong><strong><br /></strong></p>\n<p><strong><br /></strong></p>\n<p><strong><br /></strong></p>\n<p><strong><br /></strong></p><strong>\n<p>🇮🇪 Ireland: A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. <br />🇩🇪 Germany: A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. <br />🇧🇪 Belgium: an indefinite contract. <br />🇫🇷 France: an indefinite contract. </p>\n<p>🇮🇹 Italy: an indefinite contract. <br />🇪🇸 Spain: an indefinite contract.</p>\n<p>🇲🇽 Mexico: <strong>A first contract of 9 months, extended with a 2nd of 12 months, and then an indefinite contract. </strong></p>\n</strong>\n<p><strong><br /></strong><strong><br /></strong><strong><br /></strong></p>\n\n\n<p><strong><strong><br />💡 <strong>This role will be remote within the country you have applied to, but we'd love for you to join us in our Amsterdam office as well ✈️ You will spend the first 3 weeks of your onboarding in Amsterdam, and two weeks per quarter after 🌈</strong></strong></strong></p>\n<p><br /></p>\n<p><strong><strong><br /><strong>💡 </strong>Our standard working hours are from 09:00 to 18:00. This ensures that everyone is available and can rely on each other during this time.</strong></strong></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559601,
+     "position": 7,
+     "options": {},
+     "required": true,
+     "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Do you agree and confirm with the above mentioned terms (contract duration, hybrid way of working, and standard working hours)?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028161,
+       "position": 0,
+       "body": "Yes, I agree with the proposed setup.",
+       "translations": {
+        "en": {
+         "body": "Yes, I agree with the proposed setup."
+        }
+       }
+      },
+      {
+       "id": 7028162,
+       "position": 1,
+       "body": "No, I do not agree with the initial 3 weeks in Amsterdam office and then hybrid setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the initial 3 weeks in Amsterdam office and then hybrid setup"
+        }
+       }
+      },
+      {
+       "id": 7028163,
+       "position": 2,
+       "body": "No, I do not agree with the contract duration / setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the contract duration / setup"
+        }
+       }
+      },
+      {
+       "id": 7028164,
+       "position": 3,
+       "body": "No, I do not agree with the working hours setup",
+       "translations": {
+        "en": {
+         "body": "No, I do not agree with the working hours setup"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559602,
+     "position": 8,
+     "options": {},
+     "required": true,
+     "body": "What are your salary expectations? (gross, annual, in EUR/GBP)",
+     "kind": "string",
+     "translations": {
+      "en": {
+       "body": "What are your salary expectations? (gross, annual, in EUR/GBP)"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559603,
+     "position": 9,
+     "options": {},
+     "required": false,
+     "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, mentioning <strong>EUR </strong>or <strong>GBP</strong>!</p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p>Please double check if the salary expectations is the <strong>yearly</strong> <strong>gross</strong> amount, mentioning <strong>EUR </strong>or <strong>GBP</strong>!</p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559604,
+     "position": 10,
+     "options": {},
+     "required": true,
+     "body": "Have you previously worked at bunq?",
+     "kind": "boolean",
+     "translations": {
+      "en": {
+       "body": "Have you previously worked at bunq?"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559605,
+     "position": 11,
+     "options": {},
+     "required": false,
+     "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>",
+     "kind": "infobox",
+     "translations": {
+      "en": {
+       "body": "<p><em>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, Zinc. This is part of our commitment to a secure and trustworthy workplace</em></p>"
+      }
+     },
+     "open_question_options": []
+    },
+    {
+     "id": 4559606,
+     "position": 12,
+     "options": {},
+     "required": true,
+     "body": "Which best describes your experience with CNBV authorization?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which best describes your experience with CNBV authorization?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028167,
+       "position": 0,
+       "body": "I was part of the team that supported a CNBV authorization at a bank",
+       "translations": {
+        "en": {
+         "body": "I was part of the team that supported a CNBV authorization at a bank"
+        }
+       }
+      },
+      {
+       "id": 7028168,
+       "position": 1,
+       "body": "I managed the outside counsel who handled a CNBV authorization for my employer",
+       "translations": {
+        "en": {
+         "body": "I managed the outside counsel who handled a CNBV authorization for my employer"
+        }
+       }
+      },
+      {
+       "id": 7028169,
+       "position": 2,
+       "body": "I've handled CNBV supervisory reporting for a licensed institution, not authorization",
+       "translations": {
+        "en": {
+         "body": "I've handled CNBV supervisory reporting for a licensed institution, not authorization"
+        }
+       }
+      },
+      {
+       "id": 7028170,
+       "position": 3,
+       "body": "I personally took an entity through CNBV authorization",
+       "translations": {
+        "en": {
+         "body": "I personally took an entity through CNBV authorization"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559607,
+     "position": 13,
+     "options": {},
+     "required": true,
+     "body": "Which of the following statements best describes your approach to using AI in a professional context?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which of the following statements best describes your approach to using AI in a professional context?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028173,
+       "position": 0,
+       "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment.",
+       "translations": {
+        "en": {
+         "body": "I have limited to no experience with AI tools and am not yet convinced of their practical benefits in a work environment."
+        }
+       }
+      },
+      {
+       "id": 7028174,
+       "position": 1,
+       "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks.",
+       "translations": {
+        "en": {
+         "body": "I consistently use AI tools to improve my personal efficiency, validate the quality of my own work, and build simple automations for my individual tasks."
+        }
+       }
+      },
+      {
+       "id": 7028175,
+       "position": 2,
+       "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team.",
+       "translations": {
+        "en": {
+         "body": "I proactively improve team efficiency by designing, building, and maintaining multi-step automated workflows, and I actively share these solutions with my team."
+        }
+       }
+      },
+      {
+       "id": 7028176,
+       "position": 3,
+       "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI.",
+       "translations": {
+        "en": {
+         "body": "I strategically redesign core operations by architecting scalable AI systems, coaching others to raise their AI skills, and identifying work that can be entirely eliminated by AI."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559608,
+     "position": 14,
+     "options": {},
+     "required": true,
+     "body": "How do you handle regulatory filings?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How do you handle regulatory filings?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028177,
+       "position": 0,
+       "body": "I set the strategy and brief outside counsel, who prepare the drafts for my review",
+       "translations": {
+        "en": {
+         "body": "I set the strategy and brief outside counsel, who prepare the drafts for my review"
+        }
+       }
+      },
+      {
+       "id": 7028178,
+       "position": 1,
+       "body": "i set the approach and draft the filings myself, with counsel reviewing them",
+       "translations": {
+        "en": {
+         "body": "i set the approach and draft the filings myself, with counsel reviewing them"
+        }
+       }
+      },
+      {
+       "id": 7028179,
+       "position": 2,
+       "body": "I split the drafting with my team and sign off on the final versions",
+       "translations": {
+        "en": {
+         "body": "I split the drafting with my team and sign off on the final versions"
+        }
+       }
+      },
+      {
+       "id": 7028180,
+       "position": 3,
+       "body": "I review and finalize filings that internal teams and counsel have prepared",
+       "translations": {
+        "en": {
+         "body": "I review and finalize filings that internal teams and counsel have prepared"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559625,
+     "position": 15,
+     "options": {},
+     "required": true,
+     "body": "Which best describes your regulatory background?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "Which best describes your regulatory background?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028216,
+       "position": 0,
+       "body": "I've worked on the supervised side of a large bank, handling regulator requests",
+       "translations": {
+        "en": {
+         "body": "I've worked on the supervised side of a large bank, handling regulator requests"
+        }
+       }
+      },
+      {
+       "id": 7028217,
+       "position": 1,
+       "body": "I've prepared and submitted filings directly to a regulator",
+       "translations": {
+        "en": {
+         "body": "I've prepared and submitted filings directly to a regulator"
+        }
+       }
+      },
+      {
+       "id": 7028218,
+       "position": 2,
+       "body": "I've advised on regulation as a consultant, without submitting filings myself",
+       "translations": {
+        "en": {
+         "body": "I've advised on regulation as a consultant, without submitting filings myself"
+        }
+       }
+      },
+      {
+       "id": 7028219,
+       "position": 3,
+       "body": "I've worked in compliance and internal controls, supporting audits and policy",
+       "translations": {
+        "en": {
+         "body": "I've worked in compliance and internal controls, supporting audits and policy"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559609,
+     "position": 16,
+     "options": {},
+     "required": true,
+     "body": "A planned business change affects the approved business plan. What do you do first?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "A planned business change affects the approved business plan. What do you do first?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028181,
+       "position": 0,
+       "body": "Map it against the approved business plan to decide authorization or notice",
+       "translations": {
+        "en": {
+         "body": "Map it against the approved business plan to decide authorization or notice"
+        }
+       }
+      },
+      {
+       "id": 7028182,
+       "position": 1,
+       "body": "Ask the regulator informally whether a filing is needed, then follow their steer",
+       "translations": {
+        "en": {
+         "body": "Ask the regulator informally whether a filing is needed, then follow their steer"
+        }
+       }
+      },
+      {
+       "id": 7028183,
+       "position": 2,
+       "body": "File for authorization on every change, since that is always the safer route",
+       "translations": {
+        "en": {
+         "body": "File for authorization on every change, since that is always the safer route"
+        }
+       }
+      },
+      {
+       "id": 7028184,
+       "position": 3,
+       "body": "Ask outside counsel which filing is needed and submit it as they recommend",
+       "translations": {
+        "en": {
+         "body": "Ask outside counsel which filing is needed and submit it as they recommend"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559610,
+     "position": 17,
+     "options": {},
+     "required": true,
+     "body": "The CNBV fit-and-proper process requires a credit report issued within the last 30 days, a clean criminal and regulatory record, and a sworn statement. Can you provide these?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "The CNBV fit-and-proper process requires a credit report issued within the last 30 days, a clean criminal and regulatory record, and a sworn statement. Can you provide these?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028186,
+       "position": 0,
+       "body": "Yes, but my record has an open regulatory matter I'd explain later",
+       "translations": {
+        "en": {
+         "body": "Yes, but my record has an open regulatory matter I'd explain later"
+        }
+       }
+      },
+      {
+       "id": 7028187,
+       "position": 1,
+       "body": "I can provide the credit report, but not the sworn statement",
+       "translations": {
+        "en": {
+         "body": "I can provide the credit report, but not the sworn statement"
+        }
+       }
+      },
+      {
+       "id": 7028214,
+       "position": 2,
+       "body": "I can provide them, though the credit report would be older than 30 days",
+       "translations": {
+        "en": {
+         "body": "I can provide them, though the credit report would be older than 30 days"
+        }
+       }
+      },
+      {
+       "id": 7028215,
+       "position": 3,
+       "body": "Yes, I can provide all three",
+       "translations": {
+        "en": {
+         "body": "Yes, I can provide all three"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": 4559612,
+     "position": 18,
+     "options": {},
+     "required": true,
+     "body": "How did you first hear about this role?",
+     "kind": "single_choice",
+     "translations": {
+      "en": {
+       "body": "How did you first hear about this role?"
+      }
+     },
+     "open_question_options": [
+      {
+       "id": 7028193,
+       "position": 0,
+       "body": "I found it myself on bunq's careers website",
+       "translations": {
+        "en": {
+         "body": "I found it myself on bunq's careers website"
+        }
+       }
+      },
+      {
+       "id": 7028194,
+       "position": 1,
+       "body": "A current bunq employee told me about it",
+       "translations": {
+        "en": {
+         "body": "A current bunq employee told me about it"
+        }
+       }
+      },
+      {
+       "id": 7028195,
+       "position": 2,
+       "body": "A former bunq employee referred me",
+       "translations": {
+        "en": {
+         "body": "A former bunq employee referred me"
+        }
+       }
+      },
+      {
+       "id": 7028196,
+       "position": 3,
+       "body": "A bunq recruiter reached out to me",
+       "translations": {
+        "en": {
+         "body": "A bunq recruiter reached out to me"
+        }
+       }
+      },
+      {
+       "id": 7028197,
+       "position": 4,
+       "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)",
+       "translations": {
+        "en": {
+         "body": "A job portal (LinkedIn, Glassdoor, Indeed, Google Jobs)"
+        }
+       }
+      },
+      {
+       "id": 7028198,
+       "position": 5,
+       "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)",
+       "translations": {
+        "en": {
+         "body": "A social media post (LinkedIn, Instagram, Facebook, YouTube, X)"
+        }
+       }
+      },
+      {
+       "id": 7028199,
+       "position": 6,
+       "body": "News or media coverage",
+       "translations": {
+        "en": {
+         "body": "News or media coverage"
+        }
+       }
+      },
+      {
+       "id": 7028200,
+       "position": 7,
+       "body": "At an event where bunq was present",
+       "translations": {
+        "en": {
+         "body": "At an event where bunq was present"
+        }
+       }
+      },
+      {
+       "id": 7028201,
+       "position": 8,
+       "body": "Through my university (ad, newsletter, event)",
+       "translations": {
+        "en": {
+         "body": "Through my university (ad, newsletter, event)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "mailbox_email": "job.gcb73@bunq.recruitee.com",
+   "careers_apply_url": "https://careers.bunq.com/o/head-of-regulatory-affairs-mexico/c/new",
+   "options_phone": "required",
+   "guid": "gcb73",
+   "experience_code": "experienced",
+   "company_name": "bunq",
+   "min_hours": 40,
+   "country_code": "MX",
+   "cover_image": null,
+   "slug": "head-of-regulatory-affairs-mexico",
+   "created_at": "2026-12-08 16:08:11 UTC",
+   "locations_question": "What is your preferred work location?",
+   "description": "<p>bunq is the bank that millions of users across Europe actually love, and we’ve applied for a banking license in Mexico. We’re looking for a regulatory leader to own our relationship with Mexico’s regulators. You’re the person the CNBV knows at bunq: clear, precise and always on time.<br></p><p><strong>Take Ownership:</strong></p><ul><li><p>You own bunq’s regulatory agenda in Mexico, with a direct line to the board.</p></li><li><p>The license application. Lead our regulatory engagement on the application, owning every question and every follow-up.</p></li><li><p>The CNBV relationship. Every meeting, every answer, every commitment.</p></li><li><p>Authorization vs. notice. Recommend the right route for every business change and coordinate it across teams.</p></li><li><p>The regulatory calendar. Every CNBV, Banxico and SHCP deadline has a named owner, and you make sure it’s met.</p></li><li><p>Regulatory filings. Own the quality and accuracy of every filing and notice to the CNBV, Banxico and SHCP.</p></li><li><p>The story. Brief the board and our European regulatory team monthly.</p></li></ul>",
+   "sharing_description": "bunq is the bank that millions of users across Europe actually love, and we’ve applied for a banking license in Mexico. We’re looking for a regulatory leader to own our relationship with Mexico’s regu",
+   "options_photo": "off",
+   "sharing_image": null,
+   "max_hours": 40,
+   "location_question_visible": false,
+   "locations_question_type": "single_choice",
+   "remote": false,
+   "tags": [],
+   "state_name": "Ciudad de México",
+   "max_hours_per_week": "40",
+   "highlight": null,
+   "on_site": false,
+   "id": 2861125,
+   "employment_type_code": "fulltime_permanent",
+   "category_code": "banking",
+   "translations": {
+    "en": {
+     "description": "<p>bunq is the bank that millions of users across Europe actually love, and we’ve applied for a banking license in Mexico. We’re looking for a regulatory leader to own our relationship with Mexico’s regulators. You’re the person the CNBV knows at bunq: clear, precise and always on time.<br></p><p><strong>Take Ownership:</strong></p><ul><li><p>You own bunq’s regulatory agenda in Mexico, with a direct line to the board.</p></li><li><p>The license application. Lead our regulatory engagement on the application, owning every question and every follow-up.</p></li><li><p>The CNBV relationship. Every meeting, every answer, every commitment.</p></li><li><p>Authorization vs. notice. Recommend the right route for every business change and coordinate it across teams.</p></li><li><p>The regulatory calendar. Every CNBV, Banxico and SHCP deadline has a named owner, and you make sure it’s met.</p></li><li><p>Regulatory filings. Own the quality and accuracy of every filing and notice to the CNBV, Banxico and SHCP.</p></li><li><p>The story. Brief the board and our European regulatory team monthly.</p></li></ul>",
+     "title": "Head of Regulatory Affairs, Mexico",
+     "highlight": null,
+     "requirements": "<ul><li><p>You’ve personally taken at least one entity through CNBV authorization.</p></li><li><p>You draft filings yourself, precisely, in Spanish and English.</p></li><li><p>You have a track record of open, constructive relationships with Mexican regulators.</p></li><li><p>You’re comfortable designing how work is split between AI tools and people, with a human reviewing every filing before it goes to the regulator, and you can coach a team to work this way.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>We give you the space and the tools you need to succeed 💪🏼</p><p style=\"text-align:start;\">🤟 Join forces with great colleagues across the globe to revolutionize banking</p><p style=\"text-align:start;\">🌟 Make lasting impact by working on complex &amp; exciting challenges</p><p style=\"text-align:start;\">📚 Accelerate your career growth with bunq Academy and EUR 1500 learning budget and study leave</p><p>💻 A Macbook to keep with you while you're with us</p><p>💸 Monthly contribution to your phone and internet bills</p><p>🍹 Frequent epic events, including an annual bunq weekend away </p><p style=\"min-height: 1.7em;\"></p><p>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, DISA. This is part of our commitment to a secure and trustworthy workplace.</p>",
+     "sharing_image": null,
+     "sharing_title": "Head of Regulatory Affairs, Mexico",
+     "sharing_description": "bunq is the bank that millions of users across Europe actually love, and we’ve applied for a banking license in Mexico. We’re looking for a regulatory leader to own our relationship with Mexico’s regu",
+     "locations_question": "What is your preferred work location?"
+    }
+   },
+   "options_title": "off",
+   "status": "published",
+   "postal_code": null,
+   "department": "Leadership",
+   "requirements": "<ul><li><p>You’ve personally taken at least one entity through CNBV authorization.</p></li><li><p>You draft filings yourself, precisely, in Spanish and English.</p></li><li><p>You have a track record of open, constructive relationships with Mexican regulators.</p></li><li><p>You’re comfortable designing how work is split between AI tools and people, with a human reviewing every filing before it goes to the regulator, and you can coach a team to work this way.</p></li></ul><p style=\"min-height: 1.7em;\"></p><p style=\"text-align:start;min-height: 1.7em;\"></p><p><strong>Your space to perform</strong></p><p>We give you the space and the tools you need to succeed 💪🏼</p><p style=\"text-align:start;\">🤟 Join forces with great colleagues across the globe to revolutionize banking</p><p style=\"text-align:start;\">🌟 Make lasting impact by working on complex &amp; exciting challenges</p><p style=\"text-align:start;\">📚 Accelerate your career growth with bunq Academy and EUR 1500 learning budget and study leave</p><p>💻 A Macbook to keep with you while you're with us</p><p>💸 Monthly contribution to your phone and internet bills</p><p>🍹 Frequent epic events, including an annual bunq weekend away </p><p style=\"min-height: 1.7em;\"></p><p>All new hires are subject to Pre-employment Screening (PES), which includes checks conducted by our third-party partner, DISA. This is part of our commitment to a secure and trustworthy workplace.</p>",
+   "options_cover_letter": "off"
+  }
+ ]
+}

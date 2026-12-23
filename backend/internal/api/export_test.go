@@ -133,6 +133,12 @@ func TestMasterExport(t *testing.T) {
 	if !strings.Contains(md.Header().Get("Content-Disposition"), `filename="Ada Lovelace - Resume.md"`) {
 		t.Errorf("Content-Disposition = %q", md.Header().Get("Content-Disposition"))
 	}
+	htmlOut := call(t, s, "POST", "/v1/resume/export", `{"format":"html","style":"modern"}`)
+	if htmlOut.Code != 200 || !strings.HasPrefix(htmlOut.Body.String(), "<!DOCTYPE html>") || !strings.Contains(htmlOut.Body.String(), "<h1>Ada Lovelace</h1>") ||
+		!strings.HasPrefix(htmlOut.Header().Get("Content-Type"), "text/html") ||
+		!strings.Contains(htmlOut.Header().Get("Content-Disposition"), `filename="Ada Lovelace - Resume.html"`) {
+		t.Errorf("html: status %d, type %q, cd %q", htmlOut.Code, htmlOut.Header().Get("Content-Type"), htmlOut.Header().Get("Content-Disposition"))
+	}
 	pdf := call(t, s, "POST", "/v1/resume/export", `{"format":"pdf"}`)
 	if pdf.Code != 200 || !strings.HasPrefix(pdf.Body.String(), pdfMagic+"# Ada Lovelace") ||
 		pdf.Header().Get("Content-Type") != "application/pdf" {
