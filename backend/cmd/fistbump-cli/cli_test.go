@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -427,7 +428,8 @@ func TestExportOutFile(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	info, err := os.Stat(out)
-	if err != nil || info.Mode().Perm() != 0o600 {
+	// Windows has no Unix permission bits and reports 0o666 for any writable file.
+	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Errorf("export file: %v %v", err, info)
 	}
 	data, _ := os.ReadFile(out)
