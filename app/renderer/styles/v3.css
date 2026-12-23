@@ -1653,6 +1653,16 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .st3-seg button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 :root .v3 .st3-seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
 
+/* Theme schedule (item 71): the day and night themes and their times, under the schedule choice */
+:root .v3 .st3-schedule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+:root .v3 .st3-schedule[hidden], :root .v3 .st3-schedule-times[hidden] { display: none; }
+:root .v3 .st3-schedule-themes, :root .v3 .st3-schedule-times { display: flex; flex-wrap: wrap; gap: 12px; }
+:root .v3 .st3-schedule-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; color: var(--ink-2); }
+:root .v3 .st3-schedule-field input[type="time"] { min-width: 120px; }
+:root .v3 .st3-schedule-look { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+:root .v3 .st3-schedule-status:empty { display: none; }
+:root .v3 .st3-schedule-status { margin-top: 6px; color: var(--ink); font-weight: 600; }
+
 /* ==================== Container queries ==================== */
 
 /* Panels lay themselves out by their own width, so they read well wherever they sit and at any window size. */
@@ -2876,6 +2886,18 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+/* Settings > Data and privacy > Database health (item 70): each problem is a row like a setting,
+   with a severity tag and its own Repair button. */
+:root .v3 .integrity-problems { list-style: none; margin: 0; padding: 0; }
+:root .v3 .integrity-problem { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1.5px dashed var(--rule); }
+:root .v3 .integrity-problem .setting-text { min-width: 0; }
+:root .v3 .integrity-problem p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; }
+:root .v3 .integrity-problem .integrity-count { color: var(--ink); font-variant-numeric: tabular-nums; }
+:root .v3 .integrity-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; vertical-align: 1px; background: color-mix(in srgb, var(--ink) 10%, var(--paper)); color: var(--ink-2); }
+:root .v3 .integrity-problem[data-severity="error"] .integrity-badge { background: color-mix(in srgb, var(--urgent) 22%, var(--paper)); color: var(--urgent-ink); }
+:root .v3 .integrity-problem[data-severity="warning"] .integrity-badge { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .integrity-problem > button { flex: none; }
+:root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
 /* ==================== Text size ====================
    Media queries measure the real window, not the zoomed page, so at the larger text sizes the narrow-window
@@ -2889,6 +2911,147 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root[data-text-size="larger"] .omnibox { min-width: 150px; }
 :root[data-text-size="larger"] .bottombar { gap: 2px; }
 :root[data-text-size="larger"] .bottombar .bar-item { padding: 0 10px; }
+/* item 73: pay-vs-market chip, on the job page and in the Find detail pane */
+:root .v3 .market-chip { display: inline-flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; cursor: help; }
+:root .v3 .market-chip-est { font-size: 11px; font-weight: 400; color: var(--ink-2); }
+:root .v3 .market-chip-good { background: color-mix(in srgb, var(--success) 18%, var(--paper)); border-color: color-mix(in srgb, var(--success) 48%, transparent); color: var(--success-ink); }
+:root .v3 .market-chip-warn { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn-ink); }
+:root .v3 .market-chip-bad { background: color-mix(in srgb, var(--urgent) 18%, var(--paper)); border-color: color-mix(in srgb, var(--urgent) 48%, transparent); color: var(--urgent-ink); }
+:root .v3 .market-chip-good .market-chip-est, :root .v3 .market-chip-warn .market-chip-est, :root .v3 .market-chip-bad .market-chip-est { color: inherit; opacity: .8; }
+/* ==================== Tracker stage board (item 75) ==================== */
+/* One column per stage, side by side; on a narrow window the board scrolls sideways rather than squeezing the cards.
+   Every colour is a theme token, so the board follows all themes, day and night. */
+:root .v3 .tr3-board-hint { margin: 6px 0 10px; }
+:root .v3 .tr3-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(232px, 1fr); gap: 12px; align-items: start; overflow-x: auto; padding: 2px 2px 10px; }
+:root .v3 .tr3-col { min-width: 0; padding: 10px; border-radius: var(--radius-tile); background: var(--paper-2); border: 2px solid transparent; }
+:root .v3 .tr3-col[data-stage="Saved"] { --stage: var(--ink-2); }
+:root .v3 .tr3-col[data-stage="Applied"] { --stage: var(--c-3f7fd6); }
+:root .v3 .tr3-col[data-stage="Interviewing"] { --stage: var(--mark-deep); }
+:root .v3 .tr3-col[data-stage="Offered"] { --stage: var(--success-ink); }
+:root .v3 .tr3-col[data-stage="Rejected"] { --stage: var(--urgent-ink); }
+:root .v3 .tr3-col.drop-target { border-color: var(--mark); border-style: dashed; background: color-mix(in srgb, var(--mark) 10%, var(--paper-2)); }
+:root .v3 .tr3-col-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 13.5px system-ui, sans-serif; color: var(--ink); }
+:root .v3 .tr3-col-count { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--paper); color: var(--ink-2); font-size: 12px; font-weight: 700; }
+:root .v3 .tr3-col-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .tr3-col-empty { margin: 4px 2px 2px; color: var(--ink-2); font-size: 12.5px; font-style: italic; }
+:root .v3 .tr3-card { border-radius: var(--radius-tile); background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); cursor: grab; }
+:root .v3 .tr3-card.due { box-shadow: 0 0 0 1.5px var(--urgent); }
+:root .v3 .tr3-card.archived { opacity: 0.78; }
+:root .v3 .tr3-card.dragging { opacity: 0.45; cursor: grabbing; }
+:root .v3 .tr3-card.focused { outline: 2px solid var(--mark-deep); outline-offset: 2px; }
+:root .v3 .tr3-card-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radius-tile); }
+:root .v3 .tr3-card-company { font-size: 12.5px; color: var(--ink-2); font-weight: 650; overflow-wrap: anywhere; }
+:root .v3 .tr3-card-title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+:root .v3 .tr3-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+:root .v3 .tr3-card-meta .tr3-archived { margin-left: 0; }
+:root .v3 .tr3-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+:root .v3 .tr3-card-move { max-width: 100%; }
+:root .v3 .tr3-card-move option { color: var(--field-ink); background: var(--white); }
+@media (max-width: 820px) {
+  :root .v3 .tr3-board { grid-auto-columns: minmax(220px, 78vw); scroll-snap-type: x proximity; }
+  :root .v3 .tr3-col { scroll-snap-align: start; }
+}
+:root:not(.reduce-motion) .v3 .tr3-card.pop { animation: pop 380ms var(--ease-out); }
+:root:not(.reduce-motion) .v3 .tr3-col { transition: background-color 160ms ease, border-color 160ms ease; }
+/* Item 72: duplicate-application guard. A quiet notice on the job page and a short toast. */
+:root .v3 .job3-dupe { margin-top: 14px; }
+:root .v3 .dupe-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; padding: 10px 14px;
+  border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink);
+  font-size: 14px; font-weight: 600; }
+:root .v3 .dupe-note .dupe-open { padding: 2px 8px; font-weight: 600; text-decoration: underline; }
+/* Weekly goal and streak on Home (item 76): calm, no red states, no guilt. */
+:root .v3 .home3-goal { grid-column: 1 / -1; }
+:root .v3 .home3-goal-body { display: flex; align-items: center; gap: 14px; }
+:root .v3 .home3-goal-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+:root .v3 .home3-goal-pico { width: 56px; height: 56px; object-fit: contain; flex: none; }
+:root .v3 .home3-goal-count { font-weight: 700; font-size: 15px; }
+:root .v3 .home3-goal-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+:root .v3 .home3-goal-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transition: width 240ms var(--ease-out, ease-out); }
+:root .v3 .home3-goal-streak, :root .v3 .home3-goal-line { font-size: 13px; margin: 0; }
+:root .v3 .home3-goal-ask { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+:root .v3 .home3-goal-ask input { width: 5em; }
+.goal-setting { display: flex; align-items: center; gap: 12px; }
+.goal-setting input[type="number"] { width: 5em; }
+@media (prefers-reduced-motion: reduce) { :root .v3 .home3-goal-bar > span { transition: none; } }
+
+/* Application heatmap: shades come from the ink token, so every theme gets a readable ramp. */
+:root .v3 .home3-heat { margin-top: 14px; }
+:root .v3 .home3-heat-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; overflow-x: auto; padding-bottom: 2px; }
+:root .v3 .home3-heat-cell { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+:root .v3 .home3-heat-cell.lv1 { background: color-mix(in srgb, var(--ink) 25%, transparent); }
+:root .v3 .home3-heat-cell.lv2 { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+:root .v3 .home3-heat-cell.lv3 { background: color-mix(in srgb, var(--ink) 68%, transparent); }
+:root .v3 .home3-heat-cell.lv4 { background: var(--ink); }
+:root .v3 .home3-heat-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; font-size: 12px; flex-wrap: wrap; }
+:root .v3 .home3-heat-legend { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-2); }
+:root .v3 .home3-heat-legend > span:first-child { margin-right: 3px; }
+:root .v3 .home3-heat-legend > span:last-child { margin-left: 3px; }
+:root .v3 .home3-heat-table { margin-top: 6px; font-size: 13px; }
+:root .v3 .home3-heat-table table { border-collapse: collapse; margin-top: 6px; }
+:root .v3 .home3-heat-table th, :root .v3 .home3-heat-table td { text-align: left; padding: 2px 16px 2px 0; }
+/* Item 66: scam and gig signs in a posting. Scam signs use the warning colours; a gig note stays neutral. */
+:root .v3 .result-flag.flag-scam { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .result-flag.flag-gig { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink-2); }
+:root .v3 .job-flags { margin: 12px 0; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--ink-2);
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
+:root .v3 .job-flags.flag-scam { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--paper)); }
+:root .v3 .job-flags.flag-scam > strong { color: var(--warn-ink); }
+:root .v3 .job-flags ul { margin: 6px 0; padding-left: 18px; }
+:root .v3 .job-flags li q { display: block; color: var(--ink-2); font-size: var(--fs-micro); }
+:root .v3 .job-flags p { margin: 4px 0 0; font-size: var(--fs-micro); }
+/* Storage breakdown (item 59) */
+:root .v3 .storage-breakdown { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+:root .v3 .storage-breakdown li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+:root .v3 .storage-cat-head { grid-column: 1; display: flex; justify-content: space-between; gap: 10px; }
+:root .v3 .storage-bar { grid-column: 1; height: 6px; border-radius: 3px; background: color-mix(in oklab, currentColor 12%, transparent); overflow: hidden; margin: 4px 0; }
+:root .v3 .storage-bar span { display: block; height: 100%; background: #f4b63f; }
+:root .v3 .storage-breakdown li > p { grid-column: 1; margin: 0; font-size: 12.5px; }
+:root .v3 .storage-clear { grid-column: 2; grid-row: 1 / span 3; }
+/* Home agenda with effort (item 58) */
+:root .v3 .home3-agenda[hidden] { display: none; }
+:root .v3 .agenda-sorts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+:root .v3 .agenda-sort { padding: 3px 12px; border-radius: 999px; font-size: 12.5px; }
+:root .v3 .agenda-sort[aria-pressed="true"] { font-weight: 700; background: color-mix(in oklab, currentColor 14%, transparent); }
+:root .v3 .agenda-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+:root .v3 .agenda-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; text-align: left; background: transparent; border-radius: 10px; }
+:root .v3 .agenda-text { display: grid; min-width: 0; }
+:root .v3 .agenda-text b, :root .v3 .agenda-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .v3 .agenda-effort { padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; background: color-mix(in oklab, currentColor 10%, transparent); }
+:root .v3 .agenda-deep { background: color-mix(in oklab, #a15c00 22%, transparent); }
+/* Quiet hours (item 57) */
+.quiet-times { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; font-size: 13px; }
+.quiet-times label { display: inline-flex; align-items: center; gap: 6px; }
+.quiet-urgent { display: grid; gap: 6px; margin-top: 6px; }
+.quiet-urgent-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+/* Vacation mode (item 56) */
+:root .v3 .auto-away { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; font-size: 13px; }
+:root .v3 .auto-away-summary { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line, rgba(21,26,74,0.16)); border-radius: 10px; font-size: 13.5px; }
+:root .v3 .auto-away-summary p { margin: 4px 0; }
+:root .v3 .auto-away-summary ul { margin: 4px 0 8px; padding-left: 1.2rem; }
+/* Resume health (item 53) */
+:root .v3 .health { display: grid; gap: 10px; }
+:root .v3 .health-pick { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 650; }
+:root .v3 .health-pick select { min-width: 0; width: 100%; max-width: 100%; text-overflow: ellipsis; }
+:root .v3 .health-score { margin: 0; font-size: 15px; }
+:root .v3 .health-score strong { font-size: 34px; line-height: 1; }
+:root .v3 .health-good strong { color: #1d7a46; }
+:root .v3 .health-ok strong { color: #a15c00; }
+:root .v3 .health-low strong { color: #b3261e; }
+:root .v3 .health-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+:root .v3 .health-reasons li { display: flex; gap: 10px; align-items: baseline; }
+:root .v3 .health-pts { flex: none; min-width: 2.2em; font-weight: 700; font-variant-numeric: tabular-nums; color: #b3261e; }
+/* App lock */
+#lock-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px;
+  background: var(--canvas-deep, #0b113b); }
+#lock-screen .lock-card { display: grid; gap: 12px; width: min(380px, 100%); padding: 28px; border-radius: 14px;
+  background: var(--paper, #fff8ea); color: var(--ink, #151a4a); }
+#lock-screen h1 { margin: 0; font-size: 22px; }
+#lock-screen .lock-hint { margin: 0; font-size: 14px; opacity: 0.8; }
+#lock-screen input { padding: 10px 12px; font-size: 16px; }
+#lock-screen .lock-say { min-height: 1.3em; margin: 0; font-size: 13.5px; color: #b3261e; }
+.lock-fields { display: grid; gap: 10px; max-width: 360px; padding: 4px 0; }
+.lock-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.lock-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Backup restore drill (item 60) */
 :root .v3 .drill-result:empty { display: none; }
 :root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }

@@ -86,7 +86,7 @@ window.Settings = {
         agents: ["agents"],
         plugins: ["plugins"],
         calendar: ["calendar"],
-        data: ["privacy", "storage", "cleanup"],
+        data: ["privacy", "lock", "storage", "cleanup", "integrity"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -99,6 +99,8 @@ window.Settings = {
         "set-ai": "ollama llama local model remote openai provider inference",
         "set-calendar": "ics outlook google apple calendar",
         "set-storage": "backup restore data folder export database",
+        "set-lock": "password protect privacy lock screen pin passcode security idle auto-lock",
+        "set-integrity": "integrity check repair corrupt damaged database health sqlite",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];
@@ -309,6 +311,91 @@ window.Settings = {
       const barRow = segRow("barPosition", "Navigation bar", "Home, Jobs, Resume, Search and the search box, at the top of the window or at the bottom.",
         [["top", "Top"], ["bottom", "Bottom"]]);
       gallery.after(modeRow);
+
+      //Theme schedule (item 71): a day theme and a night theme, switched at set times or with the computer's
+      //light and dark appearance. The switch itself happens in prefs.js; this is the choice and what it is doing now.
+      const scheduleRow = segRow("themeSchedule", "Theme schedule", "Switch between a day theme and a night theme on its own. Picking a theme above turns the schedule off.",
+        [["off", "Off"], ["times", "Set times"], ["system", "Match system"]]);
+      const schedulePanel = document.createElement("div");
+      schedulePanel.className = "setting st3-schedule";
+      schedulePanel.id = "theme-schedule-panel";
+      const field = (labelText, control) => {
+        const wrap = document.createElement("label");
+        wrap.className = "st3-schedule-field";
+        const name = document.createElement("span");
+        name.textContent = labelText;
+        wrap.append(name, control);
+        return wrap;
+      };
+      const themePicker = id => {
+        const picker = document.createElement("select");
+        picker.id = id;
+        picker.innerHTML = select.innerHTML; //the same themes, in the same groups, as the Color theme list
+        return picker;
+      };
+      const timeInput = id => Object.assign(document.createElement("input"), {id, type: "time", step: 60, required: true});
+      const dayPicker = themePicker("pref-day-theme");
+      const nightPicker = themePicker("pref-night-theme");
+      const dayStart = timeInput("pref-day-start");
+      const nightStart = timeInput("pref-night-start");
+      const times = document.createElement("div");
+      times.className = "st3-schedule-times";
+      times.append(field("Day starts at", dayStart), field("Night starts at", nightStart));
+      const themes = document.createElement("div");
+      themes.className = "st3-schedule-themes";
+      themes.append(field("Day theme", dayPicker), field("Night theme", nightPicker));
+      const look = document.createElement("label");
+      look.className = "st3-schedule-look";
+      const lookBox = Object.assign(document.createElement("input"), {id: "pref-schedule-appearance", type: "checkbox", className: "switch"});
+      lookBox.setAttribute("role", "switch");
+      look.append(lookBox, Object.assign(document.createElement("span"), {textContent: "Also switch Day and Night"}));
+      schedulePanel.append(themes, times, look);
+      const scheduleStatus = document.createElement("p");
+      scheduleStatus.className = "st3-schedule-status";
+      scheduleStatus.id = "theme-schedule-status";
+      scheduleStatus.setAttribute("role", "status");
+      scheduleStatus.setAttribute("aria-live", "polite");
+      scheduleRow.querySelector(".setting-text").append(scheduleStatus);
+      modeRow.after(scheduleRow, schedulePanel);
+      bind("pref-day-theme", "dayTheme");
+      bind("pref-night-theme", "nightTheme");
+      bind("pref-schedule-appearance", "scheduleAppearance", ...checked);
+      for (const [input, key] of [[dayStart, "dayStart"], [nightStart, "nightStart"]]) {
+        input.value = window.Prefs.get(key);
+        //an empty or partial time is not saved; the field goes back to the time in use
+        input.addEventListener("change", () => {
+          window.Prefs.set(key, input.value);
+          input.value = window.Prefs.get(key);
+        });
+      }
+      let stoppedByPick = false;
+      const showSchedule = () => {
+        const mode = window.Prefs.get("themeSchedule");
+        schedulePanel.hidden = mode === "off";
+        times.hidden = mode !== "times";
+        const period = window.Prefs.period();
+        if (mode === "off") {
+          scheduleStatus.textContent = stoppedByPick ? "The schedule is off because you picked a theme by hand. Choose Set times or Match system to turn it on again." : "";
+        } else if (mode === "times") {
+          scheduleStatus.textContent = period === "day"
+            ? `Day theme now, until ${window.Prefs.get("nightStart")}.`
+            : `Night theme now, until ${window.Prefs.get("dayStart")}.`;
+        } else {
+          scheduleStatus.textContent = period === "day"
+            ? "Day theme now, while your computer is light."
+            : "Night theme now, while your computer is dark.";
+        }
+      };
+      window.Prefs.onChange((key, value, reason) => {
+        if (key === "themeSchedule") stoppedByPick = reason === "manual-theme";
+        if (key === "dayTheme") dayPicker.value = value;
+        if (key === "nightTheme") nightPicker.value = value;
+        if (key === "dayStart") dayStart.value = value;
+        if (key === "nightStart") nightStart.value = value;
+        if (key === "scheduleAppearance") lookBox.checked = value === true;
+        if (["themeSchedule", "period", "dayStart", "nightStart"].includes(key)) showSchedule();
+      });
+      showSchedule();
       accentRow.after(paperRow, marksRow, barRow);
       //Calendar: where a plan goes, and which day a week starts on. The rest is in index.html.
       const calendarCard = $("calendar-settings");
@@ -391,6 +478,34 @@ window.Settings = {
     bind("pref-notify-agent-approvals", "notifyAgentApprovals", ...checked);
     bind("pref-notify-new-matches", "notifyNewMatches", ...checked);
     bind("pref-notify-download", "notifyDownloadFinished", ...checked);
+    bind("pref-quiet-hours", "quietHours", ...checked);
+    bind("pref-quiet-start", "quietStart");
+    bind("pref-quiet-end", "quietEnd");
+    {
+      //one box per notification kind; ticked kinds ignore quiet hours
+      const host = $("quiet-urgent");
+      const draw = () => {
+        const on = window.Quiet.urgentKinds(window.Prefs.get("quietUrgent"));
+        host.replaceChildren(...Object.entries(window.Quiet.KINDS).map(([kind, label]) => {
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = on.includes(kind);
+          box.dataset.kind = kind;
+          box.addEventListener("change", () => {
+            const now = new Set(window.Quiet.urgentKinds(window.Prefs.get("quietUrgent")));
+            if (box.checked) now.add(kind); else now.delete(kind);
+            window.Prefs.set("quietUrgent", [...now].join(","));
+          });
+          const text = document.createElement("span");
+          text.textContent = label;
+          const row = document.createElement("label");
+          row.className = "quiet-urgent-row";
+          row.append(box, text);
+          return row;
+        }));
+      };
+      draw();
+    }
     // Item 15: permission is asked for when the user first turns any notification kind
     // on. Desktop resolves it at once; macOS shows its own prompt the first time.
     let permissionAsked = false;
@@ -504,6 +619,35 @@ window.Settings = {
         } finally {
           boost.disabled = !embedReady;
         }
+      });
+    }
+    //Weekly application goal (item 76): a number plus an off switch; 0 on the server means off.
+    const goalOn = $("pref-weekly-goal-on");
+    const goalInput = $("pref-weekly-goal");
+    const goalStatus = $("weekly-goal-status");
+    if (api?.settings && goalOn && goalInput) {
+      const DEFAULT_GOAL = 5;
+      const showGoal = value => {
+        goalOn.checked = value > 0;
+        goalInput.disabled = !(value > 0);
+        goalInput.value = value > 0 ? String(value) : "";
+      };
+      const saveGoal = async value => {
+        goalStatus.hidden = true;
+        try {
+          await requestPause(() => api.settings.put({"goal.weekly_applications": value}));
+          showGoal(value);
+        } catch (error) {
+          goalStatus.textContent = error?.message || "Could not save the goal.";
+          goalStatus.hidden = false;
+        }
+      };
+      requestPause(() => api.settings.get()).then(v => showGoal(Number(v["goal.weekly_applications"]) || 0)).catch(() => {});
+      goalOn.addEventListener("change", () => saveGoal(goalOn.checked ? (Number(goalInput.value) || DEFAULT_GOAL) : 0));
+      goalInput.addEventListener("change", () => {
+        const n = Math.round(Number(goalInput.value));
+        if (n >= 1 && n <= 100) saveGoal(n);
+        else { goalStatus.textContent = "Pick a number from 1 to 100."; goalStatus.hidden = false; }
       });
     }
     //the shortcut's keys as this computer names them, and what the shell said if the keys are taken
@@ -806,6 +950,50 @@ window.Settings = {
       $("partial-size").textContent = report.partial_downloads_bytes ? `Using ${formatBytes(report.partial_downloads_bytes)}.` : "";
       $("total-size").textContent = `Using ${formatBytes(report.total_bytes)}.`;
       $("data-dir").textContent = report.data_dir;
+      renderBreakdown(report);
+    };
+
+    // Item 59: one row per category with its size, a bar of its share, and a Clear button when it is safe to clear.
+    const renderBreakdown = report => {
+      const list = $("storage-breakdown");
+      if (!list) return;
+      const cats = report.categories || [];
+      const max = Math.max(1, ...cats.map(c => c.bytes));
+      list.replaceChildren(...cats.map(c => {
+        const li = document.createElement("li");
+        li.dataset.category = c.id;
+        const head = document.createElement("div");
+        head.className = "storage-cat-head";
+        const name = document.createElement("b");
+        name.textContent = c.label;
+        const size = document.createElement("span");
+        size.className = "size";
+        size.textContent = formatBytes(c.bytes);
+        head.append(name, size);
+        const bar = document.createElement("div");
+        bar.className = "storage-bar";
+        const fill = document.createElement("span");
+        fill.style.width = `${Math.max(c.bytes ? 2 : 0, Math.round(c.bytes / max * 100))}%`;
+        bar.append(fill);
+        const note = document.createElement("p");
+        note.textContent = c.note;
+        li.append(head, bar, note);
+        if (c.cleanup) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "storage-clear";
+          btn.textContent = "Clear";
+          btn.disabled = !c.bytes;
+          li.append(btn);
+          confirmFirst(btn, "Clear this?", async () => {
+            const result = await api.storage.cleanup({targets: [c.cleanup]});
+            if (result?.error) { storageStatus(result.error.message); return; }
+            storageStatus(`Cleared ${c.label.toLowerCase()}. That freed ${formatBytes(result.freed_bytes || 0)}.`, {cleaned: true});
+            await showStorage();
+          });
+        }
+        return li;
+      }));
     };
 
     // The payload the backend takes. The days a job must be older than are left out when the
@@ -866,6 +1054,106 @@ window.Settings = {
     });
     if (api?.platform === "darwin") $("show-data-folder").textContent = "Show in Finder";
     if (api?.platform === "win32") $("show-data-folder").textContent = "Show in Explorer";
+
+    // ---------- Database health (item 70) ----------
+    // The last check comes from the backend, which runs it at startup at most once a day. A repair
+    // names one problem, asks first, and the backend saves a full copy of the database before it.
+
+    const integrityStatus = (text, options) => setStatus("integrity-status", text, options);
+    const SEVERITY = {error: "Needs attention", warning: "Worth fixing", info: "Minor"};
+
+    const showIntegrityReport = report => {
+      const last = $("integrity-last");
+      const list = $("integrity-problems");
+      list.replaceChildren();
+      if (!report) {
+        last.textContent = "Not checked yet.";
+        list.hidden = true;
+        return;
+      }
+      const when = new Date(report.checked_at).toLocaleString();
+      const n = report.problems?.length || 0;
+      last.textContent = n === 0 ? `Last checked ${when}. No problems found.`
+        : n === 1 ? `Last checked ${when}. 1 problem found.`
+        : `Last checked ${when}. ${n} problems found.`;
+      list.hidden = n === 0;
+      for (const problem of report.problems || []) {
+        const item = document.createElement("li");
+        item.className = "integrity-problem";
+        item.dataset.severity = problem.severity;
+        item.dataset.problem = problem.id;
+        const text = document.createElement("div");
+        text.className = "setting-text";
+        const head = document.createElement("span");
+        head.className = "setting-label";
+        head.textContent = problem.title;
+        const badge = document.createElement("span");
+        badge.className = "integrity-badge";
+        badge.textContent = SEVERITY[problem.severity] || problem.severity;
+        const explanation = document.createElement("p");
+        explanation.textContent = problem.explanation;
+        const count = document.createElement("p");
+        count.className = "integrity-count";
+        count.textContent = problem.count === 1 ? "Affects 1 row." : `Affects ${problem.count} rows.`;
+        text.append(head, " ", badge, explanation, count);
+        item.append(text);
+        if (problem.repair) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "Repair";
+          button.setAttribute("aria-label", `Repair: ${problem.title}`);
+          button.addEventListener("click", () => repairIntegrity(problem, button));
+          item.append(button);
+        }
+        list.append(item);
+      }
+    };
+
+    const showIntegrity = async () => {
+      if (!api?.integrity) return;
+      const state = await api.integrity.status();
+      if (state?.error) {
+        integrityStatus(state.error.message);
+        return;
+      }
+      showIntegrityReport(state.report);
+    };
+
+    const repairIntegrity = async (problem, button) => {
+      const ok = await window.UI.ask(
+        "Fistbump saves a full copy of the database first, then makes this repair. Go ahead?",
+        {confirm: "Repair", danger: true, title: problem.title});
+      if (!ok) return;
+      button.disabled = true;
+      integrityStatus("Saving a safety copy and repairing\u2026");
+      const result = await api.integrity.repair({problem_id: problem.id, confirm: true});
+      if (result?.error) {
+        button.disabled = false;
+        integrityStatus(result.error.message);
+        return;
+      }
+      showIntegrityReport(result.report);
+      integrityStatus(`Repaired. A safety copy was saved to ${result.backup}`, {cleaned: true});
+      await showStorage();
+    };
+
+    $("integrity-check").addEventListener("click", async () => {
+      if (!api?.integrity) return;
+      const button = $("integrity-check");
+      button.disabled = true;
+      integrityStatus("Checking\u2026");
+      try {
+        const report = await api.integrity.check({full: true});
+        if (report?.error) {
+          integrityStatus(report.error.message);
+          return;
+        }
+        showIntegrityReport(report);
+        integrityStatus(report.ok ? "The database is sound." : "Check finished. See the problems below.");
+      } finally {
+        button.disabled = false;
+      }
+    });
 
     // ---------- Local JSON backup & restore ----------
     $("backup-export")?.addEventListener("click", async () => {
@@ -1568,6 +1856,7 @@ window.Settings = {
       showSources();
       showHistory();
       showStorage();
+      showIntegrity();
       showAi();
       showModels();
     };

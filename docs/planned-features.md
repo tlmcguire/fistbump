@@ -26,6 +26,7 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
 - **Stacked:** #110 (item 50) is based on #109, not `main`. Merge #109 first, then retarget #110 to `main`.
 - **Stacked:** #150 (agent unlock for the CLI) is based on `feat/app-lock` (#113), not `main`. Merge #113 first, then retarget #150 to `main`. #145 (headless CLI) needs both #113 and #150 for its password prompt. After #125 and #150 are both on `main`, add the three `/v1/agent/lock*` routes to #125's open-by-design route list.
 - Every other open PR needs no migration.
+- `fix/app-lock-settings` (App lock card error state and turn-off section): no migration, not stacked, touches only `app-lock.js` and its e2e spec. Merge at any point.
 
 **Suggested order**
 1. No migration and no shared hot files: #105, #106, #107, #126 (chores and fixes), then #122, #123, #124, #125, #121, #120.
@@ -123,6 +124,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Theme/hover/focus micro-audit** — hover-state consistency across the 23 themes, focus-ring thickness per theme, High-Contrast focus rings, icon-set consistency check.
 
 ### Trust & safety
+Both ideas below were promoted together as item 66, [scam and sketchy-gig red flags](plans/66-posting-red-flags.md) (shipped).
 - **Sketchy "AI trainer" gig detection** (user-reported) — postings claiming to "train AI" or "rate conversations" that are really sketchy: unverifiable employers, pay-bait ("up to $X/hr"), requests for upfront payment or sensitive personal info, tasks rating sexual or offensive content. Deterministic red-flag heuristics plus optional local-AI classification; warning chip on job detail and search results with "why flagged" transparency. Shares its mechanism with the scam heuristics below.
 - **Scam-posting heuristics** — free-mail domains, "training fee" language, company-domain mismatch → local warning chip.
 
@@ -134,7 +136,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Pay-transparency chip** — static reference data on salary-disclosure laws (CO/NY/CA/WA etc.) on job detail; belongs in item 41's pack.
 
 ### Personal intelligence (own data only)
-- ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data.
+- ★ **Resume-version performance** — link tailored versions to outcomes: "version B got 3× the responses." Deterministic local math on shipped data. Promoted as item 67, [resume-version performance](plans/67-resume-version-performance.md) (shipped).
 - **Time-to-apply analytics** — response rate by days-since-posting → "apply within 3 days."
 - **Rejection-reason taxonomy** — structured reasons → analytics of what blocks you (location/comp/role/timing).
 - **Stalled-application alerts** — "3 applications stuck 21+ days" → notification (pairs with the shipped notifications).
@@ -158,21 +160,21 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 
 ### Platform & power users
 - **MCP server** — shipped on `main`: a local MCP server (`backend/internal/agent/`) exposing jobs/tracker/resume data, plus the Connected Agents settings view. Remaining work (committed-change refresh + scope-grant audit) is planned as item 64 in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).
-- **Headless CLI** — `fistbump search / save / export` over the same backend for scripting.
+- **Headless CLI** — `fistbump search / save / export` over the same backend for scripting. *Promoted as item 87 — see [plans/87-headless-cli.md](plans/87-headless-cli.md).*
 - **Calendar invite import** — `.ics` import of interview invites → auto tracker entries (export is shipped).
 - **LinkedIn data-export import** — JSON import complementing CSV import (36).
 - **i18n expansion** — ja/pt/pl locales on the existing de/fr/es infrastructure.
 
 ### Whimsy & retention (Pico)
-- **Momentum meter** — gentle personal streaks ("your best application week yet"); local, opt-in, no leaderboards.
+- **Momentum meter** — gentle personal streaks ("your best application week yet"); local, opt-in, no leaderboards. **Promoted as item 76** ([plan](plans/76-application-goal-streak.md)) together with the application goal.
 - **Mascot states** — Pico reacts to tracker/automation events (interview countdown, digest ready).
 
 ### Brainstorm round 2 (December 2026, second code-read against v0.10.0)
 A follow-up pass after the Wave 6 planning; these complement items 44–64 rather than repeat them. Not numbered and not planned yet — promoting one gives it the next item number (66+) and a plan file under `plans/`. Same positioning: local-first, deterministic-first, opt-in AI, no listing scraping.
-- **Pay-vs-market chip** — on job detail, show "this pay is X% below/above market for your area" using the local `cost` package data already shipped; deterministic, no model.
+- **Pay-vs-market chip** — on job detail, show "this pay is X% below/above market for your area" using the local `cost` package data already shipped; deterministic, no model. **Promoted as item 73** — see [plans/73-pay-vs-market-chip.md](plans/73-pay-vs-market-chip.md).
 - **Commute / hybrid-fit filter** — filter results by real commute time from home and hybrid-days fit, built on the `places` package.
 - **Master bullet bank** — save strong bullets per skill/achievement and reuse them when tailoring; a deterministic suggestion source alongside the AI drafts.
-- **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table.
+- **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table. **Promoted as item 72** — plan: [72-duplicate-application-guard](plans/72-duplicate-application-guard.md).
 - **Per-task model routing** — pick the local model by task: a fast model for search triage, a careful one for tailoring; extends item 33's hardware advice.
 - **Offline degraded-mode banner** — a clear "offline — showing cached results" state when sources are unreachable, instead of silent empty lists.
 - **Role-family grouping** — group the tracker and response analytics by role family (engineer / analyst / manager) for cleaner insight.
@@ -198,16 +200,17 @@ A third pass; these complement rounds 1–2 and the items above rather than repe
 
 ### Brainstorm round 4 (December 2026, fourth code-read against v0.10.0)
 A fourth pass. Each idea was checked against the code first, and anything that already ships was excluded rather than repeated: interview prep questions, offer comparison, the weekly digest, `intelligence:explain` and fit explanations, resume versioning, skill-gap display, paste-capture, the first-run wizard, undo notices, and per-application notes all exist. Not numbered and not planned yet — promoting one gives it the next item number (66+) and a plan file under `plans/`. Same positioning: local-first, deterministic-first, opt-in AI, no listing scraping.
-- **Kanban-style stage board** — a drag-and-drop board grouping applications by stage (saved→applied→interview→offer), complementing the tracker table; no board view exists today.
+- **Kanban-style stage board** — a drag-and-drop board grouping applications by stage (saved→applied→interview→offer), complementing the tracker table; no board view exists today. **Promoted as item 75** — see [plans/75-kanban-stage-board.md](plans/75-kanban-stage-board.md) (built on `feat/kanban-board`).
 - **Interview outcome & lessons journal** — record what happened in each interview, the feedback received, and lessons for the next round; distinct from the existing prep questions and the stage timeline.
 - **Multi-track / parallel job searches** — run and keep separate several searches (say “senior backend” and “staff platform”) with their own saved queries, results, and stats; no multi-track support exists.
-- **Application goal & streak** — set a weekly application goal and show progress plus a streak on Home to build momentum; no goal/target exists.
+- **Application goal & streak** — set a weekly application goal and show progress plus a streak on Home to build momentum; no goal/target exists. **Promoted as item 76** ([plan](plans/76-application-goal-streak.md)).
 - **Customizable Home layout** — pin, reorder, or hide Home cards so the dashboard matches how the person works; no widget customization exists.
 - **Advanced search operators** — Boolean, site, and skill operators in the search bar to narrow queries precisely; no operator syntax exists.
 - **Source attribution analytics** — show which sources (boards, ATS, pastes) produce the best-fit jobs and applications, so effort goes where it pays; no attribution analytics exists.
-- **DB integrity check & guided self-repair** — a periodic integrity check with guided repair and a clear report; only legacy-row fixes exist, no integrity check.
+- **DB integrity check & guided self-repair** — a periodic integrity check with guided repair and a clear report; only legacy-row fixes exist, no integrity check. *Promoted as item 70: see [plans/70-db-integrity-check.md](plans/70-db-integrity-check.md).*
 - **Resume layout templates** — several ATS-safe layout templates to choose from when tailoring, keeping parsing clean; no layout templates exist.
 - **Customizable keyboard shortcuts** — rebind keybindings for common actions for power users; no shortcut remapping exists.
+- **Theme auto-scheduling** — switch themes automatically by time of day (day/night) on top of the 23 manual themes; no time-based scheduling exists. *Promoted as item 71:* see [plans/71-theme-auto-schedule.md](plans/71-theme-auto-schedule.md).
 - **Theme auto-scheduling** — switch themes automatically by time of day (day/night) on top of the 23 manual themes; no time-based scheduling exists.
 - **Hide saved and seen jobs in search** — Promoted as item 82: two opt-in filters in the Find panel, "Hide jobs I've saved" and "Hide jobs I've already seen", with an "N hidden · Show them" note and a "Saved" tag linking to the job. Plan: [plans/82-hide-saved-and-seen-jobs.md](plans/82-hide-saved-and-seen-jobs.md).
 - **Pico tone & verbosity setting** — let the person choose how much Pico speaks and how chatty he is, from quiet to lively; no tone/verbosity setting exists.
