@@ -86,7 +86,7 @@ window.Settings = {
         agents: ["agents"],
         plugins: ["plugins"],
         calendar: ["calendar"],
-        data: ["privacy", "storage", "cleanup"],
+        data: ["privacy", "lock", "storage", "cleanup"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -99,6 +99,7 @@ window.Settings = {
         "set-ai": "ollama llama local model remote openai provider inference",
         "set-calendar": "ics outlook google apple calendar",
         "set-storage": "backup restore data folder export database",
+        "set-lock": "password protect privacy lock screen pin passcode security idle auto-lock",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];
@@ -385,6 +386,34 @@ window.Settings = {
     bind("pref-notify-agent-approvals", "notifyAgentApprovals", ...checked);
     bind("pref-notify-new-matches", "notifyNewMatches", ...checked);
     bind("pref-notify-download", "notifyDownloadFinished", ...checked);
+    bind("pref-quiet-hours", "quietHours", ...checked);
+    bind("pref-quiet-start", "quietStart");
+    bind("pref-quiet-end", "quietEnd");
+    {
+      //one box per notification kind; ticked kinds ignore quiet hours
+      const host = $("quiet-urgent");
+      const draw = () => {
+        const on = window.Quiet.urgentKinds(window.Prefs.get("quietUrgent"));
+        host.replaceChildren(...Object.entries(window.Quiet.KINDS).map(([kind, label]) => {
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = on.includes(kind);
+          box.dataset.kind = kind;
+          box.addEventListener("change", () => {
+            const now = new Set(window.Quiet.urgentKinds(window.Prefs.get("quietUrgent")));
+            if (box.checked) now.add(kind); else now.delete(kind);
+            window.Prefs.set("quietUrgent", [...now].join(","));
+          });
+          const text = document.createElement("span");
+          text.textContent = label;
+          const row = document.createElement("label");
+          row.className = "quiet-urgent-row";
+          row.append(box, text);
+          return row;
+        }));
+      };
+      draw();
+    }
     // Item 15: permission is asked for when the user first turns any notification kind
     // on. Desktop resolves it at once; macOS shows its own prompt the first time.
     let permissionAsked = false;
