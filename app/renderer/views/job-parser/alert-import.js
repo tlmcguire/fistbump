@@ -11,10 +11,11 @@ window.AlertImport = (() => {
     const destination = el("select", {"aria-label": "Destination collection"}, el("option", {value: 0, text: "Private catalog"}));
     const importButton = el("button", {type: "submit", class: "primary", disabled: true}, "Add selected jobs");
     const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
-    const form = el("form", {}, file, status, items, destination, el("div", {class: "ask-actions"}, close, importButton));
+    const stageHost = el("div", {class: "alert-import-stage"});
+    const form = el("form", {}, file, status, stageHost, items, destination, el("div", {class: "ask-actions"}, close, importButton));
     const dialog = el("dialog", {class: "ask alert-import", "aria-labelledby": "alert-import-title"},
       el("h2", {id: "alert-import-title", text: "Import a job alert"}),
-      el("p", {text: "Choose a LinkedIn, Indeed, or Handshake .eml file. Select the jobs you want to keep."}), form);
+      el("p", {text: "Choose a LinkedIn, Indeed, or Handshake .eml file and select the jobs you want to keep. A reply from a recruiter works too: Fistbump suggests a stage move, and nothing changes until you accept it."}), form);
     let previewId = 0;
     let rows = [];
     let saving = false;
@@ -31,10 +32,58 @@ window.AlertImport = (() => {
       else if (rows.length) status.textContent = `${rows.length} recognized ${rows.length === 1 ? "link" : "links"}.`;
     }
 
+    //Item 48: a recruiter reply proposes a stage move. Reading is local and changes nothing; the move
+    //happens only on the button, and the matched phrases are shown first.
+    const SIGNAL_TEXT = {interview: "an interview invitation", offer: "an offer", rejection: "a rejection", update: "a status update",
+      mixed: "mixed signals", unclear: "nothing it could classify"};
+    async function stageSuggestion(emailText, current) {
+      stageHost.replaceChildren();
+      let sug;
+      try { sug = await request(() => window.api.applications.emailSuggestion({email: emailText})); } catch { return; }
+      if (!dialog.open || current !== previewId) return;
+      const hasListings = rows.length > 0;
+      if (hasListings && (sug.signal === "unclear" || !sug.candidates.length)) return; //a job alert, not a reply
+      const stages = ["Saved", "Applied", "Interviewing", "Offered", "Rejected"];
+      let apps = sug.candidates.map(c => ({id: c.application_id, label: `${c.position_title} at ${c.company_name} (${c.status})`}));
+      if (!apps.length) {
+        try { apps = (await request(() => window.api.applications.list({}))).map(a => ({id: a.id, label: `${a.position_title} at ${a.company_name} (${a.status})`})); } catch {}
+      }
+      if (!dialog.open || current !== previewId) return;
+      const pick = el("select", {"aria-label": "Application"}, apps.length > 1 || !sug.candidates.length ? el("option", {value: "", text: "Choose an application…"}) : null,
+        apps.map(a => el("option", {value: String(a.id), text: a.label})));
+      if (sug.candidates.length === 1) pick.value = String(apps[0].id);
+      const stage = el("select", {"aria-label": "Move to stage"}, sug.status ? null : el("option", {value: "", text: "Choose a stage…"}),
+        stages.map(name => el("option", {value: name, text: name})));
+      stage.value = sug.status || "";
+      const move = el("button", {type: "button", class: "primary"}, "Move stage");
+      const note = el("p", {role: "status", class: "ink-2"});
+      const refresh = () => { move.disabled = !pick.value || !stage.value; };
+      pick.addEventListener("change", refresh); stage.addEventListener("change", refresh); refresh();
+      move.addEventListener("click", async () => {
+        move.disabled = true;
+        try {
+          const app = await request(() => window.api.applications.emailStage(Number(pick.value), {status: stage.value, evidence: sug.evidence, subject: sug.subject}));
+          note.textContent = `Moved to ${app.status}. It is in the application's activity log.`;
+          window.dispatchEvent(new CustomEvent("fistbump:applications"));
+        } catch (error) { note.textContent = error.message; move.disabled = false; }
+      });
+      const evidence = sug.evidence.length ? el("p", {class: "ink-2"}, "Matched: ", sug.evidence.map(p => el("q", {text: p})).flatMap((n, i) => i ? [", ", n] : [n])) : null;
+      const headline = sug.status && !sug.needs_review
+        ? `This looks like ${SIGNAL_TEXT[sug.signal]}. Move the application to ${sug.status}?`
+        : sug.signal === "update" ? "This looks like a status update. It does not say the stage changed."
+        : `Needs review: this email shows ${SIGNAL_TEXT[sug.signal] || "nothing clear"}. Choose a stage yourself, or leave it.`;
+      if (!hasListings && sug.signal !== "unclear") status.textContent = ""; //a recognised reply, so the missing job links need no note
+      stageHost.append(el("fieldset", {class: "alert-import-row"},
+        el("legend", {text: "Recruiter reply"}), el("p", {}, el("b", {text: headline})),
+        sug.subject ? el("p", {class: "ink-2", translate: "no", text: `Subject: ${sug.subject}`}) : null, evidence,
+        apps.length ? el("div", {}, pick, stage, move) : el("p", {class: "ink-2", text: "There are no applications to move yet."}), note));
+    }
+
     async function preview(source) {
       if (!source || saving) return;
       const current = ++previewId;
       rows = [];
+      stageHost.replaceChildren();
       items.replaceChildren();
       refreshSelection();
       status.textContent = "Reading alert…";
@@ -46,6 +95,7 @@ window.AlertImport = (() => {
         if (!dialog.open || current !== previewId) return;
         if (!listings.length) {
           status.textContent = "No direct job links found. Open a listing in the alert to get its direct link.";
+          await stageSuggestion(body.email, current);
           return;
         }
         rows = listings.map((listing, i) => {
@@ -69,6 +119,7 @@ window.AlertImport = (() => {
         });
         items.replaceChildren(...rows.map(row => row.item));
         refreshSelection();
+        stageSuggestion(body.email, current);
       } catch (error) {
         if (dialog.open && current === previewId) status.textContent = error.message;
       }

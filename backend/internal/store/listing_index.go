@@ -80,3 +80,15 @@ func (s *Store) ListingIndexSearch(ctx context.Context, match string, limit int)
 	}
 	return hits, rows.Err()
 }
+
+// ClearListingIndex empties the search index and forgets its sync state, so the next search rebuilds it from the
+// catalog. The index is derived data: the catalog listings it was built from are not touched.
+func (s *Store) ClearListingIndex(ctx context.Context) error {
+	return s.WithTx(ctx, func(tx *Store) error {
+		if _, err := tx.db.ExecContext(ctx, `DELETE FROM listing_index`); err != nil {
+			return err
+		}
+		_, err := tx.db.ExecContext(ctx, `DELETE FROM listing_index_sync`)
+		return err
+	})
+}
