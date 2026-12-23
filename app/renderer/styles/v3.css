@@ -2899,6 +2899,36 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Weekly goal and streak on Home (item 76): calm, no red states, no guilt. */
+:root .v3 .home3-goal { grid-column: 1 / -1; }
+:root .v3 .home3-goal-body { display: flex; align-items: center; gap: 14px; }
+:root .v3 .home3-goal-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+:root .v3 .home3-goal-pico { width: 56px; height: 56px; object-fit: contain; flex: none; }
+:root .v3 .home3-goal-count { font-weight: 700; font-size: 15px; }
+:root .v3 .home3-goal-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+:root .v3 .home3-goal-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transition: width 240ms var(--ease-out, ease-out); }
+:root .v3 .home3-goal-streak, :root .v3 .home3-goal-line { font-size: 13px; margin: 0; }
+:root .v3 .home3-goal-ask { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+:root .v3 .home3-goal-ask input { width: 5em; }
+.goal-setting { display: flex; align-items: center; gap: 12px; }
+.goal-setting input[type="number"] { width: 5em; }
+@media (prefers-reduced-motion: reduce) { :root .v3 .home3-goal-bar > span { transition: none; } }
+
+/* Application heatmap: shades come from the ink token, so every theme gets a readable ramp. */
+:root .v3 .home3-heat { margin-top: 14px; }
+:root .v3 .home3-heat-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; overflow-x: auto; padding-bottom: 2px; }
+:root .v3 .home3-heat-cell { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+:root .v3 .home3-heat-cell.lv1 { background: color-mix(in srgb, var(--ink) 25%, transparent); }
+:root .v3 .home3-heat-cell.lv2 { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+:root .v3 .home3-heat-cell.lv3 { background: color-mix(in srgb, var(--ink) 68%, transparent); }
+:root .v3 .home3-heat-cell.lv4 { background: var(--ink); }
+:root .v3 .home3-heat-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; font-size: 12px; flex-wrap: wrap; }
+:root .v3 .home3-heat-legend { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-2); }
+:root .v3 .home3-heat-legend > span:first-child { margin-right: 3px; }
+:root .v3 .home3-heat-legend > span:last-child { margin-left: 3px; }
+:root .v3 .home3-heat-table { margin-top: 6px; font-size: 13px; }
+:root .v3 .home3-heat-table table { border-collapse: collapse; margin-top: 6px; }
+:root .v3 .home3-heat-table th, :root .v3 .home3-heat-table td { text-align: left; padding: 2px 16px 2px 0; }
 /* Item 66: scam and gig signs in a posting. Scam signs use the warning colours; a gig note stays neutral. */
 :root .v3 .result-flag.flag-scam { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
 :root .v3 .result-flag.flag-gig { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink-2); }

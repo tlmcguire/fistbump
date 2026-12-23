@@ -290,6 +290,8 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `PUT /v1/reflections/{id}` | `{ "rating"?, "asked"?, "how_it_went"?, "study"? }`; the interview cannot change | `200` Reflection. `404` unknown id | UPDATE `interview_reflections` |
 | `DELETE /v1/reflections/{id}` | none | `204`. `404` unknown id | DELETE `interview_reflections` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
+| `GET /v1/applications/goal` | none | `{ "goal": 5, "week": "2026-12-14", "applied": 3, "met": false, "streak": 2, "days": [{ "date": "2026-06-22", "count": 0, "level": 0 }] }` | Reads `goal.weekly_applications` from `settings` and counts applications (archived included) by the Monday (UTC) of `date_applied`. See the note below the table. |
 | `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `by_resume`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
@@ -299,6 +301,15 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications/bulk-archive` | `{ "ids": [1, 2], "archived": true }` (1 to 1000 ids). `false` restores. | `[Application]` updated | UPDATE `applications.archived_at` |
 
 One job has at most one application; the database enforces it with a unique index.
+
+`GET /v1/applications/goal` is the opt-in weekly goal (item 76). `goal` is the setting (`0` = off, in which
+case `met` is false and `streak` is 0), `week` is the current week's Monday, `applied` the applications dated
+in it, and `met` is `applied >= goal`. `streak` counts consecutive weeks that met the goal, ending this week
+when it is met, otherwise last week: a week still in progress never breaks the streak, and the first missed
+past week ends it. The current goal is applied to the whole history, so changing it re-evaluates past weeks.
+`days` feeds the Home heatmap: one `{date, count, level}` per day from the Monday 25 weeks before the current
+week's Monday through today (26 week columns), oldest first, zero-filled. `level` is 0 for no applications, then 1
+for one, 2 for two, 3 for three or four, 4 for five or more.
 
 `GET /v1/applications/stats` answers the tracker's analytics. `timeline` buckets applications by the
 week (Monday) of `date_applied`, oldest first, through the current week; weeks without applications
@@ -516,6 +527,7 @@ The table stores values as text. The API converts them to JSON types.
 | `followup.applied_days` | integer, at least 1. Days after applying before an Applied job with no next step is nudged for a follow-up (Home, and notifications when enabled). | `7` | No |
 | `followup.nudge_notifications` | string: `off`, `on`. When `on` (and follow-up notifications are on in Automations), a nudge also raises a desktop notification, once per job per day. | `"off"` | No |
 | `automation.auto_tailor_min_fit` | integer, 0–100. The fit floor for the auto-tailor queue. | `70` | No |
+| `goal.weekly_applications` | integer, 0–100. The weekly application goal; `0` means off. | `0` | No |
 | `automation.auto_tailor_engine` | string: `auto`, `local`, `remote`, `rules`. The engine the queued rounds run through; an engine that is not ready falls back to the next ready one, `rules` last. | `"auto"` | No |
 | `automation.webhook_url` | string. An http(s) webhook address. Loopback addresses (localhost, 127.x, ::1) are accepted alone; a remote address is `422` unless `automation.webhook_allow_remote` is `on` in the same or a previous request. | `""` | No |
 | `automation.webhook_events` | array of strings from the whitelist (`saved-search-run`, `application-status`, `follow-up-due`, `revision-done`, `model-download-done`); an unknown name is `422`. An empty list means every event fires. | `[]` | No |

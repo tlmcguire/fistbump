@@ -368,6 +368,7 @@
       recordPacket: (id, archive) => call('applications:recordPacket', id, {archive}),
       list: (filters) => call('applications:list', filters),
       stats: () => call('applications:stats'),
+      goal: () => call('applications:goal'),
       create: (body) => call('applications:create', body),
       get: (id) => call('applications:get', id),
       events: (id) => call('applications:events', id),

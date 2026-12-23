@@ -25,6 +25,7 @@ type settingDef struct {
 	kind    settingKind
 	def     any
 	min     int
+	max     int // 0 means no upper bound
 	allowed []string
 }
 
@@ -71,6 +72,8 @@ var knownSettings = map[string]settingDef{
 	"resume.education_layout": {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
 	"resume.section_order":    {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
 	"resume.custom_sections":  {kind: kindString, def: "[]"},
+	// Item 76: weekly application goal. 0 is off, and off is the default.
+	"goal.weekly_applications": {kind: kindInt, def: 0, min: 0, max: 100},
 }
 
 // SettingError names the key that failed validation.
@@ -117,6 +120,9 @@ func parseSetting(key string, def settingDef, raw json.RawMessage) (any, string,
 		}
 		if v < def.min {
 			return nil, "", bad("must be at least %d", def.min)
+		}
+		if def.max > 0 && v > def.max {
+			return nil, "", bad("must be at most %d", def.max)
 		}
 		return v, strconv.Itoa(v), nil
 	default:

@@ -527,12 +527,13 @@
         scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
         agenda: el("section", {class: "paper home3-agenda", "aria-labelledby": "home-agenda-h"}),
         activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
+        goal: el("section", {class: "paper home3-goal", "aria-labelledby": "home-goal-h", hidden: true}),
         week: el("section", {class: "paper home3-week", "aria-labelledby": "home-week-h"}),
         pipe: el("section", {class: "home3-pipe", "aria-labelledby": "home-pipe-h"}),
         matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
       };
       scroll.replaceChildren(el("div", {class: "home3-grid"}, parts.hero, parts.scene, p ? parts.agenda : null, parts.activity,
-        p ? [parts.week, parts.pipe, parts.matches] : howItWorks()));
+        p ? [parts.goal, parts.week, parts.pipe, parts.matches] : howItWorks()));
       fillHero(state);
       fillScene(state);
       if (p) fillAgenda(state);
@@ -540,6 +541,7 @@
       renderActivity();
       loadChecks();
       if (!p) return;
+      loadGoal();
       fillWeek(state);
       fillPipe(state);
       renderMatches(p);
@@ -706,6 +708,88 @@
       }
       fill(parts.scene, bubble, el("img", {class: "pico", src: pose, alt: ""}));
       if (animate && bubble) window.UI?.play?.(bubble, "enter", 320);
+    }
+
+    // ----- Weekly goal and streak (item 76): opt-in, local, the backend does the counting -----
+    const GOAL_PROMPT_KEY = "fistbump.goalPromptDismissed";
+    let goalSeq = 0;
+    async function loadGoal() {
+      const mine = ++goalSeq;
+      const goal = await api().applications?.goal?.().catch(() => null);
+      if (mine !== goalSeq || !goal) return;
+      fillGoal(goal);
+    }
+    async function saveGoal(n) {
+      try {
+        await api().settings.put({"goal.weekly_applications": n});
+      } catch { return; }
+      loadGoal();
+    }
+    function fillGoal(g) {
+      const section = parts.goal;
+      if (!section) return;
+      if (!g.goal) {
+        //off: one gentle, dismissible question the first time, then nothing at all
+        let dismissed = false;
+        try { dismissed = !!localStorage.getItem(GOAL_PROMPT_KEY); } catch {}
+        section.hidden = dismissed;
+        if (dismissed) return;
+        const input = el("input", {type: "number", min: "1", max: "100", step: "1", value: "5", id: "home-goal-input", "aria-label": "Applications per week"});
+        const set = () => {
+          const n = Math.round(Number(input.value));
+          if (n >= 1 && n <= 100) saveGoal(n);
+        };
+        fill(section,
+          el("div", {class: "paper-head"}, el("h2", {id: "home-goal-h", text: "Weekly goal"})),
+          el("p", {class: "ink-2", text: "Want a gentle weekly goal? Pick a number of applications to aim for. It stays on this computer, and you can turn it off any time."}),
+          el("div", {class: "home3-goal-ask"}, input,
+            el("button", {type: "button", class: "btn btn-primary", id: "home-goal-set", text: "Set goal", onclick: set}),
+            el("button", {type: "button", class: "btn", id: "home-goal-dismiss", text: "No thanks", onclick: () => {
+              try { localStorage.setItem(GOAL_PROMPT_KEY, "1"); } catch {}
+              section.hidden = true;
+            }})));
+        return;
+      }
+      section.hidden = false;
+      const pct = Math.min(100, Math.round(g.applied / g.goal * 100));
+      const bar = el("div", {class: "home3-goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(g.goal),
+        "aria-valuenow": String(Math.min(g.applied, g.goal)), "aria-label": "Applications this week"},
+        el("span"));
+      bar.firstChild.style.width = `${pct}%`;
+      fill(section,
+        el("div", {class: "paper-head"}, el("h2", {id: "home-goal-h", text: "Weekly goal"}),
+          el("a", {href: "#/jobs/settings/search/pref-weekly-goal", text: "Change goal"})),
+        el("div", {class: "home3-goal-body"},
+          g.met ? el("img", {class: "home3-goal-pico", src: `${MASCOTS}/07-results-found.png`, alt: ""}) : null,
+          el("div", {class: "home3-goal-main"},
+            el("p", {class: "home3-goal-count", id: "home-goal-count", text: `${g.applied} of ${g.goal} this week`}),
+            bar,
+            g.streak > 0 ? el("p", {class: "home3-goal-streak ink-2", id: "home-goal-streak",
+              text: g.streak === 1 ? "1 week in a row" : `${g.streak} weeks in a row`}) : null,
+            g.met ? el("p", {class: "home3-goal-line", id: "home-goal-line", text: "You hit your goal this week. Nicely done."}) : null)),
+        heatmap(g.days || []));
+    }
+
+    //A contribution-graph style grid: one square per day, a column per week (Monday first), four shades.
+    function heatmap(days) {
+      const dayLabel = iso => new Date(`${iso}T12:00`).toLocaleDateString(locale(), {weekday: "short", day: "numeric", month: "short"});
+      const tip = d => d.count === 1 ? `1 application on ${dayLabel(d.date)}` : `${d.count} applications on ${dayLabel(d.date)}`;
+      const total = days.reduce((n, d) => n + d.count, 0);
+      const busy = days.filter(d => d.count > 0);
+      const label = total === 1 ? "1 application in the last 26 weeks" : `${total} applications in the last 26 weeks`;
+      return el("div", {class: "home3-heat"},
+        el("div", {class: "home3-heat-grid", id: "home-heatmap", role: "img", "aria-label": label},
+          days.map(d => el("span", {class: `home3-heat-cell lv${d.level}`, "data-date": d.date, "data-count": String(d.count), title: tip(d)}))),
+        el("div", {class: "home3-heat-foot"},
+          el("span", {class: "ink-2", text: label}),
+          el("span", {class: "home3-heat-legend", "aria-hidden": "true"},
+            el("span", {text: "Less"}), [0, 1, 2, 3, 4].map(n => el("span", {class: `home3-heat-cell lv${n}`})), el("span", {text: "More"}))),
+        el("details", {class: "home3-heat-table"},
+          el("summary", {text: "View as table"}),
+          busy.length ? el("table", {},
+            el("thead", {}, el("tr", {}, el("th", {text: "Day"}), el("th", {text: "Applications"}))),
+            el("tbody", {}, busy.map(d => el("tr", {}, el("td", {text: dayLabel(d.date)}), el("td", {translate: "no", text: String(d.count)})))))
+            : el("p", {class: "ink-2", text: "No applications in this window yet."})));
     }
 
     // ----- Today's agenda with effort (item 58) -----

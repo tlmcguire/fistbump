@@ -615,6 +615,35 @@ window.Settings = {
         }
       });
     }
+    //Weekly application goal (item 76): a number plus an off switch; 0 on the server means off.
+    const goalOn = $("pref-weekly-goal-on");
+    const goalInput = $("pref-weekly-goal");
+    const goalStatus = $("weekly-goal-status");
+    if (api?.settings && goalOn && goalInput) {
+      const DEFAULT_GOAL = 5;
+      const showGoal = value => {
+        goalOn.checked = value > 0;
+        goalInput.disabled = !(value > 0);
+        goalInput.value = value > 0 ? String(value) : "";
+      };
+      const saveGoal = async value => {
+        goalStatus.hidden = true;
+        try {
+          await requestPause(() => api.settings.put({"goal.weekly_applications": value}));
+          showGoal(value);
+        } catch (error) {
+          goalStatus.textContent = error?.message || "Could not save the goal.";
+          goalStatus.hidden = false;
+        }
+      };
+      requestPause(() => api.settings.get()).then(v => showGoal(Number(v["goal.weekly_applications"]) || 0)).catch(() => {});
+      goalOn.addEventListener("change", () => saveGoal(goalOn.checked ? (Number(goalInput.value) || DEFAULT_GOAL) : 0));
+      goalInput.addEventListener("change", () => {
+        const n = Math.round(Number(goalInput.value));
+        if (n >= 1 && n <= 100) saveGoal(n);
+        else { goalStatus.textContent = "Pick a number from 1 to 100."; goalStatus.hidden = false; }
+      });
+    }
     //the shortcut's keys as this computer names them, and what the shell said if the keys are taken
     if (api?.platform !== "darwin") document.querySelectorAll(".alt-key").forEach(k => { k.textContent = "Alt"; });
     const showDesktopProblem = () => {

@@ -287,6 +287,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/applications/email-suggestion", s.emailStageSuggest},
 		{"POST /v1/applications/{id}/email-stage", s.emailStageApply},
 		{"GET /v1/applications/stats", s.appStats},
+		{"GET /v1/applications/goal", s.appGoal},
 		{"POST /v1/applications", s.appCreate},
 		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},
 		{"PUT /v1/applications/{id}/submitted-packet", s.recordSubmittedPacket},

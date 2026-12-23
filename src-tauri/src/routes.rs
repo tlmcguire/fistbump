@@ -692,6 +692,7 @@ pub fn route_for_channel(
             Ok((Method::GET, format!("/v1/applications{qs}"), None))
         }
         "applications:stats" => Ok((Method::GET, "/v1/applications/stats".into(), None)),
+        "applications:goal" => Ok((Method::GET, "/v1/applications/goal".into(), None)),
         "applications:emailSuggestion" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/applications/email-suggestion".into(), Some(b.clone()))),
             None => Err(bad("Expected an email.")),
