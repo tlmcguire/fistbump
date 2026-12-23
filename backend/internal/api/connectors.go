@@ -180,6 +180,7 @@ func (s *Server) searchPostings(w http.ResponseWriter, r *http.Request, q connec
 	}
 	// Item 24: a live search has no search of its own, so every sighting counts.
 	s.enrichSeen(r.Context(), result.Postings, 0)
+	s.markSaved(r.Context(), result.Postings) // item 82
 	writeJSON(w, http.StatusOK, result)
 	return nil
 }
@@ -316,7 +317,11 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 		expanded = connectors.RelatedTitles(q.Keywords, maxKeywords-len(q.Keywords))
 		q.Keywords = append(q.Keywords, expanded...)
 	}
+	hider := s.installHider(ctx, &q) // item 82: nil unless hide_saved or hide_seen is on
 	result, err := s.findPostings(ctx, q)
+	if hider != nil {
+		result.HiddenSaved, result.HiddenSeen = len(hider.hiddenSaved), len(hider.hiddenSeen)
+	}
 	result.ExpandedTitles = expanded
 	if err != nil {
 		return result, err
@@ -751,6 +756,16 @@ func (s *Server) searchCustomATS(ctx context.Context, q connectors.Query, source
 // finishCustom sorts the matches, takes the page asked for and, for a source whose list carries no description,
 // reads the descriptions of that page only and scores them.
 func finishCustom(ctx context.Context, result *connectors.SearchResult, matched []connectors.Posting, q connectors.Query, enrich func(context.Context, []connectors.Posting) []connectors.Posting) {
+	if q.Hide != nil {
+		// Item 82: hidden postings leave before anything is counted, capped or paged.
+		kept := make([]connectors.Posting, 0, len(matched))
+		for _, posting := range matched {
+			if !q.HidesPosting(posting) {
+				kept = append(kept, posting)
+			}
+		}
+		matched = kept
+	}
 	if (q.Clearance != "" || q.EmploymentType != "" || q.HasEligibility() || q.HasSkills()) && enrich != nil {
 		// A short-listing connector, a required-skill filter or a clearance filter needs posting
 		// bodies first. Bound the extra lookups and report when not every candidate could be examined.

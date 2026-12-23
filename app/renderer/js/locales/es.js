@@ -1,5 +1,9 @@
 // Spanish. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("es", {
+  "Test my backup": "Probar mi copia de seguridad",
+  "Restores a backup into a scratch database and checks that every table comes back with the same rows. Your real data is only read, never changed. Choose a full export file, or test your current data.": "Restaura una copia en una base de datos temporal y comprueba que cada tabla vuelva con las mismas filas. Tus datos reales solo se leen, nunca se cambian. Elige un archivo de exportación completa o prueba tus datos actuales.",
+  "Test a file…": "Probar un archivo…",
+  "Test current data": "Probar datos actuales",
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "Custom": "Personalizado",
   "pages": "páginas",
@@ -241,6 +245,7 @@ window.I18n.add("es", {
   "At most 1": "Como máximo 1", "At most 2": "Como máximo 2", "At most 3": "Como máximo 3", "At most 5": "Como máximo 5",
   "Leave out titles with": "Excluir puestos con", "e.g. sales, contract": "p. ej. ventas, contrato",
   "Hide postings that do not list pay": "Ocultar ofertas que no indican sueldo", "Reset all": "Restablecer todo",
+  "Already handled": "Ya gestionadas", "Hide jobs I've saved": "Ocultar empleos que he guardado", "Hide jobs I've already seen": "Ocultar empleos que ya he visto", "Show them": "Mostrarlos", "{0} hidden": "{0} ocultos", "{0} already saved": "{0} ya guardados", "{0} already seen": "{0} ya vistos", "Hiding saved jobs": "Sin empleos guardados", "Hiding seen jobs": "Sin empleos vistos", "Open the saved job": "Abrir el empleo guardado",
   "Greenhouse job link": "Enlace de empleo de Greenhouse", "Paste a Greenhouse job link": "Pega un enlace de empleo de Greenhouse",
   "Open": "Abrir", "Search saved jobs": "Buscar empleos guardados", "Search saved jobs by company or title": "Buscar empleos guardados por empresa o puesto",
   "Show": "Mostrar", "Active": "Activos", "Archived": "Archivados", "Trash": "Papelera",
@@ -852,6 +857,9 @@ window.I18n.add("es", {
   "Open Job": "Abrir empleo",
   "Open Company Site": "Abrir sitio de la empresa",
   "Move to": "Mover a",
+  "Can’t import this kind of file": "No se puede importar este tipo de archivo",
+  "Copy Company": "Copiar empresa",
+  "Open Posting in Browser": "Abrir oferta en el navegador",
   "Copy Title and Company": "Copiar puesto y empresa",
   "Archive": "Archivar",
   "Unarchive": "Desarchivar",
@@ -915,4 +923,9 @@ window.I18n.add("es", {
   "{0} saved boards": "{0} portales guardados",
   "1 saved board": "1 portal guardado",
   "the last completed check": "la última comprobación completada",
+  "Job sources: {0}": "Fuentes de empleo: {0}",
+  "No other permissions.": "Sin otros permisos.",
+  "Waiting for the first authenticated request.": "Esperando la primera solicitud autenticada.",
+  "Last used {0}": "Último uso {0}",
+  "just now": "ahora mismo",
 });
