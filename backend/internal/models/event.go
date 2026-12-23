@@ -17,3 +17,22 @@ type Event struct {
 	CompanyName   string `json:"company_name,omitempty"`
 	PositionTitle string `json:"position_title,omitempty"`
 }
+
+// Reflection is the note written after one interview (item 49): what was asked, how it went, what to
+// study. It belongs to exactly one application and one calendar interview.
+type Reflection struct {
+	ID            int64  `json:"id"`
+	ApplicationID int64  `json:"application_id"`
+	EventID       int64  `json:"event_id"`
+	EventTitle    string `json:"event_title"`
+	EventAt       string `json:"event_at"`
+	Rating        int    `json:"rating"` // 0 = not rated, 1-5
+	Asked         string `json:"asked"`
+	HowItWent     string `json:"how_it_went"`
+	Study         string `json:"study"`
+	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
+	// Filled in when listing across a company.
+	CompanyName   string `json:"company_name,omitempty"`
+	PositionTitle string `json:"position_title,omitempty"`
+}
