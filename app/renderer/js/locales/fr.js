@@ -1,5 +1,9 @@
 // French. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("fr", {
+  "Test my backup": "Tester ma sauvegarde",
+  "Restores a backup into a scratch database and checks that every table comes back with the same rows. Your real data is only read, never changed. Choose a full export file, or test your current data.": "Restaure une sauvegarde dans une base temporaire et vérifie que chaque table revient avec les mêmes lignes. Vos données réelles sont seulement lues, jamais modifiées. Choisissez un fichier d’export complet, ou testez vos données actuelles.",
+  "Test a file…": "Tester un fichier…",
+  "Test current data": "Tester les données actuelles",
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "Custom": "Personnalisé",
   "pages": "pages",
@@ -239,6 +243,7 @@ window.I18n.add("fr", {
   "At most 1": "Au plus 1", "At most 2": "Au plus 2", "At most 3": "Au plus 3", "At most 5": "Au plus 5",
   "Leave out titles with": "Exclure les intitulés avec", "e.g. sales, contract": "p. ex. ventes, contrat",
   "Hide postings that do not list pay": "Masquer les offres sans salaire indiqué", "Reset all": "Tout réinitialiser",
+  "Already handled": "Déjà traitées", "Hide jobs I've saved": "Masquer les emplois que j’ai enregistrés", "Hide jobs I've already seen": "Masquer les emplois déjà vus", "Show them": "Les afficher", "{0} hidden": "{0} masquées", "{0} already saved": "{0} déjà enregistrées", "{0} already seen": "{0} déjà vues", "Hiding saved jobs": "Sans emplois enregistrés", "Hiding seen jobs": "Sans emplois vus", "Open the saved job": "Ouvrir l’emploi enregistré",
   "Greenhouse job link": "Lien d'offre Greenhouse", "Paste a Greenhouse job link": "Collez un lien d'offre Greenhouse",
   "Open": "Ouvrir", "Search saved jobs": "Chercher dans les emplois enregistrés", "Search saved jobs by company or title": "Chercher dans les emplois enregistrés par entreprise ou intitulé",
   "Show": "Afficher", "Active": "Actifs", "Archived": "Archivés", "Trash": "Corbeille",
@@ -844,6 +849,9 @@ window.I18n.add("fr", {
   "Open Job": "Ouvrir l’offre",
   "Open Company Site": "Ouvrir le site de l’entreprise",
   "Move to": "Déplacer vers",
+  "Can’t import this kind of file": "Impossible d’importer ce type de fichier",
+  "Copy Company": "Copier l’entreprise",
+  "Open Posting in Browser": "Ouvrir l’offre dans le navigateur",
   "Copy Title and Company": "Copier le poste et l’entreprise",
   "Archive": "Archiver",
   "Unarchive": "Désarchiver",
@@ -897,6 +905,11 @@ window.I18n.add("fr", {
   "They want to meet you. The tracker has practice questions for it.": "Ils veulent vous rencontrer. Le suivi a des questions d’entraînement.",
   "An offer": "Une offre",
   "You earned this one. Take your time deciding.": "Vous l’avez mérité. Prenez le temps de décider.",
+  "Job sources: {0}": "Sources d’offres : {0}",
+  "No other permissions.": "Aucune autre autorisation.",
+  "Waiting for the first authenticated request.": "En attente de la première requête authentifiée.",
+  "Last used {0}": "Dernière utilisation {0}",
+  "just now": "à l’instant",
 });
 
 // Achievements gallery (item 92)
