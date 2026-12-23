@@ -226,16 +226,16 @@ Add a software bill of materials and a dependency audit to the release pipeline.
 ## Phase Q — Ecosystem, agent & engineering
 Make the extension surface and the agent surface real, and harden the test suite against network flakiness.
 
-### 62. Plugin starter kit — effort M
+### 62. Plugin starter kit — effort M — **shipped**
 The catalog UI and the `extensions.js` registry are in place. Add a documented SDK and two sample plugins (e.g., markdown export, a shell hook on new match) so third parties have a template.
 **Build**
-- [ ] Document the extension surface (tokens, commands, menus, context menus).
-- [ ] Two working sample plugins in `plugin-catalog/` or a `plugins-example/` dir.
-- [ ] A "create a plugin" pointer in the catalog README.
+- [x] Document the extension surface (tokens, commands, menus, context menus).
+- [x] Two working sample plugins in `plugin-catalog/` or a `plugins-example/` dir.
+- [x] A "create a plugin" pointer in the catalog README.
 **Acceptance**
-- [ ] A third party can build a working plugin from the docs alone.
-- [ ] Both samples load, run, and are removable via the registry.
-- [ ] Samples make no network calls unless explicitly opt-in.
+- [x] A third party can build a working plugin from the docs alone.
+- [x] Both samples load, run, and are removable via the registry.
+- [x] Samples make no network calls unless explicitly opt-in.
 
 ### 63. Connector fixture-replay tests — effort M — **shipped**
 Record real ATS JSON responses (Greenhouse, Lever, Ashby, the ATS family) as fixtures and replay them offline, so parsing stays deterministic in CI without network. Removes the "slow CI" flakiness the tests already tolerate.

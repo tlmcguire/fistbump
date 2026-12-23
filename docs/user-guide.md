@@ -305,7 +305,7 @@ To clip a listing from your browser, copy the bookmark address under **Settings 
 
 Open **Settings → Plugins** or choose **Manage plugins** from **⌘P** or **Ctrl+P**. Fistbump includes Quick navigation, Remote search presets, and Security search presets. Installed plugins add commands to the palette. Search presets fill out Find for your review.
 
-Use **Check catalog for updates** to refresh the catalog. Use the installed plugin's controls to update, disable, or remove it. You can also import a local JSON manifest. A catalog PR approves the exact manifest for one version, and installed plugins keep their current version until you update them.
+Use **Check catalog for updates** to refresh the catalog. Use the installed plugin's controls to update, disable, or remove it. You can also import a local JSON manifest. A catalog PR approves the exact manifest for one version, and installed plugins keep their current version until you update them. To make your own, see [Building a plugin](plugin-sdk.md).
 
 ## Tailored resumes
 
