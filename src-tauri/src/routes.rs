@@ -721,6 +721,10 @@ pub fn route_for_channel(
             Some(b) => Ok((Method::POST, "/v1/items/motion-coverage".into(), Some(b.clone()))),
             None => Err(bad("Invalid item 99")),
         }
+        "adjacent:list" => Ok((Method::GET, "/v1/suggestions/adjacent".into(), None)),
+        "adjacent:mute" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/suggestions/adjacent/mute".into(), Some(b.clone()))),
+        },
 
         "applications:list" => {
             let qs = build_query(a0, &["status", "q", "archived"]);

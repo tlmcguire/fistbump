@@ -384,6 +384,9 @@
     },
     item99: {
       run: (body) => call('item99:run', body),
+    adjacent: {
+      list: () => call('adjacent:list'),
+      mute: (body) => call('adjacent:mute', body),
     },
 
     models: {
