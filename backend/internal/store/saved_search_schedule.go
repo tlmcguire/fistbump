@@ -22,7 +22,10 @@ type SavedSearchSchedule struct {
 	Shortlisted   int             `json:"shortlisted_count,omitempty"`
 }
 
-const schedulesPaused = `EXISTS (SELECT 1 FROM settings WHERE key = 'search.schedules_paused' AND value = 'on')`
+// Paused means the toggle is on and the resume date, if there is one, has not come (item 56). The date is the
+// local calendar day, so a laptop that slept through it resumes on the first check after waking.
+const schedulesPaused = `(EXISTS (SELECT 1 FROM settings WHERE key = 'search.schedules_paused' AND value = 'on')
+	AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'search.schedules_resume_on' AND value <> '' AND value <= date('now', 'localtime')))`
 
 func (s *Store) SavedSearchSchedulesPaused(ctx context.Context) (bool, error) {
 	var paused bool
