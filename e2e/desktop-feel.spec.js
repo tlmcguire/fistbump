@@ -31,3 +31,23 @@ test('double-clicking a row opens it, but not when the target is a control', asy
   await window.locator('#dbl-other').dblclick();
   expect(await window.evaluate(() => window.__log)).toEqual(['open']);
 });
+
+test('the drop veil is decoration with a live announcement, ignores text drags, warns on unsupported files and closes on Escape', async ({ window }) => {
+  const drag = (kind, name, type) => window.evaluate(([k, n, t]) => {
+    const dt = new DataTransfer();
+    if (k === 'file') dt.items.add(new File(['x'], n, { type: t }));
+    else dt.items.add('some words', 'text/plain');
+    document.body.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, [kind, name, type]);
+  await drag('text');
+  await expect(window.locator('.drop-veil')).toHaveCount(0);
+  await drag('file', 'cv.pdf', 'application/pdf');
+  await expect(window.locator('.drop-veil')).toHaveAttribute('aria-hidden', 'true');
+  await expect(window.locator('#drop-live')).toHaveText('Drop to import your resume');
+  await expect(window.locator('body')).toHaveAttribute('data-drop-dest', 'resume');
+  await window.keyboard.press('Escape');
+  await expect(window.locator('.drop-veil')).toHaveCount(0);
+  await drag('file', 'pic.png', 'image/png');
+  await expect(window.locator('.drop-veil')).toContainText('Can’t import this kind of file');
+  await window.keyboard.press('Escape');
+});

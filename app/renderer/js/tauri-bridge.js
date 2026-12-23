@@ -243,6 +243,7 @@
       cleanup: (payload) => call('storage:cleanup', payload),
       exportFull: () => call('export:full'),
       importFull: (doc) => call('import:full', doc),
+      backupDrill: (body) => call('backup:drill', body),
     },
 
     // Item 69: "What left my machine".
@@ -274,6 +275,12 @@
     },
 
     //opt-in desktop integration (desktop.rs): global shortcut, menu-bar item, notifications, deep links
+    reflections: {
+      list: (applicationId) => call('reflections:list', applicationId),
+      create: (applicationId, b) => call('reflections:create', applicationId, b),
+      update: (id, b) => call('reflections:update', id, b),
+      delete: (id) => call('reflections:delete', id),
+    },
     events: {
       list: (q) => call('events:list', q || {}),
       create: (b) => call('events:create', b),
