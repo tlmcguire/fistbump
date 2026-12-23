@@ -57,7 +57,7 @@ window.NotifyRouting = (() => {
     return d.getTime();
   }
 
-  //deliver(title, body) sends one OS notification; sound(kind) plays the cue; both are injected so tests fake them.
+  //deliver(title, body, kinds) sends one OS notification; sound(kind) plays the cue; both are injected so tests fake them.
   function create({now = () => Date.now(), deliver, sound = () => {}, storage, getRules}) {
     const read = () => {
       try {
@@ -68,7 +68,7 @@ window.NotifyRouting = (() => {
     const write = items => { try { storage.setItem(HELD_KEY, JSON.stringify(items.slice(-MAX_HELD))); } catch {} };
     const label = kind => KINDS.find(k => k.id === kind)?.label || kind;
     const say = async (title, body, kinds) => {
-      await Promise.resolve(deliver(title, body)).catch(() => {});
+      await Promise.resolve(deliver(title, body, kinds)).catch(() => {});
       if (kinds.some(k => ruleFor(getRules(), k).sound)) sound();
     };
 

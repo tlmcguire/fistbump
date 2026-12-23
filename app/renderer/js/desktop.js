@@ -25,7 +25,7 @@
     if (settings?.["followup.nudge_notifications"] === "on") {
       const cadence = Number(settings["followup.applied_days"]) || undefined;
       for (const {app: a, days} of window.Hints?.followUps(apps, Date.now(), cadence) || []) {
-        items.push({key: `nudge:${a.id}`, title: "Time to follow up", body: `${who(a)} \u00b7 applied ${days} days ago`, id: a.job_id});
+        items.push({kind: "follow-up-due", key: `nudge:${a.id}`, title: "Time to follow up", body: `${who(a)} \u00b7 applied ${days} days ago`, id: a.job_id});
       }
     }
     for (const a of apps || []) {
@@ -42,9 +42,16 @@
   // ---------- routing (item 81) ----------
   //Every notification travels through the router: right away, held for the daily digest, or dropped, as the
   //person's rules say. With no rules saved every kind is immediate, as before.
+  const QUIET_KINDS = {"follow-up-due": "due", interview: "interview", "new-matches": "matches", "model-download": "download", "agent-approvals": "approvals"};
+  const ROUTE_KINDS = {notifyNewMatches: "new-matches", notifyDownloadFinished: "model-download", notifyAgentApprovals: "agent-approvals"};
   let rules = window.NotifyRouting.parseRules("");
   const router = window.NotifyRouting.create({
-    deliver: (title, body) => desk?.notify(title, body),
+    //routing decides whether and when; quiet hours then hold whatever is not urgent
+    deliver: (title, body, kinds) => {
+      const quiet = kinds.map(k => QUIET_KINDS[k] || k);
+      const urgent = window.Quiet.urgentKinds(window.Prefs.get("quietUrgent"));
+      return deliver(quiet.find(k => urgent.includes(k)) || quiet[0], title, body);
+    },
     sound: () => window.Sound?.cue("alert", {background: true}),
     storage: localStorage,
     getRules: () => rules,
@@ -65,6 +72,41 @@
     } catch { return {day: today(), keys: []}; }
   };
   const saveNotified = v => { try { localStorage.setItem(NOTIFIED_KEY, JSON.stringify(v)); } catch {} };
+
+  // ---------- quiet hours and the digest (item 57) ----------
+  //Every automatic notification goes through deliver(): inside quiet hours a non-urgent one is queued, and the
+  //queue goes out as one digest when the window ends. The Settings test button bypasses this on purpose.
+  const QUEUE_KEY = "fistbump.digest-queue";
+  const readQueue = () => { try { const v = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const saveQueue = q => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q.slice(-100))); } catch {} };
+  const quietNow = kind => window.Quiet.route({
+    kind, enabled: window.Prefs.get("quietHours"), start: window.Prefs.get("quietStart"), end: window.Prefs.get("quietEnd"),
+    urgent: window.Prefs.get("quietUrgent"),
+  });
+  async function deliver(kind, title, body) {
+    if (!desk) return;
+    if (quietNow(kind) === "queue") {
+      saveQueue([...readQueue(), {kind, title, body, at: Date.now()}]);
+      return;
+    }
+    await desk.notify(title, body).catch(() => {});
+  }
+  //Sends whatever either hold has due: the routing digest first, then the quiet-hours queue.
+  async function flushDigest() {
+    await router.flush().catch(() => {});
+    await flushQuiet();
+  }
+  //When the window is over, the queued events go out as one notification.
+  async function flushQuiet() {
+    if (!desk) return;
+    const queue = readQueue();
+    if (!queue.length) return;
+    const start = window.Prefs.get("quietStart"), end = window.Prefs.get("quietEnd");
+    if (window.Prefs.get("quietHours") && window.Quiet.inQuietHours(new Date(), start, end)) return;
+    saveQueue([]);
+    const note = window.Quiet.digest(queue);
+    if (note) await desk.notify(note.title, note.body).catch(() => {});
+  }
 
   let syncing = null;
   let syncAgain = false;
@@ -126,7 +168,7 @@
   async function notifyOnce(prefKey, title, body, dedupeKey, kind) {
     if (!desk || !window.Prefs.get(prefKey)) return false;
     if (dedupeKey && readEventKeys().includes(dedupeKey)) return false;
-    await route(kind || prefKey, title, body);
+    await route(kind || ROUTE_KINDS[prefKey], title, body);
     if (dedupeKey) {
       const keys = readEventKeys();
       keys.push(dedupeKey);
@@ -151,7 +193,7 @@
   });
 
   //The shortcut can be taken by another app; Settings shows what the shell said.
-  window.Desktop = {problem: "", trayProblem: "", sync, notifyOnce, notifyKind: route, reloadRouting: loadRules, flushDigest: () => router.flush()};
+  window.Desktop = {problem: "", trayProblem: "", sync, notifyOnce, notifyKind: route, reloadRouting: loadRules, deliver, flushDigest};
   async function applyShortcut() {
     if (!desk) return;
     const r = await desk.setShortcut(window.Prefs.get("globalShortcut")).catch(error => ({error: {message: error.message}}));
@@ -162,14 +204,16 @@
   if (desk) {
     applyShortcut();
     loadRules();
-    setInterval(() => router.flush().catch(() => {}), 60 * 1000); //a held digest goes out at its window
     if (window.Prefs.get("keepSearchesRunning")) sync();
     else setTimeout(sync, 3000); //after the first view has settled
     setInterval(sync, 30 * 60 * 1000);
+    setInterval(flushDigest, 60 * 1000);
+    window.addEventListener("focus", flushDigest);
     window.addEventListener("fistbump:applications", () => sync());
     window.Prefs.onChange(key => {
       if (key === "globalShortcut") applyShortcut();
       if (["menuBarItem", "notifyDue", "keepSearchesRunning"].includes(key)) sync();
+      if (["quietHours", "quietStart", "quietEnd"].includes(key)) flushDigest();
     });
     desk.onFocusSearch(() => {
       const settingsSearch = document.getElementById("settings-search");
