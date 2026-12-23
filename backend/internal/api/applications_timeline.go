@@ -199,53 +199,6 @@ func buildByRole(apps []models.Application, eventsByApp map[int64][]models.Appli
 	return out
 }
 
-// sourceBucket is item 46: one source (Greenhouse, Lever, the web, …), how many applications came
-// from it, how many reached a response, and the rate. It is buildByRole over a different
-// dimension, so the two reconcile.
-type sourceBucket struct {
-	Source       string  `json:"source"`
-	Applications int     `json:"applications"`
-	Responded    int     `json:"responded"`
-	ResponseRate float64 `json:"response_rate"`
-}
-
-// buildBySource groups every application by the source of the job it came from, most applications
-// first. sources maps a job id to its source; a job with no source counts as "unknown" rather than
-// being dropped, so the numbers add up to the total. The count is the same as buildByRole, so the
-// per-source view never double-counts or disagrees with the per-role one.
-func buildBySource(apps []models.Application, eventsByApp map[int64][]models.ApplicationEvent, sources map[int64]string) []sourceBucket {
-	bySource := map[string]*sourceBucket{}
-	for _, a := range apps {
-		source := strings.TrimSpace(sources[a.JobID])
-		if source == "" {
-			source = "unknown"
-		}
-		b, ok := bySource[source]
-		if !ok {
-			b = &sourceBucket{Source: source}
-			bySource[source] = b
-		}
-		b.Applications++
-		if reachedInterviewingOrOffered(a, eventsByApp[a.ID]) {
-			b.Responded++
-		}
-	}
-	out := []sourceBucket{}
-	for _, b := range bySource {
-		if b.Applications > 0 {
-			b.ResponseRate = math.Round(float64(b.Responded)/float64(b.Applications)*1000) / 1000
-			out = append(out, *b)
-		}
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Applications != out[j].Applications {
-			return out[i].Applications > out[j].Applications
-		}
-		return out[i].Source < out[j].Source
-	})
-	return out
-}
-
 // buildTimeToResponse averages the days between date_applied and the first logged move into
 // Interviewing or Offered. Applications without a logged transition are left out: without the
 // event log there is no honest answer, and guessing from the current status would overstate.

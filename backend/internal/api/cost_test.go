@@ -39,4 +39,22 @@ func TestCostAnalyze(t *testing.T) {
 	if rec := post(`{"title":"x","bogus":1}`); rec.Code != 422 {
 		t.Errorf("unknown field status %d", rec.Code)
 	}
+
+	rec = post(`{"title":"Software Engineer","location":"Austin, TX","work_mode":"On-site","pay_min":90000,"pay_max":110000}`)
+	var chip struct {
+		Pay struct {
+			Compare *struct {
+				Label  string `json:"label"`
+				Source string `json:"source"`
+			} `json:"market_compare"`
+		} `json:"pay"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &chip); err != nil || chip.Pay.Compare == nil || chip.Pay.Compare.Label == "" || chip.Pay.Compare.Source == "" {
+		t.Errorf("market_compare missing: %s", rec.Body)
+	}
+	rec = post(`{"title":"Software Engineer","location":"Austin, TX","work_mode":"On-site","pay_min":90000,"pay_max":110000,"pay_currency":"EUR"}`)
+	chip.Pay.Compare = nil
+	if err := json.Unmarshal(rec.Body.Bytes(), &chip); err != nil || chip.Pay.Compare != nil {
+		t.Errorf("non-USD pay should carry no chip: %s", rec.Body)
+	}
 }

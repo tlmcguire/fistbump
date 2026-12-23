@@ -164,16 +164,6 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		trackedJobs[a.JobID] = true
 	}
 
-	// Item 46: the source of the job behind each application, for the per-source analytics. A job
-	// with no source counts as "unknown" rather than being dropped. One cheap local read per job;
-	// the volume is tiny.
-	sources := make(map[int64]string, len(trackedJobs))
-	for jobID := range trackedJobs {
-		if j, err := s.store.GetJob(ctx, jobID); err == nil {
-			sources[jobID] = j.Source
-		}
-	}
-
 	type skillGap struct {
 		Skill string `json:"skill"`
 		Count int    `json:"count"`
@@ -218,24 +208,40 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		eventsByApp[ev.ApplicationID] = append(eventsByApp[ev.ApplicationID], ev)
 	}
 
+	bySpeed, basis := buildBySpeed(apps, eventsByApp, s.postingStamps(ctx, apps))
+	labels := map[int64]string{}
+	if resumes, err := s.store.ListResumes(ctx, 0); err == nil {
+		for _, rv := range resumes {
+			labels[rv.ID] = rv.VersionLabel
+		}
+	}
+
 	writeJSON(w, http.StatusOK, struct {
 		Total           int                `json:"total"`
 		ByStage         map[string]int     `json:"by_stage"`
 		TopMissingSkill []skillGap         `json:"top_missing_skills"`
 		Timeline        []weekBucket       `json:"timeline"`
 		ByRole          []roleBucket       `json:"by_role"`
-		BySource        []sourceBucket     `json:"by_source"`
+		ByResume        []resumeBucket     `json:"by_resume"`
 		TimeToResponse  responseSummary    `json:"time_to_response"`
 		TimeInStage     map[string]float64 `json:"time_in_stage"`
+		BySpeed         []speedBucket      `json:"by_speed"`
+		SpeedBasis      speedBasis         `json:"speed_basis"`
+		BySource        []sourceBucket     `json:"by_source"`
+		ByRejection     rejectionStats     `json:"by_rejection_reason"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
 		TopMissingSkill: gaps,
 		Timeline:        buildTimeline(apps, eventsByApp, time.Now().UTC()),
 		ByRole:          buildByRole(apps, eventsByApp),
-		BySource:        buildBySource(apps, eventsByApp, sources),
+		ByResume:        buildByResume(apps, eventsByApp, labels),
 		TimeToResponse:  buildTimeToResponse(apps, eventsByApp),
 		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
+		BySpeed:         bySpeed,
+		SpeedBasis:      basis,
+		BySource:        s.bySource(ctx, apps, eventsByApp),
+		ByRejection:     buildRejectionStats(apps, eventsByApp),
 	})
 	return nil
 }

@@ -7,8 +7,8 @@ test('the storage section shows the sizes and previews the cleanup', async ({ wi
   await expect(window.locator('#settings-pane')).toBeVisible();
   await window.getByRole('link', {name: 'Data and privacy'}).click();
 
-  await expect(window.locator('#db-size')).toContainText('KB');
-  await expect(window.locator('#total-size')).toContainText('KB');
+  await expect(window.locator('#db-size')).toContainText(/[KM]B/);
+  await expect(window.locator('#total-size')).toContainText(/[KM]B/);
   await expect(window.locator('#data-dir')).toContainText('fistbump-e2e-');
 
   // Nothing is chosen yet, so the preview asks for a choice.

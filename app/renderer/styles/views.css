@@ -1230,6 +1230,29 @@ tr:hover .tracker-row-actions,
   overflow-wrap: anywhere;
 }
 
+/* Item 88: the "Find careers board" dialog. */
+dialog.board-finder { width: min(560px, calc(100vw - 48px)); max-height: 86vh; overflow-y: auto; }
+.board-finder-form { display: flex; flex-direction: column; gap: 8px; }
+.board-finder-form h2 { margin: 0; font-size: 17px; }
+.board-finder-form label { font-size: 12px; color: var(--muted); }
+.board-finder-status { min-height: 1.2em; font-size: 13px; margin: 0; }
+.board-finder-results { display: flex; flex-direction: column; gap: 10px; }
+.board-finder-match { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.board-finder-match p { margin: 0; font-size: 13px; }
+.board-finder-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.board-finder-badge { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: rgb(var(--tint) / 0.14); }
+.board-finder-badge.conf-low { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.board-finder-evidence { margin: 2px 0; padding-left: 18px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.board-finder-sample { overflow-wrap: anywhere; }
+.board-finder-done { font-size: 13px; }
+/* Item 89: pay-transparency details in the Find detail pane */
+.pay-law { margin-top: 12px; font-size: 13px; }
+.pay-law-chip, .pay-law-note { margin: 6px 0 0; }
+.pay-law-details { margin-top: 6px; color: var(--text-muted, var(--text)); }
+.pay-law-details summary { cursor: pointer; }
+.pay-law-list { margin: 6px 0 0; padding-left: 18px; }
+.pay-law-src { margin: 6px 0 0; font-size: 12px; }
+.pay-law-details a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .company-dossier-app { padding: 6px 0; border-top: 1px dashed var(--rule); }
 .company-dossier-line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 13px; }
 .company-dossier-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

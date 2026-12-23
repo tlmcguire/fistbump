@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"io"
 	"log/slog"
 	"net"
@@ -86,7 +87,8 @@ const (
 func NewRemote() *Remote {
 	r := &Remote{Label: EngineRemote, provider: ProviderOpenAI}
 	r.client = &http.Client{
-		Timeout: chatTimeout,
+		Timeout:   chatTimeout,
+		Transport: outbound.Labeled("AI provider", nil),
 		// Follow a redirect only to the same host, so the key never goes anywhere else.
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {

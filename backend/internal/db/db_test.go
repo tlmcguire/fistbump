@@ -307,3 +307,149 @@ func TestApprovalMigrationPreservesExistingAgentConnections(t *testing.T) {
 		t.Fatalf("connection after migration: mode=%q err=%v", mode, err)
 	}
 }
+
+// Migration 044 on a database that already holds applications: the rows keep their data and gain the two
+// rejection columns as NULL; the taxonomy CHECK and the note cap hold.
+func TestRejectionReasonMigrationUpgradesExistingDatabase(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "upgrade044.db")
+	initial, err := sql.Open("sqlite", dsn(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer initial.Close()
+	ms, err := listMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range ms {
+		if m.version >= 44 {
+			break
+		}
+		body, err := migrationsFS.ReadFile("migrations/" + m.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := apply(initial, m.version, string(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, stmt := range []string{
+		`INSERT INTO profile (id, full_name) VALUES (1, 'Ada')`,
+		`INSERT INTO jobs (id, company_name, position_title, source) VALUES (1, 'Acme', 'Analyst', 'manual')`,
+		`INSERT INTO applications (id, job_id, profile_id, status) VALUES (1, 1, 1, 'Rejected')`,
+	} {
+		if _, err := initial.Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	initial.Close()
+
+	upgraded, err := Open(file)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer upgraded.Close()
+	var reason, note sql.NullString
+	var status string
+	if err := upgraded.QueryRow(`SELECT status, rejection_reason, rejection_note FROM applications WHERE id = 1`).Scan(&status, &reason, &note); err != nil {
+		t.Fatal(err)
+	}
+	if status != "Rejected" || reason.Valid || note.Valid {
+		t.Errorf("row = %q %v %v, want Rejected with NULL reason and note", status, reason, note)
+	}
+	var version int
+	upgraded.QueryRow("PRAGMA user_version").Scan(&version)
+	if version < 44 {
+		t.Errorf("user_version = %d, want at least 44", version)
+	}
+	if _, err := upgraded.Exec(`UPDATE applications SET rejection_reason = 'compensation', rejection_note = 'low' WHERE id = 1`); err != nil {
+		t.Errorf("a taxonomy id must be accepted: %v", err)
+	}
+	if _, err := upgraded.Exec(`UPDATE applications SET rejection_reason = 'bad_taste' WHERE id = 1`); err == nil {
+		t.Error("an id outside the taxonomy must violate the CHECK")
+	}
+}
+
+// A database whose version another build moved past 044 still gets the rejection columns.
+func TestRejectionColumnsRepairedWhenVersionSkippedThem(t *testing.T) {
+	conn, file := openTemp(t)
+	for _, stmt := range []string{
+		"ALTER TABLE applications DROP COLUMN rejection_reason",
+		"ALTER TABLE applications DROP COLUMN rejection_note",
+		"PRAGMA user_version = 99",
+	} {
+		if _, err := conn.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	conn.Close()
+	again, err := Open(file)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer again.Close()
+	for _, col := range []string{"rejection_reason", "rejection_note"} {
+		if has, err := hasColumn(again, "applications", col); err != nil || !has {
+			t.Errorf("applications.%s missing after reopening (err=%v)", col, err)
+		}
+	}
+}
+
+// Item 96: migration 045 adds the bullet bank to a database that already holds data, and leaves that data alone.
+func TestBulletBankMigrationOnAnExistingDatabase(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "upgrade.db")
+	initial, err := sql.Open("sqlite", dsn(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer initial.Close()
+	migrations, err := listMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations {
+		if m.version >= 45 {
+			break
+		}
+		body, err := migrationsFS.ReadFile("migrations/" + m.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := apply(initial, m.version, string(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustExec(t, initial, "INSERT INTO profile (full_name) VALUES ('Ada')")
+	mustExec(t, initial, "INSERT INTO experiences (profile_id, company_name, job_title) VALUES (1, 'Co', 'Dev')")
+	initial.Close()
+
+	upgraded, err := Open(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer upgraded.Close()
+	var version, roles int
+	upgraded.QueryRow("PRAGMA user_version").Scan(&version)
+	upgraded.QueryRow("SELECT count(*) FROM experiences").Scan(&roles)
+	if version < 45 || roles != 1 {
+		t.Fatalf("version %d, roles %d", version, roles)
+	}
+	mustExec(t, upgraded, "INSERT INTO bullet_bank (text, source, experience_id, created_at, updated_at) VALUES ('Cut costs 20%', 'resume', 1, 'x', 'x')")
+	var skills string
+	var uses int
+	if err := upgraded.QueryRow("SELECT skills, uses FROM bullet_bank WHERE id = 1").Scan(&skills, &uses); err != nil || skills != "[]" || uses != 0 {
+		t.Errorf("defaults: skills=%q uses=%d err=%v", skills, uses, err)
+	}
+	if _, err := upgraded.Exec("INSERT INTO bullet_bank (text, created_at, updated_at) VALUES ('CUT COSTS 20%', 'x', 'x')"); err == nil {
+		t.Error("the same text in another case was accepted")
+	}
+	if _, err := upgraded.Exec("INSERT INTO bullet_bank (text, source, created_at, updated_at) VALUES ('Other', 'scraped', 'x', 'x')"); err == nil {
+		t.Error("an unknown source was accepted")
+	}
+	// deleting the role keeps the bullet
+	mustExec(t, upgraded, "DELETE FROM experiences WHERE id = 1")
+	var exp sql.NullInt64
+	if err := upgraded.QueryRow("SELECT experience_id FROM bullet_bank WHERE id = 1").Scan(&exp); err != nil || exp.Valid {
+		t.Errorf("after the role went: %v %v", exp, err)
+	}
+}

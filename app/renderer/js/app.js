@@ -42,7 +42,7 @@ const VIEWS = {
     mount: container => window.Tailor.mount(container),
     redraw: true,
     selfAnimated: true,
-    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js", "js/worddiff.js", "js/review-keys.js", "views/diff-view/diff-view.js"],
+    scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js", "js/worddiff.js", "js/review-keys.js", "js/stream-speech.js", "views/diff-view/diff-view.js"],
   },
 
   //phase 7: the application tracker, loaded again each time it is shown
@@ -50,7 +50,7 @@ const VIEWS = {
     container: "view-tracker",
     mount: container => window.Tracker.mount(container),
     redraw: true,
-    scripts: ["views/tracker/tracker.js"],
+    scripts: ["views/tracker/rejection.js", "views/tracker/tracker.js"],
   },
 
   //the calendar: interviews and follow-ups by week or month, at #/calendar. Drawn again each time it is shown.
