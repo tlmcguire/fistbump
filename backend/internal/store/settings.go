@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 )
@@ -24,13 +25,18 @@ type settingDef struct {
 	kind    settingKind
 	def     any
 	min     int
+	max     int // 0 means no upper bound
 	allowed []string
 }
 
 // knownSettings is every row of the settings table in docs/api.md.
 var knownSettings = map[string]settingDef{
-	"search.schedules_paused":  {kind: kindString, def: "off", allowed: []string{"off", "on"}},
-	"automation.run_on_launch": {kind: kindString, def: "off", allowed: []string{"off", "on"}},
+	"search.schedules_paused": {kind: kindString, def: "off", allowed: []string{"off", "on"}},
+	// Item 56: the day paused schedules start again (YYYY-MM-DD, local time; empty means until resumed by hand),
+	// and the "while you were away" summary written when they do. The summary is JSON the app writes and clears.
+	"search.schedules_resume_on":    {kind: kindString, def: ""},
+	"search.schedules_away_summary": {kind: kindString, def: ""},
+	"automation.run_on_launch":      {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	// Item 39: webhook / script hooks. Remote URLs need the explicit acknowledgement.
 	"automation.webhook_url":          {kind: kindString, def: ""},
 	"automation.webhook_events":       {kind: kindStrings, def: []string{}},
@@ -61,9 +67,13 @@ var knownSettings = map[string]settingDef{
 	"connectors.greenhouse.categories": {kind: kindStrings, def: []string{}},
 	"connectors.custom_boards":         {kind: kindStrings, def: []string{}},
 	"connectors.community_boards":      {kind: kindStrings, def: []string{}},
-	"resume.education_layout":          {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
-	"resume.section_order":             {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
-	"resume.custom_sections":           {kind: kindString, def: "[]"},
+	// App lock: minutes of inactivity before the app locks itself; 0 never. The password hash is not a setting.
+	"lock.auto_minutes":       {kind: kindInt, def: 0, min: 0},
+	"resume.education_layout": {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
+	"resume.section_order":    {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
+	"resume.custom_sections":  {kind: kindString, def: "[]"},
+	// Item 76: weekly application goal. 0 is off, and off is the default.
+	"goal.weekly_applications": {kind: kindInt, def: 0, min: 0, max: 100},
 }
 
 // SettingError names the key that failed validation.
@@ -97,6 +107,11 @@ func parseSetting(key string, def settingDef, raw json.RawMessage) (any, string,
 				return nil, "", bad("must be one of %s", strings.Join(def.allowed, ", "))
 			}
 		}
+		if key == "search.schedules_resume_on" && v != "" {
+			if _, err := time.Parse("2006-01-02", v); err != nil {
+				return nil, "", bad("must be a date like 2026-12-28, or empty")
+			}
+		}
 		return v, v, nil
 	case kindInt:
 		var v int
@@ -105,6 +120,9 @@ func parseSetting(key string, def settingDef, raw json.RawMessage) (any, string,
 		}
 		if v < def.min {
 			return nil, "", bad("must be at least %d", def.min)
+		}
+		if def.max > 0 && v > def.max {
+			return nil, "", bad("must be at most %d", def.max)
 		}
 		return v, strconv.Itoa(v), nil
 	default:

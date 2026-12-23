@@ -990,11 +990,11 @@
       // --- the activity timeline: an expandable row of timestamped events per application ---
       const EVENT_KINDS = {
         created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
-        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+        pdf_exported: "PDF exported", email_suggestion: "From an email", next_step: "Next step", archived: "Archived", restored: "Restored",
       };
       const EVENT_ICONS = {
         created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
-        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+        pdf_exported: "external", email_suggestion: "inbox", next_step: "calendar", archived: "archive", restored: "inbox",
       };
 
       //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.
@@ -1151,9 +1151,20 @@
           el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))))
       };
 
+      //Item 67: response rate per resume version. A tailored copy is its own row so the two compare.
+      const resumeName = r => r.tailored ? `${r.label} · tailored` : r.label;
+      const resumeList = list => {
+        const max = Math.max(1, ...list.map(r => r.applications));
+        return el("div", {class: "tr3-roles tr3-resumes"}, list.map(r => el("div", {class: "tr3-role-row"},
+          el("span", {class: "tr3-role-name", translate: "no", text: resumeName(r), title: resumeName(r)}),
+          el("span", {class: "tr3-role-bar"},
+            el("span", {class: "tr3-role-fill", style: `width: ${Math.round((r.applications / max) * 100)}%`})),
+          el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))));
+      };
+
       //the accessible fallback: the same numbers as a real table
       const headerRow = labels => el("tr", {}, labels.map(label => el("th", {text: label})));
-      const chartTable = (buckets, roles) => el("details", {class: "tr3-chart-table"},
+      const chartTable = (buckets, roles, resumes = []) => el("details", {class: "tr3-chart-table"},
         el("summary", {text: "View as table"}),
         el("table", {},
           el("thead", {}, headerRow(["Week", "Applied", "Responded", "Rate"])),
@@ -1168,11 +1179,21 @@
             el("td", {text: r.role}),
             el("td", {text: String(r.applications)}),
             el("td", {text: String(r.responded)}),
+            el("td", {text: pct(r.response_rate)}))))) : null,
+        resumes.length ? el("table", {},
+          el("thead", {}, headerRow(["Resume", "Applications", "Responded", "Rate"])),
+          el("tbody", {}, resumes.map(r => el("tr", {},
+            el("td", {translate: "no", text: resumeName(r)}),
+            el("td", {text: String(r.applications)}),
+            el("td", {text: String(r.responded)}),
             el("td", {text: pct(r.response_rate)}))))) : null);
 
       const drawCharts = () => {
         const timeline = statsData?.timeline || [];
         const roles = statsData?.by_role || [];
+        const resumes = statsData?.by_resume || [];
+        //worth showing once there is something to compare: two versions, or a resume next to "none recorded"
+        const showResumes = resumes.length > 1;
         if (!rows.length || !timeline.length) {
           statsCharts.hidden = true;
           statsCharts.replaceChildren();
@@ -1187,10 +1208,14 @@
             el("h2", {class: "tr3-chart-title", text: "Response rate per week"}), rateLine(timeline)),
           roles.length ? el("div", {class: "tr3-chart-block"},
             el("h2", {class: "tr3-chart-title", text: "By role"}), roleList(roles)) : null,
+          showResumes ? el("div", {class: "tr3-chart-block"},
+            el("h2", {class: "tr3-chart-title", text: "By resume version"}), resumeList(resumes),
+            resumes.some(r => r.applications < 5)
+              ? el("p", {class: "tr3-chart-note", text: "Rates on fewer than 5 applications move a lot with each reply."}) : null) : null,
           el("p", {class: "tr3-chart-note", text: ttr.count
             ? `Average ${ttr.avg_days} days from applying to first response`
             : "First-response timing needs stage moves recorded in the history"}),
-          chartTable(timeline, roles));
+          chartTable(timeline, roles, showResumes ? resumes : []));
       };
 
       const drawStats = () => {
