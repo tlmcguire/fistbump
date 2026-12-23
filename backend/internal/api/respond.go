@@ -31,6 +31,14 @@ func unauthorized() *apiError {
 		Message: "Authentication is required",
 	}
 }
+func locked() *apiError {
+	return &apiError{
+		Status:  http.StatusLocked,
+		Code:    "locked",
+		Message: "FistBump is locked. Enter your password to continue.",
+	}
+}
+
 func badRequest(msg string) *apiError {
 	return &apiError{
 		Status:  http.StatusBadRequest,

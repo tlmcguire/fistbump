@@ -162,6 +162,10 @@ pub fn route_for_channel(
             None => Err(bad("Invalid profile")),
         },
         "resume:preview" => Ok((Method::GET, "/v1/resume/preview".into(), None)),
+        "resume:health" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/resume/health?job_id={id}"), None)),
+            None => Ok((Method::GET, "/v1/resume/health".into(), None)),
+        },
         "resume:audit" => {
             let qs = match a0.and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
                 Some(style) => format!("?style={}", seg(style)),
@@ -239,6 +243,19 @@ pub fn route_for_channel(
             None => Err(bad("Invalid education id")),
         },
 
+        "lock:status" => Ok((Method::GET, "/v1/lock".into(), None)),
+        "lock:lock" => Ok((Method::POST, "/v1/lock/lock".into(), Some(serde_json::json!({})))),
+        "lock:enable" | "lock:unlock" | "lock:disable" => {
+            let path = channel.trim_start_matches("lock:");
+            match a0.and_then(|v| v.as_str()) {
+                Some(p) => Ok((Method::POST, format!("/v1/lock/{path}"), Some(serde_json::json!({"password": p})))),
+                None => Err(bad("Enter the password")),
+            }
+        }
+        "lock:change" => match (a0.and_then(|v| v.as_str()), a1.and_then(|v| v.as_str())) {
+            (Some(c), Some(p)) => Ok((Method::POST, "/v1/lock/change".into(), Some(serde_json::json!({"current": c, "password": p})))),
+            _ => Err(bad("Enter the current and the new password")),
+        },
         "resumes:list" => Ok((Method::GET, "/v1/resumes".into(), None)),
         "resumes:diff" => match (as_id(a0), as_id(a1)) {
             (Some(id), Some(other)) => Ok((Method::GET, format!("/v1/resumes/{id}/diff?compare={other}"), None)),
@@ -676,6 +693,14 @@ pub fn route_for_channel(
         }
         "applications:stats" => Ok((Method::GET, "/v1/applications/stats".into(), None)),
         "applications:goal" => Ok((Method::GET, "/v1/applications/goal".into(), None)),
+        "applications:emailSuggestion" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/applications/email-suggestion".into(), Some(b.clone()))),
+            None => Err(bad("Expected an email.")),
+        },
+        "applications:emailStage" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(b)) => Ok((Method::POST, format!("/v1/applications/{id}/email-stage"), Some(b.clone()))),
+            _ => Err(bad("Invalid stage move")),
+        },
         "applications:import" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/applications/import".into(), Some(b.clone()))),
             None => Err(bad("Expected the CSV import body.")),
@@ -800,6 +825,16 @@ pub fn route_for_channel(
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
         "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
+        // Item 70: the database integrity check. A repair names one problem and must say confirm.
+        "integrity:status" => Ok((Method::GET, "/v1/integrity".into(), None)),
+        "integrity:check" => {
+            let full = a0.and_then(|v| v.get("full")).and_then(|v| v.as_bool()).unwrap_or(true);
+            Ok((Method::POST, "/v1/integrity/check".into(), Some(json!({ "full": full }))))
+        }
+        "integrity:repair" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/integrity/repair".into(), Some(body.clone()))),
+            None => Err(bad("Choose a problem to repair.")),
+        },
         "import:full" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/import/full".into(), Some(b.clone()))),
             None => Err(bad("Invalid import document")),
@@ -1023,6 +1058,23 @@ mod tests {
         assert!(check_import("resume.png", 100).is_some());
         assert!(check_import("resume.pdf", 0).is_some());
         assert!(check_import("resume.pdf", MAX_IMPORT_BYTES + 1).is_some());
+    }
+
+    #[test]
+    fn routes_integrity_channels() {
+        assert!(matches!(
+            route_for_channel("integrity:status", &[]),
+            Some(Ok((Method::GET, path, None))) if path == "/v1/integrity"
+        ));
+        assert!(matches!(
+            route_for_channel("integrity:check", &[]),
+            Some(Ok((Method::POST, path, Some(body)))) if path == "/v1/integrity/check" && body["full"] == true
+        ));
+        assert!(matches!(
+            route_for_channel("integrity:repair", &[json!({ "problem_id": "orphan_drafts", "confirm": true })]),
+            Some(Ok((Method::POST, path, Some(_)))) if path == "/v1/integrity/repair"
+        ));
+        assert!(matches!(route_for_channel("integrity:repair", &[]), Some(Err(_))));
     }
 
     #[test]

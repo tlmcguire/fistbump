@@ -14,7 +14,9 @@
         <link rel="stylesheet" href="styles/v3.css" />
         <link rel="stylesheet" href="styles/intelligence.css" />
         <!--Preferences run before the first paint (they are tiny), so the bar, theme and motion settings are in place from the start and nothing jumps when the rest of the page arrives.-->
+        <script src="js/theme-schedule.js"></script>
         <script src="js/prefs.js"></script>
+        <script src="js/quiet.js"></script>
         <link rel="stylesheet" href="styles/modes.css" />
     </head>
     <body spellcheck="false">
@@ -791,6 +793,11 @@
                             </div>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-lock">
+                            <h2 id="set-lock">App lock</h2>
+                            <div class="settings-card" id="app-lock-settings"></div>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-agents">
                             <h2 id="set-agents">Connected agents</h2>
                             <div class="settings-card">
@@ -881,6 +888,13 @@
                                         <p>What Fistbump keeps on this computer. <span id="total-size" class="size"></span></p>
                                     </div>
                                 </div>
+                                <div class="setting storage-breakdown-row">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Where the space goes</span>
+                                        <p>Each part of the database and your models, measured from what they really use. Caches and indexes can be cleared on their own and are rebuilt when needed. Your own records are never cleared here.</p>
+                                        <ul id="storage-breakdown" class="storage-breakdown"></ul>
+                                    </div>
+                                </div>
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Data folder</span>
@@ -968,6 +982,23 @@
                             <p class="group-note">Models you are not using means every downloaded model except the one in use. If no model is selected, they are all removed.</p>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-integrity" data-settings-search-group>
+                            <h2 id="set-integrity">Database health</h2>
+                            <div class="settings-card">
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Integrity check</span>
+                                        <p>Fistbump checks its database once a day when it starts. A check only reads; nothing changes until you choose a repair.</p>
+                                        <p id="integrity-last" class="integrity-last">Not checked yet.</p>
+                                    </div>
+                                    <button type="button" id="integrity-check">Check now</button>
+                                </div>
+                                <ul id="integrity-problems" class="integrity-problems" aria-label="Problems found" hidden></ul>
+                                <p id="integrity-status" class="setting-status" role="status"></p>
+                            </div>
+                            <p class="group-note">Before any repair, Fistbump saves a full copy of the database in the backups folder inside the data folder. The newest three copies are kept.</p>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-desktop">
                             <h2 id="set-desktop">Desktop</h2>
                             <div class="settings-card">
@@ -1037,6 +1068,24 @@
                                         <p>Once per download.</p>
                                     </div>
                                     <input id="pref-notify-download" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-quiet-hours">Quiet hours</label>
+                                        <p>Hold notifications inside a daily window and send one digest when it ends. Times are on this computer's clock; the window may cross midnight.</p>
+                                        <div class="quiet-times">
+                                            <label>From <input id="pref-quiet-start" type="time"></label>
+                                            <label>Until <input id="pref-quiet-end" type="time"></label>
+                                        </div>
+                                    </div>
+                                    <input id="pref-quiet-hours" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Always notify, even in quiet hours</span>
+                                        <p>Tick the kinds that are urgent. Everything else waits for the digest.</p>
+                                        <div class="quiet-urgent" id="quiet-urgent" role="group" aria-label="Kinds that ignore quiet hours"></div>
+                                    </div>
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
@@ -1287,6 +1336,7 @@
         <script src="js/locales/de.js" defer></script>
         <script src="js/i18n-start.js" defer></script>
         <script src="js/ui.js" defer></script>
+        <script src="js/app-lock.js" defer></script>
         <script src="js/dom.js" defer></script>
         <script src="js/sankey.js" defer></script>
         <script src="js/posting-text.js" defer></script>
