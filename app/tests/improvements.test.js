@@ -345,3 +345,33 @@ test('App version stays in sync across package.json, tauri.conf.json, and Cargo.
   assert.equal(tauri, pkg, 'tauri.conf.json version must match package.json');
   assert.equal(cargoMatch[1], pkg, 'Cargo.toml version must match package.json');
 });
+
+test('Prefs textSize accepts the four scales, ignores invalid values and sets the root scale', () => {
+  const storage = new Map();
+  const style = new Map();
+  const dataset = {};
+  const sandbox = {
+    window: { matchMedia: () => ({ matches: false }) },
+    document: { documentElement: { classList: { toggle() {} }, dataset, style: { setProperty: (k, v) => style.set(k, v) } } },
+    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(read('js/prefs.js'), sandbox);
+  const { Prefs } = sandbox.window;
+  assert.equal(Prefs.get('textSize'), 'default');
+  assert.equal(style.get('--text-scale'), '1');
+  assert.equal(dataset.textSize, undefined);
+  for (const [size, scale] of [['small', '0.9'], ['large', '1.15'], ['larger', '1.3'], ['default', '1']]) {
+    Prefs.set('textSize', size);
+    assert.equal(Prefs.get('textSize'), size);
+    assert.equal(style.get('--text-scale'), scale);
+  }
+  Prefs.set('textSize', 'huge');
+  assert.equal(Prefs.get('textSize'), 'default');
+  // a stored invalid value falls back to the default on load
+  storage.set('fistbump.prefs', JSON.stringify({ textSize: '200%' }));
+  const again = { ...sandbox, window: { matchMedia: () => ({ matches: false }) } };
+  vm.createContext(again);
+  vm.runInContext(read('js/prefs.js'), again);
+  assert.equal(again.window.Prefs.get('textSize'), 'default');
+});

@@ -250,7 +250,11 @@ func (s *Server) tailoredLibrary(w http.ResponseWriter, r *http.Request) error {
 	if len([]rune(q)) > 100 {
 		return validationFailed("The search is too long")
 	}
-	list, err := s.store.LibraryTailored(r.Context(), q)
+	track, err := trackFilter(r)
+	if err != nil {
+		return err
+	}
+	list, err := s.store.LibraryTailored(r.Context(), q, track)
 	if err != nil {
 		return err
 	}

@@ -452,7 +452,11 @@ func (s *Server) resumePreview(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) resumeList(w http.ResponseWriter, r *http.Request) error {
-	list, err := s.store.ListResumes(r.Context())
+	track, err := trackFilter(r)
+	if err != nil {
+		return err
+	}
+	list, err := s.store.ListResumes(r.Context(), track)
 	if err != nil {
 		return storeError(err, "Resume")
 	}
@@ -466,6 +470,7 @@ func (s *Server) resumeCreate(w http.ResponseWriter, r *http.Request) error {
 		TargetPosition *string `json:"target_position"`
 		Content        *string `json:"content"`
 		FromMaster     bool    `json:"from_master"`
+		TrackID        int64   `json:"track_id"` // item 52; absent means the default track
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		return err
@@ -485,7 +490,7 @@ func (s *Server) resumeCreate(w http.ResponseWriter, r *http.Request) error {
 	case !hasContent && !body.FromMaster:
 		return validationError("content", "content or from_master is required")
 	}
-	rv := models.ResumeVersion{VersionLabel: label, TargetPosition: target}
+	rv := models.ResumeVersion{VersionLabel: label, TargetPosition: target, TrackID: body.TrackID}
 	if hasContent {
 		if len(*body.Content) > 1<<20 {
 			return validationError("content", "content is too long")
@@ -509,6 +514,11 @@ func (s *Server) resumeCreate(w http.ResponseWriter, r *http.Request) error {
 		return err
 	})
 	if errors.Is(err, store.ErrConflict) {
+		if body.TrackID > 1 {
+			if _, terr := s.store.GetTrack(r.Context(), body.TrackID); terr != nil {
+				return validationError("track_id", "track_id does not match a career track")
+			}
+		}
 		return conflict("create a profile first")
 	}
 	if err != nil {

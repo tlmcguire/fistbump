@@ -20,6 +20,8 @@ const (
 	AppEventNextStep       = "next_step"
 	AppEventArchived       = "archived"
 	AppEventRestored       = "restored"
+	AppEventKitExported    = "kit_exported"
+	AppEventEmail          = "email_suggestion" // a stage move the user accepted from a suggestion read out of an email (item 48)
 )
 
 // AddApplicationEvent appends one event to an application's activity log. It runs on whatever
