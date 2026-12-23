@@ -1,10 +1,10 @@
 // The Automations page (item 40): one control room for everything that runs
 // without the user — scheduled searches, auto-save rules, the auto-tailor
 // queue, and notifications. The page hosts what already exists (the schedule
-// API, notification prefs) and duplicates none of its logic; the rules and
-// queue sections are placeholders until items 17 and 16 land, then their
-// sections drop in here. Push updates ride the event bus (item 14) when it is
-// present; without it the page still refreshes on mount and on user action.
+// API, the auto-save rules of item 17, the auto-tailor queue of item 16 and the
+// notification prefs) and duplicates none of their logic. Push updates ride the
+// event bus (item 14) when it is present; without it the page still refreshes on
+// mount and on user action.
 window.Automations = (() => {
   const api = () => window.FistBumpAPI;
   const FREQUENCIES = [[0, "Off"], [6, "Every 6 hours"], [12, "Every 12 hours"], [24, "Daily"], [168, "Weekly"]];
@@ -264,6 +264,23 @@ window.Automations = (() => {
     const downloadBox = el("input", {type: "checkbox", id: "automations-notify-download"});
     downloadBox.checked = Boolean(window.Prefs?.get("notifyDownloadFinished"));
     downloadBox.addEventListener("change", () => window.Prefs?.set("notifyDownloadFinished", downloadBox.checked));
+    // follow-up cadence (item 51): when an applied job with no next step is nudged
+    const cadenceDays = el("input", {type: "number", id: "automations-cadence-days", min: "1", max: "90", step: "1", value: "7", class: "auto-number", "aria-label": "Days after applying before a follow-up nudge"});
+    cadenceDays.addEventListener("change", () => {
+      const days = Math.max(1, Math.min(90, Math.floor(Number(cadenceDays.value)) || 7));
+      cadenceDays.value = String(days);
+      setSetting("followup.applied_days", days, cadenceNote);
+    });
+    const nudgeBox = el("input", {type: "checkbox", id: "automations-nudge-notify"});
+    nudgeBox.addEventListener("change", () => setSetting("followup.nudge_notifications", nudgeBox.checked ? "on" : "off", cadenceNote));
+    const cadenceNote = el("p", {class: "ink-2", hidden: true, role: "status"});
+    const cadence = el("section", {class: "paper auto-section", "aria-labelledby": "automations-cadence-h", id: "automations-cadence"},
+      el("h2", {id: "automations-cadence-h", text: "Follow-up cadence"}),
+      el("label", {class: "auto-toggle"}, el("span", {text: "Nudge me to follow up"}), cadenceDays, el("span", {text: "days after I apply"})),
+      el("label", {class: "auto-toggle"}, nudgeBox,
+        el("span", {text: "Also send a notification for these nudges"})),
+      el("p", {class: "ink-2", text: "Applies to jobs still marked Applied with no next step. The default is 7 days; notifications also need the follow-up switch below."}),
+      cadenceNote);
     const notifications = el("section", {class: "paper auto-section", "aria-labelledby": "automations-notify-h", id: "automations-notifications"},
       el("h2", {id: "automations-notify-h", text: "Notifications"}),
       el("label", {class: "auto-toggle"}, dueBox,
@@ -375,7 +392,7 @@ window.Automations = (() => {
       el("header", {class: "auto-header"},
         el("h1", {id: "automations-heading", text: "Automations"}),
         el("p", {class: "ink-2", text: "Everything here runs on its own. Fistbump tells you when something needs attention; you decide what happens next."})),
-      schedulesSection, rules, tailor, notifications, webhook);
+      schedulesSection, rules, tailor, cadence, notifications, webhook);
 
     const loadSettings = async () => {
       try {
@@ -387,6 +404,8 @@ window.Automations = (() => {
         drawAway(settings["search.schedules_away_summary"]);
         launchBox.checked = settings["automation.run_on_launch"] === "on";
         tailorBox.checked = settings["automation.auto_tailor"] === "on";
+        cadenceDays.value = String(Number(settings["followup.applied_days"]) || 7);
+        nudgeBox.checked = settings["followup.nudge_notifications"] === "on";
         const fit = Number(settings["automation.auto_tailor_min_fit"]);
         tailorFit.value = String(Number.isFinite(fit) ? fit : 70);
         tailorFitOut.textContent = `${tailorFit.value}%`;

@@ -673,3 +673,32 @@ func TestSearchSortByScore(t *testing.T) {
 		t.Errorf("by fit: %s", got)
 	}
 }
+
+// Item 82: a Hide predicate drops postings before they are counted or paged.
+func TestSearchHideBeforePaging(t *testing.T) {
+	var many []fakeJob
+	for i := 1; i <= 6; i++ {
+		many = append(many, fakeJob{i, fmt.Sprintf("Data Analyst %d", i), "Remote", fmt.Sprintf("2026-10-0%dT00:00:00Z", i)})
+	}
+	c := (&searchServer{boards: map[string][]fakeJob{"big": many}}).client(t)
+	q := query("data analyst")
+	q.Limit = 2
+	q.Hide = func(p connectors.Posting) bool { return p.ExternalID == "2" || p.ExternalID == "5" }
+	r, err := c.Search(context.Background(), q, []string{"big"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Matched != 4 || len(r.Postings) != 2 || !r.HasMore || r.NextOffset != 2 {
+		t.Fatalf("page 1: %v matched %d more %v next %d", titles(r), r.Matched, r.HasMore, r.NextOffset)
+	}
+	q.Offset = r.NextOffset
+	r, _ = c.Search(context.Background(), q, []string{"big"})
+	if r.Matched != 4 || len(r.Postings) != 2 || r.HasMore {
+		t.Fatalf("page 2: %v matched %d more %v", titles(r), r.Matched, r.HasMore)
+	}
+	for _, p := range r.Postings {
+		if p.ExternalID == "2" || p.ExternalID == "5" {
+			t.Fatalf("hidden posting returned: %+v", p)
+		}
+	}
+}
