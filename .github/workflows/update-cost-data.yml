@@ -7,11 +7,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   refresh-cost-sources:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # main only accepts changes through a pull request, so this job proposes the refresh as one
+    # instead of pushing to main (a direct push is rejected by the repository rules).
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
 
@@ -22,25 +28,27 @@ jobs:
       - name: Verify and refresh cost-of-living, pay, tax, and benefits sources
         run: node scripts/update-cost-data.js
 
-      - name: Commit updated source metadata if changed
-        run: |
-          if ! git diff --quiet backend/internal/cost/sources.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add backend/internal/cost/sources.json
-            git commit -m "chore(cost): refresh 30-day reference source metadata"
-            git push
-          fi
-
       - name: Refresh the exchange rate table
         run: node scripts/update-fx-data.js
 
-      - name: Commit updated rate table if changed
+      - name: Open or update the reference data pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ! git diff --quiet backend/internal/fx/fx.json; then
+          FILES="backend/internal/cost/sources.json backend/internal/fx/fx.json"
+          if ! git diff --quiet -- $FILES; then
+            BRANCH="chore/refresh-reference-data"
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add backend/internal/fx/fx.json
-            git commit -m "chore(fx): refresh exchange rate table"
-            git push
+            git checkout -B "$BRANCH"
+            git add $FILES
+            git commit -m "chore(cost): refresh reference source metadata and exchange rates"
+            git push --force origin "$BRANCH"
+            if ! gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q '[0-9]'; then
+              gh pr create \
+                --title "Refresh cost and exchange-rate reference data" \
+                --body "Automated monthly refresh of the cost-of-living source metadata and the exchange rate table. Review the diff before merging." \
+                --head "$BRANCH" \
+                --base main
+            fi
           fi
