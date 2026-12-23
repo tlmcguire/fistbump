@@ -253,7 +253,7 @@ type Application struct {
 type ApplicationEvent struct {
 	ID            int64  `json:"id"`
 	ApplicationID int64  `json:"application_id"`
-	Kind          string `json:"kind"` // created, status, notes, resume_attached, pdf_exported, next_step, archived, restored
+	Kind          string `json:"kind"` // created, status, notes, resume_attached, pdf_exported, next_step, archived, restored, kit_exported
 	Detail        string `json:"detail"`
 	BatchID       string `json:"batch_id,omitempty"`
 	CreatedAt     string `json:"created_at"`

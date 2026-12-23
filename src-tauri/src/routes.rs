@@ -162,6 +162,10 @@ pub fn route_for_channel(
             None => Err(bad("Invalid profile")),
         },
         "resume:preview" => Ok((Method::GET, "/v1/resume/preview".into(), None)),
+        "resume:health" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/resume/health?job_id={id}"), None)),
+            None => Ok((Method::GET, "/v1/resume/health".into(), None)),
+        },
         "resume:audit" => {
             let qs = match a0.and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
                 Some(style) => format!("?style={}", seg(style)),
@@ -239,6 +243,19 @@ pub fn route_for_channel(
             None => Err(bad("Invalid education id")),
         },
 
+        "lock:status" => Ok((Method::GET, "/v1/lock".into(), None)),
+        "lock:lock" => Ok((Method::POST, "/v1/lock/lock".into(), Some(serde_json::json!({})))),
+        "lock:enable" | "lock:unlock" | "lock:disable" => {
+            let path = channel.trim_start_matches("lock:");
+            match a0.and_then(|v| v.as_str()) {
+                Some(p) => Ok((Method::POST, format!("/v1/lock/{path}"), Some(serde_json::json!({"password": p})))),
+                None => Err(bad("Enter the password")),
+            }
+        }
+        "lock:change" => match (a0.and_then(|v| v.as_str()), a1.and_then(|v| v.as_str())) {
+            (Some(c), Some(p)) => Ok((Method::POST, "/v1/lock/change".into(), Some(serde_json::json!({"current": c, "password": p})))),
+            _ => Err(bad("Enter the current and the new password")),
+        },
         "resumes:list" => match a0.and_then(|v| v.as_u64()) {
             Some(track) if track > 0 => Ok((Method::GET, format!("/v1/resumes?track={track}"), None)),
             _ => Ok((Method::GET, "/v1/resumes".into(), None)),
@@ -619,6 +636,10 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/similar"), None)),
             None => Err(bad("Invalid job id")),
         },
+        "jobs:similarApplications" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/similar-applications"), None)),
+            None => Err(bad("Invalid job id")),
+        },
         "jobs:semanticRelated" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/semantic-related"), None)),
             None => Err(bad("Invalid job id")),
@@ -634,6 +655,10 @@ pub fn route_for_channel(
         "jobs:batch" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/jobs/batch".into(), Some(body.clone()))),
             None => Err(bad("Select a batch job action.")),
+        },
+        "jobs:compare" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/jobs/compare".into(), Some(body.clone()))),
+            None => Err(bad("Choose 2 or 3 jobs to compare.")),
         },
         "jobs:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/jobs/{id}"), None)),
@@ -692,6 +717,16 @@ pub fn route_for_channel(
             Ok((Method::GET, format!("/v1/applications{qs}"), None))
         }
         "applications:stats" => Ok((Method::GET, "/v1/applications/stats".into(), None)),
+        "achievements:list" => Ok((Method::GET, "/v1/achievements".into(), None)),
+        "applications:goal" => Ok((Method::GET, "/v1/applications/goal".into(), None)),
+        "applications:emailSuggestion" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/applications/email-suggestion".into(), Some(b.clone()))),
+            None => Err(bad("Expected an email.")),
+        },
+        "applications:emailStage" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(b)) => Ok((Method::POST, format!("/v1/applications/{id}/email-stage"), Some(b.clone()))),
+            _ => Err(bad("Invalid stage move")),
+        },
         "applications:import" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/applications/import".into(), Some(b.clone()))),
             None => Err(bad("Expected the CSV import body.")),
@@ -720,6 +755,10 @@ pub fn route_for_channel(
         },
         "applications:events" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/events"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "applications:journey" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/journey"), None)),
             None => Err(bad("Invalid application id")),
         },
         "applications:update" => match (as_id(a0), as_object(a1)) {
@@ -794,6 +833,10 @@ pub fn route_for_channel(
             )),
             None => Err(bad("Invalid employer board.")),
         },
+        "connectors:discover" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/connectors/discover".into(), Some(body.clone()))),
+            None => Err(bad("Enter a company name or a careers page address.")),
+        },
         "connectors:location-radius" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/connectors/location-radius".into(), Some(body.clone()))),
             None => Err(bad("Invalid location radius request")),
@@ -814,13 +857,53 @@ pub fn route_for_channel(
             )),
             None => Err(bad("Choose a source to test.")),
         },
+        // Item 97: the weekly review. The week is an ISO label such as 2026-W51; the backend validates it.
+        "digest:list" => Ok((Method::GET, "/v1/digest".into(), None)),
+        "digest:get" => match a0.and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+            Some(week) => {
+                let mut qs = format!("?week={}", seg(week));
+                if a1.and_then(|v| v.as_object()).and_then(|o| o.get("files")).and_then(|v| v.as_bool()) == Some(true) {
+                    qs.push_str("&include=files");
+                }
+                if let Some(lang) = a1.and_then(|v| v.as_object()).and_then(|o| o.get("lang")).and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                    qs.push_str(&format!("&lang={}", seg(lang)));
+                }
+                Ok((Method::GET, format!("/v1/digest{qs}"), None))
+            }
+            None => Err(bad("Choose a week.")),
+        },
+        "digest:generate" => Ok((
+            Method::POST,
+            "/v1/digest/generate".into(),
+            Some(as_object(a0).cloned().unwrap_or_else(|| json!({}))),
+        )),
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
         "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
+        // Item 70: the database integrity check. A repair names one problem and must say confirm.
+        "integrity:status" => Ok((Method::GET, "/v1/integrity".into(), None)),
+        "integrity:check" => {
+            let full = a0.and_then(|v| v.get("full")).and_then(|v| v.as_bool()).unwrap_or(true);
+            Ok((Method::POST, "/v1/integrity/check".into(), Some(json!({ "full": full }))))
+        }
+        "integrity:repair" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/integrity/repair".into(), Some(body.clone()))),
+            None => Err(bad("Choose a problem to repair.")),
+        },
         "import:full" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/import/full".into(), Some(b.clone()))),
             None => Err(bad("Invalid import document")),
         },
 
+        "linkedin:preview" | "linkedin:apply" => {
+            let has_files = a0.and_then(|v| v.get("files")).and_then(|f| f.as_array()).is_some_and(|f| !f.is_empty());
+            match as_object(a0).filter(|_| has_files) {
+                Some(b) => {
+                    let path = if channel == "linkedin:preview" { "/v1/import/linkedin/preview" } else { "/v1/import/linkedin/apply" };
+                    Ok((Method::POST, path.into(), Some(b.clone())))
+                }
+                None => Err(bad("Choose your LinkedIn export (.zip) or its CSV files first.")),
+            }
+        }
         "backup:drill" => Ok((
             Method::POST,
             "/v1/backup/drill".into(),
@@ -989,6 +1072,14 @@ pub fn route_for_channel(
             (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/events/{id}"), Some(body.clone()))),
             _ => Err(bad("Invalid plan")),
         },
+        "events:previewIcs" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/calendar/import/preview".into(), Some(body.clone()))),
+            None => Err(bad("Expected the calendar file text.")),
+        },
+        "events:applyIcs" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/calendar/import/apply".into(), Some(body.clone()))),
+            None => Err(bad("Expected the calendar import decisions.")),
+        },
         "events:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/events/{id}"), None)),
             None => Err(bad("Invalid plan id")),
@@ -1042,6 +1133,23 @@ mod tests {
     }
 
     #[test]
+    fn routes_integrity_channels() {
+        assert!(matches!(
+            route_for_channel("integrity:status", &[]),
+            Some(Ok((Method::GET, path, None))) if path == "/v1/integrity"
+        ));
+        assert!(matches!(
+            route_for_channel("integrity:check", &[]),
+            Some(Ok((Method::POST, path, Some(body)))) if path == "/v1/integrity/check" && body["full"] == true
+        ));
+        assert!(matches!(
+            route_for_channel("integrity:repair", &[json!({ "problem_id": "orphan_drafts", "confirm": true })]),
+            Some(Ok((Method::POST, path, Some(_)))) if path == "/v1/integrity/repair"
+        ));
+        assert!(matches!(route_for_channel("integrity:repair", &[]), Some(Err(_))));
+    }
+
+    #[test]
     fn validates_route_ids_and_builds_queries() {
         assert!(matches!(
             route_for_channel("jobs:get", &[json!(42)]),
@@ -1064,6 +1172,14 @@ mod tests {
             Some(Err(_))
         ));
         assert!(matches!(
+            route_for_channel("jobs:similarApplications", &[json!(42)]),
+            Some(Ok((Method::GET, path, None))) if path == "/v1/jobs/42/similar-applications"
+        ));
+        assert!(matches!(
+            route_for_channel("jobs:similarApplications", &[json!("42/../other")]),
+            Some(Err(_))
+        ));
+        assert!(matches!(
             route_for_channel("jobs:semanticRelated", &[json!(42)]),
             Some(Ok((Method::GET, path, None))) if path == "/v1/jobs/42/semantic-related"
         ));
@@ -1082,6 +1198,20 @@ mod tests {
             ),
             "?status=Applied&q=data%20analyst"
         );
+    }
+
+    #[test]
+    fn linkedin_import_routes_need_files() {
+        assert!(matches!(route_for_channel("linkedin:preview", &[json!({})]), Some(Err(_))));
+        assert!(matches!(route_for_channel("linkedin:apply", &[json!({ "files": [] })]), Some(Err(_))));
+        assert!(matches!(
+            route_for_channel("linkedin:preview", &[json!({ "files": [{ "name": "a.zip", "data_base64": "UEs=" }] })]),
+            Some(Ok((Method::POST, path, Some(_)))) if path == "/v1/import/linkedin/preview"
+        ));
+        assert!(matches!(
+            route_for_channel("linkedin:apply", &[json!({ "files": [{ "name": "a.zip", "data_base64": "UEs=" }], "sections": ["skills"] })]),
+            Some(Ok((Method::POST, path, Some(_)))) if path == "/v1/import/linkedin/apply"
+        ));
     }
 
     #[test]

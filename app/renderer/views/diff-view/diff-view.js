@@ -19,6 +19,11 @@
       const {el, fill, exportFile, savedNote} = window.ResumeBuilder;
       const {icon, pico, ask, confirmFirst, motion, play, stagger, countTo} = window.UI;
       const api = window.FistBumpAPI;
+      //Item 80: what a screen reader is told. Sentences go through I18n.t, once per event (never per token or tick).
+      const T = (text, ...args) => window.I18n ? window.I18n.t(text, ...args) : text.replace(/\{(\d)\}/g, (_, n) => args[n] ?? "");
+      const TR = text => window.I18n ? window.I18n.translate(text) : text;
+      const speak = (text, assertive = false) => window.UI.announce(text, {assertive});
+      const speech = window.StreamSpeech?.create({say: speak});
       const SECTION = {header: "Header", summary: "Summary", experience: "Experience", education: "Education", skills: "Skills"};
       const CHANGE = {changed: "Changed", added: "Added", removed: "Removed"};
       const STATUS = {queued: "Starting", running: "Writing", done: "Ready", failed: "Failed", canceled: "Canceled"};
@@ -80,11 +85,22 @@
       //The shortcuts popover (item 28): ? opens it, ? or Esc closes it. The rows
       //live in review-keys.js so the help and the keys never drift apart.
       let helpOpen = false;
+      let helpReturn = null; //where focus goes back to when the list closes
       const setHelp = open => {
+        if (open === helpOpen) return;
         helpOpen = open;
         helpPanel.hidden = !open;
+        helpBtn?.setAttribute("aria-expanded", String(open));
+        if (open) {
+          helpReturn = document.activeElement;
+          helpPanel.focus({preventScroll: true}); //into the list, so a screen reader reads it
+        } else if (helpReturn?.isConnected) {
+          helpReturn.focus({preventScroll: true});
+          helpReturn = null;
+        } else cards[current]?.node.focus?.({preventScroll: true});
       };
-      const helpPanel = el("div", {class: "t3-help", role: "dialog", "aria-label": "Review keyboard shortcuts", hidden: true},
+      let helpBtn = null;
+      const helpPanel = el("div", {class: "t3-help", role: "dialog", tabindex: "-1", "aria-label": "Review keyboard shortcuts", hidden: true},
         el("h3", {text: "Review keys"}),
         el("ul", {}, (window.ReviewKeys?.SHORTCUTS || []).map(([key, text]) =>
           el("li", {}, el("kbd", {text: key}), el("span", {text})))),
@@ -603,8 +619,10 @@
         }
       };
 
+      let announcedWriting = null;
       const watch = id => {
         stopPolling();
+        let stallLevel = 0;
         const started = Date.now();
         poll = setInterval(async () => {
           const ms = Date.now() - started;
@@ -617,15 +635,18 @@
               stall.textContent = `AI appears stalled after ${sec} s. Click Cancel to stop, check Settings → AI suggestions, or switch to Built-in rules.`;
               stall.className = "resume-status error tailor-stall-warn";
               stall.hidden = false;
+              if (stallLevel < 2) { stallLevel = 2; speak(TR(stall.textContent), true); }
             } else if (ms >= 25000) {
               stall.textContent = `Taking longer than usual (${sec} s). Your model may still be loading, or it may be stuck. Keep waiting or click Cancel.`;
               stall.className = "hint tailor-stall-warn";
               stall.hidden = false;
+              if (stallLevel < 1) { stallLevel = 1; speak(TR(stall.textContent)); }
             }
           }
           const r = await attempt(() => api.revisions.get(id));
           if (r && ["queued", "running"].includes(r.value.status)) return;
           stopPolling();
+          speech?.flush();
           if (r?.value?.status === "done") {
             say(`Suggestions ready in ${fmtSec(Date.now() - started)}.`);
             window.Sound?.cue("ready");
@@ -637,8 +658,14 @@
             });
           }
           if (revId === id && !tailoredId) {
+            //focus is only taken when the person is still on this screen with nothing of their own focused
+            const here = !document.activeElement || document.activeElement === document.body || container.contains(document.activeElement);
             await loadRounds();
-            drawBody();
+            await drawBody();
+            if (r?.value?.status === "done" && cards.length) {
+              speak(cards.length === 1 ? T("1 change to review") : T("{0} changes to review", cards.length));
+              if (here && current >= 0) cards[current].node.focus?.({preventScroll: true});
+            }
           }
         }, 1000);
       };
@@ -1345,7 +1372,15 @@
         const round = rounds.find(x => x.id === rev.id);
         const busy = rev.status === "queued" || rev.status === "running";
         const draft = tailored.find(t => t.revision_id === rev.id);
-        if (busy) watch(rev.id);
+        if (busy) {
+          watch(rev.id);
+          //said once per round, not per redraw; the elapsed seconds on screen are not a live region
+          if (announcedWriting !== rev.id) {
+            announcedWriting = rev.id;
+            speech?.reset();
+            speak(T("Writing suggestions with the {0}", TR((ENGINE[rev.engine] || "engine").toLowerCase())));
+          }
+        }
         cards = [];
         const roundActions = el("div", {class: "round-actions"},
           draft && el("button", {type: "button", class: "primary", onclick: () => { tailoredId = draft.id; drawRounds(); drawBody(); }}, "View tailored resume"),
@@ -1370,7 +1405,7 @@
         const thinking = motion()
           ? el("img", {class: "mascot thinking", src: "views/graphics/mascots/animations/thinking-anim.png", alt: "", "aria-hidden": "true"})
           : pico("animations/thinking.png");
-        return el("div", {class: "writing", role: "status"},
+        return el("div", {class: "writing"},
           thinking,
           el("div", {},
             el("p", {class: "writing-title", text: `Writing suggestions with the ${(ENGINE[rev.engine] || "engine").toLowerCase()}`}),
@@ -1404,6 +1439,8 @@
           document.querySelector("#tailor-skeletons .skeleton")?.remove();
         }
         card.querySelector(".draft-text").textContent = d.preview;
+        //read out in finished sentences, a few seconds apart, not token by token
+        speech?.push(key, TR(d.label || SECTION[d.section] || d.section), d.preview);
       };
       window.addEventListener("fistbump:events", onProgress);
 
@@ -1421,6 +1458,8 @@
             if (i > 0) frag.append(el("br"));
             if (!part) return;
             frag.append(tag ? el(tag, {text: part}) : document.createTextNode(part));
+            //colour and a line are not enough for a screen reader: say what the mark means
+            if (tag === "ins" || tag === "del") frag.append(el("span", {class: "visually-hidden", text: tag === "ins" ? " (added)" : " (removed)"}));
           });
           frag.append(" ");
         };
@@ -1458,8 +1497,8 @@
         const bar = el("div", {class: "t3-bar"},
           el("div", {class: "t3-bar-meta"},
             el("span", {class: rev.engine === "remote" ? "t3-priv remote" : "t3-priv"}, icon(rev.engine === "remote" ? "cloud" : "shield"), ENGINE_LINE[rev.engine] || ENGINE[rev.engine] || ""),
-            counter),
-          el("div", {class: "t3-meter", role: "status", "aria-live": "polite"}, el("span", {class: "t3-fit"}, fitN, el("span", {class: "t3-fit-pc", text: "%"})), el("div", {}, track, fitNote)),
+            counter, helpBtn = el("button", {type: "button", class: "btn btn-text t3-keys-btn", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-keyshortcuts": "?", onclick: () => setHelp(!helpOpen)}, "Keyboard shortcuts")),
+          el("div", {class: "t3-meter"}, el("span", {class: "t3-fit"}, fitN, el("span", {class: "t3-fit-pc", text: "%"})), el("div", {}, track, fitNote)),
           acts);
 
         const gained = which => {
@@ -1623,37 +1662,45 @@
         function noteFor(s, repaint) {
           const roleTitle = s.target_id && experienceTitles[s.target_id] ? experienceTitles[s.target_id] : "";
           const where = roleTitle ? `${SECTION[s.section] || s.section} · ${roleTitle}` : (SECTION[s.section] || s.section);
-          const node = el("aside", {class: "t3-note", "data-state": s.state, tabindex: "-1", "aria-label": `${where}: suggested change`});
+          //a group, not a landmark: a dozen "complementary" regions would bury the real ones. The name carries the state.
+          const node = el("aside", {class: "t3-note", role: "group", "data-state": s.state, tabindex: "-1"});
+          const nameIt = () => node.setAttribute("aria-label", T("{0}: suggested change, {1}", TR(where), TR(STATE[s.state]?.label || s.state)));
           const paint = () => {
             node.dataset.state = s.state;
+            nameIt();
             repaint();
             const n = list.indexOf(s) + 1;
             const decided = s.state !== "pending";
             const act = (label, key, fn, primary) => el("button", {
               type: "button", class: primary ? "btn btn-primary" : decided ? "btn btn-text" : "btn",
+              "aria-label": T(`${label} change {0}`, n), "aria-keyshortcuts": key,
               onclick: async () => {
                 if (node.dataset.busy) return; //a second press while this one is saving
                 node.dataset.busy = "1";
                 //move on at once, so a quick second A or R lands on the next change, not this one again
+                const lastOne = s.state === "pending" && pending().length === 1; //this decision finishes the review
                 const at = cards.findIndex(c => c.s === s);
                 const next = cards.findIndex((c, i) => i > at && c.s.state === "pending");
                 if (next >= 0) { current = next; markCurrent(true); }
                 //The decision is stored on this computer, so show it now and take it back only if saving fails.
                 const guess = {Accept: "accepted", Reject: "rejected"}[label];
                 const before = guess ? {...s} : null;
-                if (guess) { s.state = guess; paint(); play(node, "decided", 500); drawBar(); }
+                if (guess) { s.state = guess; paint(); play(node, "decided", 500); drawBar(); keepFocus(node, next >= 0, lastOne); }
                 const r = await attempt(fn);
                 delete node.dataset.busy;
                 if (!r) {
-                  if (before) { Object.assign(s, before); paint(); drawBar(); }
+                  if (before) { Object.assign(s, before); paint(); drawBar(); keepFocus(node, next >= 0, false); speak(T("Could not save. {0} was put back.", label === "Accept" ? T("Accept") : T("Reject")), true); }
                   return;
                 }
                 Object.assign(s, r.value);
                 paint();
                 if (!guess) play(node, "decided", 500);
                 drawBar();
+                keepFocus(node, next >= 0, lastOne);
+                speak(T(`${STATE[s.state]?.label || s.state}. {0} of {1} decided`, list.length - pending().length, list.length)
+                  + (lastOne && !pending().length ? ` ${T("All decided. Build the tailored resume when you are ready.")}` : ""));
               },
-            }, label, el("kbd", {text: key}));
+            }, label, el("kbd", {text: key, "aria-hidden": "true"}));
             fill(node,
               el("div", {class: "t3-note-k"}, el("span", {text: `Change ${n} of ${list.length} · ${where}`})),
               s.reason && !decided ? el("p", {class: "t3-why", text: s.reason}) : null,
@@ -1662,7 +1709,7 @@
               el("div", {class: "tailor-actions t3-acts"},
                 act("Accept", "A", () => api.suggestions.accept(rev.id, s.id), !decided),
                 act("Reject", "R", () => api.suggestions.reject(rev.id, s.id), false),
-                el("button", {type: "button", class: decided ? "btn btn-text" : "btn", onclick: () => edit(rev, s, node, paint, drawBar)}, "Edit", el("kbd", {text: "E"}))));
+                el("button", {type: "button", class: decided ? "btn btn-text" : "btn", "aria-label": T("Edit change {0}", n), "aria-keyshortcuts": "E", onclick: () => edit(rev, s, node, paint, drawBar)}, "Edit", el("kbd", {text: "E", "aria-hidden": "true"}))));
             const chipList = node.querySelector(".brings-in");
             chipList.replaceChildren(...bringsIn(s).map(g => el("li", {class: "chip gap", text: g})));
             chipList.hidden = !chipList.children.length;
@@ -1675,6 +1722,15 @@
         const desk = el("div", {class: "v3 t3-desk"}, bar, hint, helpPanel, sheet, finish);
         stagger(sheet, 14, 8);
         return desk;
+      };
+
+      //A decision redraws the card, which removes the button that was pressed and drops focus to the page. Put it
+      //back: on the next card (already done by markCurrent), on Build once nothing is left to decide, else on the card.
+      const keepFocus = (node, movedOn, lastOne) => {
+        const a = document.activeElement;
+        const lost = !a || a === document.body || !a.isConnected || (!container.contains(a));
+        if (lastOne) { container.querySelector(".t3-bar-acts .btn-mark:not([disabled])")?.focus({preventScroll: true}); return; }
+        if (lost && !movedOn) node.focus({preventScroll: true});
       };
 
       const markCurrent = scroll => {
@@ -1696,15 +1752,19 @@
         const area = el("textarea", {rows: 6, "aria-label": `Edit ${SECTION[s.section] || s.section}`, value: s.state === "edited" ? s.edited_text : s.proposed_text});
         const save = el("button", {type: "button", class: "primary", onclick: async () => {
           const r = await attempt(() => api.suggestions.edit(rev.id, s.id, area.value));
-          if (r) { Object.assign(s, r.value); paint(); play(node, "decided", 460); onDecided?.(); }
+          if (r) {
+            Object.assign(s, r.value); paint(); play(node, "decided", 460); onDecided?.();
+            node.focus({preventScroll: true}); //the textarea is gone: land on the card, not the page
+            speak(T("Edit saved. {0} of {1} decided", rev.suggestions.filter(x => x.state !== "pending").length, rev.suggestions.length));
+          }
         }}, "Save edit");
         fill(node,
           el("h3", {text: `Edit ${SECTION[s.section] || s.section}`}),
           area,
-          el("div", {class: "tailor-actions"}, save, el("button", {type: "button", onclick: paint}, "Cancel")));
+          el("div", {class: "tailor-actions"}, save, el("button", {type: "button", onclick: () => { paint(); node.focus({preventScroll: true}); speak(T("Edit canceled")); }}, "Cancel")));
         //Cmd/Ctrl+Enter saves, Esc cancels; plain Enter stays a newline in the text.
         area.addEventListener("keydown", event => {
-          if (event.key === "Escape") { event.preventDefault(); paint(); }
+          if (event.key === "Escape") { event.preventDefault(); paint(); node.focus({preventScroll: true}); speak(T("Edit canceled")); }
           else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); save.click(); }
         });
         area.focus();

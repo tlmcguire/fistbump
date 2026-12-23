@@ -275,3 +275,85 @@ func TestStorageCleanupRejectsBadRequests(t *testing.T) {
 		t.Error("a rejected request cleared the cache")
 	}
 }
+
+func catBytes(r storageReport, id string) (int64, bool) {
+	for _, c := range r.Categories {
+		if c.ID == id {
+			return c.Bytes, true
+		}
+	}
+	return 0, false
+}
+
+// Item 59: the report splits the space by category, and each cleanable category frees its own bytes.
+func TestStorageCategoriesAndPerCacheCleanup(t *testing.T) {
+	s, conn, _, dir := storageServer(t)
+	os.MkdirAll(filepath.Join(dir, "models"), 0o700)
+	os.WriteFile(filepath.Join(dir, "models", "a.gguf"), make([]byte, 300), 0o600)
+	for i := 0; i < 200; i++ {
+		if _, err := conn.Exec(`INSERT INTO embedding_cache (content_hash, model_id, dim, vector, created_at)
+			VALUES (?, 'm', 4, randomblob(2000), '2026-10-24T00:00:00Z')`, i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; i < 50; i++ {
+		if _, err := conn.Exec(`INSERT INTO listing_index (title, company, location, listing_url, work_mode, listing_id, imported_at)
+			VALUES ('Engineer number '||?, 'Acme', 'Remote', 'https://x', 'Remote', ?, '2026-10-24T00:00:00Z')`, i, i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get := func() storageReport {
+		var r storageReport
+		if rec := call(t, s, "GET", "/v1/storage", ""); rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &r) != nil {
+			t.Fatalf("report: %d %s", rec.Code, rec.Body.String())
+		}
+		return r
+	}
+	before := get()
+	for _, id := range []string{"models", "embedding_cache", "listing_index", "search_cache", "tailored_resumes", "records"} {
+		if _, ok := catBytes(before, id); !ok {
+			t.Fatalf("category %q missing from %+v", id, before.Categories)
+		}
+	}
+	if b, _ := catBytes(before, "models"); b != 300 {
+		t.Errorf("models = %d, want 300", b)
+	}
+	emb, _ := catBytes(before, "embedding_cache")
+	idx, _ := catBytes(before, "listing_index")
+	if emb < 200*2000 || idx == 0 {
+		t.Fatalf("embedding %d, index %d: want the real page sizes", emb, idx)
+	}
+
+	// a dry run changes nothing and reports what the category holds
+	rec := call(t, s, "POST", "/v1/storage/cleanup", `{"targets":["embedding_cache"],"dry_run":true}`)
+	var res cleanupResult
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &res) != nil || res.FreedBytes != emb {
+		t.Fatalf("dry run: %d %s (want freed %d)", rec.Code, rec.Body.String(), emb)
+	}
+	if b, _ := catBytes(get(), "embedding_cache"); b != emb {
+		t.Fatalf("a dry run changed the cache: %d -> %d", emb, b)
+	}
+
+	// clearing the embedding cache leaves the index alone, and the other way round
+	if rec := call(t, s, "POST", "/v1/storage/cleanup", `{"targets":["embedding_cache"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("clear embeddings: %d %s", rec.Code, rec.Body.String())
+	}
+	after := get()
+	if b, _ := catBytes(after, "embedding_cache"); b >= emb/10 {
+		t.Errorf("embedding cache still %d after clearing (was %d)", b, emb)
+	}
+	if b, _ := catBytes(after, "listing_index"); b == 0 {
+		t.Error("clearing embeddings emptied the listing index")
+	}
+	if rec := call(t, s, "POST", "/v1/storage/cleanup", `{"targets":["listing_index"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("clear index: %d %s", rec.Code, rec.Body.String())
+	}
+	var n int
+	s.db.QueryRow(`SELECT COUNT(*) FROM listing_index`).Scan(&n)
+	if n != 0 {
+		t.Errorf("listing_index has %d rows after clearing", n)
+	}
+	if rec := call(t, s, "POST", "/v1/storage/cleanup", `{"targets":["records"]}`); rec.Code != http.StatusUnprocessableEntity && rec.Code != http.StatusBadRequest {
+		t.Errorf("your own records must not be a cleanup target, got %d", rec.Code)
+	}
+}
