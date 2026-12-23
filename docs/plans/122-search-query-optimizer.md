@@ -1,6 +1,6 @@
 # 122. Search query optimizer
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 122)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
@@ -22,16 +22,16 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Core
-- [ ] Implement the scope above on the shipped foundations.
-- [ ] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
+- [x] Implement the scope above on the shipped foundations.
+- [x] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
 
 ### Phase 2 — Surface + polish
-- [ ] Wire the renderer surface and i18n (de/fr/es) for new strings.
-- [ ] e2e test for the main user flow.
+- [x] Wire the renderer surface and i18n (de/fr/es) for new strings.
+- [x] e2e test for the main user flow.
 
 ## API / schema changes
 - GET /v1/search/optimizer.
 
 ## Acceptance criteria
-- [ ] Suggestions cite the missed listings they would have matched; no model call; user applies suggestions manually.
-- [ ] `go test ./...`, `npm test` pass; e2e covers the main flow.
+- [x] Suggestions cite the missed listings they would have matched; no model call; user applies suggestions manually.
+- [x] `go test ./...`, `npm test` pass; e2e covers the main flow.
