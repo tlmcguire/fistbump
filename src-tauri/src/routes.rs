@@ -804,6 +804,12 @@ pub fn route_for_channel(
             None => Err(bad("Invalid import document")),
         },
 
+        "backup:drill" => Ok((
+            Method::POST,
+            "/v1/backup/drill".into(),
+            Some(as_object(a0).cloned().unwrap_or_else(|| serde_json::json!({}))),
+        )),
+
         "searchProfiles:list" => Ok((Method::GET, "/v1/search-profiles".into(), None)),
         "searchProfiles:create" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/search-profiles".into(), Some(body.clone()))),

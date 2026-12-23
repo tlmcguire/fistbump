@@ -201,16 +201,16 @@ NFR-5 caps install size, but users can't see what's eating disk. A Settings pane
 - [ ] Cleanup removes only safe-to-remove caches and never resumes/applications.
 - [ ] The panel works offline.
 
-### 60. Backup restore drill — effort S
+### 60. Backup restore drill — effort S — **shipped**
 Sealed intel backups and JSON export (item 38) ship. Add a "test my backup" that restores the JSON export into a scratch DB and verifies counts, without touching real data.
 **Build**
-- [ ] Restore an export into a temporary/scratch database.
-- [ ] Verify record counts and key tables against the export.
-- [ ] Report pass/fail with a diff, leaving real data untouched.
+- [x] Restore an export into a temporary/scratch database.
+- [x] Verify record counts and key tables against the export.
+- [x] Report pass/fail with a diff, leaving real data untouched.
 **Acceptance**
-- [ ] The drill never writes to the live database.
-- [ ] A corrupt/partial export is reported as failed with the reason.
-- [ ] A good export round-trips with matching counts.
+- [x] The drill never writes to the live database.
+- [x] A corrupt/partial export is reported as failed with the reason.
+- [x] A good export round-trips with matching counts.
 
 ### 61. Release hygiene: SBOM + dependency audit — effort M — **shipped**
 Add a software bill of materials and a dependency audit to the release pipeline. Fits a privacy-positioned app that asks for trust.

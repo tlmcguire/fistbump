@@ -1,5 +1,9 @@
 // Spanish. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("es", {
+  "Test my backup": "Probar mi copia de seguridad",
+  "Restores a backup into a scratch database and checks that every table comes back with the same rows. Your real data is only read, never changed. Choose a full export file, or test your current data.": "Restaura una copia en una base de datos temporal y comprueba que cada tabla vuelva con las mismas filas. Tus datos reales solo se leen, nunca se cambian. Elige un archivo de exportación completa o prueba tus datos actuales.",
+  "Test a file…": "Probar un archivo…",
+  "Test current data": "Probar datos actuales",
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "Custom": "Personalizado",
   "pages": "páginas",
