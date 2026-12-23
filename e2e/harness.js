@@ -170,6 +170,10 @@ function routeRequest(channel, args) {
     'savedSearches:create': () => ['POST', '/v1/saved-searches', a0],
     'savedSearches:markSeen': () => ['POST', `/v1/saved-searches/${a0}/mark-seen`, { seen_keys: a1 }],
     'savedSearches:delete': () => ['DELETE', `/v1/saved-searches/${a0}`],
+    'reflections:list': () => ['GET', `/v1/applications/${a0}/reflections`],
+    'reflections:create': () => ['POST', `/v1/applications/${a0}/reflections`, a1],
+    'reflections:update': () => ['PUT', `/v1/reflections/${a0}`, a1],
+    'reflections:delete': () => ['DELETE', `/v1/reflections/${a0}`],
     'events:list': () => ['GET', `/v1/events${qs(a0 || {}, ['from', 'to'])}`],
     'events:create': () => ['POST', '/v1/events', a0],
     'events:update': () => ['PUT', `/v1/events/${a0}`, a1],
@@ -257,6 +261,7 @@ const CLIENT_SHIM = `
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
     events: group('events', { list: 0, create: 0, update: 0, delete: 0 }),
+    reflections: group('reflections', { list: 0, create: 0, update: 0, delete: 0 }),
     calendar: {
       feeds: async () => ({ count: window.__feeds ? 1 : 0 }),
       addFeed: async () => { window.__feeds = true; return { count: 1 }; },

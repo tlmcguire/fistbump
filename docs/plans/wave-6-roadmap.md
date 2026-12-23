@@ -71,16 +71,16 @@ Everything here reads data Fistbump already has and proposes an action the user 
 - [ ] Ambiguous emails produce "needs review," never a guessed move.
 - [ ] The suggestion shows its evidence (the matched phrase) in the payload preview.
 
-### 49. Post-interview reflection capture — effort M
+### 49. Post-interview reflection capture — effort M — **shipped**
 A 30-second structured note after each interview (what was asked, how it went, what to study), stored per application. Feeds the interview-stage prep pack and the career record.
 **Build**
-- [ ] A reflection form tied to an application + interview event.
-- [ ] Store reflections (`application_events` or a new table) and show them on the job page.
-- [ ] Include past reflections in the interview prep pack.
+- [x] A reflection form tied to an application + interview event.
+- [x] Store reflections (`application_events` or a new table) and show them on the job page.
+- [x] Include past reflections in the interview prep pack.
 **Acceptance**
-- [ ] A reflection is linked to exactly one application and one interview event.
-- [ ] Reflections appear in the prep pack for the next interview at that company/role.
-- [ ] Reflections stay local and are included in the JSON export.
+- [x] A reflection is linked to exactly one application and one interview event.
+- [x] Reflections appear in the prep pack for the next interview at that company/role.
+- [x] Reflections stay local and are included in the JSON export.
 
 ### 50. Company dossier — effort M
 Company pages exist (item 25). Add "what Fistbump knows" in one view: every application, response history, posting timeline, watchlist notes, and interview reflections. Zero external calls.
