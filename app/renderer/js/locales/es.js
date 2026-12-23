@@ -1014,6 +1014,16 @@ window.I18n.add("es", {
   "They want to meet you. The tracker has practice questions for it.": "Quieren conocerte. El seguimiento tiene preguntas de práctica.",
   "An offer": "Una oferta",
   "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
+  // Item 68: posting lifecycle signals
+  "Posting history": "Historial del anuncio",
+  "Reposted": "Republicado",
+  "Live {0} days": "Activo {0} días",
+  "Requirements changed": "Requisitos cambiados",
+  "No longer listed": "Ya no aparece",
+  "Came back after it was gone, or under a new ID ({0}).": "Volvió tras desaparecer, o con un nuevo ID ({0}).",
+  "First seen {0}. A posting open this long may be a ghost job.": "Visto por primera vez el {0}. Un anuncio abierto tanto tiempo puede ser un empleo fantasma.",
+  "Its requirements changed on {0}. Check what is new before applying.": "Sus requisitos cambiaron el {0}. Revisa lo nuevo antes de postularte.",
+  "A complete check stopped finding it on {0}. It may be filled.": "Una comprobación completa dejó de encontrarlo el {0}. Puede que ya esté cubierto.",
   // Home layout (item 86)
   "Greeting and next step": "Saludo y siguiente paso",
   "New matches": "Nuevas coincidencias",

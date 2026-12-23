@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/redflags"
 )
 
@@ -79,6 +80,9 @@ type Posting struct {
 	// Ratings is a good, fair or bad for the posting's pay, benefits and cost of living. Search results only, and
 	// nil when the search does not rate them.
 	Ratings *Ratings `json:"ratings,omitempty"`
+
+	// Lifecycle is the item 68 posting lifecycle signals, filled at read time; nil when none apply.
+	Lifecycle *models.PostingLifecycle `json:"lifecycle,omitempty"`
 }
 
 // Ratings are the cost analysis boiled down to a word for each part: good, fair or bad. A part that cannot be

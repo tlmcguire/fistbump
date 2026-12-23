@@ -93,6 +93,17 @@ window.Hints = (() => {
     return `${last.p > first.p ? "up" : "down"} from ${first.p}% (${when})`;
   };
 
+  //Item 68: posting lifecycle signals the backend worked out from what searches returned. One {kind, text, detail} per
+  //signal, in the backend's order; [] when the posting has none. Dates are shown as the day only.
+  const day = stamp => String(stamp || "").slice(0, 10);
+  const lifecycle = life => (life?.signals || []).map(kind => {
+    if (kind === "reposted") return {kind, text: "Reposted", detail: `Came back after it was gone, or under a new ID (${day(life.reposted_at)}).`};
+    if (kind === "long_live") return {kind, text: `Live ${life.live_days} days`, detail: `First seen ${day(life.first_seen_at)}. A posting open this long may be a ghost job.`};
+    if (kind === "requirements_changed") return {kind, text: "Requirements changed", detail: `Its requirements changed on ${day(life.requirements_changed_at)}. Check what is new before applying.`};
+    if (kind === "vanished") return {kind, text: "No longer listed", detail: `A complete check stopped finding it on ${day(life.vanished_at)}. It may be filled.`};
+    return null;
+  }).filter(Boolean);
+
   // ---------- agenda effort (item 58) ----------
   //How long each kind of agenda item usually takes, by its type alone (no model, no guessing from the text):
   //a follow-up is a short note, a due next step is a quick action plus the note, reviewing suggestions is a
@@ -112,5 +123,5 @@ window.Hints = (() => {
     .sort((a, b) => effort(a[0].kind).minutes - effort(b[0].kind).minutes || a[1] - b[1]).map(([item]) => item);
   const totalEffort = items => items.reduce((sum, item) => sum + effort(item.kind).minutes, 0);
 
-  return {effort, effortLabel, byEffort, totalEffort, EFFORT_MINUTES, stale, dedupe, followUps, searchIdeas, changes, recordFit, fitTrend, OLD_AFTER, FOLLOW_UP_AFTER};
+  return {effort, effortLabel, byEffort, totalEffort, EFFORT_MINUTES, stale, dedupe, lifecycle, followUps, searchIdeas, changes, recordFit, fitTrend, OLD_AFTER, FOLLOW_UP_AFTER};
 })();

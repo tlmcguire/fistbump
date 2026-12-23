@@ -2993,6 +2993,19 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Item 68: posting lifecycle signals. A note under the job's facts, and chips on search results. */
+:root .v3 .job3-lifecycle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin-top: 12px; font-size: 13px; }
+:root .v3 .job3-lifecycle-detail { flex-basis: 100%; margin: 2px 0 0; padding-left: 18px; font-size: 13px; }
+/* The hero sits on the canvas, not on paper. */
+:root .v3.job3 .job3-hero .job3-lifecycle > .ink-2,
+:root .v3.job3 .job3-hero .job3-lifecycle-detail { color: var(--on-canvas-2); }
+:root .v3 .job3-lifecycle-vanished,
+:root .v3 .job3-lifecycle-reposted,
+:root .v3 .job3-lifecycle-long_live { background: color-mix(in srgb, var(--warn) 14%, var(--paper)); color: var(--warn-ink); }
+:root .v3.find3 .result-lifecycle-vanished,
+:root .v3.find3 .result-lifecycle-reposted,
+:root .v3.find3 .result-lifecycle-long_live { background: color-mix(in srgb, var(--warn) 14%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .check-lifecycle { color: var(--warn-ink); font-size: 12px; white-space: nowrap; }
 /* Saved answers (item 54) */
 .answers-list { display: grid; gap: 10px; padding-top: 6px; }
 .answers-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line, rgba(21,26,74,0.14)); border-radius: 10px; }

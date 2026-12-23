@@ -129,6 +129,7 @@ Both ideas below were promoted together as item 66, [scam and sketchy-gig red fl
 - **Scam-posting heuristics** — free-mail domains, "training fee" language, company-domain mismatch → local warning chip.
 
 ### Discovery signal quality
+- ★ **Posting lifecycle signals** — ghost-job/repost detection (live 90+ days, reappearing after vanishing), posting-change watchdog (content hash → "requirements changed"), posting-vanished detection ("likely filled", pairs with the shipped notifications). *Promoted as item 68 — see [plans/68-posting-lifecycle-signals.md](plans/68-posting-lifecycle-signals.md).*
 - ★ **Posting lifecycle signals** — ghost-job/repost detection (live 90+ days, reappearing after vanishing), posting-change watchdog (content hash → "requirements changed"), posting-vanished detection ("likely filled", pairs with the shipped notifications).
 - ★ **Company ATS auto-discovery** — probe a company's career page to detect which ATS it runs and auto-add the board; turns watchlists (25) into automatic coverage. *Promoted as item 88 — see [plans/88-company-ats-auto-discovery.md](plans/88-company-ats-auto-discovery.md).*
 - **EU connector family** — Personio, Teamtailor, Homepage (the dominant European ATSes); extends item 19.
