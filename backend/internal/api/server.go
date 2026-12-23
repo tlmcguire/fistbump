@@ -131,6 +131,8 @@ type Server struct {
 	// webhook is the outbound hook dispatcher (item 39): bus events in, one JSON
 	// POST per whitelisted event out, fire-and-forget with one retry.
 	webhook *webhookDispatcher
+	// integrityMu keeps an integrity check from running beside a repair (item 70, integrity.go).
+	integrityMu sync.Mutex
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -196,6 +198,9 @@ func (s *Server) routes() []route {
 		{"POST /v1/intelligence/import", s.intelligenceImport},
 		{"GET /v1/storage", s.storage},
 		{"POST /v1/storage/cleanup", s.storageCleanup},
+		{"GET /v1/integrity", s.integrityGet},
+		{"POST /v1/integrity/check", s.integrityCheck},
+		{"POST /v1/integrity/repair", s.integrityRepair},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
 		{"GET /v1/connectors/link", s.greenhouseLink},
 		{"GET /v1/saved-search-schedules", s.savedScheduleList},

@@ -2886,6 +2886,18 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+/* Settings > Data and privacy > Database health (item 70): each problem is a row like a setting,
+   with a severity tag and its own Repair button. */
+:root .v3 .integrity-problems { list-style: none; margin: 0; padding: 0; }
+:root .v3 .integrity-problem { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1.5px dashed var(--rule); }
+:root .v3 .integrity-problem .setting-text { min-width: 0; }
+:root .v3 .integrity-problem p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; }
+:root .v3 .integrity-problem .integrity-count { color: var(--ink); font-variant-numeric: tabular-nums; }
+:root .v3 .integrity-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; vertical-align: 1px; background: color-mix(in srgb, var(--ink) 10%, var(--paper)); color: var(--ink-2); }
+:root .v3 .integrity-problem[data-severity="error"] .integrity-badge { background: color-mix(in srgb, var(--urgent) 22%, var(--paper)); color: var(--urgent-ink); }
+:root .v3 .integrity-problem[data-severity="warning"] .integrity-badge { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .integrity-problem > button { flex: none; }
+:root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
 /* Item 66: scam and gig signs in a posting. Scam signs use the warning colours; a gig note stays neutral. */
 :root .v3 .result-flag.flag-scam { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }

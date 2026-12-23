@@ -579,6 +579,31 @@ The UI calls with `dry_run: true` first to preview removals.
 
 The app also cleans up on its own, without the route: at every start it removes the old jobs (older than `jobs.retention_days`) and the jobs that have been in the Trash for longer than `jobs.trash_days`, so the Trash never grows without end. It writes how many jobs it removed to stderr. The check runs at startup only, so a job waits for the next launch rather than for a background timer.
 
+## Database integrity (`integrity.go`)
+
+Item 70. A check of the database file and of the rows the schema's own rules should have kept consistent, with a repair for each safe class of problem. Checking only reads. A repair names one problem, needs `confirm: true`, and runs only after a full copy of the database has been written to `backups/` in the data folder with `VACUUM INTO` (the newest three are kept). The backend runs the quick check at startup and then hourly looks again, so a check runs at most once a day; the last result is kept in `integrity/last-check.json` in the data folder, outside the database it describes.
+
+| Route | Request | Response | DB |
+|-------|---------|----------|----|
+| `GET /v1/integrity` | none | `{ "report": <report> \| null, "next_check_at"?: "...", "backups": ["<path>", ...] }`: the last recorded check, when the automatic one is next due, and the safety backups, newest first | none; reads the files above |
+| `POST /v1/integrity/check` | optional `{ "full"?: true }`; `full: false` runs `quick_check` in place of `integrity_check` | the report, also recorded as the last check | `PRAGMA integrity_check(100)` or `quick_check(100)`, `PRAGMA foreign_key_check`, SELECTs below; FTS5 `'integrity-check'` on `listing_index` |
+| `POST /v1/integrity/repair` | `{ "problem_id": "...", "confirm": true }` | `{ "repair": { "problem_id", "repair", "changed" }, "backup": "<path>", "report": <report> }`: the report is a full check run after the repair | as below, after `VACUUM INTO` |
+
+A report is `{ "checked_at", "mode": "quick" \| "full", "ok", "duration_ms", "problems": [...] }`, errors first. Each problem is `{ "id", "kind", "severity": "error" \| "warning" \| "info", "count", "title", "explanation", "table"?, "repair"?, "details"? }`; `title` and `explanation` are plain English the renderer translates, `details` holds up to five raw lines (SQLite's own messages, unknown setting keys).
+
+| Problem `id` | Kind | Severity | Repair |
+|--------------|------|----------|--------|
+| `sqlite_integrity` | the file's pages or indexes are damaged | error | none: export, then restore or start over |
+| `fk:applications.job_id>jobs` | `missing_job`: an application whose job is gone (RESTRICT) | error | none: the application is the person's own record |
+| `fk:<table>.<column>><parent>` on a nullable `SET NULL` key | `dangling_reference` | warning | `null_reference`: `UPDATE ... SET column = NULL` where the parent is missing |
+| `fk:<table>.<column>><parent>` on a `CASCADE` key | `dangling_reference` | warning | `drop_orphans`: `DELETE` the rows whose parent is missing; their own children cascade |
+| `fk:...` under any other rule | `dangling_reference` | error | none |
+| `orphan_drafts` | `orphan_rows`: `application_drafts` of a deleted job (the table declares no foreign key) | warning | `drop_orphans` |
+| `listing_index` | `index_drift`: index rows for listings no longer in `catalog_listings`, or FTS5 reports damage | info | `rebuild_index`: FTS5 `'rebuild'`, then a fresh rebuild from `catalog_listings` |
+| `unknown_settings` | `settings` rows outside the allow-list | info | `drop_settings`: `DELETE` those keys |
+
+`422` with `validation_failed`: no `problem_id`, or `confirm` missing or false. `404`: the id names no problem the check finds now, or one without a repair; nothing is written then, not even a backup. `503`: no data folder for the backup, or the backup could not be written; nothing is repaired.
+
 ## Full export & import (`export_import.go`)
 
 One readable JSON document with everything Fistbump knows, and an import that restores it. API keys never appear: they live in the OS keychain, and any settings row whose name looks like a secret is skipped even if a future migration adds one.
@@ -611,6 +636,7 @@ Settings values keep the table's own storage shape: string settings are stored a
 | Settings | 2 |
 | Automation hooks | 1 |
 | Storage | 2 |
+| Database integrity | 3 |
 | Full export & import | 2 |
 
 

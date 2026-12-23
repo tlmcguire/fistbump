@@ -971,6 +971,23 @@
                             <p class="group-note">Models you are not using means every downloaded model except the one in use. If no model is selected, they are all removed.</p>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-integrity" data-settings-search-group>
+                            <h2 id="set-integrity">Database health</h2>
+                            <div class="settings-card">
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Integrity check</span>
+                                        <p>Fistbump checks its database once a day when it starts. A check only reads; nothing changes until you choose a repair.</p>
+                                        <p id="integrity-last" class="integrity-last">Not checked yet.</p>
+                                    </div>
+                                    <button type="button" id="integrity-check">Check now</button>
+                                </div>
+                                <ul id="integrity-problems" class="integrity-problems" aria-label="Problems found" hidden></ul>
+                                <p id="integrity-status" class="setting-status" role="status"></p>
+                            </div>
+                            <p class="group-note">Before any repair, Fistbump saves a full copy of the database in the backups folder inside the data folder. The newest three copies are kept.</p>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-desktop">
                             <h2 id="set-desktop">Desktop</h2>
                             <div class="settings-card">

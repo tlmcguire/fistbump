@@ -824,6 +824,16 @@ pub fn route_for_channel(
         },
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
         "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
+        // Item 70: the database integrity check. A repair names one problem and must say confirm.
+        "integrity:status" => Ok((Method::GET, "/v1/integrity".into(), None)),
+        "integrity:check" => {
+            let full = a0.and_then(|v| v.get("full")).and_then(|v| v.as_bool()).unwrap_or(true);
+            Ok((Method::POST, "/v1/integrity/check".into(), Some(json!({ "full": full }))))
+        }
+        "integrity:repair" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/integrity/repair".into(), Some(body.clone()))),
+            None => Err(bad("Choose a problem to repair.")),
+        },
         "import:full" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/import/full".into(), Some(b.clone()))),
             None => Err(bad("Invalid import document")),
@@ -1047,6 +1057,23 @@ mod tests {
         assert!(check_import("resume.png", 100).is_some());
         assert!(check_import("resume.pdf", 0).is_some());
         assert!(check_import("resume.pdf", MAX_IMPORT_BYTES + 1).is_some());
+    }
+
+    #[test]
+    fn routes_integrity_channels() {
+        assert!(matches!(
+            route_for_channel("integrity:status", &[]),
+            Some(Ok((Method::GET, path, None))) if path == "/v1/integrity"
+        ));
+        assert!(matches!(
+            route_for_channel("integrity:check", &[]),
+            Some(Ok((Method::POST, path, Some(body)))) if path == "/v1/integrity/check" && body["full"] == true
+        ));
+        assert!(matches!(
+            route_for_channel("integrity:repair", &[json!({ "problem_id": "orphan_drafts", "confirm": true })]),
+            Some(Ok((Method::POST, path, Some(_)))) if path == "/v1/integrity/repair"
+        ));
+        assert!(matches!(route_for_channel("integrity:repair", &[]), Some(Err(_))));
     }
 
     #[test]
