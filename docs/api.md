@@ -290,7 +290,7 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `PUT /v1/reflections/{id}` | `{ "rating"?, "asked"?, "how_it_went"?, "study"? }`; the interview cannot change | `200` Reflection. `404` unknown id | UPDATE `interview_reflections` |
 | `DELETE /v1/reflections/{id}` | none | `204`. `404` unknown id | DELETE `interview_reflections` |
 | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
-| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
+| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `by_resume`, `time_to_response`, `time_in_stage` | SELECT `applications` JOIN `jobs`, `application_events` |
 | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. | UPDATE `applications`, sets `updated_at` |
 | `DELETE /v1/applications/{id}` | none | `204` | DELETE `applications` |
 | `POST /v1/applications/bulk-status` | `{ "ids": [1, 2], "status": "Rejected" }` (1 to 1000 ids) | `[Application]` updated | UPDATE `applications` |
@@ -308,6 +308,11 @@ Offered — the current status or a logged move in the activity log), `response_
 groups every application by a deterministic keyword bucket of the job title, checked in order:
 `engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
 (designer, design, ux, ui), `analyst` (analyst, analytics), otherwise `other`.
+`by_resume` (item 67) groups the applications that were sent (an applied date, or a stage past Saved)
+by the resume they went out with: `{ "resume_id", "label", "tailored", "applications", "responded",
+"response_rate" }`, one row per base resume and whether a tailored copy was sent. `resume_id` is null
+and `label` "No resume recorded" when the application names no resume; a resume deleted since keeps its
+id with the label "Deleted resume". Largest first. A response is counted the same way as for `timeline`.
 `time_to_response` averages the days from `date_applied` to the first logged move into Interviewing
 or Offered; applications without a logged transition are excluded rather than guessed.
 `time_in_stage` averages how long applications spend in each stage, from the activity log;

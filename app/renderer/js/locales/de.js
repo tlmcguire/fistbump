@@ -927,6 +927,8 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+  "By resume version": "Nach Lebenslaufversion",
+  "Rates on fewer than 5 applications move a lot with each reply.": "Bei weniger als 5 Bewerbungen ändert jede Antwort die Quote stark.",
   "Check before applying": "Vor der Bewerbung prüfen",
   "AI training gig": "KI-Trainingsjob",
   "Check before you apply": "Vor der Bewerbung prüfen",
