@@ -972,6 +972,8 @@ window.JobParser = {
               body.append(badge);
             }
           }
+          const flagChip = window.Listing?.flagChip?.(result.red_flags);
+          if (flagChip) body.append(flagChip);
           const oldNote = window.Hints?.stale(result);
           if (oldNote) {
             const old = el("small", "Old listing");
@@ -1400,6 +1402,7 @@ window.JobParser = {
         renderHiddenNote(data);
         const {note, empty} = describeSearch(data, searchedQuery);
         const titleNote = data.expanded_titles?.length ? `Related titles searched: ${data.expanded_titles.join(", ")}.` : "";
+        const offline = window.OfflineBanner.mount($("result-offline"), data, {onRetry: () => searchRetry?.()}); //item 78
         $("result-note").hidden = !note && !titleNote;
         $("result-note").textContent = [note, titleNote].filter(Boolean).join(" ");
         const filtered = activePinnedSeen && $("result-new-only").checked;
@@ -1411,7 +1414,7 @@ window.JobParser = {
         $("result-new-only-control").hidden = !activePinnedSeen;
         $("result-empty-message").textContent = hidden && !visible.length ? "The listings on this page were dismissed."
           : filtered ? "No new or updated listings on this page." : empty;
-        $("result-empty").hidden = visible.length > 0;
+        $("result-empty").hidden = visible.length > 0 || (offline && !data.postings.length); //the banner says why
         const coverage = data.coverage || [];
         $("result-coverage").hidden = coverage.length === 0;
         $("result-coverage").textContent = coverage.map(source =>
@@ -2417,14 +2420,14 @@ window.JobParser = {
         try {
           const c = await window.FistBumpAPI.cost.analyze({
             title: data.position_title || "", location: data.location || "", work_mode: data.work_mode || "",
-            pay_min: data.pay_min || 0, pay_max: data.pay_max || 0, text: data.raw_text || "",
+            pay_min: data.pay_min || 0, pay_max: data.pay_max || 0, pay_currency: data.pay_currency || "", text: data.raw_text || "",
           });
           if (mine !== costSeq) return; //a newer listing opened meanwhile
           const card = (title, kind, verdict, headline, ...more) => el("div", {class: "cost-card"},
             el("div", {class: "cost-card-head"}, el("h4", {text: title}),
               kind ? el("span", {class: `cost-pill ${TONE[verdict] || "ok"}`, text: PILL[kind][verdict] || verdict}) : null),
             el("p", {text: headline}), ...more);
-          const parts = [el("h3", {class: "cost-title", text: "Pay and cost of living"}), el("p", {class: "cost-summary", text: c.summary})];
+          const parts = [el("h3", {class: "cost-title", text: "Pay and cost of living"}), window.Listing.marketChip(c), el("p", {class: "cost-summary", text: c.summary})].filter(Boolean);
           const numericCards = [];
           if (c.pay) {
             const range = c.pay.market_mid ? el("p", {class: "cost-meta", text: `Typical for this role here: ${money(c.pay.market_low)} to ${money(c.pay.market_high)}`

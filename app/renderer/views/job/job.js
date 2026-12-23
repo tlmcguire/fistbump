@@ -107,6 +107,7 @@
           loadCost(mine);
           loadSimilar(mine);
           loadSemanticRelated(mine);
+          loadDuplicate(mine);
         } catch (error) {
           if (mine !== seq) return;
           fill(scroll, el("div", {class: "job3-grid"}, el("section", {class: "job3-hero"},
@@ -178,7 +179,18 @@
             words.length ? `${words.join(" ")} ` : "", el("span", {class: "underlined"}, lastWord, ink("underline"))),
           el("div", {class: "job3-facts"}, facts),
           el("div", {class: "glance-reqs", hidden: true, "aria-label": "What the posting asks for"}),
-          state ? el("p", {class: "job3-state", text: state}) : null);
+          window.Listing.flagNote(job.red_flags),
+          state ? el("p", {class: "job3-state", text: state}) : null,
+          el("div", {class: "job3-dupe", hidden: true}));
+      }
+
+      //Item 72: say so when an earlier application looks like this job. Informs only, never blocks.
+      async function loadDuplicate(mine) {
+        const [match] = await window.DupGuard.find(current.job.id);
+        const slot = parts.hero?.querySelector(".job3-dupe");
+        if (mine !== seq || !match || !slot) return;
+        slot.replaceChildren(window.DupGuard.notice(match));
+        slot.hidden = false;
       }
 
       //Tailor opens on this job, and its Back button returns here.
@@ -318,6 +330,7 @@
             el("div", {class: "paper-head"}, el("h2", {id: "job3-pay-h", text: "Pay and place"}),
               p?.verdict && PAY[p.verdict] ? el("span", {class: `tag tag-${TONE[p.verdict]}`, text: PAY[p.verdict]}) : null),
             payLine(job) ? el("div", {class: "job3-amt display", text: payLine(job)}) : null,
+            window.Listing.marketChip(c),
             scale,
             el("p", {class: "job3-pay-sum", text: c.summary}),
             bTag ? el("p", {class: "ink-2 job3-life"}, "Benefits: ", bTag,
@@ -546,6 +559,7 @@
         const {job, app} = current;
         if (!status) return;
         try {
+          if (status === "Applied" && app?.status !== "Applied") window.DupGuard.warn(job.id);
           current.app = app ? await api().applications.update(app.id, {status}) : await api().applications.create({job_id: job.id, status});
           notify("applications");
           await refresh();
