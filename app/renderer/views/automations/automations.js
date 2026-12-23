@@ -59,6 +59,25 @@ window.Automations = (() => {
     const pauseBox = el("input", {type: "checkbox", id: "automations-pause-all"});
     const launchBox = el("input", {type: "checkbox", id: "automations-run-on-launch"});
     let paused = false;
+    //Vacation: while paused, an optional day the checks start again, and what was missed once they do.
+    const localDay = offset => { const d = new Date(Date.now() + offset * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    const awayDate = el("input", {type: "date", id: "automations-resume-on", "aria-label": "Resume checks on", min: localDay(1)});
+    const awayRow = el("div", {class: "auto-away", hidden: true},
+      el("label", {class: "auto-toggle"}, el("span", {text: "Resume on"}), awayDate),
+      el("span", {class: "ink-2", text: "Leave empty to stay paused until you turn checks back on."}));
+    const awaySummary = el("div", {class: "auto-away-summary", role: "status", hidden: true});
+    awayDate.addEventListener("change", () => setSetting("search.schedules_resume_on", awayDate.value));
+    const drawAway = raw => {
+      let sum = null;
+      try { sum = raw ? JSON.parse(raw) : null; } catch {}
+      awaySummary.hidden = !sum?.missed?.length;
+      if (awaySummary.hidden) return;
+      awaySummary.replaceChildren(
+        el("strong", {text: "While you were away"}),
+        el("p", {text: `${sum.total_runs} ${sum.total_runs === 1 ? "check" : "checks"} would have run. They start again now.`}),
+        el("ul", {}, sum.missed.map(m => el("li", {text: `${m.name}: ${m.runs} ${m.runs === 1 ? "check" : "checks"}, first due ${new Date(m.due_since).toLocaleDateString(undefined, {dateStyle: "medium"})}`}))),
+        el("button", {type: "button", class: "quiet", text: "Dismiss", onclick: () => setSetting("search.schedules_away_summary", "")}));
+    };
 
     const setSetting = async (key, value, note = scheduleNote) => {
       try {
@@ -367,7 +386,7 @@ window.Automations = (() => {
       el("div", {class: "auto-toggle-row"},
         el("label", {class: "auto-toggle"}, pauseBox, el("span", {text: "Pause all scheduled checks"})),
         el("label", {class: "auto-toggle"}, launchBox, el("span", {text: "Run due searches when Fistbump starts"}))),
-      scheduleNote, scheduleRows);
+      awayRow, awaySummary, scheduleNote, scheduleRows);
 
     fill(container,
       el("header", {class: "auto-header"},
@@ -380,6 +399,9 @@ window.Automations = (() => {
         const settings = await api().request(() => window.api.settings.get());
         paused = settings["search.schedules_paused"] === "on";
         pauseBox.checked = paused;
+        awayRow.hidden = !paused;
+        awayDate.value = settings["search.schedules_resume_on"] || "";
+        drawAway(settings["search.schedules_away_summary"]);
         launchBox.checked = settings["automation.run_on_launch"] === "on";
         tailorBox.checked = settings["automation.auto_tailor"] === "on";
         cadenceDays.value = String(Number(settings["followup.applied_days"]) || 7);

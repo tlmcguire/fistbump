@@ -11,6 +11,12 @@ window.Prefs = (() => {
   const DEFAULTS = {
     theme: "classic",        // classic | bubblegum | techno | cyber | retro | auto-season | january..december
     mode: "night",           // night | darker (near-black canvas, dimmer paper) | day | system (follows the system's light or dark appearance)
+    themeSchedule: "off",    // off | times (day and night start at set times) | system (day while the computer is light, night while dark)
+    dayTheme: "classic",     // the theme for the day part of a schedule (any value of theme)
+    nightTheme: "midnight-gold", // the theme for the night part
+    dayStart: "07:00",       // HH:MM, local time: when the day theme starts (times only)
+    nightStart: "19:00",     // HH:MM, local time: when the night theme starts; may be before dayStart (a day across midnight)
+    scheduleAppearance: true, // a schedule also switches Day and Night (Darker stays Darker at night)
     paper: "cream",          // the panels: cream | white | tinted (a wash of the accent)
     inkMarks: true,          // hand-drawn underlines, circles and stars
     accent: "theme",         // theme (the theme's own) | gold | coral | mint | sky | violet | rose
@@ -22,6 +28,11 @@ window.Prefs = (() => {
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
     notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
+    agendaSort: "priority",  // the Home agenda: priority (most urgent first) | effort (shortest first), item 58
+    quietHours: false,       // hold non-urgent notifications inside a daily window and send one digest after it (item 57)
+    quietStart: "22:00",     // HH:MM the quiet window starts
+    quietEnd: "07:00",       // HH:MM it ends; a window may cross midnight
+    quietUrgent: "interview", // kinds that ignore quiet hours, comma-separated (interview, due, matches, download, approvals)
     calendarView: "week",    // the calendar shows a week | month
     calendarTarget: "ask",   // where "Add to calendar" sends a plan: ask | ics (the calendar app here) | google | outlook
     calendarAuto: false,     // add each new plan there as soon as it is saved
@@ -57,6 +68,7 @@ window.Prefs = (() => {
   const ALLOWED = {
     theme: [...STYLE_THEMES, "auto-season", ...SEASONAL_THEMES],
     mode: ["night", "darker", "day", "system"],
+    themeSchedule: ["off", "times", "system"],
     paper: ["cream", "white", "tinted"],
     calendarView: ["week", "month"],
     calendarTarget: ["ask", "ics", "google", "outlook"],
@@ -66,18 +78,27 @@ window.Prefs = (() => {
     language: ["system", "en", "es", "fr", "de"],
     textSize: Object.keys(ZOOM),
     reduceMotion: ["system", "on", "gentle", "off"],
+    agendaSort: ["priority", "effort"],
     pageSize: [20, 30, 50],
     defaultSort: ["relevance", "newest"],
     pdfStyle: ["classic", "modern", "minimal", "compact", "executive"],
     resumePages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   };
+  ALLOWED.dayTheme = ALLOWED.theme;
+  ALLOWED.nightTheme = ALLOWED.theme;
+  //values checked by shape rather than from a list
+  const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+  const SHAPES = {dayStart: TIME, nightStart: TIME};
+  const allowed = (key, value) => SHAPES[key]
+    ? typeof value === "string" && SHAPES[key].test(value)
+    : ALLOWED[key] ? ALLOWED[key].includes(value) : typeof value === typeof DEFAULTS[key];
 
   let values = {...DEFAULTS};
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
     for (const [key, value] of Object.entries(saved)) {
       if (!(key in DEFAULTS)) continue;
-      if (ALLOWED[key] ? ALLOWED[key].includes(value) : typeof value === typeof DEFAULTS[key]) values[key] = value;
+      if (allowed(key, value)) values[key] = value;
     }
   } catch {
     //unreadable preferences fall back to the defaults
@@ -86,6 +107,19 @@ window.Prefs = (() => {
   const listeners = new Set();
   const systemMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const systemLight = window.matchMedia?.("(prefers-color-scheme: light)");
+
+  //The theme schedule (js/theme-schedule.js, loaded first): "day", "night", or null when it is off.
+  const schedule = () => window.ThemeSchedule;
+  const currentPeriod = (now = new Date()) => {
+    if (values.themeSchedule === "off" || !schedule()) return null;
+    return schedule().period(now, {
+      source: values.themeSchedule,
+      dayStart: values.dayStart,
+      nightStart: values.nightStart,
+      systemLight: !!systemLight?.matches,
+    });
+  };
+  let shownPeriod = null;
 
   //applies the preferences that change how the whole page looks
   const apply = () => {
@@ -97,9 +131,18 @@ window.Prefs = (() => {
     const reduce = values.reduceMotion === "on" || (values.reduceMotion === "system" && osReduce && !onDesktop);
     root.classList.toggle("reduce-motion", reduce);
     root.classList.toggle("motion-gentle", values.reduceMotion === "gentle" || (values.reduceMotion === "system" && osReduce && onDesktop));
-    const day = values.mode === "day" || (values.mode === "system" && !!systemLight?.matches);
+    const period = currentPeriod();
+    shownPeriod = period;
+    const scheduledLook = period && values.scheduleAppearance;
+    const day = scheduledLook
+      ? period === "day"
+      : values.mode === "day" || (values.mode === "system" && !!systemLight?.matches);
     root.classList.toggle("day", day);
-    root.classList.toggle("darker", values.mode === "darker");
+    root.classList.toggle("darker", values.mode === "darker" && !day);
+    if (root.dataset) {
+      if (period) root.dataset.period = period;
+      else delete root.dataset.period;
+    }
     root.classList.toggle("no-marks", !values.inkMarks);
     if (root.dataset) {
       if (values.paper && values.paper !== "cream") root.dataset.paper = values.paper;
@@ -115,9 +158,10 @@ window.Prefs = (() => {
       if (values.accent && values.accent !== "theme") root.dataset.accent = values.accent;
       else delete root.dataset.accent;
     }
-    const resolvedTheme = values.theme === "auto-season"
+    const chosen = period ? values[period === "day" ? "dayTheme" : "nightTheme"] : values.theme;
+    const resolvedTheme = chosen === "auto-season"
       ? SEASONAL_THEMES[new Date().getMonth()]
-      : values.theme;
+      : chosen;
     if (root.dataset) {
       if (resolvedTheme && resolvedTheme !== "classic") root.dataset.theme = resolvedTheme;
       else delete root.dataset.theme;
@@ -129,8 +173,38 @@ window.Prefs = (() => {
   systemMotion?.addEventListener?.("change", () => {
     if (values.reduceMotion === "system") apply();
   });
+  //a change the person did not make here: the third argument says why
+  const tell = (key, value, reason) => listeners.forEach(fn => fn(key, value, reason));
+
+  //Looks again at which part of the day it is, and switches the theme live when that has changed: at the
+  //boundary (a timer), on waking or coming back to the window (focus, visibility) and when the system
+  //appearance flips. The switch crossfades through UI.transition, which does nothing fancy under Reduce motion.
+  let timer = null;
+  const recheck = () => {
+    const period = currentPeriod();
+    if (period !== shownPeriod) {
+      const update = () => apply();
+      if (window.UI?.transition) window.UI.transition(update, "theme");
+      else update();
+      tell("period", period, "schedule");
+    }
+    arm();
+  };
+  const arm = () => {
+    if (typeof clearTimeout === "function" && timer !== null) clearTimeout(timer);
+    timer = null;
+    if (values.themeSchedule !== "times" || !schedule() || typeof setTimeout !== "function") return;
+    timer = setTimeout(recheck, schedule().delayUntilNext(new Date(), values.dayStart, values.nightStart));
+  };
+  window.addEventListener?.("focus", recheck);
+  window.addEventListener?.("pageshow", recheck);
+  document.addEventListener?.("visibilitychange", () => {
+    if (!document.hidden) recheck();
+  });
+
   systemLight?.addEventListener?.("change", () => {
-    if (values.mode === "system") apply();
+    if (values.themeSchedule === "system") recheck();
+    else if (values.mode === "system") apply();
   });
 
   return {
@@ -138,20 +212,28 @@ window.Prefs = (() => {
     get: key => values[key],
     set(key, value) {
       if (!(key in DEFAULTS)) return;
-      if (ALLOWED[key] && !ALLOWED[key].includes(value)) return;
-      values = {...values, [key]: value};
+      if (!allowed(key, value)) return;
+      //Picking a theme by hand is a choice for now: it turns the schedule off, and says why.
+      const stopsSchedule = key === "theme" && values.themeSchedule !== "off";
+      values = {...values, [key]: value, ...(stopsSchedule ? {themeSchedule: "off"} : {})};
       try {
         localStorage.setItem(KEY, JSON.stringify(values));
       } catch {
         //the change still applies for this session
       }
       apply();
+      arm();
       listeners.forEach(fn => fn(key, value));
+      if (stopsSchedule) tell("themeSchedule", "off", "manual-theme");
     },
     onChange: fn => listeners.add(fn),
     apply,
+    //"day" or "night" while a theme schedule is on, else null; recheck() looks at the clock again now
+    period: () => currentPeriod(),
+    recheck,
   };
 })();
 window.Prefs.apply();
+window.Prefs.recheck();
 //Run again once the page and the desktop bridge exist: the bar's drag region and the zoom need them.
 document.addEventListener?.("DOMContentLoaded", () => window.Prefs.apply(), {once: true});
