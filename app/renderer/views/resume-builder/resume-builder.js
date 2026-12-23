@@ -374,7 +374,8 @@
     const educationSection = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-edu-h"});
     const customSectionsPanel = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-custom-h"});
     const importSection = el("section", {class: "resume-section import-review paper paper-adapt", "aria-labelledby": "resume-import-h", hidden: true});
-    const editor = el("div", {class: "pane resume-editor"}, importSection, profileSection, experienceSection, educationSection, customSectionsPanel);
+    const bankSection = window.BulletBank?.manager(); //item 96: the master bullet bank
+    const editor = el("div", {class: "pane resume-editor"}, importSection, profileSection, experienceSection, educationSection, customSectionsPanel, bankSection);
  
     const previewText = el("div", {class: "resume-doc"});
     const exportNote = el("div");
@@ -770,7 +771,7 @@
             button("Down", () => move(kind, index, 1), {disabled: index === count - 1, "aria-label": `Move ${title} down`}),
             button("Edit", () => { editing = {kind, id: entry.id}; renderEntries(); }, {"aria-label": `Edit ${title}`}),
             button("Delete", () => removeEntry(kind, entry), {class: "danger", "aria-label": `Delete ${title}`}))),
-        k.body(entry).map(text => el("p", {class: "entry-text", text})),
+        k.body(entry).map(text => kind === "experience" && window.BulletBank ? window.BulletBank.entryText(text, entry) : el("p", {class: "entry-text", text})),
         k.skills(entry).length ? chips(k.skills(entry)) : null);
     }
  
@@ -1061,7 +1062,7 @@
 
     const showEditor = shown => {
       importSection.hidden = shown;
-      for (const section of [profileSection, experienceSection, educationSection, customSectionsPanel]) section.hidden = !shown;
+      for (const section of [profileSection, experienceSection, educationSection, customSectionsPanel, bankSection]) if (section) section.hidden = !shown;
       importButton.disabled = pasteButton.disabled = linkedinButton.disabled = importing;
     };
 

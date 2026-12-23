@@ -161,6 +161,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.digest = wrap("digest", ["list", "get", "generate"]); //item 97: the weekly review
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
   window.FistBumpAPI.answers = wrap("answers", ["list", "get", "create", "update", "delete", "match"]);
+  window.FistBumpAPI.bullets = wrap("bullets", ["list", "create", "update", "delete", "suggest", "skills", "insert"]);
   window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);
   window.FistBumpAPI.linkedin = wrap("linkedin", ["preview", "apply"]);

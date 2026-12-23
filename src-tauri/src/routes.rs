@@ -897,6 +897,34 @@ pub fn route_for_channel(
             None => Err(bad("Invalid import document")),
         },
 
+        "bullets:list" => {
+            let qs = build_query(a0, &["skill", "q"]);
+            Ok((Method::GET, format!("/v1/bullets{qs}"), None))
+        }
+        "bullets:create" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/bullets".into(), Some(b.clone()))),
+            None => Err(bad("Write the bullet")),
+        },
+        "bullets:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(b)) => Ok((Method::PUT, format!("/v1/bullets/{id}"), Some(b.clone()))),
+            _ => Err(bad("Invalid bullet")),
+        },
+        "bullets:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/bullets/{id}"), None)),
+            None => Err(bad("Invalid bullet id")),
+        },
+        "bullets:suggest" => match as_id(a0) {
+            Some(id) => Ok((Method::POST, "/v1/bullets/suggest".into(), Some(json!({ "job_id": id })))),
+            None => Err(bad("Invalid job id")),
+        },
+        "bullets:skills" => {
+            let text = a0.and_then(|v| v.as_str()).unwrap_or("");
+            Ok((Method::POST, "/v1/bullets/skills".into(), Some(json!({ "text": text }))))
+        }
+        "bullets:insert" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(b)) => Ok((Method::POST, format!("/v1/bullets/{id}/insert"), Some(b.clone()))),
+            _ => Err(bad("Invalid bullet")),
+        },
         "linkedin:preview" | "linkedin:apply" => {
             let has_files = a0.and_then(|v| v.get("files")).and_then(|f| f.as_array()).is_some_and(|f| !f.is_empty());
             match as_object(a0).filter(|_| has_files) {

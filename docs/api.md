@@ -275,6 +275,24 @@ A revision is one suggestion-generating pass for a job.
 
 Generation runs in the background. The UI polls `GET /v1/revisions/{id}` until `status` is `done`, `failed`, or `canceled`. In `auto` mode, if the chosen engine errors mid-run, the backend retries with the next engine and updates `revisions.engine` to the engine that produced the suggestions. A `failed` revision has `error` set. Each suggestion has `section` and `target_id` pointing at its source text, with `original_text` copied from it. The prompt contains only master resume text and the job text. Every revision carries `source`: `"manual"` for rounds the user started, `"auto"` for rounds the scheduler queued from a saved-search run. The queue only pre-runs generation — suggestions always wait for a human decision.
 
+## Master bullet bank (`bullets.go`)
+
+Strong resume bullets saved once, with the skills they show, and offered again when tailoring (item 96). Suggesting is deterministic skill matching through the skill dictionary; no model is called and nothing leaves the computer.
+
+A Bullet is `{ "id", "text", "skills": [string], "source": "manual" | "resume" | "accepted_suggestion", "experience_id": int | null, "uses": int, "created_at", "updated_at" }`. `text` is one line of at most 400 characters (a leading list marker and extra spacing are dropped) and is unique ignoring case. `skills` holds canonical skill names, at most 12.
+
+| Route | Request | Response | DB |
+|-------|---------|----------|----|
+| `GET /v1/bullets` | Query: `skill` (a bullet that lists it under any spelling: `js` finds `javascript`), `q` (case-insensitive part of the text). Both optional. | `[Bullet]`, most recently changed first | SELECT `bullet_bank` |
+| `POST /v1/bullets` | `{ "text", "skills"?, "source"?: "manual", "experience_id"? }`. When `skills` is omitted the dictionary reads them out of `text`; an empty list stays empty. | `201` Bullet. `422` for blank or over-long text, an unknown `source`, more than 12 skills, or an `experience_id` that is not a role. `409` when the same text is already in the bank. | INSERT `bullet_bank` |
+| `PUT /v1/bullets/{id}` | `{ "text", "skills"? }`; `source`, role and `uses` are kept | Bullet. `404`, `422`, `409` (the new text is another bullet's) | UPDATE `bullet_bank` |
+| `DELETE /v1/bullets/{id}` | none | `204`, `404` | DELETE `bullet_bank` |
+| `POST /v1/bullets/skills` | `{ "text" }` | `{ "skills": [string] }`: the skills the dictionary finds in the text, to pre-fill the capture form. | none |
+| `POST /v1/bullets/suggest` | `{ "job_id" }` | `[BulletMatch]`, at most 10, best first. A BulletMatch is a Bullet plus `score`, `why` (the job's skills it speaks to, as the job spells them), `gaps` (those among them the master resume has no evidence for) and `on_resume` (the bullet is already in a role's text). `[]` for an empty bank or a job that lists no skills. `404` for an unknown job. | SELECT `bullet_bank`, `jobs`, master resume tables. No writes. |
+| `POST /v1/bullets/{id}/insert` | `{ "revision_id", "experience_id" }` | `201` Suggestion: a `pending` change to that role's text in the revision, with `engine: "rules"` and a `reason` that starts "From your bullet bank". Accept, reject, edit and the tailored resume treat it like any other. `409` when the revision is not `done`, the bullet is already in the role or already suggested for it, the role's text is already rewritten by an undecided change, or the role has no text; `422` for an unknown role; `404` for an unknown bullet or revision. | INSERT `suggestions`, UPDATE `bullet_bank.uses` (+1), together |
+
+**Ranking.** Each skill the job lists counts 3 (required technical), 1.5 (required soft) or 1 (preferred). A bullet earns it in full when its own skill list has that skill, three quarters when one of its skills covers it through the dictionary (`rest` covers `api`), and half when only its text names it. A skill the master resume has no evidence for (missing, likely, or matched with no role showing it) counts half again as much. Ties break by more skills matched, then the older bullet, so the order never changes between calls.
+
 ## Tailored resumes (`tailored.go`)
 
 | Route | Request | Response | DB |
@@ -791,7 +809,7 @@ One readable JSON document with everything Fistbump knows, and an import that re
 
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
-| `GET /v1/export/full` | none | `{ "schema_version": 1, "exported_at": "...", "data": { ... } }` — `data` holds `profile`, `experiences`, `education`, `resumes`, `jobs`, `revisions`, `suggestions`, `tailored_resumes`, `applications`, `application_drafts`, `saved_searches`, `search_shortlist`, `search_profiles` as row arrays, and `settings` as one object. `413` past a 512 MB cap — use the ZIP backup in Settings instead. Read-only; the document is computed, never stored. | SELECT every table above |
+| `GET /v1/export/full` | none | `{ "schema_version": 1, "exported_at": "...", "data": { ... } }` — `data` holds `profile`, `experiences`, `bullet_bank`, `education`, `resumes`, `jobs`, `revisions`, `suggestions`, `tailored_resumes`, `applications`, `application_drafts`, `saved_searches`, `search_shortlist`, `search_profiles` as row arrays, and `settings` as one object. `413` past a 512 MB cap — use the ZIP backup in Settings instead. Read-only; the document is computed, never stored. | SELECT every table above |
 | `POST /v1/import/full` | the export document plus `{ "dry_run": true }` or `{ "dry_run": false }`; `dry_run` is required and `schema_version` must be `1` (`422` otherwise). Unknown `data` sections are `422`. | `{ "dry_run", "schema_version", "tables": { name: { "rows", "conflicts", "invalid": [{ "index", "reason" }] } }, "settings": {...} }`; dry run adds `importable` and `conflicts`, commit adds `imported` and `skipped_conflicts`. Rows missing a NOT NULL column or carrying an unknown column are invalid and skipped; rows whose id already exists are conflicts and skipped. Commit inserts valid rows in dependency order in one transaction: any failure rolls the whole import back, so invalid input changes nothing. | INSERT per table, `INSERT OR REPLACE` on `settings` |
 | `POST /v1/import/linkedin/preview` | `{ "files": [{ "name", "data_base64" }] }` (a zip, or loose CSVs), or `{ "filename"?, "data_base64" }` for one file; not both. Zip at most 25 MiB, 1,000 entries, 8 MiB per CSV, 40 MiB of CSV in all, 5,000 rows a file; a path with `..`, a leading `/`, a backslash or a NUL, or an entry that inflates past its declared size, refuses the whole archive (`422`). | `{ files: [{ name, kind, rows, note? }], warnings, needs_profile, applications, positions, education, skills, notice }`; each section is `{ found, new, duplicate, skipped, items: [{ index, label, detail, state, reason? }], truncated? }` with at most 300 items listed (counts are exact). Read in memory and never stored; writes nothing. Contact email and phone are never read into the response. | none |
 | `POST /v1/import/linkedin/apply` | the same file fields plus `sections`: any of `applications`, `positions`, `education`, `skills` (at least one). The archive is parsed again, so only what the preview showed is written. | `{ <section>: { imported, duplicates_skipped, skipped } }` for each chosen section, in one transaction. Applications become jobs (source `manual`) with an `Applied` application and its date; positions, education and skills are added to the master resume only when no saved entry matches; no existing row is changed. `409` `no_profile` without a master resume; `422` for an unreadable or hostile archive or an empty or unknown `sections`. | INSERT `jobs`, `applications`, `experiences`, `education`; UPDATE `profile.skills` (adds only) |
@@ -810,6 +828,7 @@ Settings values keep the table's own storage shape: string settings are stored a
 | Saved resumes | 5 |
 | Jobs | 11 |
 | Revisions | 9 |
+| Master bullet bank | 7 |
 | Tailored resumes | 6 |
 | Applications | 9 |
 | Saved searches | 14 |
