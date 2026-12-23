@@ -406,6 +406,9 @@ test('hints: old listings, duplicates and follow-up nudges', () => {
     {id: 5, status: 'Applied', date_applied: '2026-10-15', archived_at: 'x'},
     {id: 6, status: 'Applied', date_applied: '2026-11-10'}];
   assert.deepEqual(Hints.followUps(apps, now).map(x => x.app.id), [6, 1]);
+  //item 51: a user cadence moves the threshold; the default stays a week
+  assert.ok(Hints.followUps(apps, now, 1).length >= Hints.followUps(apps, now).length);
+  assert.equal(Hints.followUps(apps, now, 100000).length, 0);
 });
 
 test('dismissed search results survive reload and are visible when tracked facts change', () => {

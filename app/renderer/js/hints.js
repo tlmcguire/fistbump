@@ -27,12 +27,12 @@ window.Hints = (() => {
   };
 
   //Applications that went out a week or more ago, are still "Applied", and have no next step planned: a nudge to follow up.
-  //Oldest first. Rejected, archived and already-scheduled ones are left alone.
+  //`after` is the user's cadence in days (Automations); it defaults to a week. Oldest first. Rejected, archived and already-scheduled ones are left alone.
   const FOLLOW_UP_AFTER = 7;
-  const followUps = (apps, now = Date.now()) => (apps || [])
+  const followUps = (apps, now = Date.now(), after = FOLLOW_UP_AFTER) => (apps || [])
     .filter(a => a.status === "Applied" && !a.archived_at && !a.next_step_date && a.date_applied)
     .map(a => ({app: a, days: Math.floor((now - Date.parse(`${String(a.date_applied).slice(0, 10)}T12:00:00`)) / DAY)}))
-    .filter(x => x.days >= FOLLOW_UP_AFTER)
+    .filter(x => x.days >= after)
     .sort((x, y) => y.days - x.days);
 
   //Searches the resume suggests: the first target position, then the skills used in the most roles. A suggestion only; it is
