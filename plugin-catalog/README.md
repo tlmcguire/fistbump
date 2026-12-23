@@ -2,6 +2,8 @@
 
 This repository supplies the reviewed catalog for Fistbump's Plugins settings. A plugin is a JSON manifest containing commands for supported app views or presets that fill the Find form.
 
+Start with the [plugin guide](../docs/plugin-sdk.md) and the [working examples](../plugins-example/README.md). Check a manifest with `node plugin-catalog/check-manifest.mjs plugin.json`.
+
 ## Submit a plugin or update
 
 1. Add an entry to `catalog.json` with a unique lowercase ID, name, publisher, description, version, `homepage` (a GitHub repository link) and `min_app_version` (the oldest Fistbump release it works with). Optionally add `max_app_version`.
