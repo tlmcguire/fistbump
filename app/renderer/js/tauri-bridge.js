@@ -131,6 +131,14 @@
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
+    lock: {
+      status: () => call('lock:status'),
+      enable: (password) => call('lock:enable', password),
+      unlock: (password) => call('lock:unlock', password),
+      lock: () => call('lock:lock'),
+      change: (current, password) => call('lock:change', current, password),
+      disable: (password) => call('lock:disable', password),
+    },
     resumes: {
       list: () => call('resumes:list'),
       get: (id) => call('resumes:get', id),
@@ -363,6 +371,8 @@
       unarchive: (id) => call('applications:unarchive', id),
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
       importCSV: body => call('applications:import', body),
+      emailSuggestion: body => call('applications:emailSuggestion', body),
+      emailStage: (id, body) => call('applications:emailStage', id, body),
     },
 
     plugins: {

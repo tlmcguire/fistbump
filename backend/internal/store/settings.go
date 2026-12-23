@@ -61,9 +61,11 @@ var knownSettings = map[string]settingDef{
 	"connectors.greenhouse.categories": {kind: kindStrings, def: []string{}},
 	"connectors.custom_boards":         {kind: kindStrings, def: []string{}},
 	"connectors.community_boards":      {kind: kindStrings, def: []string{}},
-	"resume.education_layout":          {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
-	"resume.section_order":             {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
-	"resume.custom_sections":           {kind: kindString, def: "[]"},
+	// App lock: minutes of inactivity before the app locks itself; 0 never. The password hash is not a setting.
+	"lock.auto_minutes":       {kind: kindInt, def: 0, min: 0},
+	"resume.education_layout": {kind: kindString, def: "consolidate", allowed: []string{"consolidate", "split"}},
+	"resume.section_order":    {kind: kindStrings, def: models.DefaultResumeSectionOrder()},
+	"resume.custom_sections":  {kind: kindString, def: "[]"},
 }
 
 // SettingError names the key that failed validation.

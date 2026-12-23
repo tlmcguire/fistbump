@@ -96,6 +96,12 @@ AI routes do not fail on a missing model in `auto` mode. They fall back to the `
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
 | `GET /v1/health` | none | `{ "status": "ok", "version": "0.1.0", "schema_version": 1 }` | Reads `PRAGMA user_version` |
+| `GET /v1/lock` | none | `{ "enabled", "locked" }`. Always reachable, even while locked | none |
+| `POST /v1/lock/enable` | `{ "password" }` (6–200 characters) | `200` lock state; the app stays open for this session. `409` if a password is already set | Writes the salted PBKDF2-SHA256 hash to the `settings` row `lock.password_hash`, which `GET/PUT /v1/settings` and the export never show |
+| `POST /v1/lock/unlock` | `{ "password" }` | `200` lock state. `403` `wrong_password`; after five misses each further one waits 1 s doubling to 32 s (`429` `too_many_attempts`) | none (memory) |
+| `POST /v1/lock/lock` | none | `200` lock state, now locked | none (memory) |
+| `POST /v1/lock/change` | `{ "current", "password" }` | `200`. `403` if `current` is wrong, `423` while locked | UPDATE the hash |
+| `POST /v1/lock/disable` | `{ "password" }` | `200`, lock off. `403` wrong password, `423` while locked | DELETE the hash |
 
 The Tauri host calls this after the port line to confirm readiness.
 
@@ -118,6 +124,8 @@ The master resume is `profile` plus `experiences` plus `education`. One profile 
 | `POST /v1/resume/education` | Education without read-only fields or `profile_id`. `institution` required. | `201` Education. `409` if no profile exists. | INSERT `education` |
 | `PUT /v1/resume/education/{id}` | Education fields (full replace) | Education | UPDATE `education` |
 | `DELETE /v1/resume/education/{id}` | none | `204` | DELETE `education` |
+
+While the app lock is closed, every route except `GET /v1/health` and `/v1/lock*` (agent routes included) answers `423` with error code `locked`. The unlocked state is held in memory, so a restart locks again. The lock stops other people using the app; it does not encrypt the database file. `lock.auto_minutes` (integer, default `0` = never) is the idle time after which the window locks itself.
 
 `resume.education_layout` defaults to `consolidate`. Set it to `split` to render each degree on a separate line. This setting applies whenever Fistbump renders the master resume, including previews, exports, and new versions generated from it.
 
@@ -268,6 +276,8 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications` | `{ "job_id", "base_resume_id"?, "tailored_resume_id"?, "status"?, "date_applied"?, "next_step_date"?, "notes"? }`. `status` defaults to `Saved`. `profile_id` is set to the current profile. | `201` Application. `422` for an unknown job or resume id. `409` with `details.application_id` if the job is already tracked. | INSERT `applications` |
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
+| `POST /v1/applications/email-suggestion` | `{ "email": "<raw .eml text>" }` | `{ "subject", "from", "signal", "status", "needs_review", "evidence", "candidates" }`. Item 48. Read-only: classifies a recruiter reply by matching phrases (no model, no network). `signal` is `interview`, `offer`, `rejection`, `update`, `mixed` or `unclear`; `status` is the proposed stage and is empty unless exactly one clear signal was found (`mixed` and `unclear` set `needs_review`); `evidence` lists the matched phrases; `candidates` are the active applications whose company is named in the email. `422` if the email cannot be read | none |
+| `POST /v1/applications/{id}/email-stage` | `{ "status", "evidence"?: [string], "subject"?: string }` | `200` Application. Applies a suggestion the user accepted: moves the stage, writes the usual `status` event (`Old → New`) and an `email_suggestion` event holding the subject and matched phrases. `422` for an unknown stage, `404` unknown id | UPDATE `applications`, INSERT `application_events` |
 | `GET /v1/applications/{id}/reflections` | none | `[Reflection]`, newest interview first. `404` for an unknown application | SELECT `interview_reflections` |
 | `POST /v1/applications/{id}/reflections` | `{ "event_id", "rating"?: 0–5, "asked"?, "how_it_went"?, "study"? }` (each text up to 4000 characters; at least a rating or one note). The event must be an `interview` planned for this application's job. | `201` Reflection (the event's title and start are copied in). `422` for a bad rating, an empty note, or an event that is not this job's interview. `409` if that interview already has a reflection | INSERT `interview_reflections` |
 | `PUT /v1/reflections/{id}` | `{ "rating"?, "asked"?, "how_it_went"?, "study"? }`; the interview cannot change | `200` Reflection. `404` unknown id | UPDATE `interview_reflections` |
