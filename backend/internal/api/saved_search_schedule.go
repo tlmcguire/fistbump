@@ -257,6 +257,7 @@ func (s *Server) scheduledSearch(ctx context.Context, id int64) (connectors.Sear
 	if err != nil {
 		return connectors.SearchResult{}, 0, err
 	}
+	q.SearchID = id // item 82: this search's own earlier results never count as seen
 	started := time.Now()
 	result, err := s.runSearch(ctx, q)
 	if err != nil || ctx.Err() != nil {
