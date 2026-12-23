@@ -186,6 +186,7 @@ func (s *Server) routes() []route {
 		{"PUT /v1/connectors/sources/keys", s.setSourceKeys},
 		{"POST /v1/connectors/sources/test", s.testSource},
 		{"POST /v1/connectors/location-radius", s.locationRadius},
+		{"POST /v1/search/feedback", s.searchFeedback},
 		{"GET /v1/connectors/greenhouse/categories", s.categoryList},
 		{"GET /v1/connectors/greenhouse/logo", s.companyLogo},
 		{"GET /v1/intelligence", s.intelligenceGet},

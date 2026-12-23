@@ -73,7 +73,19 @@ type Posting struct {
 	// SemanticWhy names the query words found in the posting title behind the semantic score.
 	// Search results only; empty when no keyword appears in the title.
 	SemanticWhy []string `json:"semantic_why,omitempty"`
-	Dropped     Dropped  `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
+	// Match is why the posting matched the search (item 44): deterministic facts the renderer
+	// turns into a "why this matched" line. Search results only, and nil when nothing explains
+	// the match. Built from the query and the posting's own fields; never a model call.
+	Match *MatchFacts `json:"match,omitempty"`
+	// Vote is the person's relevance feedback on this listing (item 45): 1 for more like this,
+	// -1 for fewer, 0 when unanswered. Search results only; omitempty keeps it out of the
+	// response until a vote exists. It never hides a listing, only nudges the order.
+	Vote int `json:"vote,omitempty"`
+	// VoteKey is the stable identity the relevance vote is keyed by (item 45): the same listing
+	// in a later search or launch carries the same vote. Search results only; set by the API
+	// layer so the renderer can send the vote back without knowing how keys are built.
+	VoteKey string  `json:"vote_key,omitempty"`
+	Dropped Dropped `json:"-"` // what cleaning removed; phase 4 reports it when the job is saved
 	// Fit is how the posting's required skills compare with the user's resume. Search results only, and
 	// nil when there is no resume or the posting lists no required skills.
 	Fit *Fit `json:"fit,omitempty"`
@@ -98,6 +110,25 @@ type Ratings struct {
 	PayAmount     int      `json:"-"`                        // yearly pay the posting lists, 0 when it lists none
 	BenefitsScore int      `json:"-"`                        // 0 to 100
 	LivingLeft    int      `json:"-"`                        // percent of take-home left after a modest budget; can be negative
+}
+
+// MatchFacts is item 44's "why this matched": the deterministic reasons a posting passed the
+// search, drawn from the query and the posting's own fields. Built by annotateMatches on every
+// search path, so a result never contradicts the skill counts the same search computed. It is
+// never a model call and never leaves the machine.
+type MatchFacts struct {
+	// TitleTerms are the query keywords whose words appear in the posting title, at most three.
+	TitleTerms []string `json:"title_terms,omitempty"`
+	// Skills are the query's required skills found in the posting text; SkillsTotal is how many
+	// the query named, so the renderer can say "N of M". Both empty when the query lists none.
+	Skills      []string `json:"skills,omitempty"`
+	SkillsTotal int      `json:"skills_total,omitempty"`
+	// Location is the queried place the posting's location matched, "" when the search named no
+	// place or none matched.
+	Location string `json:"location,omitempty"`
+	// PayInRange is true when the search filtered on pay and the posting's listed pay reaches
+	// the queried range. A posting listing no pay is never in range.
+	PayInRange bool `json:"pay_in_range,omitempty"`
 }
 
 // RatingRank orders the words: bad 1, fair 2, good 3, and 0 for a part that was not rated.
@@ -288,6 +319,11 @@ type Query struct {
 	Skills      []string              `json:"skills,omitempty"`
 	SkillsScope string                `json:"skills_scope,omitempty"` // "required" (default) or "any"
 	SkillsNamed func(text string) int `json:"-"`
+	// Votes holds the person's relevance feedback (item 45), keyed by VoteKey: 1 for more like
+	// this, -1 for fewer. The API layer loads it from local storage before the search runs; on a
+	// relevance sort a voted-up posting moves ahead and a voted-down one behind. A vote never
+	// removes a posting, only moves it. Nil means no votes are known.
+	Votes map[string]int `json:"-"`
 
 	// Item 82: HideSaved drops postings that match a job already saved; HideSeen drops postings an
 	// earlier saved search has shown. Both default off. The API layer builds Hide from them (one
@@ -361,6 +397,44 @@ func (q Query) SkillsOK(named int) bool {
 		return named >= 1
 	}
 	return named == len(q.Skills)
+}
+
+// VoteKey is the stable identity a relevance vote is keyed by (item 45). Every posting a search
+// returns names its source, board and external id, and those do not change between runs of the
+// same search, so a vote follows the listing across launches. Postings without them fall back to
+// their listing URL, then their apply URL. The result is deterministic: the same posting always
+// yields the same key, wherever the ranking or the vote is stored.
+func VoteKey(p Posting) string {
+	if p.Board != "" && p.ExternalID != "" {
+		return p.Source + "/" + p.Board + "/" + p.ExternalID
+	}
+	if p.ListingURL != "" {
+		return p.ListingURL
+	}
+	return p.ApplyURL
+}
+
+// ApplyVotes reorders postings by relevance votes (item 45): the ones voted up move ahead of the
+// rest, the ones voted down behind, and everything else keeps its current order. It never removes
+// a posting, so a vote cannot hide a listing, and it is stable, so running it twice changes
+// nothing. votes maps a VoteKey to 1 (more like this) or -1 (fewer); postings without a vote, or
+// with no votes at all, keep their place.
+func ApplyVotes(posts []Posting, votes map[string]int) []Posting {
+	if len(votes) == 0 {
+		return posts
+	}
+	up, plain, down := make([]Posting, 0, len(posts)), make([]Posting, 0, len(posts)), make([]Posting, 0)
+	for _, p := range posts {
+		switch votes[VoteKey(p)] {
+		case 1:
+			up = append(up, p)
+		case -1:
+			down = append(down, p)
+		default:
+			plain = append(plain, p)
+		}
+	}
+	return append(append(up, plain...), down...)
 }
 
 // SearchLocations lists the places the query asks for: the Locations field plus

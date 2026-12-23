@@ -839,6 +839,35 @@ window.JobParser = {
           (searchedQuery.skills_scope === "any" ? " Naming any one of them was enough." : "");
         return pill("skills", all ? "high" : "mid", "", all ? "All skills named" : `${named} of ${total} skills`, tip);
       };
+      //Item 44: why this result matched the search, as chips from the backend's deterministic
+      //match facts — the title words, the required skills the text names, the queried place and
+      //pay in the queried range. The same fields the search already computed, so the chips never
+      //contradict the ranking. No model call and nothing leaves the machine. The skills chip is
+      //left out when the skills pill already says the same count, so a row never repeats itself.
+      const matchPills = result => {
+        const m = result.match;
+        if (!m) return [];
+        const pills = [];
+        const terms = (m.title_terms || []).slice(0, 2);
+        if (terms.length) {
+          pills.push(pill("match", "none", "Title", terms.join(", "),
+            `The search words ${terms.map(t => `"${t}"`).join(", ")} appear in the title.`));
+        }
+        const total = m.skills_total || 0;
+        const named = (m.skills || []).length;
+        const pillCoversSkills = (searchedQuery.skills || []).length > 0 && result.skills_named > 0;
+        if (total && named && !pillCoversSkills) {
+          pills.push(pill("match", "none", "Skills", `${named} of ${total} named`,
+            `This posting names ${named} of the ${total} skills you required.`));
+        }
+        if (m.location) {
+          pills.push(pill("match", "none", "Place", m.location, "The posting is in the place you searched for."));
+        }
+        if (m.pay_in_range) {
+          pills.push(pill("match", "none", "Pay", "In your range", "The listed pay reaches the range you searched for."));
+        }
+        return pills;
+      };
       //A correction made in the listing changes the pill on its row too, so the two never disagree.
       const refreshFitPill = (data, adj) => {
         if (!data || !adj?.total) return;
@@ -853,6 +882,7 @@ window.JobParser = {
       const signalLine = result => {
         const line = document.createElement("div");
         line.className = "signals";
+        line.append(...matchPills(result));
         if (result.fit && show.fit) line.append(fitPill(result.fit, result));
         else if (!result.fit && show.fit && fitAvailable && result.raw_text) {
           line.append(pill("fit", "none", "", "No skill list", "This posting lists no required skills, so there is nothing to compare with your resume."));
@@ -870,6 +900,56 @@ window.JobParser = {
         }
         line.hidden = !line.children.length && !(result.id && result.raw_text);
         return line;
+      };
+
+      //Item 45: the quiet relevance vote. "More like this" tells Fistbump to lean toward this
+      //kind of listing, "Fewer like this" to lean away; pressing the same one again undoes the
+      //vote. Votes live on this computer and are applied to the next run of the relevance
+      //search — they never hide a listing, only move it. Only search results carry a vote key.
+      const voteControl = result => {
+        if (!result.vote_key) return null;
+        const wrap = document.createElement("div");
+        wrap.className = "result-votes";
+        const buttons = {};
+        const paint = () => {
+          for (const [polarity, button] of Object.entries(buttons)) {
+            const on = Number(result.vote || 0) === Number(polarity);
+            button.classList.toggle("on", on);
+            button.setAttribute("aria-pressed", on ? "true" : "false");
+          }
+        };
+        const add = (polarity, label) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "result-vote";
+          button.dataset.polarity = polarity > 0 ? "up" : "down";
+          button.title = `${label} — applied on your next search`;
+          button.setAttribute("aria-label", label);
+          button.append(window.UI.icon(polarity > 0 ? "thumbs-up" : "thumbs-down"));
+          button.addEventListener("click", async event => {
+            event.stopPropagation(); //the row's own click opens the listing; a vote does not
+            const next = Number(result.vote || 0) === polarity ? 0 : polarity; //the same vote again clears it
+            button.disabled = true;
+            try {
+              await window.FistBumpAPI.searchFeedback({key: result.vote_key, polarity: next});
+              result.vote = next;
+              paint();
+              button.title = next === 0
+                ? "Vote cleared — the listing is back in its natural place"
+                : `${label} — applied on your next search`;
+            } catch (err) {
+              button.title = err.message;
+            } finally {
+              button.disabled = false;
+            }
+          });
+          buttons[polarity] = button;
+          wrap.append(button);
+        };
+        add(1, "More like this");
+        add(-1, "Fewer like this");
+        paint();
+        return wrap;
       };
 
       //Two optional lines of detail, from the same ratings: the benefits the posting names, and the money left over
@@ -1032,6 +1112,9 @@ window.JobParser = {
           });
 
           body.append(signalLine(result));
+          //Item 45: the relevance vote, only on search results (they are the only ones with a vote key).
+          const votes = voteControl(result);
+          if (votes) body.append(votes);
           const gaps = show.missing ? gapLine(result.fit) : null;
           if (gaps) body.append(gaps);
           body.append(detailLines(result));

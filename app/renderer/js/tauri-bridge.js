@@ -112,6 +112,12 @@
       import: (postings) => call('connectors:import', postings),
     },
 
+    // Item 45: relevance feedback on search results. The vote is stored on this computer and
+    // only nudges the next run of a relevance search; it is never sent to a provider.
+    search: {
+      feedback: (vote) => call('search:feedback', vote),
+    },
+
     resume: {
       get: () => call('resume:get'),
       putProfile: (profile) => call('resume:putProfile', profile),

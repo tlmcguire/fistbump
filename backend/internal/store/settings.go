@@ -18,6 +18,7 @@ const (
 	kindString settingKind = iota
 	kindInt
 	kindStrings
+	kindMap
 )
 
 // settingDef describes one known key. Allowed limits a string to a set; Min bounds an integer.
@@ -61,6 +62,8 @@ var knownSettings = map[string]settingDef{
 	"ai.idle_minutes":              {kind: kindInt, def: 5, min: 1},
 	"ai.remote.base_url":           {kind: kindString, def: ""},
 	"ai.remote.model":              {kind: kindString, def: ""},
+	// Item 47: the person's own skill aliases, alias -> skill. Fed to parser.ApplyUserAliases.
+	"search.skill_aliases": {kind: kindMap, def: map[string]string{}},
 	// "" means unset; the client treats it as openai. DELETE /v1/ai/remote writes "".
 	"ai.remote.provider":               {kind: kindString, def: "", allowed: []string{"", "openai", "anthropic", "gemini"}},
 	"jobs.retention_days":              {kind: kindInt, def: 30, min: 1},
@@ -142,6 +145,27 @@ func parseSetting(key string, def settingDef, raw json.RawMessage) (any, string,
 			return nil, "", bad("must be at most %d", def.max)
 		}
 		return v, strconv.Itoa(v), nil
+	case kindMap:
+		var v map[string]string
+		if err := dec.Decode(&v); err != nil {
+			return nil, "", bad("must be an object of alias to skill")
+		}
+		if len(v) > 200 {
+			return nil, "", bad("must hold at most 200 aliases")
+		}
+		clean := map[string]string{}
+		for alias, skill := range v {
+			alias, skill = strings.TrimSpace(alias), strings.TrimSpace(skill)
+			if alias == "" || skill == "" {
+				return nil, "", bad("an alias and its skill cannot be empty")
+			}
+			if len(alias) > 80 || len(skill) > 80 {
+				return nil, "", bad("an alias or its skill is too long")
+			}
+			clean[alias] = skill
+		}
+		b, _ := json.Marshal(clean)
+		return clean, string(b), nil
 	default:
 		var v []string
 		if err := dec.Decode(&v); err != nil || v == nil {
@@ -200,6 +224,10 @@ func (s *Store) GetSettings(ctx context.Context) (map[string]any, error) {
 		case kindStrings:
 			if list := decodeList(text); list != nil {
 				out[key] = list
+			}
+		case kindMap:
+			if m := decodeMap(text); m != nil {
+				out[key] = m
 			}
 		default:
 			out[key] = text

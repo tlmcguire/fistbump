@@ -92,6 +92,9 @@
                 <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M20 10h-6V4M4 14h6v6"/><path d="m14 10 7-7M3 21l7-7"/></symbol>
                 <symbol id="i-list" viewBox="0 0 24 24"><path class="row a" pathLength="1" d="M9 6.5h11"/><path class="row b" pathLength="1" d="M9 12h11"/><path class="row c" pathLength="1" d="M9 17.5h11"/><path class="tick a" pathLength="1" d="m3.5 6.5 1.2 1.2 2-2.4"/><path class="tick b" pathLength="1" d="m3.5 12 1.2 1.2 2-2.4"/><path class="tick c" pathLength="1" d="m3.5 17.5 1.2 1.2 2-2.4"/></symbol>
                 <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
+                <!--Item 45: the relevance vote. Same 1.6px stroke language as the rest of the set.-->
+                <symbol id="i-thumbs-up" viewBox="0 0 24 24"><path d="M7 10.5l3.6-6.1a1.7 1.7 0 0 1 3 1.4l-.6 3.2h5.1a1.9 1.9 0 0 1 1.9 2.2l-1.1 6a1.9 1.9 0 0 1-1.9 1.6H7"/><path d="M3.5 10.5H7V19H3.5z"/></symbol>
+                <symbol id="i-thumbs-down" viewBox="0 0 24 24"><path d="M7 13.5l3.6 6.1a1.7 1.7 0 0 0 3-1.4l-.6-3.2h5.1a1.9 1.9 0 0 0 1.9-2.2l-1.1-6a1.9 1.9 0 0 0-1.9-1.6H7"/><path d="M3.5 13.5H7V5H3.5z"/></symbol>
                 <!--v3 ink marks: hand-drawn strokes in currentColor, used as <svg class="ink ink-*"><use href="#ink-*"/></svg>.-->
                 <symbol id="ink-underline" viewBox="0 0 300 18" preserveAspectRatio="none"><path d="M3 12C60 2 110 16 160 8s90-4 137 2" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></symbol>
                 <symbol id="ink-circle" viewBox="0 0 52 46" preserveAspectRatio="none"><path d="M8 25C6 10 30 2 44 12s2 28-20 30S3 32 10 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></symbol>
@@ -650,6 +653,19 @@
                                     </div>
                                     <ul id="watchlist-list" class="chips"></ul>
                                     <p id="watchlist-status" class="setting-status" role="status"></p>
+                                </div>
+                                <div class="setting setting-stack">
+                                    <div class="setting-text">
+                                        <label for="alias-input">Skill aliases</label>
+                                        <p>Teach Fistbump your own words for skills. When a posting uses an alias, it counts as the skill you name — so a posting that says "our CMS" can match the Contentful on your resume. Aliases stay on this computer and feed skill-first search and gap analysis.</p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <input id="alias-input" type="text" placeholder="a word a posting uses, e.g. our CMS" autocomplete="off">
+                                        <input id="alias-skill-input" type="text" placeholder="the skill it means, e.g. Contentful" autocomplete="off">
+                                        <button type="button" id="alias-add">Add alias</button>
+                                    </div>
+                                    <ul id="alias-list" class="chips"></ul>
+                                    <p id="alias-status" class="setting-status" role="status"></p>
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
@@ -1433,6 +1449,7 @@
         <script src="js/answers.js" defer></script>
         <script src="js/dom.js" defer></script>
         <script src="js/sankey.js" defer></script>
+        <script src="js/skill-aliases.js" defer></script>
         <script src="js/offline-banner.js" defer></script>
         <script src="js/journey.js" defer></script>
         <script src="js/linkedin-import.js" defer></script>

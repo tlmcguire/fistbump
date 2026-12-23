@@ -318,10 +318,18 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 		return connectors.SearchResult{}, conflict("Add your resume first, so jobs can be filtered by how well you fit")
 	}
 	var expanded []string
+	// The user's own keywords, before title expansion adds related ones: item 44's match facts
+	// explain the search as it was asked, not the expansion.
+	askedKeywords := append([]string(nil), q.Keywords...)
 	if q.ExpandTitles {
 		expanded = connectors.RelatedTitles(q.Keywords, maxKeywords-len(q.Keywords))
 		q.Keywords = append(q.Keywords, expanded...)
 	}
+	// Item 45: relevance votes nudge the next run of this search. They are read from local
+	// storage before the ranking runs; when the store cannot be read the search simply runs
+	// without votes, because a missing vote must never fail a search.
+	votes, _ := s.store.SearchFeedback(ctx)
+	q.Votes = votes
 	hider := s.installHider(ctx, &q) // item 82: nil unless hide_saved or hide_seen is on
 	result, err := s.findPostings(ctx, q)
 	if hider != nil {
@@ -340,10 +348,20 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 		if p.Identity == "" {
 			p.Identity = postingIdentity(*p)
 		}
+		p.VoteKey = connectors.VoteKey(*p)
+		p.Vote = votes[p.VoteKey]
 	}
+	annotateMatches(result.Postings, q, askedKeywords)
 	// The opt-in semantic boost scores and blends the finished page. With the boost off this
 	// returns immediately and the result is byte-identical to the deterministic ranking.
 	s.semanticBoost(ctx, q, &result)
+	// Item 45: the votes have the last word on a relevance search. The ranking paths already
+	// bumped before paging; this applies the same stable bump to the finished page, so paths
+	// that rank elsewhere (catalog, community, discovery) reorder too, and running it again is
+	// a no-op. Nothing is removed by a vote.
+	if len(votes) > 0 && (q.Sort == "" || q.Sort == connectors.SortRelevance) {
+		result.Postings = connectors.ApplyVotes(result.Postings, votes)
+	}
 	return result, nil
 }
 
@@ -832,6 +850,12 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 		return matched[i].UpdatedAt.After(matched[j].UpdatedAt)
 	})
 	q.SortUnknownEligibilityLast(matched)
+	// Item 45: relevance votes nudge the ranked list before paging, so a voted-up listing can
+	// reach page one on the next run of the same search. Everything else keeps its ranked order
+	// and nothing is removed, so a vote never hides a listing. Only a relevance search reorders.
+	if len(q.Votes) > 0 && (q.Sort == "" || q.Sort == connectors.SortRelevance) {
+		matched = connectors.ApplyVotes(matched, q.Votes)
+	}
 	result.Matched = len(matched)
 	start := min(q.Offset, len(matched))
 	end := min(start+q.Limit, len(matched))

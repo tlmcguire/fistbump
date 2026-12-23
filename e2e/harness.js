@@ -139,6 +139,9 @@ function routeRequest(channel, args) {
     'intelligence:importBackup': () => ['POST', '/v1/intelligence/import', a0],
     'automation:testWebhook': () => ['POST', '/v1/automation/webhook/test'],
     'settings:put': () => ['PUT', '/v1/settings', a0],
+    // Item 45: relevance feedback on search results, stored locally and applied to the next
+    // relevance search. It is never sent to a provider.
+    'search:feedback': () => ['POST', '/v1/search/feedback', a0],
     'digest:list': () => ['GET', '/v1/digest'],
     'digest:get': () => ['GET', `/v1/digest?week=${encodeURIComponent(a0)}${a1 && a1.files ? '&include=files' : ''}${a1 && a1.lang ? `&lang=${encodeURIComponent(a1.lang)}` : ''}`],
     'digest:generate': () => ['POST', '/v1/digest/generate', a0 || {}],
@@ -332,6 +335,7 @@ const CLIENT_SHIM = `
       boards: async () => ({ version: 1, boards: [{ ats: 'greenhouse', token: 'stripe', company: 'Stripe' }] }),
     },
     settings: group('settings', { get: 0, put: 0 }),
+    search: group('search', { feedback: 0 }),
     intelligence: group('intelligence', { get: 0, brief: 0, forget: 0, setLearning: 0, putSkill: 0, deleteSkill: 0, putPreference: 0, deletePreference: 0, feedback: 0, putMute: 0, deleteMute: 0, putWin: 0, deleteWin: 0, useWin: 0, dismissWin: 0, putCareer: 0, packet: 0, explain: 0, stories: 0, exportBackup: 0, importBackup: 0 }),
     automation: group('automation', { testWebhook: 0 }),
     digest: group('digest', { list: 0, get: 0, generate: 0 }),

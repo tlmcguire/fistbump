@@ -112,6 +112,15 @@ window.FistBumpAPI = {
         throw new Error("Connection error");
       }
       return this.request(() => window.api.connectors.search(query));
+    },
+
+    // Item 45: relevance feedback on a search result. The vote is stored on this computer and
+    // applied to the next run of a relevance search; it is never sent to a provider.
+    async searchFeedback(vote) {
+      if (!window.api?.search?.feedback) {
+        throw new Error("Connection error");
+      }
+      return this.request(() => window.api.search.feedback(vote));
     }
   };
 
