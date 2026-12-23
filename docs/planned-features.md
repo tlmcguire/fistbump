@@ -209,4 +209,5 @@ A fourth pass. Each idea was checked against the code first, and anything that a
 - **Resume layout templates** — several ATS-safe layout templates to choose from when tailoring, keeping parsing clean; no layout templates exist.
 - **Customizable keyboard shortcuts** — rebind keybindings for common actions for power users; no shortcut remapping exists.
 - **Theme auto-scheduling** — switch themes automatically by time of day (day/night) on top of the 23 manual themes; no time-based scheduling exists.
+- **Hide saved and seen jobs in search** — Promoted as item 82: two opt-in filters in the Find panel, "Hide jobs I've saved" and "Hide jobs I've already seen", with an "N hidden · Show them" note and a "Saved" tag linking to the job. Plan: [plans/82-hide-saved-and-seen-jobs.md](plans/82-hide-saved-and-seen-jobs.md).
 - **Pico tone & verbosity setting** — let the person choose how much Pico speaks and how chatty he is, from quiet to lively; no tone/verbosity setting exists.

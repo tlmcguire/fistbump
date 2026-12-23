@@ -243,6 +243,7 @@ window.I18n.add("fr", {
   "At most 1": "Au plus 1", "At most 2": "Au plus 2", "At most 3": "Au plus 3", "At most 5": "Au plus 5",
   "Leave out titles with": "Exclure les intitulés avec", "e.g. sales, contract": "p. ex. ventes, contrat",
   "Hide postings that do not list pay": "Masquer les offres sans salaire indiqué", "Reset all": "Tout réinitialiser",
+  "Already handled": "Déjà traitées", "Hide jobs I've saved": "Masquer les emplois que j’ai enregistrés", "Hide jobs I've already seen": "Masquer les emplois déjà vus", "Show them": "Les afficher", "{0} hidden": "{0} masquées", "{0} already saved": "{0} déjà enregistrées", "{0} already seen": "{0} déjà vues", "Hiding saved jobs": "Sans emplois enregistrés", "Hiding seen jobs": "Sans emplois vus", "Open the saved job": "Ouvrir l’emploi enregistré",
   "Greenhouse job link": "Lien d'offre Greenhouse", "Paste a Greenhouse job link": "Collez un lien d'offre Greenhouse",
   "Open": "Ouvrir", "Search saved jobs": "Chercher dans les emplois enregistrés", "Search saved jobs by company or title": "Chercher dans les emplois enregistrés par entreprise ou intitulé",
   "Show": "Afficher", "Active": "Actifs", "Archived": "Archivés", "Trash": "Corbeille",

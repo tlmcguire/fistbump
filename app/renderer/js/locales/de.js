@@ -243,6 +243,7 @@ window.I18n.add("de", {
   "At most 1": "Höchstens 1", "At most 2": "Höchstens 2", "At most 3": "Höchstens 3", "At most 5": "Höchstens 5",
   "Leave out titles with": "Titel mit diesen Wörtern ausblenden", "e.g. sales, contract": "z. B. Vertrieb, Befristet",
   "Hide postings that do not list pay": "Anzeigen ohne Gehaltsangabe ausblenden", "Reset all": "Alles zurücksetzen",
+  "Already handled": "Bereits bearbeitet", "Hide jobs I've saved": "Gespeicherte Jobs ausblenden", "Hide jobs I've already seen": "Bereits gesehene Jobs ausblenden", "Show them": "Anzeigen", "{0} hidden": "{0} ausgeblendet", "{0} already saved": "{0} bereits gespeichert", "{0} already seen": "{0} bereits gesehen", "Hiding saved jobs": "Ohne gespeicherte Jobs", "Hiding seen jobs": "Ohne gesehene Jobs", "Open the saved job": "Gespeicherten Job öffnen",
   "Greenhouse job link": "Greenhouse-Stellenlink", "Paste a Greenhouse job link": "Greenhouse-Stellenlink einfügen",
   "Open": "Öffnen", "Search saved jobs": "Gespeicherte Stellen durchsuchen", "Search saved jobs by company or title": "Gespeicherte Stellen nach Unternehmen oder Titel durchsuchen",
   "Show": "Anzeigen", "Active": "Aktiv", "Archived": "Archiviert", "Trash": "Papierkorb",
