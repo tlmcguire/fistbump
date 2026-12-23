@@ -3,4 +3,6 @@ package item131
 
 import "strings"
 
-func ParseQuery(q string) map[string]any { return map[string]any{"raw": q, "has_and": strings.Contains(q, " AND "), "has_site": strings.Contains(q, "site:")} }
+func ParseQuery(q string) map[string]any {
+	return map[string]any{"raw": q, "has_and": strings.Contains(q, " AND "), "has_site": strings.Contains(q, "site:")}
+}
