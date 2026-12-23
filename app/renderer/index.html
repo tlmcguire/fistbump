@@ -160,6 +160,8 @@
                                                 <option value="workable">Workable</option>
                                                 <option value="personio">Personio</option>
                                                 <option value="bamboohr">BambooHR</option>
+                                                <option value="teamtailor">Teamtailor</option>
+                                                <option value="pinpoint">Pinpoint</option>
                                             </optgroup>
                                             <optgroup label="Job feeds">
                                                 <option value="remotive">Remotive (remote)</option>
@@ -321,6 +323,14 @@
                                         </span>
                                     </label>
                                     <label class="check"><input id="search-require-pay" type="checkbox"> Hide postings that do not list pay</label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="filter-group">
+                                <legend>Already handled</legend>
+                                <div class="filter-grid">
+                                    <label class="check"><input id="search-hide-saved" type="checkbox"> Hide jobs I've saved</label>
+                                    <label class="check"><input id="search-hide-seen" type="checkbox"> Hide jobs I've already seen</label>
                                 </div>
                             </fieldset>
 
@@ -770,6 +780,11 @@
                             </div>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-lock">
+                            <h2 id="set-lock">App lock</h2>
+                            <div class="settings-card" id="app-lock-settings"></div>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-agents">
                             <h2 id="set-agents">Connected agents</h2>
                             <div class="settings-card">
@@ -876,6 +891,18 @@
                                         <button type="button" id="backup-export">Export backup</button>
                                         <button type="button" id="backup-restore">Restore backup</button>
                                         <input type="file" id="backup-file" accept=".json,application/json" hidden>
+                                    </div>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Test my backup</span>
+                                        <p>Restores a backup into a scratch database and checks that every table comes back with the same rows. Your real data is only read, never changed. Choose a full export file, or test your current data.</p>
+                                        <div id="drill-result" class="drill-result" role="status" aria-live="polite"></div>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <button type="button" id="drill-file-btn">Test a file…</button>
+                                        <button type="button" id="drill-live-btn">Test current data</button>
+                                        <input type="file" id="drill-file" accept=".json,application/json" hidden>
                                     </div>
                                 </div>
                                 <div class="setting">
@@ -1101,6 +1128,7 @@
                         <div id="state-results" class="state" hidden>
                             <div class="results-head">
                                 <p id="result-counts"></p>
+                                <p id="result-hidden" class="result-hidden" hidden><span></span> <button type="button" class="link-button">Show them</button></p>
                                 <label class="sort group-toggle"><input id="group-by-company" type="checkbox"> Group by company</label>
                                 <label class="sort">Sort
                                     <select id="result-sort">
@@ -1253,6 +1281,7 @@
         <script src="js/locales/de.js" defer></script>
         <script src="js/i18n-start.js" defer></script>
         <script src="js/ui.js" defer></script>
+        <script src="js/app-lock.js" defer></script>
         <script src="js/dom.js" defer></script>
         <script src="js/sankey.js" defer></script>
         <script src="js/posting-text.js" defer></script>

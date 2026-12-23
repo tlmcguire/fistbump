@@ -19,6 +19,8 @@ window.FistBumpAPI = {
         error.details = result.error.details;
         // The backend is restarting after a crash. The message shows with a button that runs the
         // same call again, because the backend comes back on its own.
+        //The app lock closed (idle timer, or the backend restarted): put the lock screen over the window.
+        if (error.code === "locked") window.AppLock?.show();
         if (error.code === "unreachable") window.FistBumpAPI.backendDown(call, error);
         throw error;
       }
@@ -126,6 +128,7 @@ window.FistBumpAPI = {
   ]);
 
   //handles job management in phase 4
+  window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "disable"]);
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
@@ -157,7 +160,7 @@ window.FistBumpAPI = {
 
   //phase 7: the application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "create", "get", "update", "delete",
-    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "events", "importCSV"]);
+    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "events", "importCSV", "emailSuggestion", "emailStage"]);
   //moving an application to Applied or Offered is a milestone; a cue plays if sound cues are on
   for (const name of ["create", "update"]) {
     const plain = window.FistBumpAPI.applications[name];
@@ -198,6 +201,8 @@ window.FistBumpAPI = {
   window.FistBumpAPI.settings = wrap("settings", ["get", "put"]);
   //the calendar: plans kept by the backend, and the person's own calendars for busy times (src-tauri/src/calendar.rs)
   window.FistBumpAPI.events = wrap("events", ["list", "create", "update", "delete"]);
+  //item 49: a note after each interview
+  window.FistBumpAPI.reflections = wrap("reflections", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.calendar = wrap("calendar", ["feeds", "addFeed", "clearFeeds", "busy", "openIcs"]);
   window.FistBumpAPI.community = wrap("community", ["similar", "report", "shareBoards", "boards", "shareListing", "listings"]);
 

@@ -239,6 +239,19 @@ pub fn route_for_channel(
             None => Err(bad("Invalid education id")),
         },
 
+        "lock:status" => Ok((Method::GET, "/v1/lock".into(), None)),
+        "lock:lock" => Ok((Method::POST, "/v1/lock/lock".into(), Some(serde_json::json!({})))),
+        "lock:enable" | "lock:unlock" | "lock:disable" => {
+            let path = channel.trim_start_matches("lock:");
+            match a0.and_then(|v| v.as_str()) {
+                Some(p) => Ok((Method::POST, format!("/v1/lock/{path}"), Some(serde_json::json!({"password": p})))),
+                None => Err(bad("Enter the password")),
+            }
+        }
+        "lock:change" => match (a0.and_then(|v| v.as_str()), a1.and_then(|v| v.as_str())) {
+            (Some(c), Some(p)) => Ok((Method::POST, "/v1/lock/change".into(), Some(serde_json::json!({"current": c, "password": p})))),
+            _ => Err(bad("Enter the current and the new password")),
+        },
         "resumes:list" => Ok((Method::GET, "/v1/resumes".into(), None)),
         "resumes:diff" => match (as_id(a0), as_id(a1)) {
             (Some(id), Some(other)) => Ok((Method::GET, format!("/v1/resumes/{id}/diff?compare={other}"), None)),
@@ -675,6 +688,14 @@ pub fn route_for_channel(
             Ok((Method::GET, format!("/v1/applications{qs}"), None))
         }
         "applications:stats" => Ok((Method::GET, "/v1/applications/stats".into(), None)),
+        "applications:emailSuggestion" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/applications/email-suggestion".into(), Some(b.clone()))),
+            None => Err(bad("Expected an email.")),
+        },
+        "applications:emailStage" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(b)) => Ok((Method::POST, format!("/v1/applications/{id}/email-stage"), Some(b.clone()))),
+            _ => Err(bad("Invalid stage move")),
+        },
         "applications:import" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/applications/import".into(), Some(b.clone()))),
             None => Err(bad("Expected the CSV import body.")),
@@ -803,6 +824,12 @@ pub fn route_for_channel(
             Some(b) => Ok((Method::POST, "/v1/import/full".into(), Some(b.clone()))),
             None => Err(bad("Invalid import document")),
         },
+
+        "backup:drill" => Ok((
+            Method::POST,
+            "/v1/backup/drill".into(),
+            Some(as_object(a0).cloned().unwrap_or_else(|| serde_json::json!({}))),
+        )),
 
         "searchProfiles:list" => Ok((Method::GET, "/v1/search-profiles".into(), None)),
         "searchProfiles:create" => match as_object(a0) {
@@ -938,6 +965,22 @@ pub fn route_for_channel(
             _ => Err(bad("Name the company to look up.")),
         },
 
+        "reflections:list" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/reflections"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "reflections:create" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/applications/{id}/reflections"), Some(body.clone()))),
+            _ => Err(bad("Invalid reflection")),
+        },
+        "reflections:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/reflections/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid reflection")),
+        },
+        "reflections:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/reflections/{id}"), None)),
+            None => Err(bad("Invalid reflection id")),
+        },
         "events:list" => {
             let qs = build_query(a0, &["from", "to"]);
             Ok((Method::GET, format!("/v1/events{qs}"), None))

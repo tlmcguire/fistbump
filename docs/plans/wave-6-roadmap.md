@@ -60,38 +60,38 @@ Response-rate analytics (item 37) measures per-search; extend it to per-*source*
 ## Phase M — Post-application intelligence
 Everything here reads data Fistbump already has and proposes an action the user approves. None of it auto-sends anything.
 
-### 48. Inbound email → stage suggestion — effort M
+### 48. Inbound email → stage suggestion — effort M — **shipped**
 `.eml` drop-import already routes to Find. Extend it to read a recruiter reply and *propose* a tracker stage move ("this looks like an interview invite → move to Interviewing?"). Approval-gated, so it fits principle #1.
 **Build**
-- [ ] Parse `.eml` headers/body for stage signals (invite, rejection, offer, update).
-- [ ] Propose the stage move as a reviewable suggestion on the application.
-- [ ] Apply only on user accept; log it in the activity log (item 34).
+- [x] Parse `.eml` headers/body for stage signals (invite, rejection, offer, update).
+- [x] Propose the stage move as a reviewable suggestion on the application.
+- [x] Apply only on user accept; log it in the activity log (item 34).
 **Acceptance**
-- [ ] No stage changes without an explicit accept.
-- [ ] Ambiguous emails produce "needs review," never a guessed move.
-- [ ] The suggestion shows its evidence (the matched phrase) in the payload preview.
+- [x] No stage changes without an explicit accept.
+- [x] Ambiguous emails produce "needs review," never a guessed move.
+- [x] The suggestion shows its evidence (the matched phrase) in the payload preview.
 
-### 49. Post-interview reflection capture — effort M
+### 49. Post-interview reflection capture — effort M — **shipped**
 A 30-second structured note after each interview (what was asked, how it went, what to study), stored per application. Feeds the interview-stage prep pack and the career record.
 **Build**
-- [ ] A reflection form tied to an application + interview event.
-- [ ] Store reflections (`application_events` or a new table) and show them on the job page.
-- [ ] Include past reflections in the interview prep pack.
+- [x] A reflection form tied to an application + interview event.
+- [x] Store reflections (`application_events` or a new table) and show them on the job page.
+- [x] Include past reflections in the interview prep pack.
 **Acceptance**
-- [ ] A reflection is linked to exactly one application and one interview event.
-- [ ] Reflections appear in the prep pack for the next interview at that company/role.
-- [ ] Reflections stay local and are included in the JSON export.
+- [x] A reflection is linked to exactly one application and one interview event.
+- [x] Reflections appear in the prep pack for the next interview at that company/role.
+- [x] Reflections stay local and are included in the JSON export.
 
-### 50. Company dossier — effort M
+### 50. Company dossier — effort M — **shipped**
 Company pages exist (item 25). Add "what Fistbump knows" in one view: every application, response history, posting timeline, watchlist notes, and interview reflections. Zero external calls.
 **Build**
-- [ ] Aggregate per-company data from `store/company.go`, applications, watchlist, and reflections.
-- [ ] A dossier panel on the company page.
-- [ ] Link each application and reflection from the dossier.
+- [x] Aggregate per-company data from `store/company.go`, applications, watchlist, and reflections.
+- [x] A dossier panel on the company page.
+- [x] Link each application and reflection from the dossier.
 **Acceptance**
-- [ ] The dossier renders with no network call.
-- [ ] It shows every application to that company with its current stage.
-- [ ] It is reachable from both the company page and a job page.
+- [x] The dossier renders with no network call.
+- [x] It shows every application to that company with its current stage.
+- [x] It is reachable from both the company page and a job page.
 
 ### 51. Follow-up cadence templates — effort S
 Follow-up-due notifications (item 15) exist. Add configurable per-stage cadence templates ("nudge 7 days after applying, thank-you within 48h of interview") built on the same machinery.
@@ -140,16 +140,16 @@ Cover-letter/Q&A drafts shipped as one-off text. Make them a durable asset: mana
 - [ ] Edits to an answer are versioned, not destructive.
 - [ ] Answers stay local and export in the JSON backup.
 
-### 55. Markdown/HTML resume export — effort S
+### 55. Markdown/HTML resume export — effort S — **shipped**
 PDF and DOCX export ship. Add Markdown and HTML export of a tailored resume for people who keep editing elsewhere or paste into web forms. Reuses the existing export pipeline.
 **Build**
-- [ ] Render the tailored resume to Markdown and HTML from the same content model.
-- [ ] Export buttons alongside PDF/DOCX.
-- [ ] Keep formatting faithful (headings, bullets, sections).
+- [x] Render the tailored resume to Markdown and HTML from the same content model.
+- [x] Export buttons alongside PDF/DOCX.
+- [x] Keep formatting faithful (headings, bullets, sections).
 **Acceptance**
-- [ ] Markdown and HTML exports open cleanly in their native viewers.
-- [ ] Content matches the PDF/DOCX export for the same resume.
-- [ ] No new network calls.
+- [x] Markdown and HTML exports open cleanly in their native viewers.
+- [x] Content matches the PDF/DOCX export for the same resume.
+- [x] No new network calls.
 
 ## Phase O — Time & energy
 Job searching is stressful; these items reduce noise and respect the user's time. All local; opt-in where they touch notifications.
@@ -201,69 +201,69 @@ NFR-5 caps install size, but users can't see what's eating disk. A Settings pane
 - [ ] Cleanup removes only safe-to-remove caches and never resumes/applications.
 - [ ] The panel works offline.
 
-### 60. Backup restore drill — effort S
+### 60. Backup restore drill — effort S — **shipped**
 Sealed intel backups and JSON export (item 38) ship. Add a "test my backup" that restores the JSON export into a scratch DB and verifies counts, without touching real data.
 **Build**
-- [ ] Restore an export into a temporary/scratch database.
-- [ ] Verify record counts and key tables against the export.
-- [ ] Report pass/fail with a diff, leaving real data untouched.
+- [x] Restore an export into a temporary/scratch database.
+- [x] Verify record counts and key tables against the export.
+- [x] Report pass/fail with a diff, leaving real data untouched.
 **Acceptance**
-- [ ] The drill never writes to the live database.
-- [ ] A corrupt/partial export is reported as failed with the reason.
-- [ ] A good export round-trips with matching counts.
+- [x] The drill never writes to the live database.
+- [x] A corrupt/partial export is reported as failed with the reason.
+- [x] A good export round-trips with matching counts.
 
-### 61. Release hygiene: SBOM + dependency audit — effort M
+### 61. Release hygiene: SBOM + dependency audit — effort M — **shipped**
 Add a software bill of materials and a dependency audit to the release pipeline. Fits a privacy-positioned app that asks for trust.
 **Build**
-- [ ] Generate an SBOM for the Go and JS deps in CI.
-- [ ] Run a dependency vulnerability audit (`govulncheck` / `npm audit`) as a release gate.
-- [ ] Document the steps in `release-checklist.md`.
+- [x] Generate an SBOM for the Go and JS deps in CI.
+- [x] Run a dependency vulnerability audit (`govulncheck` / `npm audit`) as a release gate.
+- [x] Document the steps in `release-checklist.md`.
 **Acceptance**
-- [ ] A release cannot publish with an un-audited high-severity dependency.
-- [ ] The SBOM is produced and stored with the release artifacts.
-- [ ] The checklist step is reproducible on a clean machine.
+- [x] A release cannot publish with an un-audited high-severity dependency.
+- [x] The SBOM is produced and stored with the release artifacts.
+- [x] The checklist step is reproducible on a clean machine.
 
 ## Phase Q — Ecosystem, agent & engineering
 Make the extension surface and the agent surface real, and harden the test suite against network flakiness.
 
-### 62. Plugin starter kit — effort M
+### 62. Plugin starter kit — effort M — **shipped**
 The catalog UI and the `extensions.js` registry are in place. Add a documented SDK and two sample plugins (e.g., markdown export, a shell hook on new match) so third parties have a template.
 **Build**
-- [ ] Document the extension surface (tokens, commands, menus, context menus).
-- [ ] Two working sample plugins in `plugin-catalog/` or a `plugins-example/` dir.
-- [ ] A "create a plugin" pointer in the catalog README.
+- [x] Document the extension surface (tokens, commands, menus, context menus).
+- [x] Two working sample plugins in `plugin-catalog/` or a `plugins-example/` dir.
+- [x] A "create a plugin" pointer in the catalog README.
 **Acceptance**
-- [ ] A third party can build a working plugin from the docs alone.
-- [ ] Both samples load, run, and are removable via the registry.
-- [ ] Samples make no network calls unless explicitly opt-in.
+- [x] A third party can build a working plugin from the docs alone.
+- [x] Both samples load, run, and are removable via the registry.
+- [x] Samples make no network calls unless explicitly opt-in.
 
-### 63. Connector fixture-replay tests — effort M
+### 63. Connector fixture-replay tests — effort M — **shipped**
 Record real ATS JSON responses (Greenhouse, Lever, Ashby, the ATS family) as fixtures and replay them offline, so parsing stays deterministic in CI without network. Removes the "slow CI" flakiness the tests already tolerate.
 **Build**
-- [ ] Capture representative ATS responses as committed fixtures.
-- [ ] A replay harness that feeds fixtures to the connectors/parsers.
-- [ ] Wire into `go test` so it runs offline.
+- [x] Capture representative ATS responses as committed fixtures.
+- [x] A replay harness that feeds fixtures to the connectors/parsers.
+- [x] Wire into `go test` so it runs offline.
 **Acceptance**
-- [ ] Connector/parser tests pass with the network disabled.
-- [ ] Fixtures cover each connector family's shapes.
-- [ ] CI time for these tests is bounded and stable.
+- [x] Connector/parser tests pass with the network disabled.
+- [x] Fixtures cover each connector family's shapes.
+- [x] CI time for these tests is bounded and stable.
 
-### 64. Finish agent/MCP access — effort M
+### 64. Finish agent/MCP access — effort M — **shipped**
 The MCP server ships on `main` (`backend/internal/agent/`: search, collections, workflow and resume tools) with a Connected Agents settings view. Remaining work from the retired `mcp-agent-integration.md`: emit a committed-change event so the app refreshes after agent writes, and audit scope-grant enforcement.
 **Build**
-- [ ] Emit a committed-change event from the core and forward it through Tauri so Saved Jobs, Home, Tracker, and search indexes refresh after agent writes.
-- [ ] Audit that every agent call checks its granted scopes at call time (edits apply without restart).
-- [ ] Show capability names and last authenticated use in Connected Agents.
+- [x] Emit a committed-change event from the core and forward it through Tauri so Saved Jobs, Home, Tracker, and search indexes refresh after agent writes.
+- [x] Audit that every agent call checks its granted scopes at call time (edits apply without restart).
+- [x] Show capability names and last authenticated use in Connected Agents.
 **Acceptance**
-- [ ] An agent write is visible in the app without a manual refresh.
-- [ ] Narrowing or revoking a grant takes effect on the next call, no restart.
-- [ ] The activity log contains no tokens, posting bodies, or resume contents.
+- [x] An agent write is visible in the app without a manual refresh.
+- [x] Narrowing or revoking a grant takes effect on the next call, no restart.
+- [x] The activity log contains no tokens, posting bodies, or resume contents.
 
 ## Quick wins
 - [x] Fix the stale MCP backlog entry in `planned-features.md` (MCP shipped; remaining work is item 64).
 - [x] Prune the fully-merged `docs/backlog-brainstorm` and `feat/mcp-agent-integration` branches.
 - [x] Retire the superseded planning docs (`proposal.pdf`, `job-search-improvements.md`, `vector-search-plan.md`, `mcp-agent-integration.md`) and fix their references.
-- [ ] Update the stale "placeholders until items 17 and 16 land" comment in the `automations.js` header — both shipped in Wave 1.
+- [x] Update the stale "placeholders until items 17 and 16 land" comment in the `automations.js` header — both shipped in Wave 1.
 
 ## Suggested build order
 1. **Phase L first** (44, 47, 46, 45) — cheapest trust wins on the core search loop.

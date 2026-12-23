@@ -130,6 +130,14 @@
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
+    lock: {
+      status: () => call('lock:status'),
+      enable: (password) => call('lock:enable', password),
+      unlock: (password) => call('lock:unlock', password),
+      lock: () => call('lock:lock'),
+      change: (current, password) => call('lock:change', current, password),
+      disable: (password) => call('lock:disable', password),
+    },
     resumes: {
       list: () => call('resumes:list'),
       get: (id) => call('resumes:get', id),
@@ -243,6 +251,7 @@
       cleanup: (payload) => call('storage:cleanup', payload),
       exportFull: () => call('export:full'),
       importFull: (doc) => call('import:full', doc),
+      backupDrill: (body) => call('backup:drill', body),
     },
 
     app: {
@@ -268,6 +277,12 @@
     },
 
     //opt-in desktop integration (desktop.rs): global shortcut, menu-bar item, notifications, deep links
+    reflections: {
+      list: (applicationId) => call('reflections:list', applicationId),
+      create: (applicationId, b) => call('reflections:create', applicationId, b),
+      update: (id, b) => call('reflections:update', id, b),
+      delete: (id) => call('reflections:delete', id),
+    },
     events: {
       list: (q) => call('events:list', q || {}),
       create: (b) => call('events:create', b),
@@ -355,6 +370,8 @@
       unarchive: (id) => call('applications:unarchive', id),
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
       importCSV: body => call('applications:import', body),
+      emailSuggestion: body => call('applications:emailSuggestion', body),
+      emailStage: (id, body) => call('applications:emailStage', id, body),
     },
 
     plugins: {

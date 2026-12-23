@@ -83,6 +83,7 @@ type Config struct {
 
 // Server holds the dependencies handlers need. Handlers are methods on it so they can reach them.
 type Server struct {
+	lock              appLock
 	communityListings func(context.Context) ([]communityListing, error)
 	db                *sql.DB
 	store             *store.Store
@@ -142,6 +143,12 @@ type route struct {
 func (s *Server) routes() []route {
 	return []route{
 		{"GET /v1/health", s.health},
+		{"GET /v1/lock", s.lockStatus},
+		{"POST /v1/lock/enable", s.lockEnable},
+		{"POST /v1/lock/unlock", s.lockUnlock},
+		{"POST /v1/lock/lock", s.lockNow},
+		{"POST /v1/lock/change", s.lockChange},
+		{"POST /v1/lock/disable", s.lockDisable},
 		{"GET /v1/agent-connections", s.agentConnectionList},
 		{"POST /v1/agent-connections", s.agentConnectionCreate},
 		{"PUT /v1/agent-connections/{id}", s.agentConnectionUpdate},
@@ -271,6 +278,8 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications", s.appList},
 		{"GET /v1/applications/export", s.appExportCSV},
 		{"POST /v1/applications/import", s.appImportCSV},
+		{"POST /v1/applications/email-suggestion", s.emailStageSuggest},
+		{"POST /v1/applications/{id}/email-stage", s.emailStageApply},
 		{"GET /v1/applications/stats", s.appStats},
 		{"POST /v1/applications", s.appCreate},
 		{"GET /v1/applications/{id}/submitted-packet", s.downloadSubmittedPacket},
@@ -278,6 +287,10 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications/{id}/ics", s.appExportICS},
 		{"GET /v1/applications/{id}", s.appGet},
 		{"GET /v1/applications/{id}/events", s.appEvents},
+		{"GET /v1/applications/{id}/reflections", s.reflectionList},
+		{"POST /v1/applications/{id}/reflections", s.reflectionCreate},
+		{"PUT /v1/reflections/{id}", s.reflectionUpdate},
+		{"DELETE /v1/reflections/{id}", s.reflectionDelete},
 		{"PUT /v1/applications/{id}", s.appUpdate},
 		{"DELETE /v1/applications/{id}", s.appDelete},
 		{"POST /v1/applications/bulk-status", s.appBulkStatus},
@@ -315,6 +328,7 @@ func (s *Server) routes() []route {
 		{"DELETE /v1/models/{id}", s.modelDelete},
 		{"GET /v1/export/full", s.exportFull},
 		{"POST /v1/import/full", s.importFull},
+		{"POST /v1/backup/drill", s.backupDrill},
 		{"POST /v1/automation/webhook/test", s.webhookTest},
 	}
 }
@@ -517,8 +531,9 @@ func New(cfg Config) *Server {
 
 	// Logging is outermost so it sees every final status, including 401s and recovered panics.
 	// The token check wraps the whole mux, so unknown paths ask for a token too.
-	desktop := s.requireToken(mux)
-	agents := s.agentHandler(cfg.AgentInstance)
+	s.lock.load(s.store)
+	desktop := s.requireToken(s.requireUnlocked(mux))
+	agents := s.requireUnlocked(s.agentHandler(cfg.AgentInstance))
 	s.handler = logRequests(recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/v1/agent/") {
 			agents.ServeHTTP(w, r)

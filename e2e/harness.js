@@ -90,6 +90,12 @@ function routeRequest(channel, args) {
     'experiences:update': () => ['PUT', `/v1/resume/experiences/${a0}`, a1],
     'experiences:delete': () => ['DELETE', `/v1/resume/experiences/${a0}`],
     'connectors:link': () => ['GET', `/v1/connectors/greenhouse/link?url=${encodeURIComponent(a0 || '')}`],
+    'lock:status': () => ['GET', '/v1/lock'],
+    'lock:enable': () => ['POST', '/v1/lock/enable', { password: a0 }],
+    'lock:unlock': () => ['POST', '/v1/lock/unlock', { password: a0 }],
+    'lock:lock': () => ['POST', '/v1/lock/lock', {}],
+    'lock:change': () => ['POST', '/v1/lock/change', { current: a0, password: a1 }],
+    'lock:disable': () => ['POST', '/v1/lock/disable', { password: a0 }],
     'resumes:list': () => ['GET', '/v1/resumes'],
     'resumes:get': () => ['GET', `/v1/resumes/${a0}`],
     'resumes:create': () => ['POST', '/v1/resumes', a0],
@@ -131,6 +137,7 @@ function routeRequest(channel, args) {
     'storage:cleanup': () => ['POST', '/v1/storage/cleanup', a0],
     'export:full': () => ['GET', '/v1/export/full'],
     'import:full': () => ['POST', '/v1/import/full', a0],
+    'backup:drill': () => ['POST', '/v1/backup/drill', a0 || {}],
     'ai:status': () => ['GET', '/v1/ai/status'],
     'ai:setMode': () => ['PUT', '/v1/ai/mode', {mode: a0}],
     'ai:setRemote': () => ['PUT', '/v1/ai/remote', a0],
@@ -149,6 +156,8 @@ function routeRequest(channel, args) {
     'sources:setKeys': () => ['PUT', '/v1/connectors/sources/keys', a0],
     'connectors:suggest': () => ['POST', '/v1/connectors/greenhouse/fetch', { query: a0 }],
     'connectors:search': () => ['POST', '/v1/connectors/greenhouse/fetch', { query: a0 }],
+    'catalog:previewAlert': () => ['POST', '/v1/catalog/alerts/preview', a0],
+    'catalog:importAlert': () => ['POST', '/v1/catalog/alerts/import', a0],
     'catalog:collections': () => ['GET', '/v1/catalog/collections'],
     'searchProfiles:list': () => ['GET', '/v1/search-profiles'],
     'searchProfiles:create': () => ['POST', '/v1/search-profiles', a0],
@@ -169,6 +178,10 @@ function routeRequest(channel, args) {
     'savedSearches:create': () => ['POST', '/v1/saved-searches', a0],
     'savedSearches:markSeen': () => ['POST', `/v1/saved-searches/${a0}/mark-seen`, { seen_keys: a1 }],
     'savedSearches:delete': () => ['DELETE', `/v1/saved-searches/${a0}`],
+    'reflections:list': () => ['GET', `/v1/applications/${a0}/reflections`],
+    'reflections:create': () => ['POST', `/v1/applications/${a0}/reflections`, a1],
+    'reflections:update': () => ['PUT', `/v1/reflections/${a0}`, a1],
+    'reflections:delete': () => ['DELETE', `/v1/reflections/${a0}`],
     'events:list': () => ['GET', `/v1/events${qs(a0 || {}, ['from', 'to'])}`],
     'events:create': () => ['POST', '/v1/events', a0],
     'events:update': () => ['PUT', `/v1/events/${a0}`, a1],
@@ -188,9 +201,12 @@ function routeRequest(channel, args) {
     'applications:archive': () => ['POST', `/v1/applications/${a0}/archive`],
     'applications:unarchive': () => ['POST', `/v1/applications/${a0}/unarchive`],
     'applications:update': () => ['PUT', `/v1/applications/${a0}`, a1],
+    'applications:get': () => ['GET', `/v1/applications/${a0}`],
     'applications:events': () => ['GET', `/v1/applications/${a0}/events`],
     'applications:stats': () => ['GET', `/v1/applications/stats${qs(a0, ['archived'])}`],
     'applications:bulkStatus': () => ['POST', '/v1/applications/bulk-status', { ids: a0, status: a1 }],
+    'applications:emailSuggestion': () => ['POST', '/v1/applications/email-suggestion', a0],
+    'applications:emailStage': () => ['POST', `/v1/applications/${a0}/email-stage`, a1],
     'applications:import': () => ['POST', '/v1/applications/import', a0],
     'revisions:create': () => ['POST', '/v1/revisions', a0],
     'revisions:queue': () => ['POST', '/v1/revisions/queue', a0],
@@ -243,10 +259,11 @@ const CLIENT_SHIM = `
     plugins: group('plugins', { list: 0, catalog: 0, install: 0, toggle: 0, remove: 0 }),
     sources: group('sources', { status: 0, test: 0, setKeys: 0 }),
     connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
-    catalog: group('catalog', { collections: 0 }),
+    catalog: group('catalog', { collections: 0, previewAlert: 0, importAlert: 0 }),
     searchProfiles: group('searchProfiles', { list: 0, create: 0, update: 0, delete: 0 }),
     savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, update: 0, rules: 0, markSeen: 0, delete: 0 }),
     resume: group('resume', { get: 0, putProfile: 0, preview: 0, audit: 0, createExperience: 'experiences:create', updateExperience: 'experiences:update', deleteExperience: 'experiences:delete', createEducation: 'education:create', updateEducation: 'education:update', deleteEducation: 'education:delete', importFile: 0, importData: 0, importText: 0, importApply: 0, export: 0, previewPdf: 0 }),
+    lock: group('lock', { status: 0, enable: 0, unlock: 0, lock: 0, change: 0, disable: 0 }),
     resumes: group('resumes', { list: 0, get: 0, create: 0, update: 0, delete: 0, diff: 0 }),
     revisions: group('revisions', { create: 0, queue: 0, list: 0, get: 0, cancel: 0, delete: 0 }),
     suggestions: group('suggestions', { accept: 0, reject: 0, edit: 0 }),
@@ -256,6 +273,7 @@ const CLIENT_SHIM = `
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
     events: group('events', { list: 0, create: 0, update: 0, delete: 0 }),
+    reflections: group('reflections', { list: 0, create: 0, update: 0, delete: 0 }),
     calendar: {
       feeds: async () => ({ count: window.__feeds ? 1 : 0 }),
       addFeed: async () => { window.__feeds = true; return { count: 1 }; },
@@ -272,13 +290,13 @@ const CLIENT_SHIM = `
     settings: group('settings', { get: 0, put: 0 }),
     intelligence: group('intelligence', { get: 0, brief: 0, forget: 0, setLearning: 0, putSkill: 0, deleteSkill: 0, putPreference: 0, deletePreference: 0, feedback: 0, putMute: 0, deleteMute: 0, putWin: 0, deleteWin: 0, useWin: 0, dismissWin: 0, putCareer: 0, packet: 0, explain: 0, stories: 0, exportBackup: 0, importBackup: 0 }),
     automation: group('automation', { testWebhook: 0 }),
-    storage: group('storage', { report: 0, cleanup: 0, exportFull: 'export:full', importFull: 'import:full' }),
+    storage: group('storage', { report: 0, cleanup: 0, exportFull: 'export:full', importFull: 'import:full', backupDrill: 'backup:drill' }),
     desktop: { setShortcut: async () => ({ ok: true }), setTray: async () => ({ ok: true }), notify: async (title, body) => { window.__notifications = window.__notifications || []; window.__notifications.push({ title, body }); return { ok: true }; }, requestPermission: async () => ({ state: 'Granted' }), autostart: async () => ({ enabled: localStorage.getItem('e2e-autostart') === 'on' }), setAutostart: async on => { localStorage.setItem('e2e-autostart', on ? 'on' : 'off'); return { enabled: Boolean(on) }; }, onFocusSearch: () => {}, onDeepLink: () => {}, setMenuState: async () => ({ ok: true }), onMenu: cb => { window.__menu = cb; } },
     app: { ...group('app', { info: 0, checkForUpdates: 'app:check-updates', showDataFolder: 'app:show-data-folder', openReleases: 'app:open-releases', downloadUpdate: 'app:download-update', cancelUpdate: 'app:cancel-update', openUpdate: 'app:open-update', installUpdate: 'app:install-update' }), onUpdateProgress: () => {}, onOpenSettings: () => {} },
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
     cost: group('cost', { analyze: 0, compare: 0 }),
     models: group('models', { list: 0, get: 0, download: 0, downloadStatus: 0, cancelDownload: 0, delete: 0 }),
-    applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, stats: 0, importCSV: 'applications:import' }),
+    applications: group('applications', { submittedPacket: 0, recordPacket: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, stats: 0, emailSuggestion: 0, emailStage: 0, importCSV: 'applications:import' }),
   };
 })();
 `;
@@ -291,6 +309,29 @@ async function startHarness(dataDir) {
   let agentToken = '';
   // Item 32: fake Anthropic/Gemini endpoints on loopback, started on demand by ai:mockProvider.
   const mockProviders = {};
+  // Item 64: the Tauri host keeps one event stream open to the core and forwards each frame to the
+  // renderer. The harness reads the same stream and keeps the frames; test:takeEvents hands them to
+  // the page, which dispatches them the way tauri-bridge.js does.
+  const pushed = [];
+  const busAbort = new AbortController();
+  (async () => {
+    try {
+      const r = await fetch(`${apiBase}/v1/events/stream`, { headers: { Authorization: authHeader }, signal: busAbort.signal });
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for await (const chunk of r.body) {
+        buffer += decoder.decode(chunk, { stream: true });
+        let end;
+        while ((end = buffer.indexOf('\n\n')) >= 0) {
+          const frame = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          const name = (frame.match(/^event: (.*)$/m) || [])[1] || '';
+          const data = (frame.match(/^data: (.*)$/m) || [])[1] || 'null';
+          if (name && name !== 'state') pushed.push({ name, data: JSON.parse(data) });
+        }
+      }
+    } catch { /* the harness is shutting down */ }
+  })();
 
   const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/__rpc') {
@@ -323,6 +364,29 @@ async function startHarness(dataDir) {
         if (r.ok) agentToken = body.token || '';
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(r.ok ? { ok: true } : { error: body.error || { code: 'failed', message: 'agent connection failed' } }));
+        return;
+      }
+      if (channel === 'test:takeEvents') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(pushed.splice(0)));
+        return;
+      }
+      // Item 64: one agent request with a connection that has the permissions given, as an MCP client would send it.
+      if (channel === 'test:agentRequest') {
+        const [{ mode = 'review', scopes = [], method = 'GET', path: target, body } = {}] = args;
+        const made = await fetch(`${apiBase}/v1/agent-connections`, {
+          method: 'POST',
+          headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'E2E agent', mode, scopes }),
+        }).then(r => r.json());
+        const r = await fetch(`${apiBase}${target}`, {
+          method,
+          headers: { Authorization: ['Bearer', made.token].join(' '), 'Content-Type': 'application/json', 'X-Fistbump-Instance': agentInstance() },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const text = await r.text();
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ status: r.status, body: text ? JSON.parse(text) : null }));
         return;
       }
       if (channel === 'test:catalogImport') {
@@ -472,6 +536,7 @@ async function startHarness(dataDir) {
       });
     },
     async close() {
+      busAbort.abort();
       for (const rec of Object.values(mockProviders)) await new Promise(resolve => rec.srv.close(resolve));
       await new Promise((resolve) => server.close(resolve));
       await stopBackend(child);
