@@ -5,14 +5,14 @@ package adjacent
 import "time"
 
 type Candidate struct {
-	SOC        string  `json:"soc"`
-	Title      string  `json:"title"`
-	Family     string  `json:"family"`
+	SOC         string  `json:"soc"`
+	Title       string  `json:"title"`
+	Family      string  `json:"family"`
 	DemandDelta float64 `json:"demand_delta"`
-	FitMatches int     `json:"fit_matches"`
-	MedianPay  int64   `json:"median_pay"`
-	Source     string  `json:"source"`
-	Vintage    string  `json:"vintage"`
+	FitMatches  int     `json:"fit_matches"`
+	MedianPay   int64   `json:"median_pay"`
+	Source      string  `json:"source"`
+	Vintage     string  `json:"vintage"`
 }
 
 // Family taxonomy: adjacent occupations share a family or overlap skills.
@@ -60,8 +60,13 @@ func NudgeLine(c Candidate) string {
 }
 
 func itoa(n int64) string {
-	if n == 0 { return "0" }
+	if n == 0 {
+		return "0"
+	}
 	var b []byte
-	for n > 0 { b = append([]byte{byte('0' + n%10)}, b...); n /= 10 }
+	for n > 0 {
+		b = append([]byte{byte('0' + n%10)}, b...)
+		n /= 10
+	}
 	return string(b)
 }

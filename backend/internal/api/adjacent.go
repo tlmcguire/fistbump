@@ -1,6 +1,10 @@
 package api
 
-import ("net/http"; "time"; "github.com/tlmcguire/fistbump/backend/internal/adjacent")
+import (
+	"github.com/tlmcguire/fistbump/backend/internal/adjacent"
+	"net/http"
+	"time"
+)
 
 var adjacentTitles = map[string][]string{
 	"15-2051": {"Data Scientist", "Machine Learning Engineer"},
@@ -13,7 +17,9 @@ var adjacentTitles = map[string][]string{
 func (s *Server) adjacentSuggestions(w http.ResponseWriter, r *http.Request) error {
 	recent, prior, _ := s.store.AdjacentDemand(r.Context())
 	var delta float64
-	if prior > 0 { delta = float64(recent-prior) / float64(prior) }
+	if prior > 0 {
+		delta = float64(recent-prior) / float64(prior)
+	}
 	last, _ := s.store.LastAdjacentNudge(r.Context())
 	var nudges []map[string]any
 	for soc, titles := range adjacentTitles {
@@ -24,16 +30,27 @@ func (s *Server) adjacentSuggestions(w http.ResponseWriter, r *http.Request) err
 			nudges = append(nudges, map[string]any{"soc": soc, "title": c.Title, "line": adjacent.NudgeLine(c), "demand_delta": delta, "fit_matches": matches, "median_pay": pay, "source": c.Source, "vintage": c.Vintage})
 		}
 	}
-	if nudges == nil { nudges = []map[string]any{} }
+	if nudges == nil {
+		nudges = []map[string]any{}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"nudges": nudges, "enabled": true})
 	return nil
 }
 
 func (s *Server) adjacentMute(w http.ResponseWriter, r *http.Request) error {
-	var body struct{ SOC string `json:"soc"`; Kind string `json:"kind"` }
-	if err := decodeJSON(w, r, &body); err != nil { return err }
-	if body.Kind != "mute" && body.Kind != "not_now" { return validationError("kind", "kind must be mute or not_now") }
-	if err := s.store.SetSuggestionMute(r.Context(), body.SOC, body.Kind); err != nil { return err }
+	var body struct {
+		SOC  string `json:"soc"`
+		Kind string `json:"kind"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if body.Kind != "mute" && body.Kind != "not_now" {
+		return validationError("kind", "kind must be mute or not_now")
+	}
+	if err := s.store.SetSuggestionMute(r.Context(), body.SOC, body.Kind); err != nil {
+		return err
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"soc": body.SOC, "kind": body.Kind})
 	return nil
 }
