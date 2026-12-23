@@ -12,7 +12,7 @@ func agentChangeKinds(method, pattern string) []string {
 	path := strings.TrimPrefix(strings.TrimPrefix(pattern, method+" "), "/v1/agent/")
 	switch path {
 	case "search", "semantic-search", "alerts/preview", "source-jobs/get", "jobs/parse",
-		"resume/import", "resume/export", "catalog/{id}/verify":
+		"resume/import", "resume/export", "catalog/{id}/verify", "lock/unlock", "lock/lock":
 		return nil
 	}
 	if strings.HasSuffix(path, "/export") {

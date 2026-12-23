@@ -26,6 +26,7 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
 - **Stacked:** #110 (item 50) is based on #109, not `main`. Merge #109 first, then retarget #110 to `main`.
 - **Stacked:** #150 (agent unlock for the CLI) is based on `feat/app-lock` (#113), not `main`. Merge #113 first, then retarget #150 to `main`. #145 (headless CLI) needs both #113 and #150 for its password prompt. After #125 and #150 are both on `main`, add the three `/v1/agent/lock*` routes to #125's open-by-design route list.
 - Every other open PR needs no migration.
+- `fix/app-lock-settings` (App lock card error state and turn-off section): no migration, not stacked, touches only `app-lock.js` and its e2e spec. Merge at any point.
 
 **Suggested order**
 1. No migration and no shared hot files: #105, #106, #107, #126 (chores and fixes), then #122, #123, #124, #125, #121, #120.
@@ -123,6 +124,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 - **Theme/hover/focus micro-audit** — hover-state consistency across the 23 themes, focus-ring thickness per theme, High-Contrast focus rings, icon-set consistency check.
 
 ### Trust & safety
+Both ideas below were promoted together as item 66, [scam and sketchy-gig red flags](plans/66-posting-red-flags.md) (shipped).
 - **Sketchy "AI trainer" gig detection** (user-reported) — postings claiming to "train AI" or "rate conversations" that are really sketchy: unverifiable employers, pay-bait ("up to $X/hr"), requests for upfront payment or sensitive personal info, tasks rating sexual or offensive content. Deterministic red-flag heuristics plus optional local-AI classification; warning chip on job detail and search results with "why flagged" transparency. Shares its mechanism with the scam heuristics below.
 - **Scam-posting heuristics** — free-mail domains, "training fee" language, company-domain mismatch → local warning chip.
 
@@ -158,7 +160,7 @@ What already earns the "real app" label is verified on main: overlay titlebar wi
 
 ### Platform & power users
 - **MCP server** — shipped on `main`: a local MCP server (`backend/internal/agent/`) exposing jobs/tracker/resume data, plus the Connected Agents settings view. Remaining work (committed-change refresh + scope-grant audit) is planned as item 64 in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).
-- **Headless CLI** — `fistbump search / save / export` over the same backend for scripting.
+- **Headless CLI** — `fistbump search / save / export` over the same backend for scripting. *Promoted as item 87 — see [plans/87-headless-cli.md](plans/87-headless-cli.md).*
 - **Calendar invite import** — `.ics` import of interview invites → auto tracker entries (export is shipped).
 - **LinkedIn data-export import** — JSON import complementing CSV import (36).
 - **i18n expansion** — ja/pt/pl locales on the existing de/fr/es infrastructure.

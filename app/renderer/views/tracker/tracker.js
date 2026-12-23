@@ -977,11 +977,11 @@
       // --- the activity timeline: an expandable row of timestamped events per application ---
       const EVENT_KINDS = {
         created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
-        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+        pdf_exported: "PDF exported", email_suggestion: "From an email", next_step: "Next step", archived: "Archived", restored: "Restored",
       };
       const EVENT_ICONS = {
         created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
-        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+        pdf_exported: "external", email_suggestion: "inbox", next_step: "calendar", archived: "archive", restored: "inbox",
       };
 
       //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.
