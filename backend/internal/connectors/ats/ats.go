@@ -1,5 +1,5 @@
-// Package ats reads open postings from six more applicant-tracking systems that publish a company's jobs
-// without a key: Workable, SmartRecruiters, Recruitee, Personio, BambooHR and iCIMS. Like the Lever and
+// Package ats reads open postings from eight more applicant-tracking systems that publish a company's jobs
+// without a key: Workable, SmartRecruiters, Recruitee, Personio, BambooHR, iCIMS, Teamtailor and Pinpoint. Like the Lever and
 // Ashby connectors, each is read one company ("board") at a time, kept in memory for six hours, and
 // searched only for boards the person watches or that are listed as seeds.
 package ats
@@ -35,6 +35,8 @@ const (
 	Personio        = "personio"
 	BambooHR        = "bamboohr"
 	ICIMS           = "icims"
+	Teamtailor      = "teamtailor"
+	Pinpoint        = "pinpoint"
 
 	userAgent  = "fistbump/0.6 (local job application assistant)"
 	timeout    = 10 * time.Second
@@ -54,9 +56,9 @@ var (
 )
 
 // Sources lists the ATS names this package serves, in the order the app shows them.
-var Sources = []string{Workable, SmartRecruiters, Recruitee, Personio, BambooHR, ICIMS}
+var Sources = []string{Workable, SmartRecruiters, Recruitee, Personio, BambooHR, ICIMS, Teamtailor, Pinpoint}
 
-var labels = map[string]string{Workable: "Workable", SmartRecruiters: "SmartRecruiters", Recruitee: "Recruitee", Personio: "Personio", BambooHR: "BambooHR", ICIMS: "iCIMS"}
+var labels = map[string]string{Workable: "Workable", SmartRecruiters: "SmartRecruiters", Recruitee: "Recruitee", Personio: "Personio", BambooHR: "BambooHR", ICIMS: "iCIMS", Teamtailor: "Teamtailor", Pinpoint: "Pinpoint"}
 
 // Label is the name the app shows for a source, or "" for one this package does not serve.
 func Label(source string) string { return labels[source] }
@@ -198,6 +200,10 @@ func (c *Client) ListBoard(ctx context.Context, token string) ([]connectors.Post
 		out, err = c.listBamboo(ctx, token)
 	case ICIMS:
 		out, err = c.listICIMS(ctx, token)
+	case Teamtailor:
+		out, err = c.listTeamtailor(ctx, token)
+	case Pinpoint:
+		out, err = c.listPinpoint(ctx, token)
 	default:
 		return nil, fmt.Errorf("%w: unknown source %q", ErrUpstream, c.Source)
 	}
@@ -936,6 +942,14 @@ func ParseLink(raw string) (source, board, id string, ok bool) {
 			if id := u.Query().Get("id"); id != "" {
 				return BambooHR, strings.TrimSuffix(host, ".bamboohr.com"), id, true
 			}
+		}
+	case strings.HasSuffix(host, ".teamtailor.com"):
+		if id := teamtailorID(raw); id != "" {
+			return Teamtailor, strings.TrimSuffix(host, ".teamtailor.com"), id, true
+		}
+	case strings.HasSuffix(host, ".pinpointhq.com"):
+		if m := pinpointPostingPath.FindStringSubmatch(path); m != nil {
+			return Pinpoint, strings.TrimSuffix(host, ".pinpointhq.com"), m[1], true
 		}
 	case strings.HasSuffix(host, ".icims.com"):
 		if m := icimsJobPath.FindStringSubmatch(path); m != nil {
