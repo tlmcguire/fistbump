@@ -9,6 +9,8 @@ import (
 	"unicode"
 
 	"github.com/tlmcguire/fistbump/backend/internal/docx"
+	"github.com/tlmcguire/fistbump/backend/internal/health"
+	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/pdf"
 	"github.com/tlmcguire/fistbump/backend/internal/render"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
@@ -65,6 +67,29 @@ func (s *Server) resumeAudit(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	writeJSON(w, http.StatusOK, pdf.Audit(render.Master(master), style))
+	return nil
+}
+
+// resumeHealth handles GET /v1/resume/health?job_id=: a deterministic 0-100 score for the master resume with a
+// reason for every point taken off. With job_id the posting's required skills are checked too.
+func (s *Server) resumeHealth(w http.ResponseWriter, r *http.Request) error {
+	var job *models.Job
+	if v := strings.TrimSpace(r.URL.Query().Get("job_id")); v != "" {
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || id < 1 {
+			return validationError("job_id", "job_id must be a saved job id")
+		}
+		j, err := s.store.GetJob(r.Context(), id)
+		if err != nil {
+			return storeError(err, "Job")
+		}
+		job = &j
+	}
+	master, err := s.store.GetMaster(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, health.Check(master, job))
 	return nil
 }
 
