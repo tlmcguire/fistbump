@@ -512,6 +512,9 @@
 .agent-scope-option { display: flex; align-items: start; gap: 8px; }
 .agent-scope-option input { flex: none; margin-top: 3px; }
 .agent-scope-option small { display: block; color: var(--ink-2); }
+.agent-capabilities { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0; padding: 0; list-style: none; }
+.agent-capabilities li { padding: 1px 8px; border: 1px solid var(--line, currentColor); border-radius: var(--radius-pill); font-size: var(--fs-micro); color: var(--ink-2); }
+.agent-last-use { color: var(--ink-2); }
 .agent-permissions-dialog .agent-scopes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .approval-batch-dialog { width: min(720px, calc(100vw - 36px)); }
 .approval-batch-item { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }

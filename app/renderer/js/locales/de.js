@@ -897,4 +897,9 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+  "Job sources: {0}": "Jobquellen: {0}",
+  "No other permissions.": "Keine weiteren Berechtigungen.",
+  "Waiting for the first authenticated request.": "Warte auf die erste authentifizierte Anfrage.",
+  "Last used {0}": "Zuletzt verwendet {0}",
+  "just now": "gerade eben",
 });

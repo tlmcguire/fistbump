@@ -291,6 +291,29 @@ async function startHarness(dataDir) {
   let agentToken = '';
   // Item 32: fake Anthropic/Gemini endpoints on loopback, started on demand by ai:mockProvider.
   const mockProviders = {};
+  // Item 64: the Tauri host keeps one event stream open to the core and forwards each frame to the
+  // renderer. The harness reads the same stream and keeps the frames; test:takeEvents hands them to
+  // the page, which dispatches them the way tauri-bridge.js does.
+  const pushed = [];
+  const busAbort = new AbortController();
+  (async () => {
+    try {
+      const r = await fetch(`${apiBase}/v1/events/stream`, { headers: { Authorization: authHeader }, signal: busAbort.signal });
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for await (const chunk of r.body) {
+        buffer += decoder.decode(chunk, { stream: true });
+        let end;
+        while ((end = buffer.indexOf('\n\n')) >= 0) {
+          const frame = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          const name = (frame.match(/^event: (.*)$/m) || [])[1] || '';
+          const data = (frame.match(/^data: (.*)$/m) || [])[1] || 'null';
+          if (name && name !== 'state') pushed.push({ name, data: JSON.parse(data) });
+        }
+      }
+    } catch { /* the harness is shutting down */ }
+  })();
 
   const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/__rpc') {
@@ -323,6 +346,29 @@ async function startHarness(dataDir) {
         if (r.ok) agentToken = body.token || '';
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(r.ok ? { ok: true } : { error: body.error || { code: 'failed', message: 'agent connection failed' } }));
+        return;
+      }
+      if (channel === 'test:takeEvents') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(pushed.splice(0)));
+        return;
+      }
+      // Item 64: one agent request with a connection that has the permissions given, as an MCP client would send it.
+      if (channel === 'test:agentRequest') {
+        const [{ mode = 'review', scopes = [], method = 'GET', path: target, body } = {}] = args;
+        const made = await fetch(`${apiBase}/v1/agent-connections`, {
+          method: 'POST',
+          headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'E2E agent', mode, scopes }),
+        }).then(r => r.json());
+        const r = await fetch(`${apiBase}${target}`, {
+          method,
+          headers: { Authorization: ['Bearer', made.token].join(' '), 'Content-Type': 'application/json', 'X-Fistbump-Instance': agentInstance() },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const text = await r.text();
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ status: r.status, body: text ? JSON.parse(text) : null }));
         return;
       }
       if (channel === 'test:catalogImport') {
@@ -472,6 +518,7 @@ async function startHarness(dataDir) {
       });
     },
     async close() {
+      busAbort.abort();
       for (const rec of Object.values(mockProviders)) await new Promise(resolve => rec.srv.close(resolve));
       await new Promise((resolve) => server.close(resolve));
       await stopBackend(child);

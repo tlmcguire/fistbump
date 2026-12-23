@@ -905,4 +905,9 @@ window.I18n.add("es", {
   "They want to meet you. The tracker has practice questions for it.": "Quieren conocerte. El seguimiento tiene preguntas de práctica.",
   "An offer": "Una oferta",
   "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
+  "Job sources: {0}": "Fuentes de empleo: {0}",
+  "No other permissions.": "Sin otros permisos.",
+  "Waiting for the first authenticated request.": "Esperando la primera solicitud autenticada.",
+  "Last used {0}": "Último uso {0}",
+  "just now": "ahora mismo",
 });
