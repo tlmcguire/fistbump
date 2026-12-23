@@ -217,7 +217,7 @@ After running `go mod tidy`, review the resulting changes (`git status`, `git di
 
 ## Continuous Integration
 
-CI does not run on every push or pull request. It runs at milestones: when a tag starting with `v` (a release, such as `v0.2.0`) or `phase-` (the end of a phase, such as `phase-07`) is pushed, and when started by hand. Run the checks above locally before opening a pull request.
+CI runs on every pull request, on pushes to `main`, when a tag starting with `v` (a release, such as `v0.2.0`) or `phase-` (the end of a phase, such as `phase-07`) is pushed, and when started by hand. A branch without a pull request is not checked automatically. Run the checks above locally before opening a pull request.
 
 ```bash
 git tag phase-07 && git push origin phase-07   # run all workflows on a milestone

@@ -141,6 +141,10 @@ func (b *budget) low() bool {
 // spend takes one request from the budget, waiting for it to refill if it is empty, or until the context ends.
 func (b *budget) spend(ctx context.Context) error {
 	for {
+		// A canceled context ends the wait even when a token has refilled in the meantime.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		b.mu.Lock()
 		now := time.Now()
 		b.fill(now)

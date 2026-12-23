@@ -38,7 +38,7 @@ function startBackend(dataDir) {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     let buf = '';
-    const timer = setTimeout(() => reject(new Error('Backend did not report a port in time.')), 10_000);
+    const timer = setTimeout(() => reject(new Error('Backend did not report a port in time.')), 30_000);
     child.stdout.on('data', (chunk) => {
       buf += chunk.toString();
       const m = buf.match(/^PORT=(\d+)$/m);

@@ -26,6 +26,8 @@ test('app lock: turn on in Settings, locks on reload, wrong password refused, ri
   await screen.getByLabel('Password').fill('correct horse');
   await screen.getByRole('button', { name: 'Unlock' }).click();
   await expect(window.locator('#lock-screen')).toHaveCount(0);
+  // Unlocking reloads the page: the lock screen is gone before the app's scripts have run again.
+  await window.waitForFunction(() => window.FistBumpAPI?.jobs && window.App?.openSettings);
   const open = await window.evaluate(async () => Array.isArray(await window.FistBumpAPI.jobs.list('')));
   expect(open).toBe(true);
 
