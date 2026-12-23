@@ -318,6 +318,10 @@ Use **Check catalog for updates** to refresh the catalog. Use the installed plug
 
 Open a reviewed tailored resume and choose **Export packet** to save a ZIP with the PDF, DOCX, listing snapshot, latest drafts, and a manifest linking the files to their Fistbump records. After you apply, choose **Attach packet** on the Tracker row to store the ZIP you used. **Packet ZIP** downloads the same bytes from your local data.
 
+## Command line
+
+For scripts, the `fistbump` command line searches, saves and exports through the running app, using a token from **Settings → Connected agents**. It never fetches a posting's page and never opens your data on its own. See [cli.md](cli.md).
+
 ## Small helpers
 
 - **Commands in the search bar.** Press **⌘K** (**Ctrl K** on Windows and Linux) and type a place, such as "settings" or "tailored", to jump there. With nothing typed, the bar also suggests searches drawn from your resume.

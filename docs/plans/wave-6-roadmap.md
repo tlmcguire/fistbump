@@ -60,16 +60,16 @@ Response-rate analytics (item 37) measures per-search; extend it to per-*source*
 ## Phase M — Post-application intelligence
 Everything here reads data Fistbump already has and proposes an action the user approves. None of it auto-sends anything.
 
-### 48. Inbound email → stage suggestion — effort M
+### 48. Inbound email → stage suggestion — effort M — **shipped**
 `.eml` drop-import already routes to Find. Extend it to read a recruiter reply and *propose* a tracker stage move ("this looks like an interview invite → move to Interviewing?"). Approval-gated, so it fits principle #1.
 **Build**
-- [ ] Parse `.eml` headers/body for stage signals (invite, rejection, offer, update).
-- [ ] Propose the stage move as a reviewable suggestion on the application.
-- [ ] Apply only on user accept; log it in the activity log (item 34).
+- [x] Parse `.eml` headers/body for stage signals (invite, rejection, offer, update).
+- [x] Propose the stage move as a reviewable suggestion on the application.
+- [x] Apply only on user accept; log it in the activity log (item 34).
 **Acceptance**
-- [ ] No stage changes without an explicit accept.
-- [ ] Ambiguous emails produce "needs review," never a guessed move.
-- [ ] The suggestion shows its evidence (the matched phrase) in the payload preview.
+- [x] No stage changes without an explicit accept.
+- [x] Ambiguous emails produce "needs review," never a guessed move.
+- [x] The suggestion shows its evidence (the matched phrase) in the payload preview.
 
 ### 49. Post-interview reflection capture — effort M — **shipped**
 A 30-second structured note after each interview (what was asked, how it went, what to study), stored per application. Feeds the interview-stage prep pack and the career record.
@@ -118,16 +118,16 @@ One master resume today. Make career tracks first-class: multiple master resumes
 - [ ] Tailoring and the library show resumes for the active track.
 - [ ] Version history stays per-resume within a track.
 
-### 53. Resume health score — effort M
+### 53. Resume health score — effort M — **shipped**
 `backend/internal/pdf/audit.go` ships a fit audit. Extend to a deterministic 0–100 health score with reasons: date gaps, tense consistency, bullet length, keyword density vs. the target posting, ATS-hostile patterns. Shown on the Resume view.
 **Build**
-- [ ] Deterministic checks in `analyze`/`pdf` (no model).
-- [ ] A score + reason list on the Resume view.
-- [ ] Keep the analysis inside the 1.5s budget (NFR-3).
+- [x] Deterministic checks in `analyze`/`pdf` (no model).
+- [x] A score + reason list on the Resume view.
+- [x] Keep the analysis inside the 1.5s budget (NFR-3).
 **Acceptance**
-- [ ] The score is reproducible for the same resume + posting.
-- [ ] Each deducted point has a visible reason.
-- [ ] Analysis stays under 1.5s on the reference hardware.
+- [x] The score is reproducible for the same resume + posting.
+- [x] Each deducted point has a visible reason.
+- [x] Analysis stays under 1.5s on the reference hardware.
 
 ### 54. Application answers library — effort M
 Cover-letter/Q&A drafts shipped as one-off text. Make them a durable asset: managed, versioned answers to common application questions (why this company, visa status, availability) that drafts can pull from.
