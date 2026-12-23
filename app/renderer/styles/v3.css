@@ -2888,6 +2888,40 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .agenda-text b, :root .v3 .agenda-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .v3 .agenda-effort { padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; background: color-mix(in oklab, currentColor 10%, transparent); }
 :root .v3 .agenda-deep { background: color-mix(in oklab, #a15c00 22%, transparent); }
+/* Quiet hours (item 57) */
+.quiet-times { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; font-size: 13px; }
+.quiet-times label { display: inline-flex; align-items: center; gap: 6px; }
+.quiet-urgent { display: grid; gap: 6px; margin-top: 6px; }
+.quiet-urgent-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+/* Vacation mode (item 56) */
+:root .v3 .auto-away { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; font-size: 13px; }
+:root .v3 .auto-away-summary { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line, rgba(21,26,74,0.16)); border-radius: 10px; font-size: 13.5px; }
+:root .v3 .auto-away-summary p { margin: 4px 0; }
+:root .v3 .auto-away-summary ul { margin: 4px 0 8px; padding-left: 1.2rem; }
+/* Resume health (item 53) */
+:root .v3 .health { display: grid; gap: 10px; }
+:root .v3 .health-pick { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 650; }
+:root .v3 .health-pick select { min-width: 0; width: 100%; max-width: 100%; text-overflow: ellipsis; }
+:root .v3 .health-score { margin: 0; font-size: 15px; }
+:root .v3 .health-score strong { font-size: 34px; line-height: 1; }
+:root .v3 .health-good strong { color: #1d7a46; }
+:root .v3 .health-ok strong { color: #a15c00; }
+:root .v3 .health-low strong { color: #b3261e; }
+:root .v3 .health-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+:root .v3 .health-reasons li { display: flex; gap: 10px; align-items: baseline; }
+:root .v3 .health-pts { flex: none; min-width: 2.2em; font-weight: 700; font-variant-numeric: tabular-nums; color: #b3261e; }
+/* App lock */
+#lock-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px;
+  background: var(--canvas-deep, #0b113b); }
+#lock-screen .lock-card { display: grid; gap: 12px; width: min(380px, 100%); padding: 28px; border-radius: 14px;
+  background: var(--paper, #fff8ea); color: var(--ink, #151a4a); }
+#lock-screen h1 { margin: 0; font-size: 22px; }
+#lock-screen .lock-hint { margin: 0; font-size: 14px; opacity: 0.8; }
+#lock-screen input { padding: 10px 12px; font-size: 16px; }
+#lock-screen .lock-say { min-height: 1.3em; margin: 0; font-size: 13.5px; color: #b3261e; }
+.lock-fields { display: grid; gap: 10px; max-width: 360px; padding: 4px 0; }
+.lock-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.lock-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Backup restore drill (item 60) */
 :root .v3 .drill-result:empty { display: none; }
 :root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }

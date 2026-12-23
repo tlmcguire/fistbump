@@ -393,6 +393,33 @@
     const exportMdButton = el("button", {type: "button", title: "Save the resume as Markdown, to keep editing elsewhere"}, "Markdown");
     const exportHtmlButton = el("button", {type: "button", title: "Save the resume as a web page that opens in any browser"}, "HTML");
     const versionsList = el("ul", {class: "versions"});
+    //Resume health: a 0-100 score with a reason for every point taken off; optionally checked against a saved job.
+    const healthJob = el("select", {id: "health-job", "aria-label": "Check against a saved job"}, el("option", {value: "", text: "On its own"}));
+    const healthBody = el("div", {class: "health-body", role: "status", "aria-live": "polite"});
+    const healthPanel = el("div", {class: "health"},
+      el("label", {class: "health-pick"}, el("span", {text: "Check against"}), healthJob), healthBody);
+    let healthSeq = 0;
+    const refreshHealth = async () => {
+      const mine = ++healthSeq;
+      try {
+        const r = await api().resume.health(healthJob.value ? Number(healthJob.value) : undefined);
+        if (disposed || mine !== healthSeq) return;
+        const tone = r.score >= 80 ? "good" : r.score >= 60 ? "ok" : "low";
+        healthBody.replaceChildren(
+          el("p", {class: `health-score health-${tone}`}, el("strong", {text: String(r.score)}), el("span", {text: " / 100"})),
+          r.reasons.length
+            ? el("ul", {class: "health-reasons"}, r.reasons.map(x => el("li", {"data-code": x.code}, el("span", {class: "health-pts", text: `\u2212${x.points}`}), el("span", {text: x.message}))))
+            : el("p", {class: "hint", text: "Nothing to fix. Every check passed."}));
+      } catch (error) { healthBody.textContent = error.message || "Could not score the resume."; }
+    };
+    healthJob.addEventListener("change", refreshHealth);
+    (async () => {
+      try {
+        const jobs = await api().jobs.list("");
+        if (disposed) return;
+        for (const j of jobs || []) healthJob.append(el("option", {value: String(j.id), text: `${j.position_title} at ${j.company_name}`}));
+      } catch {}
+    })();
     const versionForm = el("form", {class: "version-form", hidden: true});
 
     //How long the resume should be: 1, 2 or 3 pages. The badge says whether it fits.
@@ -455,6 +482,7 @@
     styleSelect.addEventListener("change", () => {
       window.Prefs?.set("pdfStyle", styleSelect.value);
       refreshAudit();
+      refreshHealth();
       if (previewKind === "pdf") pdf.load();
     });
     window.Prefs?.onChange((key, value) => {
@@ -528,6 +556,9 @@
         exportNote,
         previewPanels.text,
         previewPanels.pdf),
+      el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "health-title"},
+        el("h2", {id: "health-title", text: "Resume health"}),
+        healthPanel),
       el("section", {class: "resume-section paper paper-adapt"},
         el("h2", {text: "Saved versions"}),
         versionForm,
@@ -544,6 +575,7 @@
       if (disposed) return;
       fill(previewText, markdown.trim() ? readable(markdown) : el("p", {class: "hint", text: "Your resume appears here once you save your profile."}));
       refreshAudit();
+      refreshHealth();
       drawReady();
       if (previewKind === "pdf") pdf.load(); //the PDF follows the text
     });
@@ -1303,6 +1335,7 @@
       renderEntries();
       renderCustomSections();
       refreshPreview();
+      refreshHealth();
       try { await loadVersions(); } finally { if (!disposed) container.append(content); }
     })();
 

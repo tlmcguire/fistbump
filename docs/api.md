@@ -17,6 +17,8 @@ JSON field names match column names in [schema.md](schema.md). The "DB" column l
 - stderr: logs. Request logs never include `Authorization` or request bodies for secret-bearing routes.
 - The process exits when stdin closes.
 
+**Other callers.** The command line ([cli.md](cli.md)) is a second front end for the agent routes (`/v1/agent/...`): it reads `.agent-endpoint.json` from the data directory, checks `X-Fistbump-Instance`, and sends a connection token created in Settings. It adds no routes.
+
 **Formats**
 - Integer ids. Dates are `YYYY-MM-DD`. Timestamps are RFC 3339 UTC.
 - SQL `NULL` is JSON `null`. JSON columns (`skills`, `target_positions`, and others) are JSON arrays.
@@ -96,6 +98,17 @@ AI routes do not fail on a missing model in `auto` mode. They fall back to the `
 | Route | Request | Response | DB |
 |-------|---------|----------|----|
 | `GET /v1/health` | none | `{ "status": "ok", "version": "0.1.0", "schema_version": 1 }` | Reads `PRAGMA user_version` |
+| `GET /v1/lock` | none | `{ "enabled", "locked" }`. Always reachable, even while locked | none |
+| `POST /v1/lock/enable` | `{ "password" }` (6–200 characters) | `200` lock state; the app stays open for this session. `409` if a password is already set | Writes the salted PBKDF2-SHA256 hash to the `settings` row `lock.password_hash`, which `GET/PUT /v1/settings` and the export never show |
+| `POST /v1/lock/unlock` | `{ "password" }` | `200` lock state. `403` `wrong_password`; after five misses each further one waits 1 s doubling to 32 s (`429` `too_many_attempts`) | none (memory) |
+| `POST /v1/lock/lock` | none | `200` lock state, now locked | none (memory) |
+| `POST /v1/lock/change` | `{ "current", "password" }` | `200`. `403` if `current` is wrong, `423` while locked | UPDATE the hash |
+| `POST /v1/lock/disable` | `{ "password" }` | `200`, lock off. `403` wrong password, `423` while locked | DELETE the hash |
+| `GET /v1/agent/lock` | none (agent connection) | `{ "enabled", "locked" }`. Reachable while locked | none |
+| `POST /v1/agent/lock/unlock` | `{ "password" }` (agent connection) | `200` `{ "enabled", "locked", "token", "expires_at" }`. Checks the password through the same path as `/v1/lock/unlock`, so `403` `wrong_password` and `429` `too_many_attempts` and the shared wait apply. With the lock off it is a no-op: no token. The token is `fbu_…`, held in memory only, bound to the connection token that asked, and valid for `lock.auto_minutes` (15 minutes when that is `0`). It never opens the app: the window stays locked. Send it as `X-Fistbump-Unlock` | none (memory) |
+| `POST /v1/agent/lock/lock` | none | `204`. Ends the caller's session now | none (memory) |
+
+While the app lock is closed an agent request is admitted only with a live `X-Fistbump-Unlock` token issued to the same connection token. Sessions end when they expire, are revoked, the Lock button is used, the password is changed or removed, or the backend restarts. Neither the password nor a token is logged; the activity log keeps the route and outcome only.
 
 The Tauri host calls this after the port line to confirm readiness.
 
@@ -113,10 +126,13 @@ The master resume is `profile` plus `experiences` plus `education`. One profile 
 | `POST /v1/resume/experiences` | Experience without read-only fields or `profile_id`. `company_name` and `job_title` required. A `null` `end_date` means the role is current. | `201` Experience. `sort_order` defaults to the next value. `409` if no profile exists. | INSERT `experiences` |
 | `PUT /v1/resume/experiences/{id}` | Experience fields (full replace) | Experience. `404` if missing. | UPDATE `experiences` |
 | `DELETE /v1/resume/experiences/{id}` | none | `204` | DELETE `experiences` |
+| `GET /v1/resume/health[?job_id=N]` | none | `{ "score": 0-100, "reasons": [{ "code", "message", "points" }], "job_id" }`. Deterministic, no model: contact details, summary, skills, date gaps, tense, bullet length, measurable results, ATS-hostile characters, and with `job_id` the posting's required skills. `score` is 100 minus the sum of `points`; reasons are ordered by points. `422` bad `job_id`, `404` unknown job | SELECT profile, experiences, jobs |
 | `GET /v1/resume/education` | none | `[Education]` ordered by `sort_order` | SELECT `education` |
 | `POST /v1/resume/education` | Education without read-only fields or `profile_id`. `institution` required. | `201` Education. `409` if no profile exists. | INSERT `education` |
 | `PUT /v1/resume/education/{id}` | Education fields (full replace) | Education | UPDATE `education` |
 | `DELETE /v1/resume/education/{id}` | none | `204` | DELETE `education` |
+
+While the app lock is closed, every route except `GET /v1/health` and `/v1/lock*` (agent routes included) answers `423` with error code `locked`. The unlocked state is held in memory, so a restart locks again. The lock stops other people using the app; it does not encrypt the database file. `lock.auto_minutes` (integer, default `0` = never) is the idle time after which the window locks itself.
 
 `resume.education_layout` defaults to `consolidate`. Set it to `split` to render each degree on a separate line. This setting applies whenever Fistbump renders the master resume, including previews, exports, and new versions generated from it.
 
@@ -267,6 +283,8 @@ CSV exports treat formula-like values in company names, positions, and notes as 
 | `POST /v1/applications` | `{ "job_id", "base_resume_id"?, "tailored_resume_id"?, "status"?, "date_applied"?, "next_step_date"?, "notes"? }`. `status` defaults to `Saved`. `profile_id` is set to the current profile. | `201` Application. `422` for an unknown job or resume id. `409` with `details.application_id` if the job is already tracked. | INSERT `applications` |
 | `GET /v1/applications/{id}` | none | Application | SELECT `applications` |
 | `GET /v1/applications/{id}/events` | none | `[ApplicationEvent]`, oldest first. `404` for an unknown id | SELECT `application_events` |
+| `POST /v1/applications/email-suggestion` | `{ "email": "<raw .eml text>" }` | `{ "subject", "from", "signal", "status", "needs_review", "evidence", "candidates" }`. Item 48. Read-only: classifies a recruiter reply by matching phrases (no model, no network). `signal` is `interview`, `offer`, `rejection`, `update`, `mixed` or `unclear`; `status` is the proposed stage and is empty unless exactly one clear signal was found (`mixed` and `unclear` set `needs_review`); `evidence` lists the matched phrases; `candidates` are the active applications whose company is named in the email. `422` if the email cannot be read | none |
+| `POST /v1/applications/{id}/email-stage` | `{ "status", "evidence"?: [string], "subject"?: string }` | `200` Application. Applies a suggestion the user accepted: moves the stage, writes the usual `status` event (`Old → New`) and an `email_suggestion` event holding the subject and matched phrases. `422` for an unknown stage, `404` unknown id | UPDATE `applications`, INSERT `application_events` |
 | `GET /v1/applications/{id}/reflections` | none | `[Reflection]`, newest interview first. `404` for an unknown application | SELECT `interview_reflections` |
 | `POST /v1/applications/{id}/reflections` | `{ "event_id", "rating"?: 0–5, "asked"?, "how_it_went"?, "study"? }` (each text up to 4000 characters; at least a rating or one note). The event must be an `interview` planned for this application's job. | `201` Reflection (the event's title and start are copied in). `422` for a bad rating, an empty note, or an event that is not this job's interview. `409` if that interview already has a reflection | INSERT `interview_reflections` |
 | `PUT /v1/reflections/{id}` | `{ "rating"?, "asked"?, "how_it_went"?, "study"? }`; the interview cannot change | `200` Reflection. `404` unknown id | UPDATE `interview_reflections` |
@@ -483,6 +501,8 @@ The table stores values as text. The API converts them to JSON types.
 | `connectors.greenhouse.boards` | array of strings | `[]` | Yes |
 | `connectors.greenhouse.categories` | array of strings: industries the user is open to, `[]` for all | `[]` | No |
 | `search.schedules_paused` | string: `off`, `on` | `"off"` | No |
+| `search.schedules_resume_on` | string: a local date `YYYY-MM-DD`, or `""` | `""` | No. With `search.schedules_paused` on, checks stay paused until that day, then resume on their own (the first check after the day starts, so a laptop that slept through it resumes on wake). Empty means paused until turned off. Item 56 |
+| `search.schedules_away_summary` | string: JSON `{ resumed_at, total_runs, missed: [{ search_id, name, runs, due_since }] }`, or `""` | `""` | No. Written when schedules resume (by date or by hand) and some checks had come due while paused; the app shows it as "While you were away" and clears it on Dismiss or the next pause |
 | `automation.run_on_launch` | string: `off`, `on`. When `on`, every due saved search runs once when the app starts (at most 20 per launch). | `"off"` | No |
 | `intelligence.tailor` | string: `off`, `on`. When `on` (and learning is on), the on-device model reads a short profile of the person when it tailors. A remote provider never does, whatever this says. | `"on"` | No |
 | `intelligence.learning` | string: `off`, `on`. When `on`, the Intelligence page and startup learn from new jobs and applications. | `"on"` | No |

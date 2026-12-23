@@ -15,6 +15,7 @@
         <link rel="stylesheet" href="styles/intelligence.css" />
         <!--Preferences run before the first paint (they are tiny), so the bar, theme and motion settings are in place from the start and nothing jumps when the rest of the page arrives.-->
         <script src="js/prefs.js"></script>
+        <script src="js/quiet.js"></script>
         <link rel="stylesheet" href="styles/modes.css" />
     </head>
     <body spellcheck="false">
@@ -780,6 +781,11 @@
                             </div>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-lock">
+                            <h2 id="set-lock">App lock</h2>
+                            <div class="settings-card" id="app-lock-settings"></div>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-agents">
                             <h2 id="set-agents">Connected agents</h2>
                             <div class="settings-card">
@@ -1026,6 +1032,24 @@
                                         <p>Once per download.</p>
                                     </div>
                                     <input id="pref-notify-download" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <label for="pref-quiet-hours">Quiet hours</label>
+                                        <p>Hold notifications inside a daily window and send one digest when it ends. Times are on this computer's clock; the window may cross midnight.</p>
+                                        <div class="quiet-times">
+                                            <label>From <input id="pref-quiet-start" type="time"></label>
+                                            <label>Until <input id="pref-quiet-end" type="time"></label>
+                                        </div>
+                                    </div>
+                                    <input id="pref-quiet-hours" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Always notify, even in quiet hours</span>
+                                        <p>Tick the kinds that are urgent. Everything else waits for the digest.</p>
+                                        <div class="quiet-urgent" id="quiet-urgent" role="group" aria-label="Kinds that ignore quiet hours"></div>
+                                    </div>
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
@@ -1276,6 +1300,7 @@
         <script src="js/locales/de.js" defer></script>
         <script src="js/i18n-start.js" defer></script>
         <script src="js/ui.js" defer></script>
+        <script src="js/app-lock.js" defer></script>
         <script src="js/dom.js" defer></script>
         <script src="js/sankey.js" defer></script>
         <script src="js/posting-text.js" defer></script>
