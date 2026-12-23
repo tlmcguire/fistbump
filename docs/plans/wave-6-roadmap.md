@@ -212,16 +212,16 @@ Sealed intel backups and JSON export (item 38) ship. Add a "test my backup" that
 - [ ] A corrupt/partial export is reported as failed with the reason.
 - [ ] A good export round-trips with matching counts.
 
-### 61. Release hygiene: SBOM + dependency audit — effort M
+### 61. Release hygiene: SBOM + dependency audit — effort M — **shipped**
 Add a software bill of materials and a dependency audit to the release pipeline. Fits a privacy-positioned app that asks for trust.
 **Build**
-- [ ] Generate an SBOM for the Go and JS deps in CI.
-- [ ] Run a dependency vulnerability audit (`govulncheck` / `npm audit`) as a release gate.
-- [ ] Document the steps in `release-checklist.md`.
+- [x] Generate an SBOM for the Go and JS deps in CI.
+- [x] Run a dependency vulnerability audit (`govulncheck` / `npm audit`) as a release gate.
+- [x] Document the steps in `release-checklist.md`.
 **Acceptance**
-- [ ] A release cannot publish with an un-audited high-severity dependency.
-- [ ] The SBOM is produced and stored with the release artifacts.
-- [ ] The checklist step is reproducible on a clean machine.
+- [x] A release cannot publish with an un-audited high-severity dependency.
+- [x] The SBOM is produced and stored with the release artifacts.
+- [x] The checklist step is reproducible on a clean machine.
 
 ## Phase Q — Ecosystem, agent & engineering
 Make the extension surface and the agent surface real, and harden the test suite against network flakiness.
