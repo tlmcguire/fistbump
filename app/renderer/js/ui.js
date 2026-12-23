@@ -7,6 +7,27 @@ window.UI = (() => {
   //the stylesheets are switched off by the same .reduce-motion class.
   const motion = () => !root.classList.contains("reduce-motion");
 
+  //The one place that speaks to a screen reader. Two hidden live regions (polite, and assertive for errors that
+  //need interrupting) are made on first use and kept; the text is cleared and set a moment later so the same
+  //sentence said twice is still read twice. Callers pass the sentence already translated (I18n.t), once per event,
+  //never per token or per tick. The text stays for a few seconds, then clears, so browse mode does not re-read it.
+  const announcers = {};
+  const announce = (text, {assertive = false} = {}) => {
+    const key = assertive ? "assertive" : "polite";
+    let slot = announcers[key];
+    if (!slot || !slot.node.isConnected) {
+      const node = make("div", {class: "visually-hidden", role: assertive ? "alert" : "status", "aria-live": key, "aria-atomic": "true", "data-announcer": key, translate: "no"});
+      document.body.append(node);
+      slot = announcers[key] = {node, set: null, clear: null};
+    }
+    clearTimeout(slot.set);
+    clearTimeout(slot.clear);
+    slot.node.textContent = "";
+    if (!text) return;
+    slot.set = setTimeout(() => { slot.node.textContent = text; }, 30);
+    slot.clear = setTimeout(() => { slot.node.textContent = ""; }, 12000);
+  };
+
   //Icon gestures play via CSS on active nav/tab selection; avoid firing hover animations on every button
   //across the window, which causes subpixel text jitter in WebKit.
 
@@ -305,5 +326,5 @@ window.UI = (() => {
     return {dismiss};
   };
 
-  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, moment, undoable};
+  return {motion, announce, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, moment, undoable};
 })();
