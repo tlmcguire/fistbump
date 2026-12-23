@@ -382,6 +382,9 @@
       analyze: (body) => call('cost:analyze', body),
       compare: (body) => call('cost:compare', body),
     },
+    item123: {
+      run: (body) => call('item123:run', body),
+    },
 
     models: {
       list: () => call('models:list'),
