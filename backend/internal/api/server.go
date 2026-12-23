@@ -18,6 +18,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/analyze"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/ats"
+	"github.com/tlmcguire/fistbump/backend/internal/connectors/discover"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -102,6 +103,9 @@ type Server struct {
 	pluginStatsMu     sync.Mutex
 	pluginStats       map[string]plugins.Stat
 	webHTTP           *http.Client
+	// discoverVerify and discoverHTTP let tests stand in for the board readers and the careers page fetch.
+	discoverVerify discover.Verifier
+	discoverHTTP   *http.Client
 	// The newer ATS readers, the aggregator feeds and the person's own keys for them (sources.go). Keys stay in memory.
 	sourcesMu  sync.RWMutex
 	atsClients map[string]*ats.Client
@@ -166,6 +170,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/catalog/alerts/import", s.importDesktopAlert},
 		{"POST /v1/catalog/{id}/save", s.catalogSave},
 		{"POST /v1/connectors/watchlist", s.agentWatchBoard},
+		{"POST /v1/connectors/discover", s.connectorsDiscover},
 		{"GET /v1/connectors", s.connectorList},
 		{"POST /v1/connectors/greenhouse/fetch", s.greenhouseFetch},
 		{"GET /v1/connectors/search/progress", s.searchProgress},

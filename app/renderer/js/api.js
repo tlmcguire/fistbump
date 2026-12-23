@@ -130,6 +130,8 @@ window.FistBumpAPI = {
   //handles job management in phase 4
   window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "disable"]);
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
+  //item 88: find which ATS a company uses; it only reads, the person confirms before anything is added
+  window.FistBumpAPI.discoverBoard = body => window.FistBumpAPI.request(() => window.api.connectors.discover(body));
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
     "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare"]);

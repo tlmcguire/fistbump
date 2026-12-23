@@ -75,6 +75,7 @@ function routeRequest(channel, args) {
   };
   const map = {
     'connectors:list': () => ['GET', '/v1/connectors'],
+    'connectors:discover': () => ['POST', '/v1/connectors/discover', a0],
     'connectors:location-radius': () => ['POST', '/v1/connectors/location-radius', a0],
     'connectors:categories': () => ['GET', '/v1/connectors/greenhouse/categories'],
     'resume:get': () => ['GET', '/v1/resume'],
@@ -271,7 +272,7 @@ const CLIENT_SHIM = `
     agents: group('agents', { list: 0, create: 0, updateScopes: 0, approvals: 0, approvalCount: 0, activity: 0, decide: 0 }),
     plugins: group('plugins', { list: 0, catalog: 0, install: 0, toggle: 0, remove: 0 }),
     sources: group('sources', { status: 0, test: 0, setKeys: 0 }),
-    connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
+    connectors: group('connectors', { link: 0, posting: 0, search: 0, suggest: 0, progress: 0, list: 0, categories: 0, locationRadius: 'connectors:location-radius', discover: 0, logo: 0, cancelSearch: 'connectors:cancel-search', import: 0 }),
     catalog: group('catalog', { collections: 0, previewAlert: 0, importAlert: 0 }),
     searchProfiles: group('searchProfiles', { list: 0, create: 0, update: 0, delete: 0 }),
     savedSearches: group('savedSearches', { shortlist: 0, shortlistRule: 0, shortlistPreview: 0, shortlistDismiss: 0, schedules: 0, schedule: 0, runSchedule: 0, history: 0, setSchedule: 0, list: 0, create: 0, update: 0, rules: 0, markSeen: 0, delete: 0 }),

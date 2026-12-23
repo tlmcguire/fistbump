@@ -815,6 +815,10 @@ pub fn route_for_channel(
             )),
             None => Err(bad("Invalid employer board.")),
         },
+        "connectors:discover" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/connectors/discover".into(), Some(body.clone()))),
+            None => Err(bad("Enter a company name or a careers page address.")),
+        },
         "connectors:location-radius" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/connectors/location-radius".into(), Some(body.clone()))),
             None => Err(bad("Invalid location radius request")),

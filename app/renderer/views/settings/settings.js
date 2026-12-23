@@ -818,6 +818,11 @@ window.Settings = {
       }
     };
     window.addEventListener("fistbump:watchlist", showWatchlist);
+    $("watchlist-find")?.addEventListener("click", () => {
+      const text = ($("watchlist-input")?.value || "").trim();
+      const address = window.BoardFinder?.looksLikeAddress(text);
+      window.BoardFinder?.open({company: address ? "" : text, url: address ? text : ""});
+    });
     $("watchlist-add")?.addEventListener("click", async () => {
       const input = $("watchlist-input");
       const parsed = parseBoardEntry(input?.value);
