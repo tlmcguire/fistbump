@@ -362,6 +362,8 @@
       unarchive: (id) => call('applications:unarchive', id),
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
       importCSV: body => call('applications:import', body),
+      emailSuggestion: body => call('applications:emailSuggestion', body),
+      emailStage: (id, body) => call('applications:emailStage', id, body),
     },
 
     plugins: {
