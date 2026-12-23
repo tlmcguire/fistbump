@@ -193,7 +193,9 @@
 
       //Changing the job: the old job's page goes at once, so it is never seen beside the new one, then the
       //rounds, the review and the sidebar are loaded together and drawn in one go.
+      let swaps = 0;          //how often the page was swapped, so the first draw can tell it has been overtaken
       const swapJob = async () => {
+        swaps++;
         stopPolling();
         releasePdf();
         cards = [];
@@ -1700,15 +1702,17 @@
                 if (guess) { s.state = guess; paint(); play(node, "decided", 500); drawBar(); keepFocus(node, next >= 0, lastOne); }
                 const r = await attempt(fn);
                 delete node.dataset.busy;
+                //An edit opened while this was saving keeps its box and its focus; Save or Cancel repaints the card.
+                const editing = () => Boolean(node.querySelector("textarea"));
                 if (!r) {
-                  if (before) { Object.assign(s, before); paint(); drawBar(); keepFocus(node, next >= 0, false); speak(T("Could not save. {0} was put back.", label === "Accept" ? T("Accept") : T("Reject")), true); }
+                  if (before) { Object.assign(s, before); if (!editing()) { paint(); keepFocus(node, next >= 0, false); } drawBar(); speak(T("Could not save. {0} was put back.", label === "Accept" ? T("Accept") : T("Reject")), true); }
                   return;
                 }
                 Object.assign(s, r.value);
-                paint();
+                if (!editing()) paint();
                 if (!guess) play(node, "decided", 500);
                 drawBar();
-                keepFocus(node, next >= 0, lastOne);
+                if (!container.querySelector(".t3-note textarea")) keepFocus(node, next >= 0, lastOne);
                 speak(T(`${STATE[s.state]?.label || s.state}. {0} of {1} decided`, list.length - pending().length, list.length)
                   + (lastOne && !pending().length ? ` ${T("All decided. Build the tailored resume when you are ready.")}` : ""));
               },
@@ -2050,7 +2054,10 @@
         loadEngine();
       };
       drawBack();
-      loadPickers().then(() => swapJob());
+      //A job opened while the pickers load is drawn by sync. Drawing it again here would replace the cards under
+      //the person's hands, losing the selected card or an open edit.
+      const swapsAtMount = swaps;
+      loadPickers().then(() => { if (swaps === swapsAtMount) swapJob(); });
       loadEngine();
       return sync;
     },

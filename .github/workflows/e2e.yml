@@ -2,7 +2,7 @@ name: End-to-end
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*', 'phase-*']
   pull_request:
   workflow_dispatch:
@@ -17,7 +17,8 @@ concurrency:
 jobs:
   e2e:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    # The suite takes about 10 minutes on a good runner; a slow one has passed 15.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

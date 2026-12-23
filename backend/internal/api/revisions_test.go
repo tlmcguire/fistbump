@@ -47,6 +47,8 @@ func newRoundServer(t *testing.T, engines ai.Engines) *Server {
 	t.Cleanup(func() { conn.Close() })
 	s := New(Config{DB: conn, Greenhouse: &fakeFetcher{}, Token: testToken, Version: "test", Engines: engines})
 	s.parse, s.analyze = fakeParse, fakeAnalyze
+	// Cleanups run last-first: rounds finish before the database closes and TempDir is removed.
+	t.Cleanup(s.rounds.stop)
 	return s
 }
 

@@ -26,6 +26,7 @@ type roundRunner struct {
 	fail    func(id int64, err error) // marks a revision failed
 	mu      sync.Mutex
 	cancels map[int64]context.CancelFunc
+	running sync.WaitGroup
 	slot    chan struct{} // holds one token while a round runs
 }
 
@@ -47,7 +48,9 @@ func (rr *roundRunner) start(id int64, round func(ctx context.Context) error) {
 	rr.cancels[id] = cancel
 	rr.mu.Unlock()
 
+	rr.running.Add(1)
 	go func() {
+		defer rr.running.Done()
 		defer func() {
 			if v := recover(); v != nil {
 				slog.Error("suggestion round panicked", "revision", id, "panic", v)
@@ -70,6 +73,16 @@ func (rr *roundRunner) start(id int64, round func(ctx context.Context) error) {
 			rr.fail(id, err)
 		}
 	}()
+}
+
+// stop cancels every queued or running round and waits for their goroutines to finish.
+func (rr *roundRunner) stop() {
+	rr.mu.Lock()
+	for _, cancel := range rr.cancels {
+		cancel()
+	}
+	rr.mu.Unlock()
+	rr.running.Wait()
 }
 
 // cancel stops a queued or running round. It does nothing for a round that is not in progress.

@@ -1,9 +1,10 @@
 name: Go
 
 on:
-  # CI runs on every push and every pull request, and on a version tag (v0.2.0).
+  # CI runs on every pull request, on pushes to main, and on a version tag (v0.2.0). A branch with a pull
+  # request open would otherwise run everything twice.
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*', 'phase-*']
   pull_request:
   # Run it by hand from the Actions tab, or: gh workflow run <file> --ref <branch>
