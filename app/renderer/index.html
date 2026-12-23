@@ -1070,6 +1070,24 @@
                                     </div>
                                     <input id="pref-notify-download" type="checkbox" class="switch" role="switch">
                                 </div>
+                                <div class="setting setting-stack" id="notify-routing-setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label" id="notify-routing-label">How each notification arrives</span>
+                                        <p>Right away, held for one daily digest, or off. A kind also needs its own switch above. Until you change a row, everything arrives right away with no sound.</p>
+                                    </div>
+                                    <table class="notify-routing" aria-labelledby="notify-routing-label">
+                                        <thead>
+                                            <tr><th scope="col">Notification</th><th scope="col" id="notify-col-mode">Delivery</th><th scope="col" id="notify-col-sound">Sound</th></tr>
+                                        </thead>
+                                        <tbody id="notify-routing-rows"></tbody>
+                                    </table>
+                                    <div class="notify-routing-foot">
+                                        <label for="notify-digest-at">Digest time</label>
+                                        <input id="notify-digest-at" type="time" value="09:00" required>
+                                        <button type="button" id="notify-routing-reset" class="link-button">Reset to defaults</button>
+                                        <span id="notify-routing-status" class="desktop-problem" role="status" hidden></span>
+                                    </div>
+                                </div>
                                 <div class="setting">
                                     <div class="setting-text">
                                         <label for="pref-quiet-hours">Quiet hours</label>
@@ -1376,6 +1394,7 @@
         <script src="views/settings/approvals.js" defer></script>
         <script src="views/settings/plugins.js" defer></script>
         <script src="js/app.js" defer></script>
+        <script src="js/notify-routing.js" defer></script>
         <script src="js/desktop.js" defer></script>
         <script src="js/menustrip.js" defer></script>
         <script src="js/context-menu.js" defer></script>

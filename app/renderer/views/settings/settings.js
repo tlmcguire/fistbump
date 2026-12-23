@@ -516,6 +516,70 @@ window.Settings = {
         window.FistBumpAPI.request(() => window.api.desktop.requestPermission()).catch(() => {});
       });
     }
+    // Item 81: one row per notification kind (window.NotifyRouting.KINDS), saved as one JSON setting.
+    const routing = window.NotifyRouting;
+    const routingRows = $("notify-routing-rows");
+    if (routing && routingRows && api?.settings) {
+      const routingStatus = $("notify-routing-status");
+      const digestAt = $("notify-digest-at");
+      let rules = routing.parseRules("");
+      const showRouting = () => {
+        routingRows.replaceChildren();
+        for (const kind of routing.KINDS) {
+          const rule = routing.ruleFor(rules, kind.id);
+          const tr = document.createElement("tr");
+          const name = document.createElement("th");
+          name.scope = "row";
+          name.id = `notify-row-${kind.id}`;
+          name.textContent = kind.label;
+          const modeCell = document.createElement("td");
+          const select = document.createElement("select");
+          select.id = `notify-mode-${kind.id}`;
+          select.setAttribute("aria-labelledby", `notify-row-${kind.id} notify-col-mode`);
+          for (const [value, text] of [["immediate", "Right away"], ["digest", "In the daily digest"], ["off", "Off"]]) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = text;
+            select.append(option);
+          }
+          select.value = rule.mode;
+          const soundCell = document.createElement("td");
+          const sound = document.createElement("input");
+          sound.type = "checkbox";
+          sound.id = `notify-sound-${kind.id}`;
+          sound.setAttribute("aria-labelledby", `notify-row-${kind.id} notify-col-sound`);
+          sound.checked = rule.sound;
+          sound.disabled = rule.mode === "off";
+          const change = () => saveRouting({...rules, kinds: {...rules.kinds, [kind.id]: {mode: select.value, sound: sound.checked}}});
+          select.addEventListener("change", change);
+          sound.addEventListener("change", change);
+          modeCell.append(select);
+          soundCell.append(sound);
+          tr.append(name, modeCell, soundCell);
+          routingRows.append(tr);
+        }
+        digestAt.value = rules.digestAt;
+      };
+      const saveRouting = async next => {
+        const text = routing.serializeRules(next);
+        try {
+          await window.FistBumpAPI.request(() => api.settings.put({"notifications.routing": text}));
+          rules = routing.parseRules(text);
+          routingStatus.hidden = true;
+          window.Desktop?.reloadRouting?.();
+        } catch (error) {
+          routingStatus.textContent = error.message;
+          routingStatus.hidden = false;
+        }
+        showRouting();
+      };
+      digestAt.addEventListener("change", () => { if (digestAt.validity.valid && digestAt.value) saveRouting({...rules, digestAt: digestAt.value}); else digestAt.value = rules.digestAt; });
+      $("notify-routing-reset").addEventListener("click", () => saveRouting(routing.parseRules("")));
+      window.FistBumpAPI.request(() => api.settings.get()).then(values => {
+        rules = routing.parseRules(values["notifications.routing"] || "");
+        showRouting();
+      }).catch(() => showRouting());
+    }
     // A test notification proves the whole path (permission, shell, OS) without waiting for a match.
     document.getElementById("pref-notify-test")?.addEventListener("click", async () => {
       const status = document.getElementById("notify-test-status");
@@ -1650,7 +1714,7 @@ window.Settings = {
           // Item 15: one notification per download, deduped by its id.
           window.Desktop?.notifyOnce?.("notifyDownloadFinished", "Model downloaded",
             `${finished?.name || "The model"} is ready to use.`,
-            finished?.downloadId ? `download:${finished.downloadId}` : null);
+            finished?.downloadId ? `download:${finished.downloadId}` : null, "model-download");
         } else if (status.state === "failed") aiStatus(status.error || "The download failed.", true);
         else aiStatus("Download cancelled.");
         await showModels();
