@@ -171,7 +171,7 @@ Both ideas below were promoted together as item 66, [scam and sketchy-gig red fl
 
 ### Brainstorm round 2 (December 2026, second code-read against v0.10.0)
 A follow-up pass after the Wave 6 planning; these complement items 44–64 rather than repeat them. Not numbered and not planned yet — promoting one gives it the next item number (66+) and a plan file under `plans/`. Same positioning: local-first, deterministic-first, opt-in AI, no listing scraping.
-- **Pay-vs-market chip** — on job detail, show "this pay is X% below/above market for your area" using the local `cost` package data already shipped; deterministic, no model.
+- **Pay-vs-market chip** — on job detail, show "this pay is X% below/above market for your area" using the local `cost` package data already shipped; deterministic, no model. **Promoted as item 73** — see [plans/73-pay-vs-market-chip.md](plans/73-pay-vs-market-chip.md).
 - **Commute / hybrid-fit filter** — filter results by real commute time from home and hybrid-days fit, built on the `places` package.
 - **Master bullet bank** — save strong bullets per skill/achievement and reuse them when tailoring; a deterministic suggestion source alongside the AI drafts.
 - **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table. **Promoted as item 72** — plan: [72-duplicate-application-guard](plans/72-duplicate-application-guard.md).

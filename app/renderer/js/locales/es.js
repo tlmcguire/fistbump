@@ -935,6 +935,11 @@ window.I18n.add("es", {
   "They want to meet you. The tracker has practice questions for it.": "Quieren conocerte. El seguimiento tiene preguntas de práctica.",
   "An offer": "Una oferta",
   "You earned this one. Take your time deciding.": "Te lo has ganado. Tómate tu tiempo para decidir.",
+  "{0}% above market": "{0}% por encima del mercado",
+  "{0}% below market": "{0}% por debajo del mercado",
+  "At market": "En línea con el mercado",
+  "estimate": "estimación",
+  "Estimate, not a quote. Posted midpoint {0} against a market midpoint of {1} for {2} in {3}. Source: {4}, data from {5}.": "Estimación, no una cotización. Punto medio publicado {0} frente a un punto medio de mercado de {1} para {2} en {3}. Fuente: {4}, datos de {5}.",
   // tracker stage board (item 75)
   "Table": "Tabla",
   "Board": "Tablero",

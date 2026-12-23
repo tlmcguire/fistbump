@@ -927,6 +927,11 @@ window.I18n.add("fr", {
   "They want to meet you. The tracker has practice questions for it.": "Ils veulent vous rencontrer. Le suivi a des questions d’entraînement.",
   "An offer": "Une offre",
   "You earned this one. Take your time deciding.": "Vous l’avez mérité. Prenez le temps de décider.",
+  "{0}% above market": "{0} % au-dessus du marché",
+  "{0}% below market": "{0} % en dessous du marché",
+  "At market": "Au niveau du marché",
+  "estimate": "estimation",
+  "Estimate, not a quote. Posted midpoint {0} against a market midpoint of {1} for {2} in {3}. Source: {4}, data from {5}.": "Estimation, pas un devis. Milieu publié {0} contre un milieu de marché de {1} pour {2} à {3}. Source : {4}, données de {5}.",
   // tracker stage board (item 75)
   "Table": "Tableau",
   "Board": "Kanban",
