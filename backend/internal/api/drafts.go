@@ -170,6 +170,16 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 			usedEngine = ai.EngineRules
 		}
 	}
+	// The prep pack carries the user's own notes from earlier interviews at this company (item 49).
+	if kind == "interview_prep" && instruction == "" && usedEngine != "" {
+		if job, err := s.store.GetJob(r.Context(), jobID); err == nil {
+			if past, err := s.store.ListCompanyReflections(r.Context(), job.CompanyName, 8); err == nil {
+				if section := reflectionsSection(past); section != "" {
+					content = strings.TrimSpace(content) + "\n\n" + section
+				}
+			}
+		}
+	}
 	// These are short emails: generated output over the cap is rejected, not silently trimmed.
 	if usedEngine != "" && isEmailKind && len(strings.Fields(content)) > 150 {
 		return validationError("content", "Short-email drafts must stay under 150 words — trim the draft and try again")

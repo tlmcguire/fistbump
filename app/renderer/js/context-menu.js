@@ -23,7 +23,7 @@ window.ContextMenu = (() => {
     opener = null;
   }
 
-  // items: {label, run, disabled, danger, check, hint} | {heading} | "-"
+  // items: {label, run, icon (a short glyph), disabled, danger, check, hint (shortcut)} | {heading} | "-"
   function open(x, y, items) {
     close(false);
     const list = items.filter(Boolean);
@@ -37,7 +37,7 @@ window.ContextMenu = (() => {
       if (it.check != null) b.setAttribute("aria-checked", String(Boolean(it.check)));
       if (it.disabled) b.disabled = true;
       if (it.danger) b.classList.add("danger");
-      b.append(el("span", {class: "menustrip-tick", "aria-hidden": "true"}, it.check ? "✓" : ""), el("span", {class: "menustrip-label"}, it.label));
+      b.append(el("span", {class: "menustrip-tick", "aria-hidden": "true"}, it.check ? "✓" : (it.icon || "")), el("span", {class: "menustrip-label"}, it.label));
       if (it.hint) b.append(el("kbd", {}, it.hint));
       b.addEventListener("click", () => { const back = opener; close(false); back?.focus?.(); it.run?.(); });
       b.addEventListener("mousemove", () => { if (!b.disabled && document.activeElement !== b) b.focus(); });
@@ -95,6 +95,7 @@ window.ContextMenu = (() => {
       ...(select ? STAGES.map(s => ({label: s, check: select.value === s, run: () => { select.value = s; select.dispatchEvent(new Event("change", {bubbles: true})); }})) : []),
       "-",
       {label: "Copy Title and Company", run: () => clipboard([title, company].filter(Boolean).join(" at "))},
+      {label: "Copy Company", run: () => clipboard(company), disabled: !company},
       archive ? {label: /^un/i.test(archive.getAttribute("aria-label")) ? "Unarchive" : "Archive", run: () => archive.click()} : null,
       {label: "Delete…", danger: true, run: () => click(tr, ".tr3-danger"), disabled: !tr.querySelector(".tr3-danger")},
     ];
@@ -104,11 +105,14 @@ window.ContextMenu = (() => {
     const title = node.querySelector(".jl3-main b")?.textContent?.trim() || "";
     const company = node.querySelector(".jl3-main .ink-2")?.textContent?.trim() || "";
     const moves = [...node.querySelectorAll(".jl3-moves button")];
+    const url = /^https?:\/\//i.test(node.dataset.url || "") ? node.dataset.url : "";
     return [
       {label: "Open Job", run: () => click(node, ".jl3-card-open, .jl3-open")},
+      url ? {label: "Open Posting in Browser", run: () => (window.api?.openReleases ? window.api.openReleases(url) : window.open(url, "_blank", "noopener"))} : null,
       ...(moves.length ? ["-", ...moves.map(b => ({label: b.getAttribute("aria-label") || b.title || "Move", run: () => b.click()}))] : []),
       "-",
       {label: "Copy Title and Company", run: () => clipboard([title, company.split(" · ")[0]].filter(Boolean).join(" at "))},
+      url ? {label: "Copy Link", run: () => clipboard(url)} : null,
     ];
   };
 

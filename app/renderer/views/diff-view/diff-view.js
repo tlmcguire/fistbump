@@ -1826,6 +1826,21 @@
           }
         });
 
+        const textExports = [["md", "Markdown", "Save the tailored resume as Markdown, to keep editing elsewhere"], ["html", "HTML", "Save the tailored resume as a web page that opens in any browser"]].map(([format, label, title]) => {
+          const button = el("button", {type: "button", title}, label);
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+            exportNote.replaceChildren();
+            const r = await attempt(() => api.tailored.export(t.value.id, format, styleSelect.value));
+            button.disabled = false;
+            if (r?.value?.saved) {
+              exportNote.replaceChildren(el("div", {class: "exported"}, savedNote(r.value.path)));
+              play(exportNote, "enter", 500);
+            }
+          });
+          return button;
+        });
+
         const exportPacket = el("button", {type: "button", title: "Save the reviewed PDF and DOCX, listing and latest drafts as a ZIP"}, "Export packet");
         exportPacket.addEventListener("click", async () => {
           exportPacket.disabled = true;
@@ -1925,6 +1940,7 @@
               styleSelect,
               exportButton,
               exportDocxButton,
+              ...textExports,
               exportPacket,
               trackButton,
               el("button", {type: "button", onclick: () => { tailoredId = null; drawRounds(); drawBody(); }}, t.value.revision_id ? "Back to suggestions" : "Close"),
