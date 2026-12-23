@@ -128,34 +128,8 @@ func (s *Server) agentConnectionDelete(w http.ResponseWriter, r *http.Request) e
 }
 
 func (s *Server) agentHandler(instance string) http.Handler {
-	mux := http.NewServeMux()
-	s.registerAgentWorkflow(mux)
-	mux.Handle("GET /v1/agent/status", s.agentAccess("", s.agentStatus))
-	mux.Handle("GET /v1/agent/sources", s.agentAccess("", s.agentListSources))
-	mux.Handle("POST /v1/agent/watchlist", s.agentAccess("automate", s.agentWatchBoard))
-	mux.Handle("POST /v1/agent/approvals/watch-board", s.agentAccess("review", s.agentProposeWatchBoard))
-	mux.Handle("POST /v1/agent/approvals/share-board", s.agentAccess("review", s.agentProposeShareBoard))
-	mux.Handle("POST /v1/agent/alerts/preview", s.agentAccess("", s.agentPreviewAlert))
-	mux.Handle("POST /v1/agent/search", s.agentAccess("", s.agentSearch))
-	mux.Handle("POST /v1/agent/source-jobs/get", s.agentAccess("", s.agentGetSourceJob))
-	mux.Handle("POST /v1/agent/source-jobs/save", s.agentAccess("automate", s.agentSaveSourceJob))
-	mux.Handle("POST /v1/agent/approvals/source-save", s.agentAccess("review", s.agentProposeSourceSave))
-	mux.Handle("GET /v1/agent/catalog/collections", s.agentAccess("", s.catalogCollectionList))
-	mux.Handle("POST /v1/agent/catalog/collections", s.agentAccess("automate", s.catalogCollectionPut))
-	mux.Handle("PUT /v1/agent/catalog/collections/{id}", s.agentAccess("automate", s.catalogCollectionPut))
-	mux.Handle("DELETE /v1/agent/catalog/collections/{id}", s.agentAccess("automate", s.catalogCollectionDelete))
-	mux.Handle("POST /v1/agent/catalog/collections/{id}/members", s.agentAccess("automate", s.catalogCollectionMembers))
-	mux.Handle("GET /v1/agent/catalog/{id}", s.agentAccess("", s.catalogGet))
-	mux.Handle("POST /v1/agent/catalog/import-batch", s.agentAccess("automate", s.agentCatalogImportBatch))
-	mux.Handle("POST /v1/agent/catalog/save-batch", s.agentAccess("automate", s.agentCatalogSaveBatch))
-	mux.Handle("POST /v1/agent/catalog", s.agentAccess("automate", s.catalogImport))
-	mux.Handle("POST /v1/agent/catalog/{id}/verify", s.agentAccess("automate", s.verifyCatalogJob))
-	mux.Handle("POST /v1/agent/catalog/{id}/save", s.agentAccess("automate", s.catalogSave))
-	mux.Handle("POST /v1/agent/approvals/import", s.agentAccess("review", s.agentProposeImport))
-	mux.Handle("POST /v1/agent/approvals/import-batch", s.agentAccess("review", s.agentProposeImportBatch))
-	mux.Handle("POST /v1/agent/approvals/save/{id}", s.agentAccess("review", s.agentProposeSave))
-	mux.Handle("POST /v1/agent/approvals/share/{id}", s.agentAccess("review", s.agentProposeShare))
-	mux.Handle("GET /v1/agent/approvals/{id}", s.agentAccess("", s.agentApprovalStatus))
+	mux := &agentRouter{ServeMux: http.NewServeMux()}
+	s.registerAgentRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		// The instance is an OS-private discovery value. Reject stale descriptors and browser
@@ -172,6 +146,62 @@ func (s *Server) agentHandler(instance string) http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// agentRouter is the agent mux plus the table of what each route requires, so a test can
+// check that every route is guarded.
+type agentRouter struct {
+	*http.ServeMux
+	routes []agentRouteInfo
+}
+
+type agentRouteInfo struct {
+	Pattern  string
+	Required string   // "", "review" or "automate": the connection mode the route needs
+	Scopes   []string // permissions the route needs on top of the mode
+}
+
+// agentRoute registers a route behind agentAccess and records what it requires.
+func (s *Server) agentRoute(mux *agentRouter, pattern, required string, action handlerFunc, scopes ...string) {
+	mux.Handle(pattern, s.agentAccess(required, action, scopes...))
+	mux.routes = append(mux.routes, agentRouteInfo{Pattern: pattern, Required: required, Scopes: scopes})
+}
+
+// agentRouteTable lists every agent route and what it requires.
+func (s *Server) agentRouteTable() []agentRouteInfo {
+	mux := &agentRouter{ServeMux: http.NewServeMux()}
+	s.registerAgentRoutes(mux)
+	return mux.routes
+}
+
+func (s *Server) registerAgentRoutes(mux *agentRouter) {
+	s.registerAgentWorkflow(mux)
+	s.agentRoute(mux, "GET /v1/agent/status", "", s.agentStatus)
+	s.agentRoute(mux, "GET /v1/agent/sources", "", s.agentListSources)
+	s.agentRoute(mux, "POST /v1/agent/watchlist", "automate", s.agentWatchBoard)
+	s.agentRoute(mux, "POST /v1/agent/approvals/watch-board", "review", s.agentProposeWatchBoard)
+	s.agentRoute(mux, "POST /v1/agent/approvals/share-board", "review", s.agentProposeShareBoard)
+	s.agentRoute(mux, "POST /v1/agent/alerts/preview", "", s.agentPreviewAlert)
+	s.agentRoute(mux, "POST /v1/agent/search", "", s.agentSearch)
+	s.agentRoute(mux, "POST /v1/agent/source-jobs/get", "", s.agentGetSourceJob)
+	s.agentRoute(mux, "POST /v1/agent/source-jobs/save", "automate", s.agentSaveSourceJob)
+	s.agentRoute(mux, "POST /v1/agent/approvals/source-save", "review", s.agentProposeSourceSave)
+	s.agentRoute(mux, "GET /v1/agent/catalog/collections", "", s.catalogCollectionList)
+	s.agentRoute(mux, "POST /v1/agent/catalog/collections", "automate", s.catalogCollectionPut)
+	s.agentRoute(mux, "PUT /v1/agent/catalog/collections/{id}", "automate", s.catalogCollectionPut)
+	s.agentRoute(mux, "DELETE /v1/agent/catalog/collections/{id}", "automate", s.catalogCollectionDelete)
+	s.agentRoute(mux, "POST /v1/agent/catalog/collections/{id}/members", "automate", s.catalogCollectionMembers)
+	s.agentRoute(mux, "GET /v1/agent/catalog/{id}", "", s.catalogGet)
+	s.agentRoute(mux, "POST /v1/agent/catalog/import-batch", "automate", s.agentCatalogImportBatch)
+	s.agentRoute(mux, "POST /v1/agent/catalog/save-batch", "automate", s.agentCatalogSaveBatch)
+	s.agentRoute(mux, "POST /v1/agent/catalog", "automate", s.catalogImport)
+	s.agentRoute(mux, "POST /v1/agent/catalog/{id}/verify", "automate", s.verifyCatalogJob)
+	s.agentRoute(mux, "POST /v1/agent/catalog/{id}/save", "automate", s.catalogSave)
+	s.agentRoute(mux, "POST /v1/agent/approvals/import", "review", s.agentProposeImport)
+	s.agentRoute(mux, "POST /v1/agent/approvals/import-batch", "review", s.agentProposeImportBatch)
+	s.agentRoute(mux, "POST /v1/agent/approvals/save/{id}", "review", s.agentProposeSave)
+	s.agentRoute(mux, "POST /v1/agent/approvals/share/{id}", "review", s.agentProposeShare)
+	s.agentRoute(mux, "GET /v1/agent/approvals/{id}", "", s.agentApprovalStatus)
 }
 
 type agentIdentityKey struct{}
@@ -196,6 +226,10 @@ func (s *Server) agentAccess(required string, action handlerFunc, scopes ...stri
 		}
 		if err != nil {
 			return storeError(err, "Agent connection")
+		}
+		// Last use is the last authenticated request, whatever it was allowed to do.
+		if identity.LastUsedAt == nil || *identity.LastUsedAt < time.Now().UTC().Add(-time.Minute).Format(time.RFC3339) {
+			_ = s.store.TouchAgentConnection(r.Context(), hash)
 		}
 		ctx := context.WithValue(r.Context(), agentIdentityKey{}, identity.ID)
 		ctx = context.WithValue(ctx, agentConnectionKey{}, identity)
@@ -223,12 +257,10 @@ func (s *Server) agentAccess(required string, action handlerFunc, scopes ...stri
 			return &apiError{Status: http.StatusForbidden, Code: "permission_denied", Message: "This connection cannot execute this action. Review-first connections can use the proposal tools."}
 		}
 		activity.Outcome = "Failed"
-		if identity.LastUsedAt == nil || *identity.LastUsedAt < time.Now().UTC().Add(-time.Minute).Format(time.RFC3339) {
-			_ = s.store.TouchAgentConnection(r.Context(), hash)
-		}
 		err = action(w, r.WithContext(ctx))
 		if err == nil {
 			activity.Outcome = "Completed"
+			s.publishAgentChange(r.Method, actionPattern)
 		}
 		return err
 	})
