@@ -30,7 +30,7 @@ var catalog = []Category{
 		ID: "data_infrastructure", Parent: ptr("technical"),
 		Boards: []Board{
 
-			{"matillion", "Matillion"}, {"tecton", "Tecton"},
+			{"matillion", "Matillion"},
 		},
 	},
 	{

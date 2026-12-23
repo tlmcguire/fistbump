@@ -626,10 +626,6 @@
           "website": "https://www.anaplan.com/"
         },
         {
-          "token": "apolloio",
-          "company": "Apollo.io"
-        },
-        {
           "token": "appdirect",
           "company": "AppDirect",
           "website": "https://www.appdirect.com/"
@@ -1459,11 +1455,6 @@
           "website": "https://www.a-lign.com/"
         },
         {
-          "token": "abnormalsecurity",
-          "company": "Abnormal Security",
-          "website": "https://abnormal.ai/"
-        },
-        {
           "token": "apiiro",
           "company": "Apiiro",
           "website": "https://apiiro.com/"
@@ -1526,11 +1517,6 @@
           "token": "connectwise",
           "company": "ConnectWise",
           "website": "https://www.connectwise.com/"
-        },
-        {
-          "token": "cribl",
-          "company": "Cribl",
-          "website": "https://cribl.io/"
         },
         {
           "token": "cymulate",
@@ -3035,11 +3021,6 @@
           "website": "https://www.bankrate.com/"
         },
         {
-          "token": "baubap",
-          "company": "Baubap",
-          "website": "https://www.baubap.com/"
-        },
-        {
           "token": "betterment",
           "company": "Betterment",
           "website": "https://www.betterment.com/"
@@ -3103,11 +3084,6 @@
         {
           "token": "digitalcurrencygroup",
           "company": "Digital Currency Group"
-        },
-        {
-          "token": "drivewealth",
-          "company": "DriveWealth",
-          "website": "https://www.drivewealth.com/"
         },
         {
           "token": "ebanx",
@@ -4045,11 +4021,6 @@
           "company": "Blue Star Families"
         },
         {
-          "token": "girleffect",
-          "company": "Girl Effect",
-          "website": "https://girleffect.org/"
-        },
-        {
           "token": "acluinternships",
           "company": "ACLU - Internships"
         },
@@ -4373,10 +4344,6 @@
           "website": "https://www.cloudbeds.com/"
         },
         {
-          "token": "getyourguide",
-          "company": "GetYourGuide"
-        },
-        {
           "token": "tripadvisor",
           "company": "Tripadvisor"
         },
@@ -4490,11 +4457,6 @@
           "token": "aftership",
           "company": "AfterShip",
           "website": "https://www.aftership.com/"
-        },
-        {
-          "token": "auctane",
-          "company": "Auctane",
-          "website": "https://amazingauctane.com/"
         },
         {
           "token": "alvys",
