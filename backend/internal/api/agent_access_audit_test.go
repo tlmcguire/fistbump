@@ -17,6 +17,9 @@ import (
 // that needs no permission must be added here on purpose.
 var agentRoutesOpenByDesign = map[string]bool{
 	"GET /v1/agent/status":              true,
+	"GET /v1/agent/lock":                true,
+	"POST /v1/agent/lock/unlock":        true,
+	"POST /v1/agent/lock/lock":          true,
 	"GET /v1/agent/sources":             true,
 	"POST /v1/agent/alerts/preview":     true,
 	"POST /v1/agent/search":             true,
