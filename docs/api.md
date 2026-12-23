@@ -134,7 +134,7 @@ Validation: `end_date` must not precede `start_date`. `gpa` is between 0 and 5. 
 | `POST /v1/resume/import/apply` | `{ "draft": {...}, "replace": false, "save_copy"?: { "version_label", "content" } }` | Same as `GET /v1/resume`. Empty draft fields keep current values. `replace` deletes existing experience and education first. `422` names the bad entry with `details.experience_index` or `details.education_index`. | UPSERT `profile`, INSERT `experiences`, `education`, optionally `resumes` |
 | `POST /v1/resume/summary` | `{ "engine"?: "auto" }` | `{ "summary", "engine" }`. A draft summary for review; not saved. Rules fallback: latest title, years, top skills. | Reads master tables |
 | `GET /v1/resume/preview` | none | `{ "markdown" }` rendered master resume | Reads master tables |
-| `POST /v1/resume/export` | `{ "format": "pdf" }` or `"md"` | Raw bytes with `Content-Disposition` | Reads master tables |
+| `POST /v1/resume/export` | `{ "format": "pdf" }`, `"docx"`, `"md"` or `"html"` (`style` optional). `html` is one standalone page with the style's font and accent colour, no scripts and no external loads (item 55) | Raw bytes with `Content-Disposition` | Reads master tables |
 
 ## Saved resumes (`resume.go`)
 
@@ -250,7 +250,7 @@ Generation runs in the background. The UI polls `GET /v1/revisions/{id}` until `
 | `GET /v1/tailored-resumes` | Query: `job_id` | `[TailoredResume]` without `content` and `base_content` | SELECT `tailored_resumes` |
 | `GET /v1/tailored-resumes/{id}` | none | TailoredResume | SELECT `tailored_resumes` |
 | `GET /v1/tailored-resumes/{id}/diff` | none | `{ "hunks": [{ "section", "heading", "target_id", "status": "unchanged\|changed\|added\|removed", "before", "after", "words": [{ "op": "eq\|add\|del", "text" }] }] }` | SELECT `tailored_resumes`. Compares `base_content` with `content`. Computed in `diff`, not stored. |
-| `POST /v1/tailored-resumes/{id}/export` | `{ "format": "pdf" }` or `"md"` | Raw bytes. `Content-Type: application/pdf` or `text/markdown`, plus `Content-Disposition: attachment; filename="..."`. | SELECT `tailored_resumes`. No writes. |
+| `POST /v1/tailored-resumes/{id}/export` | `{ "format": "pdf" }`, `"docx"`, `"md"` or `"html"` | Raw bytes. `Content-Type: application/pdf`, `text/markdown` or `text/html`, plus `Content-Disposition: attachment; filename="..."`. | SELECT `tailored_resumes`. No writes. |
 | `DELETE /v1/tailored-resumes/{id}` | none | `204`. Applications that used it keep their rows with `tailored_resume_id` set to `null`. | DELETE `tailored_resumes` |
 
 Final text per suggestion: `edited_text` if `state` is `edited`, `proposed_text` if `accepted`, `original_text` if `rejected`. The base is the `resumes.content` of the revision's `base_resume_id`, or the rendered master resume when that is `null`. `content` is stored in full.
