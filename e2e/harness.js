@@ -191,6 +191,8 @@ function routeRequest(channel, args) {
     'events:create': () => ['POST', '/v1/events', a0],
     'events:update': () => ['PUT', `/v1/events/${a0}`, a1],
     'events:delete': () => ['DELETE', `/v1/events/${a0}`],
+    'events:previewIcs': () => ['POST', '/v1/calendar/import/preview', a0],
+    'events:applyIcs': () => ['POST', '/v1/calendar/import/apply', a0],
     'drafts:list': () => ['GET', `/v1/jobs/${a0}/drafts`],
     'drafts:create': () => ['POST', `/v1/jobs/${a0}/drafts`, a1 || {}],
     'drafts:update': () => ['PUT', `/v1/jobs/${a0}/drafts/${a1}`, a2 || {}],
@@ -278,7 +280,7 @@ const CLIENT_SHIM = `
     shell: group('shell', { showItem: 0 }),
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
-    events: group('events', { list: 0, create: 0, update: 0, delete: 0 }),
+    events: group('events', { list: 0, create: 0, update: 0, delete: 0, previewIcs: 0, applyIcs: 0 }),
     reflections: group('reflections', { list: 0, create: 0, update: 0, delete: 0 }),
     calendar: {
       feeds: async () => ({ count: window.__feeds ? 1 : 0 }),

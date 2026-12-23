@@ -1012,6 +1012,14 @@ pub fn route_for_channel(
             (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/events/{id}"), Some(body.clone()))),
             _ => Err(bad("Invalid plan")),
         },
+        "events:previewIcs" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/calendar/import/preview".into(), Some(body.clone()))),
+            None => Err(bad("Expected the calendar file text.")),
+        },
+        "events:applyIcs" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/calendar/import/apply".into(), Some(body.clone()))),
+            None => Err(bad("Expected the calendar import decisions.")),
+        },
         "events:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/events/{id}"), None)),
             None => Err(bad("Invalid plan id")),

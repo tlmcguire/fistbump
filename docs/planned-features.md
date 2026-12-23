@@ -162,6 +162,8 @@ Both ideas below were promoted together as item 66, [scam and sketchy-gig red fl
 
 ### Platform & power users
 - **MCP server** — shipped on `main`: a local MCP server (`backend/internal/agent/`) exposing jobs/tracker/resume data, plus the Connected Agents settings view. Remaining work (committed-change refresh + scope-grant audit) is planned as item 64 in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).
+- **Headless CLI** — `fistbump search / save / export` over the same backend for scripting.
+- **Calendar invite import** — `.ics` import of interview invites → auto tracker entries (export is shipped). **Promoted as item 77** — see [plans/77-calendar-invite-import.md](plans/77-calendar-invite-import.md).
 - **Headless CLI** — `fistbump search / save / export` over the same backend for scripting. *Promoted as item 87 — see [plans/87-headless-cli.md](plans/87-headless-cli.md).*
 - **Calendar invite import** — `.ics` import of interview invites → auto tracker entries (export is shipped).
 - **LinkedIn data-export import** — JSON import complementing CSV import (36).

@@ -264,6 +264,7 @@
   const DROP_HINTS = [
     [/^(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text)$/, "Drop to import your resume", "resume"],
     [/^message\/rfc822$/, "Drop to import job alerts", "find"],
+    [/^text\/calendar$/, "Drop to import a calendar invite", "calendar"],
     [/^text\//, "Drop to paste a job posting", "paste"],
   ];
   let veil = null;
@@ -312,6 +313,9 @@
       event.preventDefault();
       window.App.openTab("tab-find");
       window.AlertImport.open(file);
+    } else if (ext === "ics") {
+      event.preventDefault();
+      window.IcsImport.open(file);
     } else if (RESUME.includes(ext)) {
       window.App.go("resume");
       //The resume view loads on demand; import once it is ready.

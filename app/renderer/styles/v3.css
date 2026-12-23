@@ -487,6 +487,13 @@
 .job-compare-table th:first-child { min-width: 112px; }
 .job-compare-table small { display: block; font-weight: 400; color: var(--ink-2); }
 .alert-import { width: min(670px, calc(100vw - 36px)); max-height: 85vh; overflow-y: auto; }
+.ics-import { width: min(670px, calc(100vw - 36px)); max-height: 85vh; overflow-y: auto; }
+.ics-import-items { max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+.ics-import-row { min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--rule); overflow-wrap: anywhere; display: grid; gap: 6px; }
+.ics-import-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ics-import-fields[hidden] { display: none; }
+.ics-import-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ics-import-tag { padding: 1px 8px; border: 1px solid var(--rule); border-radius: var(--radius-pill); font-size: var(--fs-small, 0.85em); }
 .alert-import-items { max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
 .alert-import-row { min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--rule); overflow-wrap: anywhere; }
 .alert-import-row a, .alert-import-row small { margin-inline: 6px; }
