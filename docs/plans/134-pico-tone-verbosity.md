@@ -1,6 +1,6 @@
 # 134. Pico tone & verbosity setting
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 134)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
@@ -22,16 +22,16 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Core
-- [ ] Implement the scope above on the shipped foundations.
-- [ ] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
+- [x] Implement the scope above on the shipped foundations.
+- [x] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
 
 ### Phase 2 — Surface + polish
-- [ ] Wire the renderer surface and i18n (de/fr/es) for new strings.
-- [ ] e2e test for the main user flow.
+- [x] Wire the renderer surface and i18n (de/fr/es) for new strings.
+- [x] e2e test for the main user flow.
 
 ## API / schema changes
 - PUT /v1/settings (pico verbosity)
 
 ## Acceptance criteria
-- [ ] Quiet suppresses non-essential Pico speech; lively restores all; setting persists.
-- [ ] `go test ./...`, `npm test` pass; e2e covers the main flow.
+- [x] Quiet suppresses non-essential Pico speech; lively restores all; setting persists.
+- [x] `go test ./...`, `npm test` pass; e2e covers the main flow.
