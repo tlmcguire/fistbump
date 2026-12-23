@@ -87,7 +87,7 @@ window.Settings = {
         plugins: ["plugins"],
         achievements: ["achievements"],
         calendar: ["calendar"],
-        data: ["privacy", "lock", "answers", "storage", "digest", "cleanup", "integrity"],
+        data: ["privacy", "lock", "answers", "outbound", "storage", "digest", "cleanup", "integrity"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -105,6 +105,7 @@ window.Settings = {
         "set-integrity": "integrity check repair corrupt damaged database health sqlite",
         "set-digest": "weekly review digest summary report progress momentum csv html",
         "set-answers": "application questions visa sponsorship availability why this company reusable answers library notes",
+        "set-outbound": "network outbound requests audit log privacy internet sent received hosts",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];
@@ -990,6 +991,107 @@ window.Settings = {
       window.JobParser?.resetForm?.();
       setStatus("history-status", "Search form cleared. Fistbump will open with it blank.", {cleaned: true});
     });
+
+    // ---------- What left my machine (item 69) ----------
+
+    // Each request that left this computer, grouped by where it went. Only the host, a coarse path,
+    // the purpose, the method, the answer and the byte counts are kept (see backend/internal/outbound).
+    const outboundStatus = text => setStatus("outbound-status", text);
+    const outboundBytes = bytes => (Number.isFinite(bytes) && bytes >= 0 ? formatBytes(bytes) : "\u2014");
+    const outboundTime = at => {
+      const date = new Date(at);
+      return Number.isNaN(date.getTime()) ? "" : date.toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
+    };
+    const outboundEl = (tag, text, className) => {
+      const el = document.createElement(tag);
+      if (text !== undefined) el.textContent = text;
+      if (className) el.className = className;
+      return el;
+    };
+
+    const outboundEntryRow = entry => {
+      const row = document.createElement("tr");
+      const answer = entry.failed ? (entry.status ? `Failed (${entry.status})` : "Failed") : String(entry.status || "");
+      const time = outboundEl("td");
+      time.append(outboundEl("time", outboundTime(entry.at)));
+      time.querySelector("time").dateTime = entry.at;
+      const request = outboundEl("td");
+      request.append(outboundEl("span", entry.method, "outbound-method"), " ", outboundEl("code", entry.path));
+      request.setAttribute("translate", "no");
+      row.append(time, outboundEl("td", entry.purpose), request, outboundEl("td", answer),
+        outboundEl("td", outboundBytes(entry.sent)), outboundEl("td", outboundBytes(entry.received)));
+      return row;
+    };
+
+    const outboundGroup = group => {
+      const details = outboundEl("details", undefined, "outbound-group");
+      const summary = document.createElement("summary");
+      const host = outboundEl("span", group.host, "outbound-host");
+      host.setAttribute("translate", "no");
+      const purposes = outboundEl("span", group.purposes.join(" · "), "outbound-purposes");
+      const count = group.count === 1 ? "1 request" : `${group.count} requests`;
+      const totals = outboundEl("span", `${count} · ${outboundBytes(group.sent)} sent · ${outboundBytes(group.received)} received`, "outbound-totals");
+      const last = outboundEl("span", `Last ${outboundTime(group.last_at)}`, "outbound-last");
+      summary.append(host, purposes, totals, last);
+      const table = document.createElement("table");
+      table.className = "outbound-table";
+      const head = document.createElement("tr");
+      for (const label of ["Time", "Purpose", "Request", "Answer", "Sent", "Received"]) head.append(outboundEl("th", label));
+      const thead = document.createElement("thead");
+      thead.append(head);
+      const tbody = document.createElement("tbody");
+      tbody.append(...group.entries.map(outboundEntryRow));
+      table.append(thead, tbody);
+      details.append(summary, table);
+      if (group.entries.length < group.count) {
+        details.append(outboundEl("p", `Showing the latest ${group.entries.length} of ${group.count}.`, "hint"));
+      }
+      return details;
+    };
+
+    const showOutbound = async () => {
+      const list = $("outbound-groups");
+      const summary = $("outbound-summary");
+      if (!api?.outbound) {
+        summary.textContent = "Available in the app.";
+        return;
+      }
+      let report;
+      try {
+        report = await api.outbound.list();
+      } catch (err) {
+        outboundStatus(err.message || "Could not read the log.");
+        return;
+      }
+      if (report?.error) {
+        outboundStatus(report.error.message);
+        return;
+      }
+      const groups = report.groups || [];
+      $("outbound-clear").disabled = groups.length === 0;
+      if (!groups.length) {
+        summary.textContent = "Nothing has left this computer since the log was last cleared.";
+        list.replaceChildren();
+        return;
+      }
+      summary.textContent = groups.length === 1
+        ? `${report.total} requests to 1 destination. The log keeps the latest ${report.limit}.`
+        : `${report.total} requests to ${groups.length} destinations. The log keeps the latest ${report.limit}.`;
+      list.replaceChildren(...groups.map(outboundGroup));
+    };
+
+    $("outbound-refresh").addEventListener("click", async () => {
+      outboundStatus("");
+      await showOutbound();
+    });
+    confirmFirst($("outbound-clear"), "Clear the log?", async () => {
+      const result = await api?.outbound?.clear();
+      if (result?.error) {
+        outboundStatus(result.error.message);
+        return;
+      }
+      outboundStatus("Log cleared.");
+    }, showOutbound);
 
     // ---------- Storage ----------
 
@@ -2069,6 +2171,7 @@ window.Settings = {
       showHistory();
       showStorage();
       showIntegrity();
+      showOutbound();
       showAi();
       showModels();
       window.Settings.digestRefresh?.();

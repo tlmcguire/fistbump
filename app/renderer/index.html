@@ -806,6 +806,25 @@
                             <div class="settings-card" id="answers-settings"></div>
                         </section>
 
+                        <section class="settings-group paper-adapt" aria-labelledby="set-outbound" data-settings-search-group>
+                            <h2 id="set-outbound">What left my machine</h2>
+                            <div class="settings-card">
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Requests sent from this computer</span>
+                                        <p>Where each request went, why, and how many bytes went each way. Fistbump never keeps the full address, keys, or what was sent.</p>
+                                        <p id="outbound-summary"></p>
+                                    </div>
+                                    <div class="setting-actions">
+                                        <button type="button" id="outbound-refresh">Refresh</button>
+                                        <button type="button" id="outbound-clear">Clear log</button>
+                                    </div>
+                                </div>
+                                <div id="outbound-groups" class="outbound-groups"></div>
+                                <p id="outbound-status" class="setting-status" role="status"></p>
+                            </div>
+                        </section>
+
                         <section class="settings-group paper-adapt" aria-labelledby="set-agents">
                             <h2 id="set-agents">Connected agents</h2>
                             <div class="settings-card">

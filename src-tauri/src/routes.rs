@@ -878,6 +878,9 @@ pub fn route_for_channel(
             Some(as_object(a0).cloned().unwrap_or_else(|| json!({}))),
         )),
         "storage:report" => Ok((Method::GET, "/v1/storage".into(), None)),
+        // Item 69: "What left my machine", the log of requests that left this computer.
+        "outbound:list" => Ok((Method::GET, "/v1/outbound-log".into(), None)),
+        "outbound:clear" => Ok((Method::DELETE, "/v1/outbound-log".into(), None)),
         "export:full" => Ok((Method::GET, "/v1/export/full".into(), None)),
         // Item 70: the database integrity check. A repair names one problem and must say confirm.
         "integrity:status" => Ok((Method::GET, "/v1/integrity".into(), None)),

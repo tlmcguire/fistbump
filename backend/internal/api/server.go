@@ -22,6 +22,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
 	"github.com/tlmcguire/fistbump/backend/internal/plugins"
 	"github.com/tlmcguire/fistbump/backend/internal/secure"
@@ -77,6 +78,8 @@ type Config struct {
 	PDF func(markdown, fileName string) ([]byte, error)
 	// PDFStyled turns resume Markdown into a PDF using a named style ("classic", "modern", etc.).
 	PDFStyled func(markdown, fileName, style string) ([]byte, error)
+	// Outbound is the "What left my machine" log (item 69). Nil means a log over DB.
+	Outbound *outbound.Log
 	// BaseContext is the parent of every background round. Cancel it to stop them at shutdown.
 	// Nil means context.Background().
 	BaseContext context.Context
@@ -140,6 +143,8 @@ type Server struct {
 	// digestMu guards digestChecked, the last time the scheduler looked at the weekly digest (item 97).
 	digestMu      sync.Mutex
 	digestChecked time.Time
+	// outLog is the "What left my machine" log (item 69).
+	outLog *outbound.Log
 }
 
 // route pairs a mux pattern ("METHOD /path/{wildcard}") with its handler.
@@ -211,6 +216,9 @@ func (s *Server) routes() []route {
 		{"GET /v1/integrity", s.integrityGet},
 		{"POST /v1/integrity/check", s.integrityCheck},
 		{"POST /v1/integrity/repair", s.integrityRepair},
+		{"GET /v1/outbound-log", s.outboundLogList},
+		{"POST /v1/outbound-log", s.outboundLogReport},
+		{"DELETE /v1/outbound-log", s.outboundLogClear},
 		{"GET /v1/connectors/greenhouse/link", s.greenhouseLink},
 		{"GET /v1/connectors/link", s.greenhouseLink},
 		{"GET /v1/saved-search-schedules", s.savedScheduleList},
@@ -506,6 +514,10 @@ func New(cfg Config) *Server {
 		s.dataKeySource = "memory"
 	}
 	s.intel = store.NewIntel(s.store, cipher)
+	s.outLog = cfg.Outbound
+	if s.outLog == nil {
+		s.outLog = outbound.NewLog(cfg.DB)
+	}
 	s.remote = cfg.Remote
 	if s.remote == nil {
 		s.remote = ai.NewRemote()

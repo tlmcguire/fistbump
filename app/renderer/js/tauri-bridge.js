@@ -269,6 +269,11 @@
       backupDrill: (body) => call('backup:drill', body),
     },
 
+    // Item 69: "What left my machine".
+    outbound: {
+      list: () => call('outbound:list'),
+      clear: () => call('outbound:clear'),
+    },
     // Item 70: the database integrity check and guided repair.
     integrity: {
       status: () => call('integrity:status'),

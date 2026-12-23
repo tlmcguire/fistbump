@@ -925,5 +925,7 @@ pub async fn ipc_call(
         _ => bad(format!("Unknown channel: {channel}")),
     };
 
+    // Item 69: hand the shell's own outbound requests to the backend's log.
+    crate::outbound::flush(&state.backend);
     Ok(result)
 }

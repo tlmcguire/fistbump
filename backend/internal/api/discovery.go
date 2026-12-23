@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"io"
 	"net/http"
 	"os"
@@ -28,6 +29,7 @@ type communityListing struct {
 
 var communityHTTP = &http.Client{
 	Timeout:       10 * time.Second,
+	Transport:     outbound.Labeled("Community relay", nil),
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
