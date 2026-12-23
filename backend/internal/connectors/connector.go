@@ -26,6 +26,7 @@ type Posting struct {
 	DiscoverySource    string               `json:"discovery_source,omitempty"`
 	ApplyURL           string               `json:"apply_url,omitempty"`
 	CatalogID          int64                `json:"catalog_id,omitempty"`
+	SavedJobID         int64                `json:"saved_job_id,omitempty"` // item 82: the saved job this posting matches
 	Source             string               `json:"source,omitempty"`
 	ExternalID         string               `json:"external_id"`
 	Board              string               `json:"board"`
@@ -313,7 +314,22 @@ type Query struct {
 	// relevance sort a voted-up posting moves ahead and a voted-down one behind. A vote never
 	// removes a posting, only moves it. Nil means no votes are known.
 	Votes map[string]int `json:"-"`
+
+	// Item 82: HideSaved drops postings that match a job already saved; HideSeen drops postings an
+	// earlier saved search has shown. Both default off. The API layer builds Hide from them (one
+	// bulk lookup per request) and the connectors call it before paging, so matched, has_more and
+	// next_offset describe the list the person sees.
+	HideSaved bool `json:"hide_saved,omitempty"`
+	HideSeen  bool `json:"hide_seen,omitempty"`
+	// SearchID names the saved search this run belongs to, so its own earlier results never count
+	// as seen by hide_seen. Zero for a live search.
+	SearchID int64 `json:"search_id,omitempty"`
+	// Hide reports whether a posting is dropped by HideSaved or HideSeen. Nil hides nothing.
+	Hide func(p Posting) bool `json:"-"`
 }
+
+// HidesPosting reports whether the search drops p before paging.
+func (q Query) HidesPosting(p Posting) bool { return q.Hide != nil && q.Hide(p) }
 
 // MatchesRatings reports whether the search rates pay, benefits and cost of living. A request that does not say means yes.
 func (q Query) MatchesRatings() bool { return q.UseRatings == nil || *q.UseRatings }
@@ -563,7 +579,7 @@ func (q Query) Validate() error {
 	switch strings.ToLower(strings.TrimSpace(q.Source)) {
 	case "", "greenhouse", "lever", "ashby", "catalog", "community", "discovery",
 		// more company boards (package ats) and job feeds (package feeds)
-		"workable", "smartrecruiters", "recruitee", "personio", "bamboohr", "icims",
+		"workable", "smartrecruiters", "recruitee", "personio", "bamboohr", "icims", "teamtailor", "pinpoint",
 		"remotive", "arbeitnow", "himalayas", "usajobs", "adzuna":
 	default:
 		return errors.New("The source must be one of the job boards or feeds, or empty")
@@ -607,6 +623,8 @@ type SearchResult struct {
 	BoardsCached          int              `json:"boards_cached"`    // of those, boards read from this computer's saved listings instead of Greenhouse
 	PostingsScanned       int              `json:"postings_scanned"` // postings seen across those boards
 	Errors                []SearchError    `json:"errors"`
+	HiddenSaved           int              `json:"hidden_saved,omitempty"`
+	HiddenSeen            int              `json:"hidden_seen,omitempty"`
 	RateLimited           bool             `json:"rate_limited"` // Greenhouse answered "too many requests", so some boards or descriptions were skipped
 	KeywordsUsed          []string         `json:"keywords_used"`
 	WorkModeUsed          string           `json:"work_mode_used"`

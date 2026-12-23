@@ -8,8 +8,28 @@ Fill in the numbers on the size line and put the checklist in the release notes.
 
 - [ ] The version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and both lockfiles match the release version.
 - [ ] The backend reports the same version. The build passes it with `-ldflags "-X main.version=<version>"`, so `GET /v1/health` answers with the release version. The default in `backend/cmd/fistbump-core/main.go` stays `"dev"`; only the build sets it.
+- [ ] The dependency audit is clean. CI runs it on the tag and the draft release is not created while it fails, but run it yourself first (see "Dependency audit and SBOM" below) so a finding does not surprise you after the tag.
 - [ ] The matching version tag is pushed after the release PR merges.
 - [ ] CI has finished and the draft release exists on the [releases page](https://github.com/tlmcguire/fistbump/releases), with a Windows `.exe`, a macOS `.dmg` for Apple silicon, a macOS `.dmg` for Intel and a Linux `.AppImage`.
+
+## Dependency audit and SBOM
+
+Both run from the repository on a clean machine with Node 22, Go (the toolchain pinned in `backend/go.mod` is fetched on its own) and Rust. Nothing else is installed by hand except the Rust audit tool.
+
+```bash
+npm ci
+cargo install cargo-audit --locked   # once
+node scripts/audit.js --json dist/audit.json
+node scripts/sbom.js --out dist/fistbump-sbom.cdx.json
+```
+
+- [ ] `node scripts/audit.js` ends with "Audit passed". It checks three things:
+  - Go: `govulncheck` (pinned in the script), source mode, so only vulnerabilities this code can call are reported. The standard library counts, so a Go patch release that fixes one means raising the `toolchain` line in `backend/go.mod`.
+  - JavaScript: `npm audit`, high and critical.
+  - Rust: `cargo audit`, every vulnerability. A fix is usually `cargo update -p <crate>` in `src-tauri`.
+- [ ] Every scanner ran. A scanner that cannot run (no network, a missing tool) is reported as **NOT AUDITED** and fails the audit; it is never a pass.
+- [ ] Any finding that is accepted instead of fixed is in `docs/audit-allowlist.json` with the advisory id, a reason and an expiry date. An entry past its date stops counting, so it comes back as a finding.
+- [ ] `dist/fistbump-sbom.cdx.json` exists. It is a CycloneDX 1.5 file listing the Go modules, JavaScript packages, Rust crates and the pinned llama.cpp release, built from the lockfiles, so the same commit gives the same list (set `SOURCE_DATE_EPOCH` to fix the timestamp too). CI attaches it to the draft release; check it is there next to the installers.
 
 ## On each platform
 

@@ -31,6 +31,7 @@ erDiagram
     revisions |o--o{ tailored_resumes : produces
     tailored_resumes |o--o{ applications : "used in"
     applications ||--o{ application_events : "logged in"
+    applications ||--o{ interview_reflections : "reflected on in"
 
     profile {
         int id PK
@@ -117,6 +118,17 @@ erDiagram
         text batch_id
         text created_at
     }
+    interview_reflections {
+        int id PK
+        int application_id FK
+        int event_id
+        text event_title
+        text event_at
+        int rating
+        text asked
+        text how_it_went
+        text study
+    }
     settings {
         text key PK
         text value
@@ -130,6 +142,7 @@ erDiagram
 | `experiences`, `education`, `resumes` | `profile` | CASCADE |
 | `applications` | `profile` | CASCADE |
 | `application_events` | `applications` | CASCADE |
+| `interview_reflections` | `applications` | CASCADE (`event_id` has no foreign key: calendar plans are not exported) |
 | `revisions`, `tailored_resumes` | `jobs` | CASCADE |
 | `applications` | `jobs` | **RESTRICT**: a job with an application cannot be deleted |
 | `suggestions` | `revisions` | CASCADE |
@@ -377,7 +390,7 @@ Primary key: `(search_id, posting_key)`. Deleting a saved search cascades its ro
 
 ### `search_feedback`
 
-Item 45, explicit relevance feedback, from `039_search_feedback.sql`. One row per listing the person voted on in a search: `polarity` is 1 (more like this) or -1 (fewer), and `posting_key` is the listing's stable identity — the same `source/board/external_id` shape `search_seen` uses — so the same listing keeps its vote across searches and launches. The next relevance search reads the votes before ranking: a voted-up listing moves ahead of the rest, a voted-down one behind, and everything else keeps its ranked order. A vote never removes a listing; clearing a vote deletes the row so it ranks as if never answered. Saying it again replaces the earlier answer. The table is read and written only locally — no vote is ever sent to a provider.
+Item 45, explicit relevance feedback, from `046_search_feedback.sql`. One row per listing the person voted on in a search: `polarity` is 1 (more like this) or -1 (fewer), and `posting_key` is the listing's stable identity — the same `source/board/external_id` shape `search_seen` uses — so the same listing keeps its vote across searches and launches. The next relevance search reads the votes before ranking: a voted-up listing moves ahead of the rest, a voted-down one behind, and everything else keeps its ranked order. A vote never removes a listing; clearing a vote deletes the row so it ranks as if never answered. Saying it again replaces the earlier answer. The table is read and written only locally — no vote is ever sent to a provider.
 
 | Column | Type | Notes |
 |--------|------|-------|
