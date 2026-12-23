@@ -2966,6 +2966,14 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Item 89: pay-transparency chip, note and law details */
+:root .v3 .pay-law { margin-top: 10px; font-size: 13px; }
+:root .v3 .pay-law-chip, :root .v3 .pay-law-note { margin: 6px 0 0; }
+:root .v3 .pay-law-details { margin-top: 6px; color: var(--ink-2); }
+:root .v3 .pay-law-details summary { cursor: pointer; }
+:root .v3 .pay-law-list { margin: 6px 0 0; padding-left: 18px; }
+:root .v3 .pay-law-src { margin: 6px 0 0; font-size: 12px; }
+:root .v3 .pay-law-details a { color: var(--ink); }
 /* Job-vs-job compare (item 83) */
 :root dialog.ask.jc-dialog { width: min(980px, calc(100vw - 36px)); max-height: 88vh; overflow-y: auto; }
 .jc-diff { margin: 4px 0 8px; }

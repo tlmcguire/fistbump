@@ -340,6 +340,7 @@
               el("span", {class: `tag tag-${TONE[c.lifestyle.verdict] || "warn"}`, text: LIFE[c.lifestyle.verdict] || c.lifestyle.verdict}),
               ` ${(c.lifestyle.headline || "").replace(/^[A-Za-z]+:\s*/, "")}`) : null, //the tag already says the verdict
             el("p", {class: "ink-2 job3-est", text: "Estimates from average figures, not live prices."}),
+            window.Listing.payTransparency(c, safeURL),
             window.Listing.sources(c, safeURL));
           parts.pay.hidden = false;
         } catch {

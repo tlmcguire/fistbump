@@ -36,6 +36,9 @@ type Result struct {
 	DataUpdatedAt string     `json:"data_updated_at"`
 	NextUpdateAt  string     `json:"next_update_at"`
 	RefreshDays   int        `json:"refresh_days"`
+
+	// PayTransparency is set when the posting's place has a pay-range disclosure law; nil otherwise.
+	PayTransparency *PayTransparency `json:"pay_transparency"`
 }
 
 // Location is the place the costs are worked out for, and why that place.
@@ -288,6 +291,7 @@ func Analyze(in Input) Result {
 		res.Lifestyle = lifestyle(res.Pay, p, loc, res.Benefits, in.PayMin > 0)
 	}
 	res.Summary = summarize(res)
+	res.PayTransparency = PayTransparencyFor(in, res.Pay != nil && res.Pay.Listed)
 	return res
 }
 
