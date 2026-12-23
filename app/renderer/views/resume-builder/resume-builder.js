@@ -421,6 +421,7 @@
         for (const j of jobs || []) healthJob.append(el("option", {value: String(j.id), text: `${j.position_title} at ${j.company_name}`}));
       } catch {}
     })();
+    const trackHost = el("div", {class: "tracks-host"});
     const versionForm = el("form", {class: "version-form", hidden: true});
 
     //How long the resume should be: 1, 2 or 3 pages. The badge says whether it fits.
@@ -562,6 +563,7 @@
         healthPanel),
       el("section", {class: "resume-section paper paper-adapt"},
         el("h2", {text: "Saved versions"}),
+        trackHost,
         versionForm,
         versionsList));
  
@@ -1007,7 +1009,7 @@
     }
  
     const loadVersions = () => attempt(async () => {
-      const list = await api().resumes.list();
+      const list = await api().resumes.list(await window.Tracks?.filterId());
       if (disposed) return;
       versions = list;
       renderVersions();
@@ -1035,7 +1037,8 @@
       versionForm.onsubmit = async event => {
         event.preventDefault();
         save.disabled = true;
-        const out = await attempt(() => api().resumes.create({...form.read(), from_master: true}), err => form.showError(err));
+        const track_id = await window.Tracks?.active();
+        const out = await attempt(() => api().resumes.create({...form.read(), from_master: true, track_id}), err => form.showError(err));
         save.disabled = false;
         if (!out || disposed) return;
         versionForm.hidden = true;
@@ -1347,6 +1350,7 @@
       renderEntries();
       renderCustomSections();
       refreshPreview();
+      window.Tracks?.mount(trackHost, () => loadVersions());
       refreshHealth();
       try { await loadVersions(); } finally { if (!disposed) container.append(content); }
     })();

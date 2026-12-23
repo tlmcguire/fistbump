@@ -20,7 +20,7 @@ func TestResumeLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := s.CreateResume(ctx, models.ResumeVersion{VersionLabel: "v2", TargetPosition: ptr("Analyst"), Content: "two"})
-	list, _ := s.ListResumes(ctx)
+	list, _ := s.ListResumes(ctx, 0)
 	if len(list) != 2 || list[0].ID != b.ID || list[0].Content != "" {
 		t.Errorf("list = %+v, want newest first without content", list)
 	}

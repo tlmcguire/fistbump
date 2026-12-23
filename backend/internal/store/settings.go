@@ -84,6 +84,8 @@ var knownSettings = map[string]settingDef{
 	// Item 97: the weekly review. Off until the person opts in; the language is the one the generated files use.
 	"digest.enabled":  {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	"digest.language": {kind: kindString, def: "en", allowed: []string{"en", "es", "fr", "de"}},
+	// Item 52: the career track the Resume, Tailor and Library views show.
+	"resume.active_track": {kind: kindInt, def: 1, min: 1},
 }
 
 // SettingError names the key that failed validation.

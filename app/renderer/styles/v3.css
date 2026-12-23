@@ -2993,6 +2993,13 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Career track picker (item 52) */
+:root .v3 .tracks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
+:root .v3 .tracks-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; }
+:root .v3 .tracks-select { min-width: 160px; max-width: 260px; }
+:root .v3 .tracks-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-basis: 100%; }
+:root .v3 .tracks-form input { min-width: 200px; }
+:root .v3 .tracks-say { font-size: 12.5px; }
 /* Item 97: the weekly review card in Settings. Calm tones only: no red, no alarm. */
 :root .v3 .digest-row { align-items: flex-start; }
 :root .v3 .digest-card { width: 100%; }

@@ -210,7 +210,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 
 	bySpeed, basis := buildBySpeed(apps, eventsByApp, s.postingStamps(ctx, apps))
 	labels := map[int64]string{}
-	if resumes, err := s.store.ListResumes(ctx); err == nil {
+	if resumes, err := s.store.ListResumes(ctx, 0); err == nil {
 		for _, rv := range resumes {
 			labels[rv.ID] = rv.VersionLabel
 		}

@@ -203,6 +203,7 @@ window.FistBumpAPI = {
     const plain = window.FistBumpAPI.jobs.create;
     window.FistBumpAPI.jobs.create = async (...args) => { const out = await plain(...args); window.Sound?.cue("saved"); return out; };
   }
+  window.FistBumpAPI.tracks = wrap("tracks", ["list", "create", "rename", "delete"]);
   window.FistBumpAPI.tailored = wrap("tailored", ["create", "createBlank", "list", "library", "get", "update", "diff", "delete", "export", "exportPacket", "previewPdf"]);
   window.FistBumpAPI.sources = wrap("sources", ["status", "test", "setKeys"]);
   window.FistBumpAPI.ai = wrap("ai", ["status", "setMode", "setRemote", "clearRemote", "test"]);

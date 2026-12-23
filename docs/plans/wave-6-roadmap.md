@@ -107,16 +107,16 @@ Follow-up-due notifications (item 15) exist. Add configurable per-stage cadence 
 ## Phase N — Resume depth
 The master resume is the source of truth; these items make tailoring deeper and the resume healthier, all deterministic or user-approved.
 
-### 52. Career-track resumes — effort M
+### 52. Career-track resumes — effort M — **shipped**
 One master resume today. Make career tracks first-class: multiple master resumes (e.g., "backend" vs "platform lead"), each with its own tailoring lineage and version history. The `resumes` table already exists.
 **Build**
-- [ ] A track concept linking resumes; pick the active track.
-- [ ] Scope tailoring, the library, and versions to a track.
-- [ ] Migrate the current single resume into a default track.
+- [x] A track concept linking resumes; pick the active track.
+- [x] Scope tailoring, the library, and versions to a track.
+- [x] Migrate the current single resume into a default track.
 **Acceptance**
-- [ ] Existing data imports cleanly into a default track with no loss.
-- [ ] Tailoring and the library show resumes for the active track.
-- [ ] Version history stays per-resume within a track.
+- [x] Existing data imports cleanly into a default track with no loss.
+- [x] Tailoring and the library show resumes for the active track.
+- [x] Version history stays per-resume within a track.
 
 ### 53. Resume health score — effort M — **shipped**
 `backend/internal/pdf/audit.go` ships a fit audit. Extend to a deterministic 0–100 health score with reasons: date gaps, tense consistency, bullet length, keyword density vs. the target posting, ATS-hostile patterns. Shown on the Resume view.
