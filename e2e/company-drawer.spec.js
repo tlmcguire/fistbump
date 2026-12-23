@@ -25,12 +25,14 @@ test('a saved job company opens the drawer with history', async ({ window }) => 
   await expect(drawer.locator('.company-drawer-id h2')).toHaveText('Acme Data Co');
   // The open-roles block offers the search; it is user-initiated, never automatic.
   await expect(drawer.locator('button.primary')).toContainText('Find open roles at Acme Data Co');
-  // History shows the saved job and the application with its stage.
+  // History shows the saved job; the dossier above it holds the application with its stage (item 50).
   const history = drawer.locator('.company-drawer-section', { hasText: 'Your history' });
   await expect(history).toContainText('Data Analyst');
-  await expect(history.locator('.company-drawer-stage')).toHaveText('Applied');
   await expect(history).toContainText('Saved jobs (1)');
-  await expect(history).toContainText('Applications (1)');
+  const dossier = drawer.locator('.company-dossier');
+  await expect(dossier).toContainText('1 application');
+  await expect(dossier).toContainText('Data Analyst');
+  await expect(dossier.locator('.company-drawer-stage')).toHaveText('Applied');
 
   // Closing with the button works, and the drawer removes itself.
   await drawer.locator('.company-drawer-close').click();
@@ -60,7 +62,7 @@ test('a tracker row company opens the same drawer', async ({ window }) => {
   const drawer = window.locator('dialog.company-drawer[open]');
   await expect(drawer).toBeVisible();
   await expect(drawer.locator('.company-drawer-id h2')).toHaveText('Bloomberry');
-  await expect(drawer.locator('.company-drawer-section', { hasText: 'Your history' })).toContainText('Applications (1)');
+  await expect(drawer.locator('.company-dossier')).toContainText('1 application');
 });
 
 test('a search result company opens the drawer', async ({ window }) => {
