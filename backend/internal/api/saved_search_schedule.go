@@ -187,6 +187,7 @@ func (s *Server) runOnLaunchEnabled(ctx context.Context) bool {
 // runDueSearch leases and runs one due scheduled search, and reports whether
 // a search was claimed, so the launch drain knows when nothing is due anymore.
 func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
+	s.endVacation(ctx)
 	claimed, err := s.store.ClaimSavedSearch(ctx, now)
 	if err != nil {
 		return false
@@ -198,6 +199,9 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 	var snapshot json.RawMessage
 	if err != nil {
 		failure = "Search could not finish. Fistbump will try again at the next scheduled check."
+	} else if result.Offline {
+		// Saved listings are not a check: keep the last completed one rather than overwrite it with old data.
+		failure = "You appear to be offline. Fistbump will check again at the next scheduled check."
 	} else if len(result.Postings) == 0 && (result.RateLimited || len(result.Errors) > 0) {
 		failure = "Some sources could not be searched. Showing results from the last completed check."
 	} else {
@@ -435,4 +439,18 @@ func (s *Server) autoTailorIntake(ctx context.Context, intake []intakeJob) int {
 		return 0
 	}
 	return len(queued)
+}
+
+// endVacation ends a pause whose resume date has come: the toggle goes off, the missed checks are written to
+// search.schedules_away_summary, and the scheduler wakes to catch up. It runs before every claim, so the summary
+// is always taken before a resumed check can move a next-run time.
+func (s *Server) endVacation(ctx context.Context) {
+	ended, err := s.store.EndVacationIfDue(ctx, time.Now())
+	if err != nil || !ended {
+		return
+	}
+	select {
+	case s.scheduleWake <- struct{}{}:
+	default:
+	}
 }

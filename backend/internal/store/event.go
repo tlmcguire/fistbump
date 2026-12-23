@@ -113,3 +113,15 @@ func (s *Store) DeleteEvent(ctx context.Context, id int64) error {
 	}
 	return nil
 }
+
+// FindEventByNoteMarker returns the event whose notes carry marker (the .ics importer stamps each
+// imported event with its UID this way), or ErrNotFound. It lets a re-import update an event in
+// place without a column of its own.
+func (s *Store) FindEventByNoteMarker(ctx context.Context, marker string) (models.Event, error) {
+	e, err := scanEvent(s.db.QueryRowContext(ctx, `SELECT `+eventColumns+` FROM events e LEFT JOIN jobs j ON j.id = e.job_id
+		WHERE instr(e.notes, ?) > 0 ORDER BY e.id LIMIT 1`, marker))
+	if err != nil {
+		return models.Event{}, mapErr(err)
+	}
+	return e, nil
+}

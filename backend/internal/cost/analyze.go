@@ -17,6 +17,7 @@ type Input struct {
 	WorkMode      string // Remote, Hybrid, On-site or empty
 	PayMin        int64  // yearly USD from the posting; 0 when it lists none
 	PayMax        int64
+	PayCurrency   string // ISO code of the posted pay; "" or USD means US dollars
 	Text          string // the posting's description, read for benefits
 	HomeLocation  string // the user's own place, where a remote job would be done from
 	MinDesiredPay int64
@@ -65,6 +66,25 @@ type Pay struct {
 	Verdict      string `json:"verdict"`      // well_above, above, in_line, below, well_below or unknown
 	Headline     string `json:"headline"`
 	MeetsDesired *bool  `json:"meets_desired"` // against the user's minimum desired pay, when they set one
+	// Compare is the posted pay against the market midpoint for the role and place, as a plain percent and
+	// label. It is nil, never a guess, unless the posting lists USD pay, the role has a market figure and the
+	// place is a job or home location (not the national fallback).
+	Compare *MarketCompare `json:"market_compare"`
+}
+
+// MarketCompare is the pay-vs-market chip: how far the posted midpoint sits from the market midpoint.
+type MarketCompare struct {
+	Percent   int    `json:"percent"`   // signed: negative is below the market midpoint
+	Direction string `json:"direction"` // above, below or at
+	Label     string `json:"label"`     // "12% below market"
+	Area      string `json:"area"`      // the place the market figure is for
+	Basis     string `json:"basis"`     // job or home
+	Role      string `json:"role"`
+	Level     string `json:"level"`
+	Mid       int64  `json:"mid"` // the posted midpoint
+	MarketMid int64  `json:"market_mid"`
+	Source    string `json:"source"`     // the pay data source's name
+	UpdatedAt string `json:"updated_at"` // when the bundled figures were last refreshed
 }
 
 // Line is one monthly amount.
@@ -263,6 +283,9 @@ func Analyze(in Input) Result {
 	}
 
 	res.Pay = judgePay(in, loc)
+	if res.Pay != nil {
+		res.Pay.Compare = marketCompare(in, loc, res.Pay, cat)
+	}
 	res.Benefits = benefits(in.Text)
 	if res.Pay != nil && res.Pay.Mid > 0 {
 		res.Lifestyle = lifestyle(res.Pay, p, loc, res.Benefits, in.PayMin > 0)
@@ -382,6 +405,39 @@ func judgePay(in Input, loc Location) *Pay {
 		pay.Headline = "The posting lists no pay and the role has no market figure, so the estimate uses your minimum desired pay."
 	}
 	return pay
+}
+
+// marketCompare builds the chip, or returns nil when any part cannot be placed: no listed pay, pay in a
+// currency other than US dollars (the figures are US market data and a converted salary is not comparable),
+// a role with no market figure, or a place that is only the national fallback.
+func marketCompare(in Input, loc Location, pay *Pay, cat ReferenceCatalog) *MarketCompare {
+	if !pay.Listed || pay.Mid <= 0 || pay.MarketMid <= 0 || (loc.Basis != "job" && loc.Basis != "home") {
+		return nil
+	}
+	if cur := strings.TrimSpace(in.PayCurrency); cur != "" && !strings.EqualFold(cur, "USD") {
+		return nil
+	}
+	pct := int(math.Round((float64(pay.Mid)/float64(pay.MarketMid) - 1) * 100))
+	c := &MarketCompare{Percent: pct, Area: loc.Label, Basis: loc.Basis, Role: pay.Role, Level: pay.Level,
+		Mid: pay.Mid, MarketMid: pay.MarketMid, UpdatedAt: cat.UpdatedAt}
+	for _, src := range cat.Sources {
+		if src.Category == "pay" {
+			c.Source = src.Name
+			if src.UpdatedAt != "" {
+				c.UpdatedAt = src.UpdatedAt
+			}
+			break
+		}
+	}
+	switch {
+	case pct == 0:
+		c.Direction, c.Label = "at", "At market"
+	case pct > 0:
+		c.Direction, c.Label = "above", fmt.Sprintf("%d%% above market", pct)
+	default:
+		c.Direction, c.Label = "below", fmt.Sprintf("%d%% below market", -pct)
+	}
+	return c
 }
 
 func aboveBelow(d int) string {
