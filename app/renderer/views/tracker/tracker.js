@@ -65,6 +65,7 @@
       const eventFetching = new Set(); //application ids whose events are loading
       const statuses = new Set(); //empty means every stage
       let scope = "";
+      let view = window.Prefs?.get("trackerView") === "board" ? "board" : "table"; //item 75: Table or Board
       let sortKey = null;         //null keeps due steps first, then the latest update
       let sortDir = 1;
       let tailoredNames = new Map(); //tailored resume id -> label
@@ -101,6 +102,17 @@
           scope = value;
           scopeButtons.forEach((b, i) => b.setAttribute("aria-checked", String(SCOPES[i][0] === scope)));
           load();
+        },
+      }, label));
+      //item 75: Table / Board, remembered in the preferences
+      const VIEWS = [["table", "Table"], ["board", "Board"]];
+      const viewButtons = VIEWS.map(([value, label]) => el("button", {
+        type: "button", role: "radio", class: "tracker-view", "data-view": value, "aria-checked": String(value === view),
+        onclick: () => {
+          view = value;
+          window.Prefs?.set("trackerView", value);
+          viewButtons.forEach(b => b.setAttribute("aria-checked", String(b.dataset.view === view)));
+          draw();
         },
       }, label));
       let searchTimer = null;
@@ -754,6 +766,7 @@
           dueStrip,
           el("div", {class: "jl3-tools"},
             el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "Show"}, scopeButtons),
+            el("div", {class: "jl3-view tr3-viewtoggle", role: "radiogroup", "aria-label": "Tracker view"}, viewButtons),
             el("div", {class: "tr3-stages", role: "group", "aria-label": "Filter by stage"}, stageChips),
             el("label", {class: "jl3-search"}, icon("search"), search),
             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
@@ -977,11 +990,11 @@
       // --- the activity timeline: an expandable row of timestamped events per application ---
       const EVENT_KINDS = {
         created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
-        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+        pdf_exported: "PDF exported", email_suggestion: "From an email", next_step: "Next step", archived: "Archived", restored: "Restored",
       };
       const EVENT_ICONS = {
         created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
-        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+        pdf_exported: "external", email_suggestion: "inbox", next_step: "calendar", archived: "archive", restored: "inbox",
       };
 
       //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.
@@ -1064,7 +1077,7 @@
           el("p", {class: "home3-kicker urgent", text: dueRows.length === 1 ? "1 step needs you" : `${dueRows.length} steps need you`}),
           el("ul", {class: "tr3-due-list"}, order(dueRows, today).map(a => el("li", {},
             el("button", {type: "button", class: "tr3-due-item", onclick: () => {
-              const tr = table.querySelector(`tr[data-id="${a.id}"]`);
+              const tr = table.querySelector(`tr[data-id="${a.id}"], .tr3-card[data-id="${a.id}"]`);
               if (!tr) return;
               tr.scrollIntoView({block: "center", behavior: window.UI.motion() ? "smooth" : "auto"});
               play(tr, "flash", 1400);
@@ -1138,9 +1151,20 @@
           el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))))
       };
 
+      //Item 67: response rate per resume version. A tailored copy is its own row so the two compare.
+      const resumeName = r => r.tailored ? `${r.label} · tailored` : r.label;
+      const resumeList = list => {
+        const max = Math.max(1, ...list.map(r => r.applications));
+        return el("div", {class: "tr3-roles tr3-resumes"}, list.map(r => el("div", {class: "tr3-role-row"},
+          el("span", {class: "tr3-role-name", translate: "no", text: resumeName(r), title: resumeName(r)}),
+          el("span", {class: "tr3-role-bar"},
+            el("span", {class: "tr3-role-fill", style: `width: ${Math.round((r.applications / max) * 100)}%`})),
+          el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))));
+      };
+
       //the accessible fallback: the same numbers as a real table
       const headerRow = labels => el("tr", {}, labels.map(label => el("th", {text: label})));
-      const chartTable = (buckets, roles, speedRows = []) => el("details", {class: "tr3-chart-table"},
+      const chartTable = (buckets, roles, resumes = [], speedRows = []) => el("details", {class: "tr3-chart-table"},
         el("summary", {text: "View as table"}),
         el("table", {},
           el("thead", {}, headerRow(["Week", "Applied", "Responded", "Rate"])),
@@ -1156,7 +1180,14 @@
             el("td", {text: String(r.applications)}),
             el("td", {text: String(r.responded)}),
             el("td", {text: pct(r.response_rate)}))))) : null,
-        speedTable(speedRows));
+        speedTable(speedRows),
+        resumes.length ? el("table", {},
+          el("thead", {}, headerRow(["Resume", "Applications", "Responded", "Rate"])),
+          el("tbody", {}, resumes.map(r => el("tr", {},
+            el("td", {translate: "no", text: resumeName(r)}),
+            el("td", {text: String(r.applications)}),
+            el("td", {text: String(r.responded)}),
+            el("td", {text: pct(r.response_rate)}))))) : null);
 
       //item 79: response rate by days from the posting to the application. Bars show the rate, the
       //label carries the counts; the insight needs 10+ applications and a clearly leading bucket.
@@ -1204,6 +1235,9 @@
         const timeline = statsData?.timeline || [];
         const roles = statsData?.by_role || [];
         const speed = statsData?.by_speed || [];
+        const resumes = statsData?.by_resume || [];
+        //worth showing once there is something to compare: two versions, or a resume next to "none recorded"
+        const showResumes = resumes.length > 1;
         if (!rows.length || !timeline.length) {
           statsCharts.hidden = true;
           statsCharts.replaceChildren();
@@ -1218,11 +1252,15 @@
             el("h2", {class: "tr3-chart-title", text: "Response rate per week"}), rateLine(timeline)),
           roles.length ? el("div", {class: "tr3-chart-block"},
             el("h2", {class: "tr3-chart-title", text: "By role"}), roleList(roles)) : null,
+          showResumes ? el("div", {class: "tr3-chart-block"},
+            el("h2", {class: "tr3-chart-title", text: "By resume version"}), resumeList(resumes),
+            resumes.some(r => r.applications < 5)
+              ? el("p", {class: "tr3-chart-note", text: "Rates on fewer than 5 applications move a lot with each reply."}) : null) : null,
           speed.length ? speedBlock(speed, statsData.speed_basis?.excluded || 0) : null,
           el("p", {class: "tr3-chart-note", text: ttr.count
             ? `Average ${ttr.avg_days} days from applying to first response`
             : "First-response timing needs stage moves recorded in the history"}),
-          chartTable(timeline, roles, speed));
+          chartTable(timeline, roles, showResumes ? resumes : [], speed));
       };
 
       const drawStats = () => {
@@ -1244,6 +1282,152 @@
         drawCharts();
       };
 
+      // --- item 75: the stage board. One column per stage; moving a card goes through the same
+      // save() path as the table's stage select, so the activity log, notifications and the
+      // server's validation are identical. Drag with the mouse, or focus a card and use the
+      // "Move to…" menu or Shift + Left/Right. All text is set with textContent. ---
+      let dragId = null;      //the application being dragged
+      let boardFocusId = null; //after a keyboard move, the card to put focus back on
+      let boardPopId = null;   //the card that just moved, for a short pop
+
+      const displayName = a => a.company_name || "Unknown company";
+
+      //the same update path as the table's stage select: one PUT, the old stage stays on failure
+      const moveStage = async (a, stage, {refocus = false} = {}) => {
+        if (!a || a.status === stage || !STAGES.includes(stage)) return false;
+        const updated = await save(a, "status", stage, () => {});
+        if (!updated) return false;
+        if (refocus) boardFocusId = a.id;
+        boardPopId = a.id;
+        draw();
+        say(`Moved ${displayName(a)} to ${updated.status}.`);
+        notifyAppsChanged();
+        return true;
+      };
+
+      const cardBodies = list => [...list.querySelectorAll(".tr3-card-body")];
+
+      const boardKeys = (event, a, cols) => {
+        if (event.target !== event.currentTarget) return; //keys inside the card's own controls stay theirs
+        const body = event.currentTarget;
+        const col = body.closest(".tr3-col");
+        const here = cardBodies(col);
+        const at = here.indexOf(body);
+        const stageAt = cols.indexOf(a.status);
+        const focusBody = node => { if (node) { node.focus(); return true; } return false; };
+        switch (event.key) {
+          case "ArrowDown": if (focusBody(here[at + 1])) event.preventDefault(); break;
+          case "ArrowUp": if (focusBody(here[at - 1])) event.preventDefault(); break;
+          case "ArrowLeft":
+          case "ArrowRight": {
+            const step = event.key === "ArrowRight" ? 1 : -1;
+            if (event.shiftKey) {
+              event.preventDefault();
+              const target = cols[stageAt + step];
+              if (target) moveStage(a, target, {refocus: true});
+              break;
+            }
+            //plain arrows hop to the nearest column that has a card, at the same height where possible
+            const columns = [...body.closest(".tr3-board").querySelectorAll(".tr3-col")];
+            for (let i = columns.indexOf(col) + step; i >= 0 && i < columns.length; i += step) {
+              const there = cardBodies(columns[i]);
+              if (there.length) { event.preventDefault(); there[Math.min(at, there.length - 1)].focus(); break; }
+            }
+            break;
+          }
+          case "Enter": event.preventDefault(); openJob(a.job_id); break;
+        }
+      };
+
+      const boardCard = (a, today, cols) => {
+        const name = displayName(a);
+        const title = a.position_title || "Unknown position";
+        const due = a.next_step_date && a.next_step_date <= today;
+        const move = el("select", {class: "jl3-move tr3-card-move", "aria-label": `Move ${name} to…`},
+          el("option", {value: "", text: "Move to…"}),
+          STAGES.filter(s => s !== a.status).map(s => el("option", {value: s, text: s})));
+        move.addEventListener("change", () => {
+          const value = move.value;
+          move.value = "";
+          if (value) moveStage(a, value, {refocus: true});
+        });
+        const body = el("div", {class: "tr3-card-body", role: "group", tabindex: "0", "aria-label": `${name}, ${title}`},
+          el("span", {class: "tr3-card-company", translate: "no", text: name}),
+          el("span", {class: "tr3-card-title", translate: "no", text: title}),
+          a.next_step_date || a.archived_at ? el("span", {class: "tr3-card-meta"},
+            a.next_step_date ? el("span", {class: "tr3-card-next num", text: `Next step ${a.next_step_date}`}) : null,
+            due ? el("span", {class: "tr3-due-flag", text: a.next_step_date < today ? "Overdue" : "Due today"}) : null,
+            a.archived_at ? el("span", {class: "tr3-archived", text: "Archived"}) : null) : null,
+          el("span", {class: "tr3-card-actions"},
+            el("button", {type: "button", class: "tr3-mini", "aria-label": `Open application: ${name}`, onclick: () => openJob(a.job_id)}, "Open application"),
+            move));
+        body.addEventListener("keydown", event => boardKeys(event, a, cols));
+        const li = el("li", {class: ["tr3-card", due ? "due" : "", a.archived_at ? "archived" : ""].join(" ").trim(), "data-id": String(a.id), draggable: "true"}, body);
+        li.addEventListener("dragstart", event => {
+          dragId = a.id;
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", String(a.id));
+          li.classList.add("dragging");
+        });
+        li.addEventListener("dragend", () => {
+          dragId = null;
+          li.classList.remove("dragging");
+          table.querySelectorAll(".tr3-col.drop-target").forEach(c => c.classList.remove("drop-target"));
+        });
+        return li;
+      };
+
+      const boardColumn = (stage, list, today, cols) => {
+        const heading = el("h2", {class: "tr3-col-title"},
+          el("span", {class: "tr3-dot", "aria-hidden": "true"}), stage, el("span", {class: "tr3-col-count num", text: String(list.length)}));
+        const items = el("ul", {class: "tr3-col-list", "aria-label": stage}, order(list, today).map(a => boardCard(a, today, cols)));
+        const col = el("section", {class: "tr3-col", "data-stage": stage}, heading, items,
+          list.length ? null : el("p", {class: "tr3-col-empty", text: "No applications"}));
+        col.addEventListener("dragover", event => {
+          if (dragId === null) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          col.classList.add("drop-target");
+        });
+        col.addEventListener("dragleave", event => {
+          if (!col.contains(event.relatedTarget)) col.classList.remove("drop-target");
+        });
+        col.addEventListener("drop", event => {
+          event.preventDefault();
+          col.classList.remove("drop-target");
+          const id = Number(event.dataTransfer.getData("text/plain")) || dragId;
+          dragId = null;
+          moveStage(rows.find(a => a.id === id), stage);
+        });
+        return col;
+      };
+
+      const drawBoard = (shown, today) => {
+        const cols = STAGES.filter(s => !statuses.size || statuses.has(s)); //the stage chips narrow the columns
+        fill(table,
+          el("p", {class: "hint tr3-board-hint", text: "Drag a card to another column, or focus a card and use Move to…. Shift + Left or Right also moves the focused card."}),
+          el("div", {class: "tr3-board", role: "group", "aria-label": "Applications by stage"},
+            cols.map(stage => boardColumn(stage, shown.filter(a => a.status === stage), today, cols))));
+        const card = id => table.querySelector(`.tr3-card[data-id="${id}"]`);
+        if (boardPopId !== null) {
+          play(card(boardPopId), "pop", 500);
+          boardPopId = null;
+        }
+        if (boardFocusId !== null) {
+          card(boardFocusId)?.querySelector(".tr3-card-body")?.focus();
+          boardFocusId = null;
+        }
+        const focus = window.Tracker.focusId;
+        if (focus) {
+          window.Tracker.focusId = null;
+          const target = card(Number(focus));
+          if (target) {
+            target.classList.add("focused");
+            target.scrollIntoView({block: "center"});
+          }
+        }
+      };
+
       const draw = () => {
         const today = localToday();
         if (!rows.length && statuses.size) {
@@ -1252,6 +1436,7 @@
         }
         const shown = statuses.size ? rows.filter(a => statuses.has(a.status)) : rows;
         drawBulk();
+        if (view === "board") bulkBar.hidden = true; //selection belongs to the table
         drawDue(today);
         drawStats();
         for (const chip of stageChips) {
@@ -1276,6 +1461,7 @@
           fill(table, el("p", {class: "jl3-none ink-2", text: "No applications in the chosen stages."}));
           return;
         }
+        if (view === "board") { drawBoard(shown, today); return; }
         const all = el("input", {type: "checkbox", class: "jl3-check", "aria-label": "Select all shown", checked: shown.every(a => selected.has(a.id)),
           onchange: event => { shown.forEach(a => event.target.checked ? selected.add(a.id) : selected.delete(a.id)); draw(); }});
         const head = (key, label) => el("th", {scope: "col", "aria-sort": sortKey === key ? (sortDir === 1 ? "ascending" : "descending") : "none"},
