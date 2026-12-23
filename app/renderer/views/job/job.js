@@ -331,8 +331,12 @@
         try {
           const sig = await window.Market.signals(job.position_title || "", job.raw_text || "", job.location || "", []);
           if (mine !== seq) return;
-          const host = document.getElementById("job3-market");
-          if (!host) return;
+          let host = document.getElementById("job3-market");
+          if (!host) {
+            host = el("div", {class: "job3-market", id: "job3-market"});
+            parts.pay.appendChild(host);
+            parts.pay.hidden = false;
+          }
           const ls = window.Market.lines(sig);
           if (!ls.length) { host.hidden = true; return; }
           fill(host, ls.map(line => el("p", {class: "ink-2 job3-market-line", text: line})));

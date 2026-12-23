@@ -15,12 +15,12 @@ import (
 var packJSON []byte
 
 type Wages struct {
-	Median int64   `json:"median"`
-	P10    int64   `json:"p10"`
-	P90    int64   `json:"p90"`
-	YoY    float64 `json:"yoy"`
-	Source string  `json:"source"`
-	Vintage string `json:"vintage"`
+	Median  int64   `json:"median"`
+	P10     int64   `json:"p10"`
+	P90     int64   `json:"p90"`
+	YoY     float64 `json:"yoy"`
+	Source  string  `json:"source"`
+	Vintage string  `json:"vintage"`
 }
 
 type Occupation struct {
@@ -46,19 +46,19 @@ type Occupation struct {
 }
 
 type Sector struct {
-	Name           string  `json:"name"`
-	JOLTSOpenings  int64   `json:"jolts_openings"`
-	Trend          float64 `json:"trend"`
-	Source         string  `json:"source"`
-	Vintage        string  `json:"vintage"`
+	Name          string  `json:"name"`
+	JOLTSOpenings int64   `json:"jolts_openings"`
+	Trend         float64 `json:"trend"`
+	Source        string  `json:"source"`
+	Vintage       string  `json:"vintage"`
 }
 
 type Pack struct {
-	Version     string       `json:"version"`
-	Generated   string       `json:"generated"`
+	Version     string            `json:"version"`
+	Generated   string            `json:"generated"`
 	Sources     map[string]string `json:"sources"`
-	Occupations []Occupation `json:"occupations"`
-	Sectors     []Sector     `json:"sectors"`
+	Occupations []Occupation      `json:"occupations"`
+	Sectors     []Sector          `json:"sectors"`
 }
 
 func Load() (*Pack, error) {

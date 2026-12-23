@@ -53,10 +53,10 @@ func (s *Server) marketSignals(w http.ResponseWriter, r *http.Request) error {
 		recent, prior, _ := s.store.MarketDemand(r.Context())
 		out = map[string]any{
 			"mapped": true, "soc": o.SOC, "title": o.Title,
-			"seasonality": market.SeasonalityLine(o),
+			"seasonality":  market.SeasonalityLine(o),
 			"compensation": market.CompensationLine(o, body.Location),
-			"demand": market.DemandLine(recent, prior),
-			"source": o.Source, "vintage": o.Vintage,
+			"demand":       market.DemandLine(recent, prior),
+			"source":       o.Source, "vintage": o.Vintage,
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
