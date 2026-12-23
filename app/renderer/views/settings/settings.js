@@ -86,7 +86,7 @@ window.Settings = {
         agents: ["agents"],
         plugins: ["plugins"],
         calendar: ["calendar"],
-        data: ["privacy", "storage", "cleanup"],
+        data: ["privacy", "lock", "storage", "cleanup"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -99,6 +99,7 @@ window.Settings = {
         "set-ai": "ollama llama local model remote openai provider inference",
         "set-calendar": "ics outlook google apple calendar",
         "set-storage": "backup restore data folder export database",
+        "set-lock": "password protect privacy lock screen pin passcode security idle auto-lock",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];
@@ -470,6 +471,34 @@ window.Settings = {
     bind("pref-notify-agent-approvals", "notifyAgentApprovals", ...checked);
     bind("pref-notify-new-matches", "notifyNewMatches", ...checked);
     bind("pref-notify-download", "notifyDownloadFinished", ...checked);
+    bind("pref-quiet-hours", "quietHours", ...checked);
+    bind("pref-quiet-start", "quietStart");
+    bind("pref-quiet-end", "quietEnd");
+    {
+      //one box per notification kind; ticked kinds ignore quiet hours
+      const host = $("quiet-urgent");
+      const draw = () => {
+        const on = window.Quiet.urgentKinds(window.Prefs.get("quietUrgent"));
+        host.replaceChildren(...Object.entries(window.Quiet.KINDS).map(([kind, label]) => {
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = on.includes(kind);
+          box.dataset.kind = kind;
+          box.addEventListener("change", () => {
+            const now = new Set(window.Quiet.urgentKinds(window.Prefs.get("quietUrgent")));
+            if (box.checked) now.add(kind); else now.delete(kind);
+            window.Prefs.set("quietUrgent", [...now].join(","));
+          });
+          const text = document.createElement("span");
+          text.textContent = label;
+          const row = document.createElement("label");
+          row.className = "quiet-urgent-row";
+          row.append(box, text);
+          return row;
+        }));
+      };
+      draw();
+    }
     // Item 15: permission is asked for when the user first turns any notification kind
     // on. Desktop resolves it at once; macOS shows its own prompt the first time.
     let permissionAsked = false;
@@ -885,6 +914,50 @@ window.Settings = {
       $("partial-size").textContent = report.partial_downloads_bytes ? `Using ${formatBytes(report.partial_downloads_bytes)}.` : "";
       $("total-size").textContent = `Using ${formatBytes(report.total_bytes)}.`;
       $("data-dir").textContent = report.data_dir;
+      renderBreakdown(report);
+    };
+
+    // Item 59: one row per category with its size, a bar of its share, and a Clear button when it is safe to clear.
+    const renderBreakdown = report => {
+      const list = $("storage-breakdown");
+      if (!list) return;
+      const cats = report.categories || [];
+      const max = Math.max(1, ...cats.map(c => c.bytes));
+      list.replaceChildren(...cats.map(c => {
+        const li = document.createElement("li");
+        li.dataset.category = c.id;
+        const head = document.createElement("div");
+        head.className = "storage-cat-head";
+        const name = document.createElement("b");
+        name.textContent = c.label;
+        const size = document.createElement("span");
+        size.className = "size";
+        size.textContent = formatBytes(c.bytes);
+        head.append(name, size);
+        const bar = document.createElement("div");
+        bar.className = "storage-bar";
+        const fill = document.createElement("span");
+        fill.style.width = `${Math.max(c.bytes ? 2 : 0, Math.round(c.bytes / max * 100))}%`;
+        bar.append(fill);
+        const note = document.createElement("p");
+        note.textContent = c.note;
+        li.append(head, bar, note);
+        if (c.cleanup) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "storage-clear";
+          btn.textContent = "Clear";
+          btn.disabled = !c.bytes;
+          li.append(btn);
+          confirmFirst(btn, "Clear this?", async () => {
+            const result = await api.storage.cleanup({targets: [c.cleanup]});
+            if (result?.error) { storageStatus(result.error.message); return; }
+            storageStatus(`Cleared ${c.label.toLowerCase()}. That freed ${formatBytes(result.freed_bytes || 0)}.`, {cleaned: true});
+            await showStorage();
+          });
+        }
+        return li;
+      }));
     };
 
     // The payload the backend takes. The days a job must be older than are left out when the
