@@ -138,6 +138,8 @@ function routeRequest(channel, args) {
     'storage:cleanup': () => ['POST', '/v1/storage/cleanup', a0],
     'export:full': () => ['GET', '/v1/export/full'],
     'import:full': () => ['POST', '/v1/import/full', a0],
+    'linkedin:preview': () => ['POST', '/v1/import/linkedin/preview', { files: a0.files }],
+    'linkedin:apply': () => ['POST', '/v1/import/linkedin/apply', { files: a0.files, sections: a0.sections }],
     'integrity:status': () => ['GET', '/v1/integrity'],
     'integrity:check': () => ['POST', '/v1/integrity/check', {full: a0?.full !== false}],
     'integrity:repair': () => ['POST', '/v1/integrity/repair', a0],
@@ -257,6 +259,7 @@ const CLIENT_SHIM = `
     });
     return res.json();
   };
+  const toB64 = bytes => { let s = ''; const v = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes.buffer ? bytes.buffer : bytes, bytes.byteOffset || 0, bytes.byteLength); for (let i = 0; i < v.length; i += 0x8000) s += String.fromCharCode(...v.subarray(i, i + 0x8000)); return btoa(s); };
   const group = (prefix, map) => Object.fromEntries(
     Object.entries(map).map(([k, ch]) => [k, (...a) => call(ch || prefix + ':' + k, ...a)])
   );
@@ -282,6 +285,7 @@ const CLIENT_SHIM = `
     shell: group('shell', { showItem: 0 }),
     drafts: group('drafts', { list: 0, create: 0, update: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
+    linkedin: { preview: async (files) => call('linkedin:preview', { files: files.map(f => ({ name: f.name, data_base64: toB64(f.bytes) })) }), apply: async (files, sections) => call('linkedin:apply', { files: files.map(f => ({ name: f.name, data_base64: toB64(f.bytes) })), sections }) },
     events: group('events', { list: 0, create: 0, update: 0, delete: 0, previewIcs: 0, applyIcs: 0 }),
     reflections: group('reflections', { list: 0, create: 0, update: 0, delete: 0 }),
     calendar: {

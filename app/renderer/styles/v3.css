@@ -2966,6 +2966,22 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Item 91: the LinkedIn export import dialog, opened from the Tracker and the Resume view. */
+dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; overflow-y: auto; }
+.li-dialog .li-body { display: flex; flex-direction: column; gap: 12px; }
+.li-dialog .li-section { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 12px; }
+.li-dialog .li-legend { padding: 0 6px; }
+.li-dialog .li-check { display: inline-flex; align-items: center; gap: 8px; }
+.li-dialog .li-scroll { max-height: 240px; overflow: auto; margin-top: 6px; }
+.li-dialog .li-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.li-dialog .li-table th { text-align: left; color: var(--muted); font-weight: 650; padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+.li-dialog .li-table td { padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 6%, transparent); overflow-wrap: anywhere; }
+.li-dialog .li-state { font-size: 11.5px; font-weight: 650; }
+.li-dialog .li-state.new { color: var(--success); }
+.li-dialog .li-state.duplicate { color: var(--mark); }
+.li-dialog .li-state.skipped { color: var(--urgent); }
+.li-dialog .li-error { color: var(--urgent); }
+.li-dialog .li-result { margin: 0; padding-left: 18px; }
 /* Item 89: pay-transparency chip, note and law details */
 :root .v3 .pay-law { margin-top: 10px; font-size: 13px; }
 :root .v3 .pay-law-chip, :root .v3 .pay-law-note { margin: 6px 0 0; }

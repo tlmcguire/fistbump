@@ -852,6 +852,16 @@ pub fn route_for_channel(
             None => Err(bad("Invalid import document")),
         },
 
+        "linkedin:preview" | "linkedin:apply" => {
+            let has_files = a0.and_then(|v| v.get("files")).and_then(|f| f.as_array()).is_some_and(|f| !f.is_empty());
+            match as_object(a0).filter(|_| has_files) {
+                Some(b) => {
+                    let path = if channel == "linkedin:preview" { "/v1/import/linkedin/preview" } else { "/v1/import/linkedin/apply" };
+                    Ok((Method::POST, path.into(), Some(b.clone())))
+                }
+                None => Err(bad("Choose your LinkedIn export (.zip) or its CSV files first.")),
+            }
+        }
         "backup:drill" => Ok((
             Method::POST,
             "/v1/backup/drill".into(),
@@ -1146,6 +1156,20 @@ mod tests {
             ),
             "?status=Applied&q=data%20analyst"
         );
+    }
+
+    #[test]
+    fn linkedin_import_routes_need_files() {
+        assert!(matches!(route_for_channel("linkedin:preview", &[json!({})]), Some(Err(_))));
+        assert!(matches!(route_for_channel("linkedin:apply", &[json!({ "files": [] })]), Some(Err(_))));
+        assert!(matches!(
+            route_for_channel("linkedin:preview", &[json!({ "files": [{ "name": "a.zip", "data_base64": "UEs=" }] })]),
+            Some(Ok((Method::POST, path, Some(_)))) if path == "/v1/import/linkedin/preview"
+        ));
+        assert!(matches!(
+            route_for_channel("linkedin:apply", &[json!({ "files": [{ "name": "a.zip", "data_base64": "UEs=" }], "sections": ["skills"] })]),
+            Some(Ok((Method::POST, path, Some(_)))) if path == "/v1/import/linkedin/apply"
+        ));
     }
 
     #[test]

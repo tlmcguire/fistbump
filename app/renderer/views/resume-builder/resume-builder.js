@@ -350,6 +350,7 @@
  
     const importButton = el("button", {type: "button"}, "Import file");
     const pasteButton = el("button", {type: "button"}, "Paste text");
+    const linkedinButton = el("button", {type: "button", title: "Add positions, education and skills from your LinkedIn data export"}, "Import from LinkedIn");
     const saveVersionButton = el("button", {type: "button", class: "primary"}, "Save as version");
     container.classList.add("v3", "rs3");
     const inkMark = id => {
@@ -366,7 +367,7 @@
       el("div", {class: "toolbar-form resume-toolbar"},
         el("h1", {class: "view-title display-xl"}, "Your ", el("span", {class: "underlined"}, "resume", inkMark("underline"))),
         status,
-        el("div", {class: "toolbar-actions"}, importButton, pasteButton, saveVersionButton)));
+        el("div", {class: "toolbar-actions"}, importButton, pasteButton, linkedinButton, saveVersionButton)));
  
     const profileSection = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-profile-h"});
     const experienceSection = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-exp-h"});
@@ -1058,7 +1059,7 @@
     const showEditor = shown => {
       importSection.hidden = shown;
       for (const section of [profileSection, experienceSection, educationSection, customSectionsPanel]) section.hidden = !shown;
-      importButton.disabled = pasteButton.disabled = importing;
+      importButton.disabled = pasteButton.disabled = linkedinButton.disabled = importing;
     };
 
     const closeImport = () => {
@@ -1185,6 +1186,17 @@
     }
 
     importButton.addEventListener("click", () => runImport(() => api().resume.importFile(), null));
+
+    //Item 91: positions, education and skills from a LinkedIn data export, previewed in a dialog first.
+    linkedinButton.addEventListener("click", () => window.LinkedInImport.open({onDone: async () => {
+      const fresh = await attempt(() => api().resume.get());
+      if (!fresh || disposed) return;
+      master = fresh;
+      renderProfile();
+      renderEntries();
+      refreshPreview();
+      say("LinkedIn import applied.");
+    }}));
 
     pasteButton.addEventListener("click", () => {
       const text = el("textarea", {rows: 14, "aria-label": "Resume text", placeholder: "Paste the text of your resume here."});

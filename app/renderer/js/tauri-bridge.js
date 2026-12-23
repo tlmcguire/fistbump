@@ -428,6 +428,12 @@
       delete: (jobId, did) => call('drafts:delete', jobId, did),
     },
 
+    //item 91: LinkedIn data export. files are [{name, bytes}]; the zip is read by the backend, in memory.
+    linkedin: {
+      preview: (files) => call('linkedin:preview', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)}))}),
+      apply: (files, sections) => call('linkedin:apply', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)})), sections}),
+    },
+
     companies: {
       overview: name => call('companies:overview', name),
     },

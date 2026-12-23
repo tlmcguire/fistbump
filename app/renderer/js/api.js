@@ -157,6 +157,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
   window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);
+  window.FistBumpAPI.linkedin = wrap("linkedin", ["preview", "apply"]);
 
   //phase 7: the application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "goal", "create", "get", "update", "delete",
