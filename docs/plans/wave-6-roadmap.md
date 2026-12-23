@@ -129,16 +129,16 @@ One master resume today. Make career tracks first-class: multiple master resumes
 - [x] Each deducted point has a visible reason.
 - [x] Analysis stays under 1.5s on the reference hardware.
 
-### 54. Application answers library — effort M
+### 54. Application answers library — effort M — **shipped**
 Cover-letter/Q&A drafts shipped as one-off text. Make them a durable asset: managed, versioned answers to common application questions (why this company, visa status, availability) that drafts can pull from.
 **Build**
-- [ ] An answers store (question, answer, tags, version).
-- [ ] Pick answers when generating a draft; edit in place.
-- [ ] Manage them in a Settings or Library surface.
+- [x] An answers store (question, answer, tags, version).
+- [x] Pick answers when generating a draft; edit in place.
+- [x] Manage them in a Settings or Library surface.
 **Acceptance**
-- [ ] A saved answer is offered when a matching question appears in a draft.
-- [ ] Edits to an answer are versioned, not destructive.
-- [ ] Answers stay local and export in the JSON backup.
+- [x] A saved answer is offered when a matching question appears in a draft.
+- [x] Edits to an answer are versioned, not destructive.
+- [x] Answers stay local and export in the JSON backup.
 
 ### 55. Markdown/HTML resume export — effort S — **shipped**
 PDF and DOCX export ship. Add Markdown and HTML export of a tailored resume for people who keep editing elsewhere or paste into web forms. Reuses the existing export pipeline.

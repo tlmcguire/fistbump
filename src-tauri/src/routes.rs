@@ -1028,6 +1028,27 @@ pub fn route_for_channel(
             )),
             _ => Err(bad("Invalid draft")),
         },
+        "answers:list" => Ok((Method::GET, "/v1/answers".into(), None)),
+        "answers:match" => {
+            let q = a0.and_then(|v| v.as_str()).unwrap_or("").trim();
+            Ok((Method::GET, format!("/v1/answers/match?q={}", seg(q)), None))
+        }
+        "answers:get" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/answers/{id}"), None)),
+            None => Err(bad("Invalid answer id")),
+        },
+        "answers:create" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/answers".into(), Some(b.clone()))),
+            None => Err(bad("Write the question and the answer")),
+        },
+        "answers:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(b)) => Ok((Method::PUT, format!("/v1/answers/{id}"), Some(b.clone()))),
+            _ => Err(bad("Invalid answer")),
+        },
+        "answers:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/answers/{id}"), None)),
+            None => Err(bad("Invalid answer id")),
+        },
         "drafts:delete" => match (as_id(a0), as_id(a1)) {
             (Some(job_id), Some(did)) => Ok((
                 Method::DELETE,

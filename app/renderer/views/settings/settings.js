@@ -87,7 +87,7 @@ window.Settings = {
         plugins: ["plugins"],
         achievements: ["achievements"],
         calendar: ["calendar"],
-        data: ["privacy", "lock", "storage", "digest", "cleanup", "integrity"],
+        data: ["privacy", "lock", "answers", "storage", "digest", "cleanup", "integrity"],
         desktop: ["desktop", "keys"],
         about: ["updates", "about"],
       };
@@ -104,6 +104,7 @@ window.Settings = {
         "set-lock": "password protect privacy lock screen pin passcode security idle auto-lock",
         "set-integrity": "integrity check repair corrupt damaged database health sqlite",
         "set-digest": "weekly review digest summary report progress momentum csv html",
+        "set-answers": "application questions visa sponsorship availability why this company reusable answers library notes",
       };
       const pane = $("settings-pane");
       const groups = [...pane.querySelectorAll(".settings-group")];

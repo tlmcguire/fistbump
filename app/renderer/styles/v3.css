@@ -2993,6 +2993,19 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Saved answers (item 54) */
+.answers-list { display: grid; gap: 10px; padding-top: 6px; }
+.answers-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line, rgba(21,26,74,0.14)); border-radius: 10px; }
+.answers-body { margin: 0; white-space: pre-wrap; font-size: 13.5px; }
+.answers-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.answers-tag { padding: 1px 8px; border-radius: 999px; font-size: 12px; background: color-mix(in oklab, currentColor 10%, transparent); }
+.answers-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.answers-form { display: grid; gap: 8px; padding: 8px 0; }
+.answers-form textarea, .answers-form input { width: 100%; box-sizing: border-box; }
+.answers-versions { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.answers-versions li { display: grid; gap: 2px; }
+.answers-vmeta { font-weight: 650; }
+.answers-vbody { white-space: pre-wrap; opacity: 0.85; }
 /* Career track picker (item 52) */
 :root .v3 .tracks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
 :root .v3 .tracks-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; }
