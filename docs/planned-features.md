@@ -174,7 +174,7 @@ A follow-up pass after the Wave 6 planning; these complement items 44–64 rathe
 - **Pay-vs-market chip** — on job detail, show "this pay is X% below/above market for your area" using the local `cost` package data already shipped; deterministic, no model.
 - **Commute / hybrid-fit filter** — filter results by real commute time from home and hybrid-days fit, built on the `places` package.
 - **Master bullet bank** — save strong bullets per skill/achievement and reuse them when tailoring; a deterministic suggestion source alongside the AI drafts.
-- **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table.
+- **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table. **Promoted as item 72** — plan: [72-duplicate-application-guard](plans/72-duplicate-application-guard.md).
 - **Per-task model routing** — pick the local model by task: a fast model for search triage, a careful one for tailoring; extends item 33's hardware advice.
 - **Offline degraded-mode banner** — a clear "offline — showing cached results" state when sources are unreachable, instead of silent empty lists.
 - **Role-family grouping** — group the tracker and response analytics by role family (engineer / analyst / manager) for cleaner insight.

@@ -927,6 +927,11 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+
+  // Item 72: duplicate-application guard
+  "You applied to a similar role at {0} on {1}": "Du hast dich bereits auf eine ähnliche Stelle bei {0} am {1} beworben",
+  "You applied to a similar role at {0}": "Du hast dich bereits auf eine ähnliche Stelle bei {0} beworben",
+  "Open that application": "Diese Bewerbung öffnen",
   "Weekly goal": "Wochenziel",
   "Change goal": "Ziel ändern",
   "{0} of {1} this week": "{0} von {1} diese Woche",

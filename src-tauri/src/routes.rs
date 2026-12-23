@@ -619,6 +619,10 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/similar"), None)),
             None => Err(bad("Invalid job id")),
         },
+        "jobs:similarApplications" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/similar-applications"), None)),
+            None => Err(bad("Invalid job id")),
+        },
         "jobs:semanticRelated" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/semantic-related"), None)),
             None => Err(bad("Invalid job id")),
@@ -1097,6 +1101,14 @@ mod tests {
         ));
         assert!(matches!(
             route_for_channel("jobs:similar", &[json!("42/../other")]),
+            Some(Err(_))
+        ));
+        assert!(matches!(
+            route_for_channel("jobs:similarApplications", &[json!(42)]),
+            Some(Ok((Method::GET, path, None))) if path == "/v1/jobs/42/similar-applications"
+        ));
+        assert!(matches!(
+            route_for_channel("jobs:similarApplications", &[json!("42/../other")]),
             Some(Err(_))
         ));
         assert!(matches!(

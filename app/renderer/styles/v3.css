@@ -2899,6 +2899,12 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* Item 72: duplicate-application guard. A quiet notice on the job page and a short toast. */
+:root .v3 .job3-dupe { margin-top: 14px; }
+:root .v3 .dupe-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; padding: 10px 14px;
+  border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink);
+  font-size: 14px; font-weight: 600; }
+:root .v3 .dupe-note .dupe-open { padding: 2px 8px; font-weight: 600; text-decoration: underline; }
 /* Weekly goal and streak on Home (item 76): calm, no red states, no guilt. */
 :root .v3 .home3-goal { grid-column: 1 / -1; }
 :root .v3 .home3-goal-body { display: flex; align-items: center; gap: 14px; }
