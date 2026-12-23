@@ -1012,7 +1012,7 @@
       };
 
       const timelineRow = a => el("tr", {class: "tr3-timeline-row", "data-for": String(a.id)},
-        el("td", {colspan: Object.keys(SORTS).length + 4}, timelineBody(a)));
+        el("td", {colspan: Object.keys(SORTS).length + 4}, window.Journey.card(a, api), timelineBody(a)));
 
       //Rapid edits of the same kind within a minute collapse into one line: the newest detail wins
       //and a count pill shows how many events it stands for. Events arrive oldest first.

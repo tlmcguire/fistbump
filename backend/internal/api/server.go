@@ -298,6 +298,7 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications/{id}/ics", s.appExportICS},
 		{"GET /v1/applications/{id}", s.appGet},
 		{"GET /v1/applications/{id}/events", s.appEvents},
+		{"GET /v1/applications/{id}/journey", s.appJourney},
 		{"GET /v1/applications/{id}/reflections", s.reflectionList},
 		{"POST /v1/applications/{id}/reflections", s.reflectionCreate},
 		{"PUT /v1/reflections/{id}", s.reflectionUpdate},
