@@ -32,6 +32,21 @@ test('a tracker row offers its own actions and runs the existing controls', asyn
   expect(await window.evaluate(() => window.__log)).toEqual(['stage:Interviewing', 'archive', 'open']);
 });
 
+test('a job card offers Copy Link only when it has a posting address', async ({ window }) => {
+  await window.evaluate(() => {
+    const card = document.createElement('article');
+    card.id = 'ctx-job'; card.dataset.job = '9'; card.dataset.url = 'https://example.com/job/9';
+    card.innerHTML = '<button class="jl3-card-open"><span class="jl3-main"><b>Dev</b><span class="ink-2">Acme</span></span></button>';
+    card.style.cssText = 'position:fixed;left:400px;top:400px;z-index:50;background:#fff;padding:10px';
+    document.body.append(card);
+  });
+  await window.locator('#ctx-job .jl3-card-open').click({ button: 'right' });
+  const menu = window.getByRole('menu', { name: 'Actions' });
+  await expect(menu.getByRole('menuitem', { name: 'Copy Link' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Open Posting in Browser' })).toBeVisible();
+  await window.keyboard.press('Escape');
+});
+
 test('keyboard: Down and Enter pick, Escape closes and returns focus', async ({ window }) => {
   const title = window.locator('#ctx-fixture .tr3-title');
   await title.focus();

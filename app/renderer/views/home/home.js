@@ -140,7 +140,8 @@
         aside: "Open", onclick: () => window.JobPage.open(a.job_id),
       });
     }
-    for (const {app: a, days} of (window.Hints?.followUps(apps) || []).slice(0, 2)) {
+    const cadence = Number((await window.api?.settings?.get?.().catch(() => null))?.["followup.applied_days"]) || undefined;
+    for (const {app: a, days} of (window.Hints?.followUps(apps, Date.now(), cadence) || []).slice(0, 2)) {
       if (items.length >= limit) break;
       items.push({kind: "follow", title: [a.position_title, a.company_name || "Unknown company"].filter(Boolean).join(" at "),
         detail: `Applied ${days} days ago. Time to follow up?`, aside: "Open", onclick: () => window.JobPage.open(a.job_id)});

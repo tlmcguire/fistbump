@@ -1,11 +1,14 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
 	"github.com/tlmcguire/fistbump/backend/internal/connectors"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/ats"
+	"github.com/tlmcguire/fistbump/backend/internal/models"
+	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
 // Item 25: the company view. One route assembles everything Fistbump knows about a
@@ -71,6 +74,7 @@ func (s *Server) companyOverview(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return storeError(err, "Watchlist")
 	}
+	watchedHere := false
 	for _, token := range watched {
 		token = strings.TrimSpace(strings.TrimPrefix(token, "greenhouse:"))
 		if token == "" {
@@ -78,6 +82,7 @@ func (s *Server) companyOverview(w http.ResponseWriter, r *http.Request) error {
 		}
 		for _, atk := range []string{"greenhouse", "lever", "ashby"} {
 			if company := connectors.PublicCompanyFor(atk, token); strings.ToLower(strings.TrimSpace(company)) == fold {
+				watchedHere = true
 				addBoard(atk, token, company, false)
 				break
 			}
@@ -116,8 +121,14 @@ func (s *Server) companyOverview(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
+	dossier, err := s.companyDossier(ctx, name, apps, watchedHere)
+	if err != nil {
+		return err
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"company":          name,
+		"dossier":          dossier,
 		"site":             site,
 		"sources":          sources,
 		"boards":           boards,
@@ -128,4 +139,63 @@ func (s *Server) companyOverview(w http.ResponseWriter, r *http.Request) error {
 		},
 	})
 	return nil
+}
+
+// Item 50: the dossier. Everything Fistbump already holds about one company, in one reply and with no
+// external call: each application with its stage moves (the response history), the user's interview
+// reflections (item 49), whether the company is on the watchlist, and a one-line summary.
+
+type dossierApplication struct {
+	ID          int64                     `json:"id"`
+	JobID       int64                     `json:"job_id"`
+	Title       string                    `json:"position_title"`
+	Status      string                    `json:"status"`
+	DateApplied *string                   `json:"date_applied"`
+	NextStep    *string                   `json:"next_step_date"`
+	Notes       string                    `json:"notes"`
+	Archived    bool                      `json:"archived"`
+	Moves       []models.ApplicationEvent `json:"moves"` // stage changes, oldest first
+}
+
+func (s *Server) companyDossier(ctx context.Context, name string, apps []models.Application, watched bool) (map[string]any, error) {
+	out := make([]dossierApplication, 0, len(apps))
+	summary := map[string]int{"applications": len(apps), "applied": 0, "interviewing": 0, "offered": 0, "rejected": 0}
+	for _, a := range apps {
+		moves := []models.ApplicationEvent{}
+		events, err := s.store.ListApplicationEvents(ctx, a.ID)
+		if err != nil {
+			return nil, storeError(err, "Application")
+		}
+		for _, e := range events {
+			if e.Kind == store.AppEventStatus {
+				moves = append(moves, e)
+			}
+		}
+		notes := ""
+		if a.Notes != nil {
+			notes = strings.TrimSpace(*a.Notes)
+		}
+		out = append(out, dossierApplication{ID: a.ID, JobID: a.JobID, Title: a.PositionTitle, Status: a.Status,
+			DateApplied: a.DateApplied, NextStep: a.NextStepDate, Notes: notes, Archived: a.ArchivedAt != nil, Moves: moves})
+		switch a.Status {
+		case "Applied":
+			summary["applied"]++
+		case "Interviewing":
+			summary["interviewing"]++
+		case "Offered":
+			summary["offered"]++
+		case "Rejected":
+			summary["rejected"]++
+		}
+	}
+	reflections, err := s.store.ListCompanyReflections(ctx, name, 50)
+	if err != nil {
+		return nil, storeError(err, "Reflection")
+	}
+	return map[string]any{
+		"applications": out,
+		"reflections":  reflections,
+		"watched":      watched,
+		"summary":      summary,
+	}, nil
 }
