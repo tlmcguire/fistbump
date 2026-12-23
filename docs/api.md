@@ -17,6 +17,8 @@ JSON field names match column names in [schema.md](schema.md). The "DB" column l
 - stderr: logs. Request logs never include `Authorization` or request bodies for secret-bearing routes.
 - The process exits when stdin closes.
 
+**Other callers.** The command line ([cli.md](cli.md)) is a second front end for the agent routes (`/v1/agent/...`): it reads `.agent-endpoint.json` from the data directory, checks `X-Fistbump-Instance`, and sends a connection token created in Settings. It adds no routes.
+
 **Formats**
 - Integer ids. Dates are `YYYY-MM-DD`. Timestamps are RFC 3339 UTC.
 - SQL `NULL` is JSON `null`. JSON columns (`skills`, `target_positions`, and others) are JSON arrays.
@@ -102,6 +104,11 @@ AI routes do not fail on a missing model in `auto` mode. They fall back to the `
 | `POST /v1/lock/lock` | none | `200` lock state, now locked | none (memory) |
 | `POST /v1/lock/change` | `{ "current", "password" }` | `200`. `403` if `current` is wrong, `423` while locked | UPDATE the hash |
 | `POST /v1/lock/disable` | `{ "password" }` | `200`, lock off. `403` wrong password, `423` while locked | DELETE the hash |
+| `GET /v1/agent/lock` | none (agent connection) | `{ "enabled", "locked" }`. Reachable while locked | none |
+| `POST /v1/agent/lock/unlock` | `{ "password" }` (agent connection) | `200` `{ "enabled", "locked", "token", "expires_at" }`. Checks the password through the same path as `/v1/lock/unlock`, so `403` `wrong_password` and `429` `too_many_attempts` and the shared wait apply. With the lock off it is a no-op: no token. The token is `fbu_…`, held in memory only, bound to the connection token that asked, and valid for `lock.auto_minutes` (15 minutes when that is `0`). It never opens the app: the window stays locked. Send it as `X-Fistbump-Unlock` | none (memory) |
+| `POST /v1/agent/lock/lock` | none | `204`. Ends the caller's session now | none (memory) |
+
+While the app lock is closed an agent request is admitted only with a live `X-Fistbump-Unlock` token issued to the same connection token. Sessions end when they expire, are revoked, the Lock button is used, the password is changed or removed, or the backend restarts. Neither the password nor a token is logged; the activity log keeps the route and outcome only.
 
 The Tauri host calls this after the port line to confirm readiness.
 
