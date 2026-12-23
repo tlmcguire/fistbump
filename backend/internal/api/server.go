@@ -278,6 +278,10 @@ func (s *Server) routes() []route {
 		{"GET /v1/applications/{id}/ics", s.appExportICS},
 		{"GET /v1/applications/{id}", s.appGet},
 		{"GET /v1/applications/{id}/events", s.appEvents},
+		{"GET /v1/applications/{id}/reflections", s.reflectionList},
+		{"POST /v1/applications/{id}/reflections", s.reflectionCreate},
+		{"PUT /v1/reflections/{id}", s.reflectionUpdate},
+		{"DELETE /v1/reflections/{id}", s.reflectionDelete},
 		{"PUT /v1/applications/{id}", s.appUpdate},
 		{"DELETE /v1/applications/{id}", s.appDelete},
 		{"POST /v1/applications/bulk-status", s.appBulkStatus},
@@ -317,6 +321,7 @@ func (s *Server) routes() []route {
 		{"POST /v1/import/full", s.importFull},
 		{"POST /v1/import/linkedin/preview", s.linkedInPreview},
 		{"POST /v1/import/linkedin/apply", s.linkedInApply},
+		{"POST /v1/backup/drill", s.backupDrill},
 		{"POST /v1/automation/webhook/test", s.webhookTest},
 	}
 }

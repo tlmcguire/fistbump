@@ -391,6 +391,8 @@
     const fitBadge = el("span", {class: "fit-pill", role: "status", hidden: true});
     const exportButton = el("button", {type: "button"}, "Export PDF");
     const exportDocxButton = el("button", {type: "button"}, "Export DOCX");
+    const exportMdButton = el("button", {type: "button", title: "Save the resume as Markdown, to keep editing elsewhere"}, "Markdown");
+    const exportHtmlButton = el("button", {type: "button", title: "Save the resume as a web page that opens in any browser"}, "HTML");
     const versionsList = el("ul", {class: "versions"});
     const versionForm = el("form", {class: "version-form", hidden: true});
 
@@ -519,7 +521,7 @@
     const side = el("div", {class: "pane resume-side"},
       readySection,
       el("section", {class: "resume-section paper paper-adapt"},
-        el("div", {class: "section-head preview-head"}, el("h2", {text: "Preview"}), el("div", {class: "pdf-controls"}, styleSelect, exportButton, exportDocxButton)),
+        el("div", {class: "section-head preview-head"}, el("h2", {text: "Preview"}), el("div", {class: "pdf-controls"}, styleSelect, exportButton, exportDocxButton, exportMdButton, exportHtmlButton)),
         targetPicker,
         el("div", {class: "preview-bar"},
           el("div", {class: "tabs", role: "tablist", "aria-label": "Preview format"}, previewTabs),
@@ -566,6 +568,17 @@
       exportDocxButton.disabled = false;
       if (result?.saved) exportNote.replaceChildren(savedNote(result.path));
     });
+
+    for (const [button, format] of [[exportMdButton, "md"], [exportHtmlButton, "html"]]) {
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        exportNote.replaceChildren();
+        const result = await attempt(() => api().resume.export(format, styleSelect.value));
+        if (disposed) return;
+        button.disabled = false;
+        if (result?.saved) exportNote.replaceChildren(savedNote(result.path));
+      });
+    }
 
     // --- Profile ---
  
