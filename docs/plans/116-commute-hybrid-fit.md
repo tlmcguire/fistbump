@@ -1,6 +1,6 @@
 # 116. Commute / hybrid-fit filter
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 116)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
@@ -22,16 +22,16 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Core
-- [ ] Implement the scope above on the shipped foundations.
-- [ ] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
+- [x] Implement the scope above on the shipped foundations.
+- [x] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
 
 ### Phase 2 — Surface + polish
-- [ ] Wire the renderer surface and i18n (de/fr/es) for new strings.
-- [ ] e2e test for the main user flow.
+- [x] Wire the renderer surface and i18n (de/fr/es) for new strings.
+- [x] e2e test for the main user flow.
 
 ## API / schema changes
 - POST /v1/search (filter params)
 
 ## Acceptance criteria
-- [ ] Filters narrow results by commute and hybrid fit; estimates are labeled; no network call per result.
-- [ ] `go test ./...`, `npm test` pass; e2e covers the main flow.
+- [x] Filters narrow results by commute and hybrid fit; estimates are labeled; no network call per result.
+- [x] `go test ./...`, `npm test` pass; e2e covers the main flow.
