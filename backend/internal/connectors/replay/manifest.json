@@ -1,0 +1,23 @@
+{
+  "about": "Responses the connector tests replay offline. 'recorded' entries are fetched by scripts/record-fixtures.js and trimmed to a few postings; 'hand-built' entries mirror a board's published shape for sources whose live endpoint could not be read (iCIMS answered 504 to automated clients, BambooHR boards were empty). The test suite never reads the network.",
+  "keep": 4,
+  "fixtures": [
+    {"id": "greenhouse-list", "kind": "recorded", "url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs", "trim": "jobs"},
+    {"id": "greenhouse-job", "kind": "recorded", "urlFrom": {"fixture": "greenhouse-list", "path": "jobs.0.id", "template": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs/{}"}},
+    {"id": "lever-list", "kind": "recorded", "url": "https://api.lever.co/v0/postings/palantir?mode=json", "trim": ""},
+    {"id": "lever-job", "kind": "recorded", "urlFrom": {"fixture": "lever-list", "path": "0.id", "template": "https://api.lever.co/v0/postings/palantir/{}?mode=json"}, "single": true},
+    {"id": "ashby-list", "kind": "recorded", "url": "https://api.ashbyhq.com/posting-api/job-board/linear?includeCompensation=true", "trim": "jobs"},
+    {"id": "workable-list", "kind": "recorded", "url": "https://apply.workable.com/api/v1/widget/accounts/huggingface?details=true", "trim": "jobs"},
+    {"id": "smartrecruiters-list", "kind": "recorded", "url": "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings?limit=100&offset=0", "trim": "content"},
+    {"id": "recruitee-list", "kind": "recorded", "url": "https://bunq.recruitee.com/api/offers", "trim": "offers"},
+    {"id": "personio-list", "kind": "recorded", "url": "https://personio.jobs.personio.de/xml?language=en", "xmlTag": "position"},
+    {"id": "bamboohr-list", "kind": "hand-built", "url": "https://acme.bamboohr.com/careers/list"},
+    {"id": "bamboohr-detail", "kind": "hand-built", "url": "https://acme.bamboohr.com/careers/7/detail"},
+    {"id": "icims-page1", "kind": "hand-built", "url": "https://careers-acme.icims.com/jobs/search?ss=1&in_iframe=1"},
+    {"id": "icims-page2", "kind": "hand-built", "url": "https://careers-acme.icims.com/jobs/search?pr=1&in_iframe=1&searchRelation=keyword_all"},
+    {"id": "icims-detail", "kind": "hand-built", "url": "https://careers-acme.icims.com/jobs/123/job?in_iframe=1"},
+    {"id": "remotive-feed", "kind": "recorded", "url": "https://remotive.com/api/remote-jobs", "trim": "jobs"},
+    {"id": "arbeitnow-feed", "kind": "recorded", "url": "https://www.arbeitnow.com/api/job-board-api?page=1", "trim": "data"},
+    {"id": "himalayas-feed", "kind": "recorded", "url": "https://himalayas.app/jobs/api?limit=100", "trim": "jobs"}
+  ]
+}

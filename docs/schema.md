@@ -31,6 +31,7 @@ erDiagram
     revisions |o--o{ tailored_resumes : produces
     tailored_resumes |o--o{ applications : "used in"
     applications ||--o{ application_events : "logged in"
+    applications ||--o{ interview_reflections : "reflected on in"
 
     profile {
         int id PK
@@ -119,6 +120,17 @@ erDiagram
         text batch_id
         text created_at
     }
+    interview_reflections {
+        int id PK
+        int application_id FK
+        int event_id
+        text event_title
+        text event_at
+        int rating
+        text asked
+        text how_it_went
+        text study
+    }
     settings {
         text key PK
         text value
@@ -132,6 +144,7 @@ erDiagram
 | `experiences`, `education`, `resumes` | `profile` | CASCADE |
 | `applications` | `profile` | CASCADE |
 | `application_events` | `applications` | CASCADE |
+| `interview_reflections` | `applications` | CASCADE (`event_id` has no foreign key: calendar plans are not exported) |
 | `revisions`, `tailored_resumes` | `jobs` | CASCADE |
 | `applications` | `jobs` | **RESTRICT**: a job with an application cannot be deleted |
 | `suggestions` | `revisions` | CASCADE |

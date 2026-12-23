@@ -1,0 +1,16 @@
+{
+  "id": "daily-review",
+  "name": "Daily review shortcuts",
+  "description": "Jump to the places you check every morning: saved jobs, the application tracker, the calendar and your resume library.",
+  "publisher": "Example Author",
+  "version": "1.0.0",
+  "released": "2026-12-19",
+  "homepage": "https://github.com/tlmcguire/fistbump/tree/main/plugins-example/daily-review",
+  "min_app_version": "0.8.0",
+  "commands": [
+    {"id": "saved-jobs", "label": "Review saved jobs", "keywords": ["morning", "queue"], "view": "list"},
+    {"id": "tracker", "label": "Check the application tracker", "keywords": ["standup", "pipeline"], "view": "tracker"},
+    {"id": "calendar", "label": "See what is coming up", "keywords": ["interviews", "deadlines"], "view": "calendar"},
+    {"id": "library", "label": "Open my resume library", "keywords": ["tailored", "versions"], "view": "library"}
+  ]
+}
