@@ -241,7 +241,7 @@ func (c *Client) get(ctx context.Context, endpoint string) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
 	res, err := c.httpClient().Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrorUpstream, err)
+		return nil, fmt.Errorf("%w: %w", ErrorUpstream, err)
 	}
 	defer res.Body.Close()
 	switch res.StatusCode {

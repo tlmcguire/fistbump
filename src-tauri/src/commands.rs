@@ -28,13 +28,19 @@ async fn request_export_bytes(
     format: &str,
     style: Option<&str>,
 ) -> Result<(Vec<u8>, Option<String>), Value> {
-    let mut payload = json!({ "format": format });
-    if let Some(s) = style.filter(|s| !s.is_empty()) {
-        payload["style"] = json!(s);
-    }
+    // The application kit is a plain GET; every other export posts its format and style.
+    let (method, payload) = if url_path.ends_with("/kit") {
+        (Method::GET, None)
+    } else {
+        let mut payload = json!({ "format": format });
+        if let Some(s) = style.filter(|s| !s.is_empty()) {
+            payload["style"] = json!(s);
+        }
+        (Method::POST, Some(payload))
+    };
     let raw = state
         .backend
-        .request_raw(Method::POST, url_path, Some(payload))
+        .request_raw(method, url_path, payload)
         .await
         .map_err(|msg| {
             json!({
@@ -92,6 +98,7 @@ async fn save_export(
         "md" => ("Markdown", "md"),
         "html" => ("HTML page", "html"),
         "zip" if url_path.ends_with("/packet") => ("Application packet", "zip"),
+        "zip" if url_path.ends_with("/kit") => ("Application kit", "zip"),
         _ => return bad("Format must be pdf, docx, md or html"),
     };
 
@@ -100,7 +107,11 @@ async fn save_export(
         Err(err) => return err,
     };
 
-    let fallback = format!("Resume.{ext}");
+    let fallback = if url_path.ends_with("/kit") {
+        format!("Application kit.{ext}")
+    } else {
+        format!("Resume.{ext}")
+    };
     let default_name = suggested_name(disposition.as_deref(), &fallback);
 
     let mut builder = app
@@ -494,6 +505,13 @@ pub async fn ipc_call(
                 save_export(&app, &state, "/v1/resume/export", fmt, style).await
             }
             None => bad("Format must be pdf, docx, md or html"),
+        },
+
+        "applications:exportKit" => match as_id(a0) {
+            Some(id) => {
+                save_export(&app, &state, &format!("/v1/applications/{id}/kit"), "zip", None).await
+            }
+            None => bad("Choose an application for this kit."),
         },
 
         "tailored:exportPacket" => match as_id(a0) {

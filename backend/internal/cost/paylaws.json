@@ -1,0 +1,26 @@
+{
+  "as_of": "2026-12-21",
+  "note": "Information about pay-range disclosure rules for job postings, compiled from the official pages in each entry's source_url, read on the as_of date. Not legal advice. An empty effective date, or an employees_min of 0, means it could not be confirmed from an official page: the app says to check the official source rather than guessing. Remote coverage is 'covered' only where the official page says so.",
+  "laws": [
+    {"id": "nyc", "jurisdiction": "New York City", "state": "NY", "city": "New York City, NY", "citation": "NYC Human Rights Law pay transparency requirement (Local Law 32 of 2022)", "effective": "2022-11-01", "employees_min": 0, "disclosure": "range", "remote": "check",
+     "source_name": "NYC Commission on Human Rights: Pay Transparency", "source_url": "https://www.nyc.gov/site/cchr/media/pay-transparency.page"},
+    {"id": "ny", "jurisdiction": "New York", "state": "NY", "citation": "New York Labor Law 194-b", "effective": "2023-09-17", "employees_min": 4, "disclosure": "range", "remote": "covered",
+     "source_name": "New York State Department of Labor: Pay Transparency FAQ", "source_url": "https://dol.ny.gov/pay-transparency-act-frequently-asked-questions"},
+    {"id": "co", "jurisdiction": "Colorado", "state": "CO", "citation": "Colorado Equal Pay for Equal Work Act (SB 19-085, amended by SB 23-105)", "effective": "2021-01-01", "employees_min": 0, "disclosure": "range", "remote": "check",
+     "source_name": "Colorado General Assembly: SB 23-105 summary", "source_url": "https://leg.colorado.gov/bills/sb23-105"},
+    {"id": "ca", "jurisdiction": "California", "state": "CA", "citation": "California Labor Code 432.3", "effective": "", "employees_min": 15, "disclosure": "range", "remote": "covered",
+     "source_name": "California Labor Commissioner's Office: Equal Pay Act and Pay Transparency FAQ", "source_url": "https://www.dir.ca.gov/dlse/california_equal_pay_act.htm"},
+    {"id": "wa", "jurisdiction": "Washington", "state": "WA", "citation": "RCW 49.58.110", "effective": "2023-01-01", "employees_min": 15, "disclosure": "range_benefits", "remote": "check",
+     "source_name": "Washington State Legislature: RCW 49.58.110", "source_url": "https://app.leg.wa.gov/rcw/default.aspx?cite=49.58.110"},
+    {"id": "il", "jurisdiction": "Illinois", "state": "IL", "citation": "Illinois Equal Pay Act, 820 ILCS 112/10(b-25)", "effective": "2025-01-01", "employees_min": 15, "disclosure": "range_benefits", "remote": "covered",
+     "source_name": "Illinois Department of Labor: Equal Pay Act salary transparency", "source_url": "https://labor.illinois.gov/laws-rules/conmed/equal-pay-act-salary-transparency.html"},
+    {"id": "mn", "jurisdiction": "Minnesota", "state": "MN", "citation": "Minnesota Statutes 181.173", "effective": "", "employees_min": 30, "disclosure": "range_benefits", "remote": "check",
+     "source_name": "Minnesota Office of the Revisor of Statutes: 181.173", "source_url": "https://www.revisor.mn.gov/statutes/cite/181.173"},
+    {"id": "nj", "jurisdiction": "New Jersey", "state": "NJ", "citation": "N.J.S.A. 34:6B-23 (P.L.2024, c.91)", "effective": "2025-06-01", "employees_min": 10, "disclosure": "range_benefits", "remote": "covered",
+     "source_name": "New Jersey Department of Labor: Pay Transparency", "source_url": "https://www.nj.gov/labor/myworkrights/wages/pay-transparency/"},
+    {"id": "md", "jurisdiction": "Maryland", "state": "MD", "citation": "Maryland Equal Pay for All Act (2024 Ch. 272)", "effective": "2024-10-01", "employees_min": 0, "disclosure": "range_benefits", "remote": "covered",
+     "source_name": "Maryland Department of Labor: Wage Range Transparency FAQ", "source_url": "https://www.labor.maryland.gov/labor/wages/esswagerangefaq.shtml"},
+    {"id": "dc", "jurisdiction": "Washington, DC", "state": "DC", "citation": "D.C. Code 32-1453.01 (D.C. Law 25-138)", "effective": "", "employees_min": 1, "disclosure": "range", "remote": "check",
+     "source_name": "D.C. Law Library: 32-1453.01 Employer disclosures", "source_url": "https://code.dccouncil.gov/us/dc/council/code/sections/32-1453.01"}
+  ]
+}
