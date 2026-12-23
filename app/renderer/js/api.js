@@ -200,6 +200,8 @@ window.FistBumpAPI = {
   window.FistBumpAPI.integrity = wrap("integrity", ["status", "check", "repair"]);
   //the calendar: plans kept by the backend, and the person's own calendars for busy times (src-tauri/src/calendar.rs)
   window.FistBumpAPI.events = wrap("events", ["list", "create", "update", "delete"]);
+  //item 49: a note after each interview
+  window.FistBumpAPI.reflections = wrap("reflections", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.calendar = wrap("calendar", ["feeds", "addFeed", "clearFeeds", "busy", "openIcs"]);
   window.FistBumpAPI.community = wrap("community", ["similar", "report", "shareBoards", "boards", "shareListing", "listings"]);
 
