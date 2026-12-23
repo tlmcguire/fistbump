@@ -717,6 +717,10 @@ pub fn route_for_channel(
             Some(b) => Ok((Method::POST, "/v1/cost/compare".into(), Some(b.clone()))),
             None => Err(bad("Invalid comparison")),
         },
+        "item115:run" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/items/mascot-states".into(), Some(b.clone()))),
+            None => Err(bad("Invalid item 115")),
+        }
 
         "applications:list" => {
             let qs = build_query(a0, &["status", "q", "archived"]);
