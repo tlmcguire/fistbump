@@ -362,13 +362,6 @@ func (s *Server) linkedInPreview(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func nonNil(l []string) []string {
-	if l == nil {
-		return []string{}
-	}
-	return l
-}
-
 type linkedInResult struct {
 	Imported          int `json:"imported"`
 	DuplicatesSkipped int `json:"duplicates_skipped"`
