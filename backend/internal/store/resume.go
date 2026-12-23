@@ -6,18 +6,19 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 )
 
-const resumeCols = `id, profile_id, version_label, target_position, content, created_at, updated_at`
+const resumeCols = `id, profile_id, version_label, target_position, content, track_id, created_at, updated_at`
 
 func scanResume(row scanner) (models.ResumeVersion, error) {
 	var r models.ResumeVersion
-	err := row.Scan(&r.ID, &r.ProfileID, &r.VersionLabel, &r.TargetPosition, &r.Content, &r.CreatedAt, &r.UpdatedAt)
+	err := row.Scan(&r.ID, &r.ProfileID, &r.VersionLabel, &r.TargetPosition, &r.Content, &r.TrackID, &r.CreatedAt, &r.UpdatedAt)
 	return r, mapErr(err)
 }
 
-// ListResumes returns saved resumes newest first, without their content.
-func (s *Store) ListResumes(ctx context.Context) ([]models.ResumeVersion, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, profile_id, version_label, target_position, '', created_at, updated_at
-  FROM resumes ORDER BY created_at DESC, id DESC`)
+// ListResumes returns saved resumes newest first, without their content. A track id above zero keeps only
+// that career track's resumes (item 52); zero lists them all.
+func (s *Store) ListResumes(ctx context.Context, trackID int64) ([]models.ResumeVersion, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, profile_id, version_label, target_position, '', track_id, created_at, updated_at
+  FROM resumes WHERE (? = 0 OR track_id = ?) ORDER BY created_at DESC, id DESC`, trackID, trackID)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -48,8 +49,15 @@ func (s *Store) CreateResume(ctx context.Context, r models.ResumeVersion) (model
 		} else if err != nil {
 			return err
 		}
-		res, err := tx.db.ExecContext(ctx, `INSERT INTO resumes (profile_id, version_label, target_position, content, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?, ?)`, p.ID, r.VersionLabel, r.TargetPosition, r.Content, now(), now())
+		track := r.TrackID
+		if track == 0 {
+			track = 1
+		}
+		if _, err := tx.GetTrack(ctx, track); err != nil {
+			return ErrConflict
+		}
+		res, err := tx.db.ExecContext(ctx, `INSERT INTO resumes (profile_id, version_label, target_position, content, track_id, created_at, updated_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?)`, p.ID, r.VersionLabel, r.TargetPosition, r.Content, track, now(), now())
 		if err != nil {
 			return mapErr(err)
 		}

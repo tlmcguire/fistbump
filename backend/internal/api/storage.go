@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 )
@@ -24,6 +25,8 @@ var builtTargets = map[string]bool{
 	"old_jobs":          true,
 	"trash":             true,
 	"unused_models":     true,
+	"embedding_cache":   true, // item 59: each cache on its own
+	"listing_index":     true,
 }
 
 // Database files: the database and SQLite's write-ahead log and shared-memory files beside it.
@@ -37,6 +40,81 @@ type storageReport struct {
 	PartialDownloadsBytes int64  `json:"partial_downloads_bytes"`
 	JobCount              int    `json:"job_count"`
 	TotalBytes            int64  `json:"total_bytes"`
+	// Categories splits the space by what it holds (item 59): real pages used in the database (SQLite's dbstat)
+	// and real file sizes for the models. Cleanup names the target that clears a category, or is empty when
+	// the category is your data and is never cleaned.
+	Categories []storageCategory `json:"categories"`
+}
+
+type storageCategory struct {
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+	Bytes   int64  `json:"bytes"`
+	Cleanup string `json:"cleanup"`
+	Note    string `json:"note"`
+}
+
+// tableCategory names the storage category a database table (or one of its indexes or FTS shadow tables) is in.
+func tableCategory(table string) string {
+	switch {
+	case table == "embedding_cache":
+		return "embedding_cache"
+	case strings.HasPrefix(table, "listing_index"):
+		return "listing_index"
+	case table == "greenhouse_listing_cache" || table == "greenhouse_description_cache" || table == "logo_cache":
+		return "search_cache"
+	case table == "tailored_resumes":
+		return "tailored_resumes"
+	}
+	return "records"
+}
+
+// categories measures each category. Database sizes are the pages each table and index really uses, read from
+// dbstat, so they match what the file holds; if dbstat is unavailable the database categories are left out.
+func (s *Server) categories(r *http.Request, report storageReport) []storageCategory {
+	out := []storageCategory{{ID: "models", Label: "Local models", Bytes: report.ModelsBytes, Cleanup: "unused_models",
+		Note: "Downloaded models. The one in use is never removed."}}
+	owner := map[string]string{} // index or table name -> its table
+	rows, err := s.db.QueryContext(r.Context(), `SELECT name, tbl_name FROM sqlite_master`)
+	if err != nil {
+		return out
+	}
+	for rows.Next() {
+		var name, table string
+		if rows.Scan(&name, &table) == nil {
+			owner[name] = table
+		}
+	}
+	rows.Close()
+	stat, err := s.db.QueryContext(r.Context(), `SELECT name, SUM(pgsize) FROM dbstat GROUP BY name`)
+	if err != nil {
+		return out
+	}
+	defer stat.Close()
+	sums := map[string]int64{}
+	for stat.Next() {
+		var name string
+		var bytes int64
+		if stat.Scan(&name, &bytes) != nil {
+			continue
+		}
+		table := owner[name]
+		if table == "" {
+			table = name // an FTS shadow table is its own table
+		}
+		sums[tableCategory(table)] += bytes
+	}
+	return append(out,
+		storageCategory{ID: "embedding_cache", Label: "Embedding cache", Bytes: sums["embedding_cache"], Cleanup: "embedding_cache",
+			Note: "Text vectors kept so matching is fast. They are rebuilt when needed."},
+		storageCategory{ID: "listing_index", Label: "Listing index", Bytes: sums["listing_index"], Cleanup: "listing_index",
+			Note: "A search index over the job catalog. It is rebuilt on the next search."},
+		storageCategory{ID: "search_cache", Label: "Search cache", Bytes: sums["search_cache"], Cleanup: "cache",
+			Note: "Board listings, descriptions and logos kept for a day."},
+		storageCategory{ID: "tailored_resumes", Label: "Tailored resumes", Bytes: sums["tailored_resumes"],
+			Note: "Your work. Cleanup never removes it."},
+		storageCategory{ID: "records", Label: "Everything else in the database", Bytes: sums["records"],
+			Note: "Jobs, applications, resumes, drafts and settings. Cleanup never removes your applications or resumes."})
 }
 
 // storage handles GET /v1/storage: how much space the app uses and where.
@@ -71,6 +149,7 @@ func (s *Server) measure(r *http.Request) (storageReport, error) {
 		return report, err
 	}
 	report.TotalBytes = report.DBBytes + report.ModelsBytes
+	report.Categories = s.categories(r, report)
 	return report, nil
 }
 
@@ -140,6 +219,23 @@ func (s *Server) storageCleanup(w http.ResponseWriter, r *http.Request) error {
 			if _, err := s.db.ExecContext(r.Context(), `DELETE FROM embedding_cache`); err != nil {
 				return err
 			}
+		case "embedding_cache", "listing_index":
+			freed := categoryBytes(before.Categories, t)
+			result.FreedBytes += freed
+			if freed > 0 {
+				removedAny = true
+			}
+			if body.DryRun {
+				continue
+			}
+			if t == "embedding_cache" {
+				_, err = s.store.EmbeddingClear(r.Context())
+			} else {
+				err = s.store.ClearListingIndex(r.Context())
+			}
+			if err != nil {
+				return err
+			}
 		case "partial_downloads":
 			files := partialFiles(filepath.Join(s.dataDir, "models"))
 			result.Removed["files"] += len(files)
@@ -190,6 +286,10 @@ func (s *Server) storageCleanup(w http.ResponseWriter, r *http.Request) error {
 		// Item 24: safety net for search_seen. Deleting a saved search cascades its
 		// rows away, but cleanup also sweeps any orphan an older database left behind.
 		if _, err := s.store.PurgeOrphanSearchSeen(r.Context()); err != nil {
+			return err
+		}
+		// Item 68: lifecycle rows no search has seen for a year carry no signal.
+		if _, err := s.store.PurgeOldPostingLifecycle(r.Context(), time.Now().AddDate(-1, 0, 0)); err != nil {
 			return err
 		}
 	}
@@ -272,4 +372,14 @@ func partialFiles(dir string) []string {
 		return nil
 	})
 	return out
+}
+
+// categoryBytes is the measured size of the category a cleanup target clears.
+func categoryBytes(cats []storageCategory, id string) int64 {
+	for _, c := range cats {
+		if c.ID == id {
+			return c.Bytes
+		}
+	}
+	return 0
 }

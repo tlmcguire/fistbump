@@ -250,7 +250,7 @@ func (c *Client) get(ctx context.Context, endpoint string, headers map[string]st
 	}
 	res, err := c.httpClient().Do(req)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrUpstream, err)
+		return fmt.Errorf("%w: %w", ErrUpstream, err)
 	}
 	defer res.Body.Close()
 	switch res.StatusCode {

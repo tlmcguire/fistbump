@@ -241,6 +241,8 @@ func run() error {
 	}
 	go handler.RunSavedSearchSchedules(roundsCtx)
 	go handler.RunJobAlertInbox(roundsCtx)
+	// Item 70: the database integrity check, at most once a day.
+	go handler.RunIntegrityCheck(roundsCtx)
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 
 	serveErr := make(chan error, 1)

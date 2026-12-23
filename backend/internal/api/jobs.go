@@ -12,6 +12,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
+	"github.com/tlmcguire/fistbump/backend/internal/redflags"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -267,6 +268,8 @@ func (s *Server) jobList(w http.ResponseWriter, r *http.Request) error {
 	}
 	// Item 24: saved jobs say which searches have seen them too.
 	s.enrichSeenJobs(r.Context(), list)
+	// Item 68: and what their board postings have been doing.
+	s.enrichLifecycleJobs(r.Context(), list)
 	writeJSON(w, http.StatusOK, list)
 	return nil
 }
@@ -281,13 +284,21 @@ func (s *Server) jobGet(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return storeError(err, "Job")
 	}
-	writeJSON(w, http.StatusOK, out)
+	// Item 68: the job page notes a reposted, long-live, changed or vanished posting.
+	one := []models.Job{out}
+	s.enrichLifecycleJobs(r.Context(), one)
+	out = one[0]
+	writeJSON(w, http.StatusOK, struct {
+		models.Job
+		RedFlags []redflags.Flag `json:"red_flags,omitempty"`
+	}{out, jobRedFlags(out)})
 	return nil
 }
 
 // jobReadOnly lists the Job fields a PUT may send back but cannot change.
 var jobReadOnly = map[string]bool{"id": true, "source": true, "external_id": true, "board": true,
-	"created_at": true, "searched_at": true, "archived_at": true, "trashed_at": true, "hidden_text": true}
+	"created_at": true, "searched_at": true, "archived_at": true, "trashed_at": true, "hidden_text": true, "red_flags": true,
+	"lifecycle": true}
 
 // jobSkillFields are the parsed fields; a PUT that sets any of them is not re-parsed.
 var jobSkillFields = []string{"req_tech_skills", "pref_tech_skills", "req_soft_skills", "pref_soft_skills"}

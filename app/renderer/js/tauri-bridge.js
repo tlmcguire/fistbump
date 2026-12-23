@@ -106,6 +106,7 @@
       list: () => call('connectors:list'),
       categories: () => call('connectors:categories'),
       locationRadius: (query) => call('connectors:location-radius', query),
+      discover: (body) => call('connectors:discover', body),
       logo: (url, board) => call('connectors:logo', url, board),
       cancelSearch: () => call('connectors:cancel-search'),
       import: (postings) => call('connectors:import', postings),
@@ -126,12 +127,27 @@
       importText: (text) => call('resume:importText', text),
       importApply: (body) => call('resume:importApply', body),
       audit: (style) => call('resume:audit', style),
+      health: (jobId) => call('resume:health', jobId),
       export: (format, style) => call('resume:export', format, style),
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
+    tracks: {
+      list: () => call('tracks:list'),
+      create: (body) => call('tracks:create', body),
+      rename: (id, name) => call('tracks:rename', id, name),
+      delete: (id) => call('tracks:delete', id),
+    },
+    lock: {
+      status: () => call('lock:status'),
+      enable: (password) => call('lock:enable', password),
+      unlock: (password) => call('lock:unlock', password),
+      lock: () => call('lock:lock'),
+      change: (current, password) => call('lock:change', current, password),
+      disable: (password) => call('lock:disable', password),
+    },
     resumes: {
-      list: () => call('resumes:list'),
+      list: (track) => call('resumes:list', track),
       get: (id) => call('resumes:get', id),
       diff: (id, otherId) => call('resumes:diff', id, otherId),
       create: (body) => call('resumes:create', body),
@@ -159,7 +175,7 @@
       create: (revisionId) => call('tailored:create', revisionId),
       createBlank: (jobId, baseResumeId) => call('tailored:createBlank', jobId, baseResumeId),
       list: (jobId) => call('tailored:list', jobId),
-      library: (q) => call('tailored:library', q),
+      library: (q, track) => call('tailored:library', q, track),
       get: (id) => call('tailored:get', id),
       update: (id, content) => call('tailored:update', id, content),
       diff: (id) => call('tailored:diff', id),
@@ -238,6 +254,13 @@
       testWebhook: () => call('automation:testWebhook'),
     },
 
+    //item 97: the weekly review
+    digest: {
+      list: () => call('digest:list'),
+      get: (week, options) => call('digest:get', week, options),
+      generate: (body) => call('digest:generate', body),
+    },
+
     storage: {
       report: () => call('storage:report'),
       cleanup: (payload) => call('storage:cleanup', payload),
@@ -250,6 +273,12 @@
     outbound: {
       list: () => call('outbound:list'),
       clear: () => call('outbound:clear'),
+    },
+    // Item 70: the database integrity check and guided repair.
+    integrity: {
+      status: () => call('integrity:status'),
+      check: (body) => call('integrity:check', body),
+      repair: (body) => call('integrity:repair', body),
     },
 
     app: {
@@ -286,6 +315,8 @@
       create: (b) => call('events:create', b),
       update: (id, b) => call('events:update', id, b),
       delete: (id) => call('events:delete', id),
+      previewIcs: (body) => call('events:previewIcs', body),
+      applyIcs: (body) => call('events:applyIcs', body),
     },
     calendar: {
       feeds: () => call('calendar:feeds'),
@@ -326,11 +357,13 @@
       list: (q, opts) => call('jobs:list', q, opts),
       get: (id) => call('jobs:get', id),
       similar: (id) => call('jobs:similar', id),
+      similarApplications: (id) => call('jobs:similarApplications', id),
       semanticRelated: (id) => call('jobs:semanticRelated', id),
       update: (id, b) => call('jobs:update', id, b),
       delete: (id) => call('jobs:delete', id),
       deletePreview: (body) => call('jobs:delete-preview', body),
       batch: (body) => call('jobs:batch', body),
+      compare: (body) => call('jobs:compare', body),
       analyze: (id) => call('jobs:analyze', id),
       analyzeText: (t) => call('jobs:analyzeText', t),
       archive: (id, opts) => call('jobs:archive', id, opts),
@@ -356,11 +389,14 @@
     applications: {
       submittedPacket: id => call('applications:submittedPacket', id),
       recordPacket: (id, archive) => call('applications:recordPacket', id, {archive}),
+      exportKit: id => call('applications:exportKit', id),
       list: (filters) => call('applications:list', filters),
       stats: () => call('applications:stats'),
+      goal: () => call('applications:goal'),
       create: (body) => call('applications:create', body),
       get: (id) => call('applications:get', id),
       events: (id) => call('applications:events', id),
+      journey: (id) => call('applications:journey', id),
       update: (id, patch) => call('applications:update', id, patch),
       delete: (id) => call('applications:delete', id),
       bulkStatus: (ids, status) => call('applications:bulkStatus', ids, status),
@@ -368,6 +404,8 @@
       unarchive: (id) => call('applications:unarchive', id),
       bulkArchive: (ids, archived) => call('applications:bulkArchive', ids, archived),
       importCSV: body => call('applications:import', body),
+      emailSuggestion: body => call('applications:emailSuggestion', body),
+      emailStage: (id, body) => call('applications:emailStage', id, body),
     },
 
     plugins: {
@@ -403,6 +441,14 @@
       delete: (id) => call('savedSearches:delete', id),
     },
 
+    answers: {
+      list: () => call('answers:list'),
+      get: (id) => call('answers:get', id),
+      create: (body) => call('answers:create', body),
+      update: (id, body) => call('answers:update', id, body),
+      delete: (id) => call('answers:delete', id),
+      match: (question) => call('answers:match', question),
+    },
     drafts: {
       list: (jobId) => call('drafts:list', jobId),
       create: (jobId, body) => call('drafts:create', jobId, body),
@@ -410,8 +456,18 @@
       delete: (jobId, did) => call('drafts:delete', jobId, did),
     },
 
+    //item 91: LinkedIn data export. files are [{name, bytes}]; the zip is read by the backend, in memory.
+    linkedin: {
+      preview: (files) => call('linkedin:preview', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)}))}),
+      apply: (files, sections) => call('linkedin:apply', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)})), sections}),
+    },
+
     companies: {
       overview: name => call('companies:overview', name),
+    },
+
+    achievements: {
+      list: () => call('achievements:list'),
     },
   };
 
