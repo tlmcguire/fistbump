@@ -2,10 +2,14 @@
 package connectors
 
 import (
+	"context"
 	"errors"
-	"github.com/tlmcguire/fistbump/backend/internal/redflags"
+	"net"
 	"strings"
+	"syscall"
 	"time"
+
+	"github.com/tlmcguire/fistbump/backend/internal/redflags"
 )
 
 // Posting is a normalized job posting from any connector.
@@ -519,6 +523,9 @@ func (q Query) Validate() error {
 type SearchError struct {
 	Board   string `json:"board"`
 	Message string `json:"message"`
+	// Network is true when the board could not be reached at all (no DNS, no connection, a timeout), as
+	// opposed to answering with an error or asking for fewer requests. Offline mode is decided from it.
+	Network bool `json:"network,omitempty"`
 }
 
 // SearchResult is a ranked list of postings with the counts behind it.
@@ -551,12 +558,59 @@ type SearchResult struct {
 	BoardsCached          int              `json:"boards_cached"`    // of those, boards read from this computer's saved listings instead of Greenhouse
 	PostingsScanned       int              `json:"postings_scanned"` // postings seen across those boards
 	Errors                []SearchError    `json:"errors"`
-	HiddenSaved           int              `json:"hidden_saved,omitempty"`
-	HiddenSeen            int              `json:"hidden_seen,omitempty"`
-	RateLimited           bool             `json:"rate_limited"` // Greenhouse answered "too many requests", so some boards or descriptions were skipped
-	KeywordsUsed          []string         `json:"keywords_used"`
-	WorkModeUsed          string           `json:"work_mode_used"`
+	// Offline is true when every board the search tried was unreachable (a network-class failure, never a rate
+	// limit or an error answer) and none was listed live. The postings are then whatever this computer had saved,
+	// FromCache of them, or none. It is decided from the errors alone: no extra request is sent to find out.
+	Offline      bool     `json:"offline"`
+	FromCache    int      `json:"from_cache"` // postings on this page that came from saved listings because the sources were unreachable
+	HiddenSaved  int      `json:"hidden_saved,omitempty"`
+	HiddenSeen   int      `json:"hidden_seen,omitempty"`
+	RateLimited  bool     `json:"rate_limited"` // Greenhouse answered "too many requests", so some boards or descriptions were skipped
+	KeywordsUsed []string `json:"keywords_used"`
+	WorkModeUsed string   `json:"work_mode_used"`
 	// SemanticNote explains, in one plain sentence, why a search ran without its semantic
 	// component (boost off needs no note; a missing or failing model gets one). Empty otherwise.
 	SemanticNote string `json:"semantic_note,omitempty"`
+}
+
+// MarkOffline sets Offline and FromCache from the result's errors. The search is offline when it hit at least
+// one unreachable board, every error it reports is of that kind, and no board was listed live. A rate limit, an
+// HTTP error or a board that is gone is something else and keeps the search from being called offline.
+func (r *SearchResult) MarkOffline() {
+	r.Offline, r.FromCache = false, 0
+	if len(r.Errors) == 0 || r.RateLimited {
+		return
+	}
+	for _, e := range r.Errors {
+		if !e.Network {
+			return
+		}
+	}
+	if r.BoardsSearched > r.BoardsCached {
+		return
+	}
+	r.Offline = true
+	r.FromCache = len(r.Postings)
+}
+
+// IsNetworkError reports whether err means the other side could not be reached: a failed name lookup, a refused
+// or unreachable connection, or a timeout. A cancelled request is not one: the person stopped it.
+func IsNetworkError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var dns *net.DNSError
+	if errors.As(err, &dns) {
+		return true
+	}
+	if errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ENETUNREACH) || errors.Is(err, syscall.EHOSTUNREACH) ||
+		errors.Is(err, syscall.ENETDOWN) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var op *net.OpError
+	if errors.As(err, &op) {
+		return true
+	}
+	var ne net.Error
+	return errors.As(err, &ne) && ne.Timeout()
 }

@@ -226,7 +226,7 @@ func (c *Client) get(ctx context.Context, endpoint, accept string) ([]byte, erro
 	req.Header.Set("Accept", accept)
 	res, err := c.httpClient().Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+		return nil, fmt.Errorf("%w: %w", ErrUpstream, err)
 	}
 	defer res.Body.Close()
 	switch res.StatusCode {

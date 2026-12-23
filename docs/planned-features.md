@@ -178,7 +178,7 @@ A follow-up pass after the Wave 6 planning; these complement items 44–64 rathe
 - **Master bullet bank** — save strong bullets per skill/achievement and reuse them when tailoring; a deterministic suggestion source alongside the AI drafts.
 - **Duplicate-application guard** — warn before applying twice to the same company/role; extends `search_seen` to the applications table. **Promoted as item 72** — plan: [72-duplicate-application-guard](plans/72-duplicate-application-guard.md).
 - **Per-task model routing** — pick the local model by task: a fast model for search triage, a careful one for tailoring; extends item 33's hardware advice.
-- **Offline degraded-mode banner** — a clear "offline — showing cached results" state when sources are unreachable, instead of silent empty lists.
+- **Offline degraded-mode banner** — a clear "offline — showing cached results" state when sources are unreachable, instead of silent empty lists. *(Promoted as item 78 — see [plans/78-offline-degraded-mode.md](plans/78-offline-degraded-mode.md).)*
 - **Role-family grouping** — group the tracker and response analytics by role family (engineer / analyst / manager) for cleaner insight.
 - **Notification routing rules** — per-event-type delivery: interview invites immediate + sound, new matches digest-only; builds on the shipped notification prefs. *Promoted as item 81 — see [plans/81-notification-routing-rules.md](plans/81-notification-routing-rules.md).*
 - **Structured cover-letter blocks** — a paragraph-block cover-letter editor (greeting, pitch, evidence, close) beyond the shipped one-off drafts.
