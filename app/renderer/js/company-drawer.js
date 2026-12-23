@@ -167,6 +167,9 @@ window.CompanyDrawer = (() => {
       el("div", {class: "ask-actions"},
         el("button", {type: "button", class: "primary", onclick: findOpenRoles},
           `Find open roles at ${overview.company || company}`)));
+    roles.append(el("div", {class: "ask-actions"},
+      el("button", {type: "button", class: "btn btn-text", onclick: () => window.BoardFinder?.open({company: overview.company || company})},
+        "Find careers board")));
     if (boards.length) {
       roles.append(el("p", {class: "ink-2 company-drawer-boards",
         text: `Known boards: ${boards.map(board => `${board.ats}/${board.token}`).join(", ")}`}));

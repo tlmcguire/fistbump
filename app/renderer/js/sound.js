@@ -13,6 +13,7 @@ window.Sound = (() => {
     tick: [[880, 0, 0.06]],                                               //a small action went through
     saved: [[659.25, 0, 0.07], [783.99, 0.06, 0.1]],
     rejected: [[392, 0, 0.09]],                                           //lower and shorter than an accept
+    alert: [[659.25, 0, 0.12], [523.25, 0.1, 0.2]],                       //a notification's own sound (item 81), chosen per kind
   };
   //cues that need the second switch, "Sounds for small actions"
   const FINE = new Set(["tick", "saved", "rejected"]);
@@ -28,9 +29,12 @@ window.Sound = (() => {
     fine ? FINE.add(name) : FINE.delete(name);
   };
 
-  const cue = name => {
+  //A notification's sound is its own opt-in (Settings > Notifications), so it plays with the window in the
+  //background too; it still stays quiet under Motion: None.
+  const cue = (name, {background = false} = {}) => {
     const notes = CUES[name];
-    if (!notes || !allowed(name)) return false;
+    if (!notes) return false;
+    if (background ? document.documentElement.classList.contains("reduce-motion") : !allowed(name)) return false;
     const level = FINE.has(name) ? LEVEL.fine : LEVEL.normal;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();

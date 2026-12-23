@@ -124,6 +124,9 @@ html[data-vt="language"]::view-transition-new(root) {
 }
 @keyframes lang-out { to { opacity: 0; filter: blur(5px); } }
 @keyframes lang-in { from { opacity: 0; filter: blur(5px); } }
+/* The theme schedule switches day and night: one slow crossfade, nothing moves. UI.transition skips it under Reduce motion. */
+html[data-vt="theme"]::view-transition-old(root) { animation: fade-out 600ms ease both; }
+html[data-vt="theme"]::view-transition-new(root) { animation: fade-in 600ms ease both; }
 
 /* ---------- Segmented controls: the pill slides to the chosen option ---------- */
 
@@ -443,6 +446,8 @@ a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140m
 
 html.motion-gentle[data-vt="language"]::view-transition-old(root) { animation: fade-out 120ms ease both; }
 html.motion-gentle[data-vt="language"]::view-transition-new(root) { animation: fade-in 160ms ease both; }
+html.motion-gentle[data-vt="theme"]::view-transition-old(root) { animation: fade-out 160ms ease both; }
+html.motion-gentle[data-vt="theme"]::view-transition-new(root) { animation: fade-in 160ms ease both; }
 
 .reduce-motion button:hover, .reduce-motion button:active, .reduce-motion .dialog-close:hover, .reduce-motion .home-row:hover svg { transform: none !important; }
 

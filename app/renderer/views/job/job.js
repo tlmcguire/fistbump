@@ -107,6 +107,7 @@
           loadCost(mine);
           loadSimilar(mine);
           loadSemanticRelated(mine);
+          loadDuplicate(mine);
         } catch (error) {
           if (mine !== seq) return;
           fill(scroll, el("div", {class: "job3-grid"}, el("section", {class: "job3-hero"},
@@ -178,7 +179,18 @@
             words.length ? `${words.join(" ")} ` : "", el("span", {class: "underlined"}, lastWord, ink("underline"))),
           el("div", {class: "job3-facts"}, facts),
           el("div", {class: "glance-reqs", hidden: true, "aria-label": "What the posting asks for"}),
-          state ? el("p", {class: "job3-state", text: state}) : null);
+          window.Listing.flagNote(job.red_flags),
+          state ? el("p", {class: "job3-state", text: state}) : null,
+          el("div", {class: "job3-dupe", hidden: true}));
+      }
+
+      //Item 72: say so when an earlier application looks like this job. Informs only, never blocks.
+      async function loadDuplicate(mine) {
+        const [match] = await window.DupGuard.find(current.job.id);
+        const slot = parts.hero?.querySelector(".job3-dupe");
+        if (mine !== seq || !match || !slot) return;
+        slot.replaceChildren(window.DupGuard.notice(match));
+        slot.hidden = false;
       }
 
       //Tailor opens on this job, and its Back button returns here.
@@ -208,15 +220,32 @@
         const trend = fit && fit.total ? window.Hints?.fitTrend(window.Hints.recordFit(localStorage, job.id, fit.percent), window.I18n?.locale?.()) : "";
         const sub = fit === null ? "Comparing with your resume…"
           : fit.total ? `${fit.have} of ${fit.total} required skills are on your resume${trend ? `, ${trend}` : ""}` : "This posting lists no required skills to compare";
+        const kitStatus = el("p", {class: "job3-kit-status ink-2", role: "status"});
         const actions = [
           stage === "tailored" && !pending ? el("button", {type: "button", class: "btn", text: "Open tailored resume", onclick: tailor}) : null,
           job.company_name ? el("button", {type: "button", class: "btn", text: "Company dossier", onclick: () => window.CompanyDrawer.open(job.company_name)}) : null,
           app ? el("button", {type: "button", class: "btn", text: "Open in tracker", onclick: () => window.App.ensure("tracker").then(() => window.Tracker.open(app.id))}) : null,
+          el("button", {type: "button", class: "btn", text: "Compare with\u2026", onclick: event => window.JobCompare.pick(job, {opener: event.currentTarget})}),
           el("button", {type: "button", class: "btn", text: "Plan an interview", onclick: () => window.CalendarView.plan({job_id: job.id, kind: "interview"})}),
           safeURL(job.listing_url || job.company_url) ? el("a", {class: "btn", href: safeURL(job.listing_url || job.company_url), target: "_blank", rel: "noopener noreferrer", text: "Open the listing"}) : null,
           job.trashed_at ? null : job.archived_at
             ? el("button", {type: "button", class: "btn", text: "Unarchive", onclick: () => act(() => api().jobs.unarchive(job.id))})
             : el("button", {type: "button", class: "btn", text: "Archive", onclick: () => act(() => api().jobs.archive(job.id, {archive_application: Boolean(app)}), {leftList: true})}),
+          app ? el("button", {type: "button", class: "btn job3-kit", text: "Download application kit", onclick: async event => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            kitStatus.classList.remove("error");
+            kitStatus.textContent = "Saving the application kit…";
+            try {
+              const result = await api().applications.exportKit(app.id);
+              kitStatus.textContent = result?.saved ? `Application kit saved to ${result.path}` : "Application kit not saved.";
+            } catch (error) {
+              kitStatus.classList.add("error");
+              kitStatus.textContent = error.message;
+            } finally {
+              button.disabled = false;
+            }
+          }}) : null,
           job.trashed_at || app ? null : el("button", {type: "button", class: "btn job3-danger", text: "Move to Trash", onclick: trash}),
           el("button", {type: "button", class: "btn job3-danger", text: "Delete now", onclick: remove}),
         ].filter(Boolean);
@@ -227,7 +256,7 @@
           el("p", {class: "ink-2 job3-fit-sub", text: sub}),
           el("button", {type: "button", class: "btn btn-primary job3-go", text: step.label, onclick: step.run}),
           el("details", {class: "job3-more"}, el("summary", {class: "btn btn-text", text: "More actions"}),
-            el("div", {class: "job3-more-list"}, actions)));
+            el("div", {class: "job3-more-list"}, actions, kitStatus)));
       }
 
       // ---------- Where it stands ----------
@@ -318,6 +347,7 @@
             el("div", {class: "paper-head"}, el("h2", {id: "job3-pay-h", text: "Pay and place"}),
               p?.verdict && PAY[p.verdict] ? el("span", {class: `tag tag-${TONE[p.verdict]}`, text: PAY[p.verdict]}) : null),
             payLine(job) ? el("div", {class: "job3-amt display", text: payLine(job)}) : null,
+            window.Listing.marketChip(c),
             scale,
             el("p", {class: "job3-pay-sum", text: c.summary}),
             bTag ? el("p", {class: "ink-2 job3-life"}, "Benefits: ", bTag,
@@ -326,6 +356,7 @@
               el("span", {class: `tag tag-${TONE[c.lifestyle.verdict] || "warn"}`, text: LIFE[c.lifestyle.verdict] || c.lifestyle.verdict}),
               ` ${(c.lifestyle.headline || "").replace(/^[A-Za-z]+:\s*/, "")}`) : null, //the tag already says the verdict
             el("p", {class: "ink-2 job3-est", text: "Estimates from average figures, not live prices."}),
+            window.Listing.payTransparency(c, safeURL),
             window.Listing.sources(c, safeURL));
           parts.pay.hidden = false;
         } catch {
@@ -546,6 +577,7 @@
         const {job, app} = current;
         if (!status) return;
         try {
+          if (status === "Applied" && app?.status !== "Applied") window.DupGuard.warn(job.id);
           current.app = app ? await api().applications.update(app.id, {status}) : await api().applications.create({job_id: job.id, status});
           notify("applications");
           await refresh();
