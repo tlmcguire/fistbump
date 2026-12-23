@@ -254,7 +254,7 @@
       function card(e) {
         const {job, next} = e;
         const move = MOVES[e.stage] || {};
-        const go = status => run([e], x => x.app ? api().applications.update(x.app.id, {status}) : api().applications.create({job_id: x.job.id, status}));
+        const go = status => { if (status === "Applied") window.DupGuard.warn(e.job.id); return run([e], x => x.app ? api().applications.update(x.app.id, {status}) : api().applications.create({job_id: x.job.id, status})); };
         const check = el("input", {type: "checkbox", class: "jl3-check", checked: picked.has(job.id),
           "aria-label": `Select ${job.position_title} at ${job.company_name}`});
         check.addEventListener("change", () => { check.checked ? picked.add(job.id) : picked.delete(job.id); draw(); });

@@ -208,22 +208,38 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		eventsByApp[ev.ApplicationID] = append(eventsByApp[ev.ApplicationID], ev)
 	}
 
+	bySpeed, basis := buildBySpeed(apps, eventsByApp, s.postingStamps(ctx, apps))
+	labels := map[int64]string{}
+	if resumes, err := s.store.ListResumes(ctx); err == nil {
+		for _, rv := range resumes {
+			labels[rv.ID] = rv.VersionLabel
+		}
+	}
+
 	writeJSON(w, http.StatusOK, struct {
 		Total           int                `json:"total"`
 		ByStage         map[string]int     `json:"by_stage"`
 		TopMissingSkill []skillGap         `json:"top_missing_skills"`
 		Timeline        []weekBucket       `json:"timeline"`
 		ByRole          []roleBucket       `json:"by_role"`
+		ByResume        []resumeBucket     `json:"by_resume"`
 		TimeToResponse  responseSummary    `json:"time_to_response"`
 		TimeInStage     map[string]float64 `json:"time_in_stage"`
+		BySpeed         []speedBucket      `json:"by_speed"`
+		SpeedBasis      speedBasis         `json:"speed_basis"`
+		BySource        []sourceBucket     `json:"by_source"`
 	}{
 		Total:           len(apps),
 		ByStage:         counts,
 		TopMissingSkill: gaps,
 		Timeline:        buildTimeline(apps, eventsByApp, time.Now().UTC()),
 		ByRole:          buildByRole(apps, eventsByApp),
+		ByResume:        buildByResume(apps, eventsByApp, labels),
 		TimeToResponse:  buildTimeToResponse(apps, eventsByApp),
 		TimeInStage:     buildTimeInStage(apps, eventsByApp, time.Now().UTC()),
+		BySpeed:         bySpeed,
+		SpeedBasis:      basis,
+		BySource:        s.bySource(ctx, apps, eventsByApp),
 	})
 	return nil
 }

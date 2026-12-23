@@ -18,7 +18,9 @@ func (s *Server) costAnalyze(w http.ResponseWriter, r *http.Request) error {
 		WorkMode string `json:"work_mode"`
 		PayMin   int64  `json:"pay_min"`
 		PayMax   int64  `json:"pay_max"`
-		Text     string `json:"text"`
+		// PayCurrency is the ISO code of pay a search result lists in another currency; "" means US dollars.
+		PayCurrency string `json:"pay_currency"`
+		Text        string `json:"text"`
 	}
 	if err := decodeJSON(w, r, &body); err != nil {
 		return err
@@ -26,11 +28,14 @@ func (s *Server) costAnalyze(w http.ResponseWriter, r *http.Request) error {
 	if len(body.Title) > maxShortText || len(body.Location) > maxShortText {
 		return validationError("title", "title or location is too long")
 	}
+	if len(body.PayCurrency) > 8 {
+		return validationError("pay_currency", "pay_currency must be an ISO currency code")
+	}
 	if body.PayMin < 0 || body.PayMax < 0 || body.PayMin > 100_000_000 || body.PayMax > 100_000_000 {
 		return validationError("pay_min", "pay must be a yearly amount between 0 and 100000000")
 	}
 	in := cost.Input{Title: strings.TrimSpace(body.Title), Location: strings.TrimSpace(body.Location), WorkMode: body.WorkMode,
-		PayMin: body.PayMin, PayMax: body.PayMax, Text: body.Text}
+		PayMin: body.PayMin, PayMax: body.PayMax, PayCurrency: strings.TrimSpace(body.PayCurrency), Text: body.Text}
 	if in.PayMin == 0 && in.PayMax == 0 {
 		if pay := greenhouse.ParsePay(body.Text, body.Location); pay.Listed() {
 			in.PayMin, in.PayMax = int64(pay.Min), int64(pay.Max)

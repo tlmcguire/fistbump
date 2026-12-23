@@ -64,6 +64,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 		wg         sync.WaitGroup
 		candidates []connectors.Posting
 		failed     = map[string]string{}
+		unreached  = map[string]bool{} // boards that could not be reached at all, as opposed to answering badly
 		sem        = make(chan struct{}, listConcurrency)
 	)
 	for _, board := range boards {
@@ -81,7 +82,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 			}
 			var jobs []Listing
 			var err error
-			saved := false
+			saved, stale := false, false
 			if q.CachedOnly {
 				// Home's matches never list a board: they use what earlier searches left in the cache, at any age.
 				entry, ok := c.cache().listing(board)
@@ -95,13 +96,24 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 					saved = true
 				}
 				jobs, err = c.ListBoard(ctx, board)
+				// Unreachable: no connection, no DNS, a timeout. A listing this computer saved earlier is shown
+				// at any age instead of nothing, and the board is still reported so the app can say it is offline.
+				if err != nil && connectors.IsNetworkError(err) {
+					if e, ok := c.cache().listing(board); ok && !e.NotFound {
+						jobs, err, saved, stale = e.Jobs, nil, true, true
+					}
+				}
 			}
 			mu.Lock()
 			defer mu.Unlock()
 			before := len(candidates)
 			defer func() { progress.BoardDone(len(candidates) - before) }()
+			if stale {
+				unreached[board], failed[board] = true, OfflineMessage
+			}
 			if err != nil {
 				failed[board] = errorMessage(ctx, err)
+				unreached[board] = connectors.IsNetworkError(err)
 				return
 			}
 			result.BoardsSearched++
@@ -304,7 +316,7 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 	result.Postings = append(result.Postings, page...)
 
 	for board := range failed {
-		result.Errors = append(result.Errors, connectors.SearchError{Board: board, Message: failed[board]})
+		result.Errors = append(result.Errors, connectors.SearchError{Board: board, Message: failed[board], Network: unreached[board]})
 	}
 	sort.Slice(result.Errors, func(i, j int) bool { return result.Errors[i].Board < result.Errors[j].Board })
 	for _, e := range result.Errors {
@@ -313,6 +325,13 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 		}
 	}
 	if result.BoardsSearched == 0 && len(boards) > 0 && !q.CachedOnly {
+		unreachable := len(result.Errors) > 0
+		for _, e := range result.Errors {
+			unreachable = unreachable && e.Network
+		}
+		if unreachable {
+			return result, nil // offline with nothing saved: the caller marks it, and shows an honest empty state
+		}
 		for _, e := range result.Errors {
 			if e.Message != RateLimitedMessage {
 				return result, fmt.Errorf("%w: every board failed", ErrorUpstream)
@@ -439,6 +458,9 @@ func (c *Client) fetchCached(ctx context.Context, board, id string) (connectors.
 
 // RateLimitedMessage is the reason a board or description failed when Greenhouse answered 429. The app looks for it.
 const RateLimitedMessage = "Greenhouse is limiting requests"
+
+// OfflineMessage is the reason shown for a board that could not be reached but had a saved listing.
+const OfflineMessage = "could not be reached; showing the saved listing"
 
 // errorMessage is the short reason shown for a failed board. It never includes URLs or response text.
 func errorMessage(ctx context.Context, err error) string {
