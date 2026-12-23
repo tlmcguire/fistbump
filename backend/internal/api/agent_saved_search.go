@@ -52,6 +52,8 @@ type pinnedSearchFields struct {
 	MinPayRating       string `json:"search-min-pay-rating"`
 	MinBenefits        string `json:"search-min-benefits"`
 	MinLiving          string `json:"search-min-living"`
+	HideSaved          bool   `json:"search-hide-saved"`
+	HideSeen           bool   `json:"search-hide-seen"`
 }
 
 var pinnedPayPattern = regexp.MustCompile(`^(\d+(?:\.\d+)?)([kK]?)$`)
@@ -141,6 +143,7 @@ func savedConnectorQuery(savedJSON string, limit, offset int) (connectors.Query,
 		UseResume: fields.UseResume, MinFit: number(fields.MinFit), UseRatings: fields.UseRatings,
 		MinPayRating: fields.MinPayRating, MinBenefits: fields.MinBenefits, MinLiving: fields.MinLiving,
 		Limit: limit, Offset: offset,
+		HideSaved: fields.HideSaved, HideSeen: fields.HideSeen,
 	}
 	if raw := strings.TrimSpace(fields.MaxRequiredYears); raw != "" {
 		years, err := strconv.Atoi(raw)

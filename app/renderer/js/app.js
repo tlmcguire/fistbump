@@ -325,6 +325,43 @@ window.App = {
   ensureSettings,
 };
 
+// Item 64: an agent's committed change arrives on the event bus as `data-changed` with the kinds of
+// data it touched. The view on screen is drawn again when it shows that data; other views are drawn
+// again when next shown anyway. A redraw waits while a dialog is open or the person is typing in the
+// view, so nothing they are doing is replaced under them.
+const VIEW_DATA = {
+  home: ["jobs", "applications", "calendar", "approvals", "searches", "tailored"],
+  list: ["jobs", "catalog"],
+  tracker: ["applications", "jobs"],
+  library: ["tailored", "resume"],
+  job: ["jobs", "applications", "drafts", "tailored"],
+  intelligence: ["searches", "applications", "jobs"],
+};
+let staleView = null;
+let staleTimer = null;
+const busy = container => document.querySelector("dialog[open]") ||
+  (container.contains(document.activeElement) && document.activeElement.matches("input, textarea, select, [contenteditable='true']"));
+function redrawStale() {
+  clearTimeout(staleTimer);
+  staleTimer = null;
+  if (!staleView || staleView !== current) { staleView = null; return; }
+  const container = document.getElementById(VIEWS[current].container);
+  if (busy(container)) { staleTimer = setTimeout(redrawStale, 1000); return; }
+  staleView = null;
+  mounted.get(current)?.();
+}
+window.addEventListener("fistbump:events", event => {
+  const {name, data} = event.detail || {};
+  if (name !== "data-changed") return;
+  const kinds = Array.isArray(data?.kinds) ? data.kinds : [];
+  if (kinds.includes("approvals")) window.AgentApprovals?.refresh?.();
+  if (!current || !mounted.get(current) || !(VIEW_DATA[current] || []).some(kind => kinds.includes(kind))) return;
+  staleView = current;
+  //a burst of agent writes (a batch import) redraws once
+  clearTimeout(staleTimer);
+  staleTimer = setTimeout(redrawStale, 250);
+});
+
 // The menu's Settings item (Cmd/Ctrl+,) works from any view.
 window.api?.app?.onOpenSettings?.(() => window.App.openTab("tab-settings"));
 
