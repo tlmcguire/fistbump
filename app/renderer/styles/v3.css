@@ -2768,6 +2768,9 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .drop-veil > div { position: relative; padding: 14px 24px; border-radius: var(--radius-pill); background: var(--paper); color: var(--ink); font: 700 var(--fs-lede) var(--display, system-ui); box-shadow: 0 14px 36px var(--black-38); }
 .reduce-motion .drop-veil { animation: none; }
 @media (prefers-reduced-motion: reduce) { .drop-veil { animation: none; } }
+/* The destination the drop will reach is outlined, so the veil's words have a place to point at. */
+body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find, body[data-drop-dest="paste"] #tab-paste { outline: 2px solid var(--mark); outline-offset: 2px; position: relative; z-index: 401; }
+.drop-veil[data-dest="none"]::before { border-style: dotted; border-color: var(--ink-3, currentColor); }
 :root.high-contrast .drop-veil > div { outline: 2px solid currentColor; }
 
 /* ==================== First-run setup ==================== */
