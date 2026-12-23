@@ -1311,6 +1311,39 @@ window.I18n.add("de", {
   "Last used {0}": "Zuletzt verwendet {0}",
   "just now": "gerade eben",
 });
+
+// Achievements gallery (item 92)
+window.I18n.add("de", {
+  "Achievements": "Erfolge",
+  "See achievements": "Erfolge ansehen",
+  "Small marks of progress, worked out from what is already on this computer. Nothing here is shared, ranked or timed, and a locked one is just not here yet.": "Kleine Zeichen Ihres Fortschritts, berechnet aus dem, was schon auf diesem Computer liegt. Nichts davon wird geteilt, verglichen oder zeitlich begrenzt, und ein gesperrter Erfolg ist einfach noch nicht da.",
+  "{0} of {1} earned": "{0} von {1} erreicht",
+  "Earned {0}": "Erreicht am {0}",
+  "Not yet earned": "Noch nicht erreicht",
+  "{0} of {1} applications": "{0} von {1} Bewerbungen",
+  "{0} of {1} applications in one week": "{0} von {1} Bewerbungen in einer Woche",
+  "Could not load achievements.": "Die Erfolge konnten nicht geladen werden.",
+  "A search to come back to": "Eine Suche zum Wiederkommen",
+  "Save a search so it can keep watching for you.": "Speichern Sie eine Suche, damit sie weiter für Sie Ausschau hält.",
+  "Tailored": "Angepasst",
+  "Build a tailored resume for a job.": "Erstellen Sie einen auf eine Stelle zugeschnittenen Lebenslauf.",
+  "In your own words": "In Ihren eigenen Worten",
+  "Write a cover letter draft for a job.": "Schreiben Sie den Entwurf eines Anschreibens für eine Stelle.",
+  "Ready to send": "Bereit zum Senden",
+  "Export a resume as a PDF for an application.": "Exportieren Sie einen Lebenslauf als PDF für eine Bewerbung.",
+  "Mark an application as Applied.": "Markieren Sie eine Bewerbung als Beworben.",
+  "Ten applications": "Zehn Bewerbungen",
+  "Send ten applications.": "Senden Sie zehn Bewerbungen.",
+  "Twenty-five applications": "Fünfundzwanzig Bewerbungen",
+  "Send twenty-five applications.": "Senden Sie fünfundzwanzig Bewerbungen.",
+  "A busy week": "Eine geschäftige Woche",
+  "Send five applications within one week.": "Senden Sie fünf Bewerbungen innerhalb einer Woche.",
+  "Following up": "Nachfassen",
+  "Write a follow-up message for an application.": "Schreiben Sie eine Nachfassnachricht zu einer Bewerbung.",
+  "Move an application to Interviewing.": "Setzen Sie eine Bewerbung auf Im Gespräch.",
+  "Move an application to Offered.": "Setzen Sie eine Bewerbung auf Angebot.",
+});
+
 window.I18n.add("de", {
   // job-vs-job compare (item 83)
   "Compare jobs": "Jobs vergleichen",

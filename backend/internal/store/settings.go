@@ -78,6 +78,9 @@ var knownSettings = map[string]settingDef{
 	"goal.weekly_applications": {kind: kindInt, def: 0, min: 0, max: 100},
 	// Item 81: per-event delivery rules. "" means the built-in defaults (every kind immediate, no sound).
 	"notifications.routing": {kind: kindString, def: "", check: validateNotificationRouting},
+	// Item 92: the ids of achievements whose toast has already shown, plus "_init" once the first check has
+	// quietly marked what was already earned. Only a marker; what is earned is always computed.
+	"achievements.seen": {kind: kindStrings, def: []string{}},
 }
 
 // SettingError names the key that failed validation.

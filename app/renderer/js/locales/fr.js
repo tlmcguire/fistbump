@@ -1311,6 +1311,39 @@ window.I18n.add("fr", {
   "Last used {0}": "Dernière utilisation {0}",
   "just now": "à l’instant",
 });
+
+// Achievements gallery (item 92)
+window.I18n.add("fr", {
+  "Achievements": "Réussites",
+  "See achievements": "Voir les réussites",
+  "Small marks of progress, worked out from what is already on this computer. Nothing here is shared, ranked or timed, and a locked one is just not here yet.": "De petites marques de progression, calculées à partir de ce qui se trouve déjà sur cet ordinateur. Rien n’est partagé, classé ni chronométré, et une réussite verrouillée n’est tout simplement pas encore là.",
+  "{0} of {1} earned": "{0} sur {1} obtenues",
+  "Earned {0}": "Obtenue le {0}",
+  "Not yet earned": "Pas encore obtenue",
+  "{0} of {1} applications": "{0} candidatures sur {1}",
+  "{0} of {1} applications in one week": "{0} candidatures sur {1} en une semaine",
+  "Could not load achievements.": "Impossible de charger les réussites.",
+  "A search to come back to": "Une recherche à retrouver",
+  "Save a search so it can keep watching for you.": "Enregistrez une recherche pour qu’elle continue de veiller pour vous.",
+  "Tailored": "Adapté",
+  "Build a tailored resume for a job.": "Créez un CV adapté à un poste.",
+  "In your own words": "Avec vos propres mots",
+  "Write a cover letter draft for a job.": "Rédigez un brouillon de lettre de motivation pour un poste.",
+  "Ready to send": "Prêt à envoyer",
+  "Export a resume as a PDF for an application.": "Exportez un CV en PDF pour une candidature.",
+  "Mark an application as Applied.": "Marquez une candidature comme Envoyée.",
+  "Ten applications": "Dix candidatures",
+  "Send ten applications.": "Envoyez dix candidatures.",
+  "Twenty-five applications": "Vingt-cinq candidatures",
+  "Send twenty-five applications.": "Envoyez vingt-cinq candidatures.",
+  "A busy week": "Une semaine chargée",
+  "Send five applications within one week.": "Envoyez cinq candidatures en une semaine.",
+  "Following up": "Une relance",
+  "Write a follow-up message for an application.": "Rédigez un message de relance pour une candidature.",
+  "Move an application to Interviewing.": "Passez une candidature à En entretien.",
+  "Move an application to Offered.": "Passez une candidature à Offre.",
+});
+
 window.I18n.add("fr", {
   // job-vs-job compare (item 83)
   "Compare jobs": "Comparer des offres",

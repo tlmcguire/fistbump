@@ -160,6 +160,19 @@ window.FistBumpAPI = {
   window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);
   window.FistBumpAPI.linkedin = wrap("linkedin", ["preview", "apply"]);
+  window.FistBumpAPI.achievements = wrap("achievements", ["list"]);
+  //a change that can earn something has Achievements look once, a moment later (one toast at most, never a burst)
+  for (const [group, names] of Object.entries({savedSearches: ["create"], tailored: ["create", "createBlank"], drafts: ["create"], applications: ["update", "bulkStatus", "importCSV"]})) {
+    for (const name of names) {
+      const plain = window.api?.[group]?.[name];
+      if (typeof plain !== "function") continue;
+      window.api[group][name] = async (...args) => {
+        const out = await plain(...args);
+        window.Achievements?.soon?.();
+        return out;
+      };
+    }
+  }
 
   //phase 7: the application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "goal", "create", "get", "update", "delete",
@@ -171,9 +184,7 @@ window.FistBumpAPI = {
       const app = await plain(...args);
       if (args.some(a => a && typeof a === "object" && "status" in a)) {
         window.Sound?.cue(app?.status === "Offered" ? "offer" : app?.status === "Applied" ? "sent" : "");
-        if (app?.status === "Offered") window.UI?.moment?.("offer");
-        else if (app?.status === "Applied") window.UI?.moment?.(3);
-        else if (app?.status === "Interviewing") window.UI?.moment?.(4);
+        window.Achievements?.soon?.(); //Applied, Interviewing and Offered are achievements (js/achievements.js)
       }
       return app;
     };

@@ -85,6 +85,7 @@ window.Settings = {
         ai: ["ai"],
         agents: ["agents"],
         plugins: ["plugins"],
+        achievements: ["achievements"],
         calendar: ["calendar"],
         data: ["privacy", "lock", "storage", "cleanup", "integrity"],
         desktop: ["desktop", "keys"],
@@ -92,6 +93,7 @@ window.Settings = {
       };
       const aliases = {
         "set-agents": "mcp opencode codex claude desktop agent token connection permissions",
+        "set-achievements": "milestones badges progress pico awards collection",
         "set-plugins": "extensions catalog add-ons install enable update remove",
         "set-keys": "keyboard hotkeys shortcuts command",
         "set-appearance": "theme font contrast motion accessibility navigation",
@@ -165,6 +167,7 @@ window.Settings = {
       window.Settings.openCategory = (requested, control) => {
         category = Object.hasOwn(categories, requested) ? requested : "appearance";
         if (category === "plugins") refreshPlugins?.();
+        if (category === "achievements") window.Achievements?.mount?.();
         search.value = "";
         filter();
         pane.scrollTop = 0;

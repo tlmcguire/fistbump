@@ -439,6 +439,10 @@
     companies: {
       overview: name => call('companies:overview', name),
     },
+
+    achievements: {
+      list: () => call('achievements:list'),
+    },
   };
 
   // Native-style titlebar buttons for the frameless Windows and Linux windows.
