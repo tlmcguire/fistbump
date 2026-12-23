@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"html"
 	"io"
 	"net/http"
@@ -31,7 +32,7 @@ func (s *Server) webSearchLinks(ctx context.Context, terms string) ([]string, er
 	req.Header.Set("Accept", "text/html")
 	client := s.webHTTP
 	if client == nil {
-		client = &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		client = &http.Client{Timeout: 12 * time.Second, Transport: outbound.Labeled("Web search", nil), CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	}
 	res, err := client.Do(req)
 	if err != nil {

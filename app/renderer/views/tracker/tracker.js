@@ -65,6 +65,7 @@
       const eventFetching = new Set(); //application ids whose events are loading
       const statuses = new Set(); //empty means every stage
       let scope = "";
+      let view = window.Prefs?.get("trackerView") === "board" ? "board" : "table"; //item 75: Table or Board
       let sortKey = null;         //null keeps due steps first, then the latest update
       let sortDir = 1;
       let tailoredNames = new Map(); //tailored resume id -> label
@@ -101,6 +102,17 @@
           scope = value;
           scopeButtons.forEach((b, i) => b.setAttribute("aria-checked", String(SCOPES[i][0] === scope)));
           load();
+        },
+      }, label));
+      //item 75: Table / Board, remembered in the preferences
+      const VIEWS = [["table", "Table"], ["board", "Board"]];
+      const viewButtons = VIEWS.map(([value, label]) => el("button", {
+        type: "button", role: "radio", class: "tracker-view", "data-view": value, "aria-checked": String(value === view),
+        onclick: () => {
+          view = value;
+          window.Prefs?.set("trackerView", value);
+          viewButtons.forEach(b => b.setAttribute("aria-checked", String(b.dataset.view === view)));
+          draw();
         },
       }, label));
       let searchTimer = null;
@@ -190,6 +202,7 @@
         importPanel = importPanel ? null : {includeDuplicates: false};
         refreshImportPanel();
       }}, "Import CSV");
+      const importIcsButton = el("button", {type: "button", class: "tr3-tool", title: "Bring interview invites in from a calendar (.ics) file", onclick: () => window.IcsImport.open()}, "Import calendar invite");
       const refreshImportPanel = () => {
         if (!importPanel) { importHost.replaceChildren(); return; }
         const p = importPanel;
@@ -251,6 +264,10 @@
                   }
                 }}, ready.length ? `Import ${ready.length} row${ready.length === 1 ? "" : "s"}` : "Nothing to import") : null)));
       };
+
+      const linkedinButton = el("button", {type: "button", class: "tr3-tool", title: "Bring in the job applications from your LinkedIn data export", onclick: () => {
+        window.LinkedInImport.open({onDone: async () => { notifyAppsChanged(); await load(); }});
+      }}, "Import from LinkedIn");
 
       const {money, breakdownSankey} = window.Sankey;
 
@@ -739,6 +756,7 @@
       const summary = el("p", {class: "jl3-sum", role: "status"});
       const gapsLine = el("p", {class: "tr3-gaps", hidden: true});
       const statsCharts = el("section", {class: "tr3-charts", hidden: true, "aria-label": "Search analytics"});
+      const whySection = el("div", {class: "tr3-why-wrap", hidden: true});
       const dueStrip = el("section", {class: "paper tr3-due", "aria-label": "Needs you today", hidden: true});
       const table = el("div", {class: "tr3-table-wrap"});
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
@@ -750,15 +768,16 @@
         el("div", {class: "jl3-grid"},
           el("header", {class: "jl3-head tr3-head drag", "data-tauri-drag-region": ""},
             el("h1", {class: "display-xl"}, "Your ", el("span", {class: "underlined"}, "applications", ink("underline"))),
-            summary, gapsLine, statsCharts),
+            summary, gapsLine, statsCharts, whySection),
           dueStrip,
           el("div", {class: "jl3-tools"},
             el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "Show"}, scopeButtons),
+            el("div", {class: "jl3-view tr3-viewtoggle", role: "radiogroup", "aria-label": "Tracker view"}, viewButtons),
             el("div", {class: "tr3-stages", role: "group", "aria-label": "Filter by stage"}, stageChips),
             el("label", {class: "jl3-search"}, icon("search"), search),
             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
             el("button", {type: "button", class: "tr3-tool", title: "Interviews and follow-ups by week, with clashes flagged", onclick: () => window.App.go("calendar")}, "Calendar"),
-            compareButton, exportCsvButton, importButton),
+            compareButton, exportCsvButton, importButton, importIcsButton, linkedinButton),
           importHost,
           status,
           sheet)));
@@ -873,6 +892,13 @@
         return el("span", {class: "tr3-packet"}, input, choose, download);
       };
 
+      //item 95: what rejection.js needs from the tracker, built on demand because SORTS is declared further down
+      const rejectionHooks = () => ({
+        api, say, draw: () => draw(), colspan: Object.keys(SORTS).length + 4,
+        changed: a => { eventCache.delete(a.id); notifyAppsChanged(); refreshStats(); },
+        focusPicker: id => table.querySelector(`tr.tr3-why-row[data-for="${id}"] input[type="radio"]`)?.focus(),
+      });
+
       const row = (a, today) => {
         const pick = el("input", {type: "checkbox", class: "jl3-check", "aria-label": `Select ${a.company_name} ${a.position_title}`, checked: selected.has(a.id),
           onchange: event => {
@@ -891,6 +917,7 @@
             stage.dataset.stage = updated.status;
             applied.input.value = updated.date_applied || ""; //Applied fills today's date
             play(stage, "pop", 500);
+            window.TrackerRejection?.afterStageChange(updated, old, rejectionHooks());
             draw();
             notifyAppsChanged();
           }
@@ -930,7 +957,7 @@
                 window.CompanyDrawer?.companyName(name) || el("span", {translate: "no", text: name}),
                 el("button", {type: "button", class: "tr3-site", title: "Open the company's site", "aria-label": `Open ${name}'s site`, onclick: () => openSite(a.job_id)}, icon("external")),
                 a.archived_at ? el("span", {class: "tr3-archived", text: "Archived"}) : null))),
-          el("td", {}, stage),
+          el("td", {}, stage, window.TrackerRejection?.chip(a, rejectionHooks())),
           el("td", {class: "num"}, applied.wrap),
           el("td", {class: "num tr3-next"}, next.wrap,
             due ? el("span", {class: "tr3-due-flag"}, a.next_step_date < today ? "Overdue" : "Due today") : null,
@@ -943,6 +970,18 @@
               draw();
             }, expanded.has(a.id) ? "tr3-history-open" : ""),
             packetControls(a),
+            iconButton("file", "Download application kit", async () => {
+              say("Saving the application kit…");
+              try {
+                const result = await api.applications.exportKit(a.id);
+                if (result?.saved) {
+                  say(`Application kit saved to ${result.path}`);
+                  eventCache.delete(a.id);
+                } else say("Application kit not saved.");
+              } catch (err) {
+                say(err.message, true);
+              }
+            }, "tr3-kit"),
             el("button", {type: "button", class: "tr3-mini", title: "Edit or print the interview prep sheet", onclick: () => openPrepSheet(a)}, "Prep"),
             el("button", {type: "button", class: "tr3-mini", title: "Open this job in Tailor for resume, cover letter, and Q&A", onclick: () => window.App.ensure("tailor").then(() => window.Tailor?.open?.(a.job_id))}, "Tailor"),
             iconButton("archive", a.archived_at ? "Unarchive" : "Archive", async () => {
@@ -971,17 +1010,19 @@
                 say(err.message, true);
               }
             }, "tr3-danger")));
-        return expanded.has(a.id) ? [tr, timelineRow(a)] : [tr];
+        const why = window.TrackerRejection?.rows(a, rejectionHooks()) || [];
+        return expanded.has(a.id) ? [tr, ...why, timelineRow(a)] : [tr, ...why];
       };
 
       // --- the activity timeline: an expandable row of timestamped events per application ---
       const EVENT_KINDS = {
         created: "Created", status: "Stage", notes: "Note", resume_attached: "Resume",
-        pdf_exported: "PDF exported", next_step: "Next step", archived: "Archived", restored: "Restored",
+        pdf_exported: "PDF exported", email_suggestion: "From an email", next_step: "Next step", rejection_reason: "Why it stopped", archived: "Archived", restored: "Restored", calendar: "Calendar invite",
+        kit_exported: "Application kit",
       };
       const EVENT_ICONS = {
         created: "bookmark", status: "chevron", notes: "pencil", resume_attached: "file",
-        pdf_exported: "external", next_step: "calendar", archived: "archive", restored: "inbox",
+        pdf_exported: "external", email_suggestion: "inbox", next_step: "calendar", rejection_reason: "pencil", archived: "archive", restored: "inbox", calendar: "calendar", kit_exported: "file",
       };
 
       //SQLite stamps are UTC without a zone marker; make that explicit so the clock math is right.
@@ -998,7 +1039,7 @@
       };
 
       const timelineRow = a => el("tr", {class: "tr3-timeline-row", "data-for": String(a.id)},
-        el("td", {colspan: Object.keys(SORTS).length + 4}, timelineBody(a)));
+        el("td", {colspan: Object.keys(SORTS).length + 4}, window.Journey.card(a, api), timelineBody(a)));
 
       //Rapid edits of the same kind within a minute collapse into one line: the newest detail wins
       //and a count pill shows how many events it stands for. Events arrive oldest first.
@@ -1023,7 +1064,9 @@
           return el("ul", {class: "tr3-timeline"}, collapse(events).map(ev => el("li", {class: ev.batch_id ? "bulk" : ""},
             icon(EVENT_ICONS[ev.kind] || "clock", "icon tr3-ev-icon"),
             el("span", {class: "tr3-ev-kind", text: EVENT_KINDS[ev.kind] || ev.kind}),
-            ev.detail ? el("span", {class: "tr3-ev-detail", translate: "no", text: ev.detail}) : null,
+            ev.detail ? (ev.kind === "rejection_reason"
+              ? el("span", {class: "tr3-ev-detail", text: window.TrackerRejection?.eventDetail(ev.detail) || ev.detail})
+              : el("span", {class: "tr3-ev-detail", translate: "no", text: ev.detail})) : null,
             ev.count > 1 ? el("span", {class: "tr3-ev-count", text: `+${ev.count - 1} more`}) : null,
             ev.batch_id ? el("span", {class: "tr3-ev-bulk", text: "bulk"}) : null,
             el("span", {class: "tr3-ev-time", text: ago(ev.created_at)}))));
@@ -1064,7 +1107,7 @@
           el("p", {class: "home3-kicker urgent", text: dueRows.length === 1 ? "1 step needs you" : `${dueRows.length} steps need you`}),
           el("ul", {class: "tr3-due-list"}, order(dueRows, today).map(a => el("li", {},
             el("button", {type: "button", class: "tr3-due-item", onclick: () => {
-              const tr = table.querySelector(`tr[data-id="${a.id}"]`);
+              const tr = table.querySelector(`tr[data-id="${a.id}"], .tr3-card[data-id="${a.id}"]`);
               if (!tr) return;
               tr.scrollIntoView({block: "center", behavior: window.UI.motion() ? "smooth" : "auto"});
               play(tr, "flash", 1400);
@@ -1138,9 +1181,20 @@
           el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))))
       };
 
+      //Item 67: response rate per resume version. A tailored copy is its own row so the two compare.
+      const resumeName = r => r.tailored ? `${r.label} · tailored` : r.label;
+      const resumeList = list => {
+        const max = Math.max(1, ...list.map(r => r.applications));
+        return el("div", {class: "tr3-roles tr3-resumes"}, list.map(r => el("div", {class: "tr3-role-row"},
+          el("span", {class: "tr3-role-name", translate: "no", text: resumeName(r), title: resumeName(r)}),
+          el("span", {class: "tr3-role-bar"},
+            el("span", {class: "tr3-role-fill", style: `width: ${Math.round((r.applications / max) * 100)}%`})),
+          el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))));
+      };
+
       //the accessible fallback: the same numbers as a real table
       const headerRow = labels => el("tr", {}, labels.map(label => el("th", {text: label})));
-      const chartTable = (buckets, roles) => el("details", {class: "tr3-chart-table"},
+      const chartTable = (buckets, roles, resumes = [], speedRows = []) => el("details", {class: "tr3-chart-table"},
         el("summary", {text: "View as table"}),
         el("table", {},
           el("thead", {}, headerRow(["Week", "Applied", "Responded", "Rate"])),
@@ -1155,11 +1209,122 @@
             el("td", {text: r.role}),
             el("td", {text: String(r.applications)}),
             el("td", {text: String(r.responded)}),
+            el("td", {text: pct(r.response_rate)}))))) : null,
+        speedTable(speedRows),
+        resumes.length ? el("table", {},
+          el("thead", {}, headerRow(["Resume", "Applications", "Responded", "Rate"])),
+          el("tbody", {}, resumes.map(r => el("tr", {},
+            el("td", {translate: "no", text: resumeName(r)}),
+            el("td", {text: String(r.applications)}),
+            el("td", {text: String(r.responded)}),
             el("td", {text: pct(r.response_rate)}))))) : null);
+
+      //item 79: response rate by days from the posting to the application. Bars show the rate, the
+      //label carries the counts; the insight needs 10+ applications and a clearly leading bucket.
+      const SPEED_LABELS = {"0": "Same day", "1-3": "1 to 3 days", "4-7": "4 to 7 days", "8-14": "8 to 14 days", "15+": "15 or more days"};
+      const SPEED_INSIGHTS = {
+        "0": "Your replies lean toward applications sent the same day the posting appeared.",
+        "1-3": "Your replies lean toward applications sent within 1 to 3 days of the posting.",
+        "4-7": "Your replies lean toward applications sent 4 to 7 days after the posting.",
+        "8-14": "Your replies lean toward applications sent 8 to 14 days after the posting.",
+        "15+": "Your replies lean toward applications sent 15 or more days after the posting.",
+      };
+      const speedInsight = speed => {
+        const total = speed.reduce((n, b) => n + b.applications, 0);
+        if (total < 10) return "Too few applications to call a pattern yet, so only the counts are shown.";
+        const ranked = speed.filter(b => b.applications >= 3).sort((a, b) => b.response_rate - a.response_rate);
+        if (ranked.length >= 2 && ranked[0].responded > 0 && ranked[0].response_rate - ranked[1].response_rate >= 0.15) {
+          return SPEED_INSIGHTS[ranked[0].bucket];
+        }
+        return "No timing stands out yet, so the numbers are shown without a conclusion.";
+      };
+      const speedBlock = (speed, excluded) => {
+        const max = Math.max(1, ...speed.map(b => b.applications));
+        return el("div", {class: "tr3-chart-block"},
+          el("h2", {class: "tr3-chart-title", text: "By speed to apply"}),
+          el("div", {class: "tr3-roles"}, speed.map(b => el("div", {class: "tr3-role-row"},
+            el("span", {class: "tr3-role-name", text: SPEED_LABELS[b.bucket] || b.bucket}),
+            el("span", {class: "tr3-role-bar"},
+              el("span", {class: "tr3-role-fill", style: `width: ${Math.round((b.applications / max) * 100)}%`})),
+            el("span", {class: "tr3-role-count", text: `${b.applications} · ${pct(b.response_rate)}`})))),
+          el("p", {class: "tr3-chart-note tr3-speed-insight", text: speedInsight(speed)}),
+          el("p", {class: "tr3-chart-note", text: "Days are counted from when a search first saw the posting, or when you saved the job."}),
+          excluded ? el("p", {class: "tr3-chart-note", text: excluded === 1
+            ? "1 application left out: no applied date or posting date to compare."
+            : `${excluded} applications left out: no applied date or posting date to compare.`}) : null);
+      };
+      const speedTable = speed => speed.length ? el("table", {class: "tr3-speed-table"},
+        el("thead", {}, headerRow(["Applied after", "Applications", "Responded", "Rate"])),
+        el("tbody", {}, speed.map(b => el("tr", {},
+          el("td", {text: SPEED_LABELS[b.bucket] || b.bucket}),
+          el("td", {text: String(b.applications)}),
+          el("td", {text: String(b.responded)}),
+          el("td", {text: pct(b.response_rate)}))))) : null;
+
+      //item 84: where the jobs come from. Families are fixed words from the backend; a board's own
+      //name never reaches the page. Brand names stay as they are; the generic ones translate.
+      const SOURCE_NAMES = {
+        greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", smartrecruiters: "SmartRecruiters",
+        recruitee: "Recruitee", personio: "Personio", bamboohr: "BambooHR", icims: "iCIMS",
+        feeds: "Job feeds", catalog: "Catalog", community: "Community", pasted: "Pasted or manual", other: "Other sources",
+      };
+      const sourceName = key => SOURCE_NAMES[key] || SOURCE_NAMES.other;
+      const fitText = b => b.avg_fit == null ? "no fit yet" : `${Math.round(b.avg_fit)}% fit`;
+
+      //a plain line only when one source clearly leads: at least 10 applications there, and a reply
+      //rate 15 points above the other sources pooled (which need 5 applications to compare against)
+      const sourceLead = sources => {
+        const pool = list => list.reduce((acc, b) => ({applied: acc.applied + b.applied, responded: acc.responded + b.responded}),
+          {applied: 0, responded: 0});
+        let best = null;
+        for (const b of sources) {
+          if (b.applied < 10) continue;
+          const rest = pool(sources.filter(o => o !== b));
+          if (rest.applied < 5) continue;
+          const restRate = rest.responded / rest.applied;
+          if (b.response_rate - restRate >= 0.15 && (!best || b.response_rate > best.b.response_rate)) best = {b, restRate};
+        }
+        return best;
+      };
+
+      const sourceBlock = sources => {
+        const lead = sourceLead(sources);
+        return el("div", {class: "tr3-chart-block tr3-sources"},
+          el("h2", {class: "tr3-chart-title", text: "Where your jobs come from"}),
+          el("div", {class: "tr3-roles"}, sources.map(b => el("div", {class: "tr3-source-row" + (b.small_sample ? " is-small" : "")},
+            el("span", {class: "tr3-role-name tr3-source-name", text: sourceName(b.source)}),
+            el("span", {class: "tr3-role-bar"},
+              el("span", {class: "tr3-role-fill", style: `width: ${Math.round(b.response_rate * 100)}%`})),
+            el("span", {class: "tr3-role-count"},
+              el("span", {text: b.jobs === 1 ? "1 job" : `${b.jobs} jobs`}), " · ",
+              el("span", {text: fitText(b)}), " · ",
+              el("span", {text: `${b.applied} applied`}), " · ",
+              el("span", {text: `${pct(b.response_rate)} replied`}),
+              b.small_sample && b.applied > 0 ? el("span", {class: "tr3-source-small"}, " · ", el("span", {text: "small sample"})) : null)))),
+          lead ? el("p", {class: "tr3-chart-note tr3-source-lead",
+            text: `${sourceName(lead.b.source)} leads: ${pct(lead.b.response_rate)} of ${lead.b.applied} applications got a reply, against ${pct(lead.restRate)} elsewhere.`}) : null,
+          el("p", {class: "tr3-chart-note", text: "Average fit counts saved jobs that list required skills. Rates under 5 applications are a small sample."}));
+      };
+
+      const sourceTable = sources => el("table", {class: "tr3-source-table"},
+        el("thead", {}, headerRow(["Source", "Jobs saved", "Avg fit", "Applied", "Responded", "Rate", "Offers"])),
+        el("tbody", {}, sources.map(b => el("tr", {},
+          el("td", {text: sourceName(b.source)}),
+          el("td", {text: String(b.jobs)}),
+          el("td", {text: b.avg_fit == null ? "–" : `${Math.round(b.avg_fit)}%`}),
+          el("td", {text: String(b.applied)}),
+          el("td", {text: String(b.responded)}),
+          el("td", {text: b.applied ? pct(b.response_rate) : "–"}),
+          el("td", {text: String(b.offers)})))));
 
       const drawCharts = () => {
         const timeline = statsData?.timeline || [];
         const roles = statsData?.by_role || [];
+        const speed = statsData?.by_speed || [];
+        const resumes = statsData?.by_resume || [];
+        //worth showing once there is something to compare: two versions, or a resume next to "none recorded"
+        const showResumes = resumes.length > 1;
+        const sources = statsData?.by_source || [];
         if (!rows.length || !timeline.length) {
           statsCharts.hidden = true;
           statsCharts.replaceChildren();
@@ -1174,10 +1339,17 @@
             el("h2", {class: "tr3-chart-title", text: "Response rate per week"}), rateLine(timeline)),
           roles.length ? el("div", {class: "tr3-chart-block"},
             el("h2", {class: "tr3-chart-title", text: "By role"}), roleList(roles)) : null,
+          showResumes ? el("div", {class: "tr3-chart-block"},
+            el("h2", {class: "tr3-chart-title", text: "By resume version"}), resumeList(resumes),
+            resumes.some(r => r.applications < 5)
+              ? el("p", {class: "tr3-chart-note", text: "Rates on fewer than 5 applications move a lot with each reply."}) : null) : null,
+          speed.length ? speedBlock(speed, statsData.speed_basis?.excluded || 0) : null,
+          sources.length ? sourceBlock(sources) : null,
           el("p", {class: "tr3-chart-note", text: ttr.count
             ? `Average ${ttr.avg_days} days from applying to first response`
             : "First-response timing needs stage moves recorded in the history"}),
-          chartTable(timeline, roles));
+          chartTable(timeline, roles, showResumes ? resumes : [], speed),
+          sources.length ? el("details", {class: "tr3-source-details"}, el("summary", {text: "View sources as table"}), sourceTable(sources)) : null);
       };
 
       const drawStats = () => {
@@ -1197,6 +1369,154 @@
         gapsLine.replaceChildren(el("span", {text: "Skills these jobs ask for that your resume lacks:"}), " ",
           ...gaps.map(g => el("span", {class: "tag", translate: "no", text: `${g.skill} ${g.count}`})));
         drawCharts();
+        whySection.replaceChildren(window.TrackerRejection?.block(statsData?.by_rejection_reason) || "");
+        whySection.hidden = !whySection.childNodes.length || !rows.length;
+      };
+
+      // --- item 75: the stage board. One column per stage; moving a card goes through the same
+      // save() path as the table's stage select, so the activity log, notifications and the
+      // server's validation are identical. Drag with the mouse, or focus a card and use the
+      // "Move to…" menu or Shift + Left/Right. All text is set with textContent. ---
+      let dragId = null;      //the application being dragged
+      let boardFocusId = null; //after a keyboard move, the card to put focus back on
+      let boardPopId = null;   //the card that just moved, for a short pop
+
+      const displayName = a => a.company_name || "Unknown company";
+
+      //the same update path as the table's stage select: one PUT, the old stage stays on failure
+      const moveStage = async (a, stage, {refocus = false} = {}) => {
+        if (!a || a.status === stage || !STAGES.includes(stage)) return false;
+        const updated = await save(a, "status", stage, () => {});
+        if (!updated) return false;
+        if (refocus) boardFocusId = a.id;
+        boardPopId = a.id;
+        draw();
+        say(`Moved ${displayName(a)} to ${updated.status}.`);
+        notifyAppsChanged();
+        return true;
+      };
+
+      const cardBodies = list => [...list.querySelectorAll(".tr3-card-body")];
+
+      const boardKeys = (event, a, cols) => {
+        if (event.target !== event.currentTarget) return; //keys inside the card's own controls stay theirs
+        const body = event.currentTarget;
+        const col = body.closest(".tr3-col");
+        const here = cardBodies(col);
+        const at = here.indexOf(body);
+        const stageAt = cols.indexOf(a.status);
+        const focusBody = node => { if (node) { node.focus(); return true; } return false; };
+        switch (event.key) {
+          case "ArrowDown": if (focusBody(here[at + 1])) event.preventDefault(); break;
+          case "ArrowUp": if (focusBody(here[at - 1])) event.preventDefault(); break;
+          case "ArrowLeft":
+          case "ArrowRight": {
+            const step = event.key === "ArrowRight" ? 1 : -1;
+            if (event.shiftKey) {
+              event.preventDefault();
+              const target = cols[stageAt + step];
+              if (target) moveStage(a, target, {refocus: true});
+              break;
+            }
+            //plain arrows hop to the nearest column that has a card, at the same height where possible
+            const columns = [...body.closest(".tr3-board").querySelectorAll(".tr3-col")];
+            for (let i = columns.indexOf(col) + step; i >= 0 && i < columns.length; i += step) {
+              const there = cardBodies(columns[i]);
+              if (there.length) { event.preventDefault(); there[Math.min(at, there.length - 1)].focus(); break; }
+            }
+            break;
+          }
+          case "Enter": event.preventDefault(); openJob(a.job_id); break;
+        }
+      };
+
+      const boardCard = (a, today, cols) => {
+        const name = displayName(a);
+        const title = a.position_title || "Unknown position";
+        const due = a.next_step_date && a.next_step_date <= today;
+        const move = el("select", {class: "jl3-move tr3-card-move", "aria-label": `Move ${name} to…`},
+          el("option", {value: "", text: "Move to…"}),
+          STAGES.filter(s => s !== a.status).map(s => el("option", {value: s, text: s})));
+        move.addEventListener("change", () => {
+          const value = move.value;
+          move.value = "";
+          if (value) moveStage(a, value, {refocus: true});
+        });
+        const body = el("div", {class: "tr3-card-body", role: "group", tabindex: "0", "aria-label": `${name}, ${title}`},
+          el("span", {class: "tr3-card-company", translate: "no", text: name}),
+          el("span", {class: "tr3-card-title", translate: "no", text: title}),
+          a.next_step_date || a.archived_at ? el("span", {class: "tr3-card-meta"},
+            a.next_step_date ? el("span", {class: "tr3-card-next num", text: `Next step ${a.next_step_date}`}) : null,
+            due ? el("span", {class: "tr3-due-flag", text: a.next_step_date < today ? "Overdue" : "Due today"}) : null,
+            a.archived_at ? el("span", {class: "tr3-archived", text: "Archived"}) : null) : null,
+          el("span", {class: "tr3-card-actions"},
+            el("button", {type: "button", class: "tr3-mini", "aria-label": `Open application: ${name}`, onclick: () => openJob(a.job_id)}, "Open application"),
+            move));
+        body.addEventListener("keydown", event => boardKeys(event, a, cols));
+        const li = el("li", {class: ["tr3-card", due ? "due" : "", a.archived_at ? "archived" : ""].join(" ").trim(), "data-id": String(a.id), draggable: "true"}, body);
+        li.addEventListener("dragstart", event => {
+          dragId = a.id;
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", String(a.id));
+          li.classList.add("dragging");
+        });
+        li.addEventListener("dragend", () => {
+          dragId = null;
+          li.classList.remove("dragging");
+          table.querySelectorAll(".tr3-col.drop-target").forEach(c => c.classList.remove("drop-target"));
+        });
+        return li;
+      };
+
+      const boardColumn = (stage, list, today, cols) => {
+        const heading = el("h2", {class: "tr3-col-title"},
+          el("span", {class: "tr3-dot", "aria-hidden": "true"}), stage, el("span", {class: "tr3-col-count num", text: String(list.length)}));
+        const items = el("ul", {class: "tr3-col-list", "aria-label": stage}, order(list, today).map(a => boardCard(a, today, cols)));
+        const col = el("section", {class: "tr3-col", "data-stage": stage}, heading, items,
+          list.length ? null : el("p", {class: "tr3-col-empty", text: "No applications"}));
+        col.addEventListener("dragover", event => {
+          if (dragId === null) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          col.classList.add("drop-target");
+        });
+        col.addEventListener("dragleave", event => {
+          if (!col.contains(event.relatedTarget)) col.classList.remove("drop-target");
+        });
+        col.addEventListener("drop", event => {
+          event.preventDefault();
+          col.classList.remove("drop-target");
+          const id = Number(event.dataTransfer.getData("text/plain")) || dragId;
+          dragId = null;
+          moveStage(rows.find(a => a.id === id), stage);
+        });
+        return col;
+      };
+
+      const drawBoard = (shown, today) => {
+        const cols = STAGES.filter(s => !statuses.size || statuses.has(s)); //the stage chips narrow the columns
+        fill(table,
+          el("p", {class: "hint tr3-board-hint", text: "Drag a card to another column, or focus a card and use Move to…. Shift + Left or Right also moves the focused card."}),
+          el("div", {class: "tr3-board", role: "group", "aria-label": "Applications by stage"},
+            cols.map(stage => boardColumn(stage, shown.filter(a => a.status === stage), today, cols))));
+        const card = id => table.querySelector(`.tr3-card[data-id="${id}"]`);
+        if (boardPopId !== null) {
+          play(card(boardPopId), "pop", 500);
+          boardPopId = null;
+        }
+        if (boardFocusId !== null) {
+          card(boardFocusId)?.querySelector(".tr3-card-body")?.focus();
+          boardFocusId = null;
+        }
+        const focus = window.Tracker.focusId;
+        if (focus) {
+          window.Tracker.focusId = null;
+          const target = card(Number(focus));
+          if (target) {
+            target.classList.add("focused");
+            target.scrollIntoView({block: "center"});
+          }
+        }
       };
 
       const draw = () => {
@@ -1207,6 +1527,7 @@
         }
         const shown = statuses.size ? rows.filter(a => statuses.has(a.status)) : rows;
         drawBulk();
+        if (view === "board") bulkBar.hidden = true; //selection belongs to the table
         drawDue(today);
         drawStats();
         for (const chip of stageChips) {
@@ -1231,6 +1552,7 @@
           fill(table, el("p", {class: "jl3-none ink-2", text: "No applications in the chosen stages."}));
           return;
         }
+        if (view === "board") { drawBoard(shown, today); return; }
         const all = el("input", {type: "checkbox", class: "jl3-check", "aria-label": "Select all shown", checked: shown.every(a => selected.has(a.id)),
           onchange: event => { shown.forEach(a => event.target.checked ? selected.add(a.id) : selected.delete(a.id)); draw(); }});
         const head = (key, label) => el("th", {scope: "col", "aria-sort": sortKey === key ? (sortDir === 1 ? "ascending" : "descending") : "none"},
@@ -1275,6 +1597,18 @@
             tailoredNames.set(id, "Tailored resume");
           }
         }));
+      };
+
+      //the stats again, after an edit that changes them (a stage move, a reason)
+      const refreshStats = () => {
+        if (!rows.length || !window.api?.applications?.stats) return;
+        const mine = loadSeq;
+        api.applications.stats().then(st => {
+          if (mine !== loadSeq) return;
+          statsData = st || null;
+          topSkillGaps = (st?.top_missing_skills || []).slice(0, 4);
+          drawStats();
+        }).catch(() => {});
       };
 
       const load = async () => {

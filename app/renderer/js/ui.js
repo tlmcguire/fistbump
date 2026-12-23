@@ -7,6 +7,27 @@ window.UI = (() => {
   //the stylesheets are switched off by the same .reduce-motion class.
   const motion = () => !root.classList.contains("reduce-motion");
 
+  //The one place that speaks to a screen reader. Two hidden live regions (polite, and assertive for errors that
+  //need interrupting) are made on first use and kept; the text is cleared and set a moment later so the same
+  //sentence said twice is still read twice. Callers pass the sentence already translated (I18n.t), once per event,
+  //never per token or per tick. The text stays for a few seconds, then clears, so browse mode does not re-read it.
+  const announcers = {};
+  const announce = (text, {assertive = false} = {}) => {
+    const key = assertive ? "assertive" : "polite";
+    let slot = announcers[key];
+    if (!slot || !slot.node.isConnected) {
+      const node = make("div", {class: "visually-hidden", role: assertive ? "alert" : "status", "aria-live": key, "aria-atomic": "true", "data-announcer": key, translate: "no"});
+      document.body.append(node);
+      slot = announcers[key] = {node, set: null, clear: null};
+    }
+    clearTimeout(slot.set);
+    clearTimeout(slot.clear);
+    slot.node.textContent = "";
+    if (!text) return;
+    slot.set = setTimeout(() => { slot.node.textContent = text; }, 30);
+    slot.clear = setTimeout(() => { slot.node.textContent = ""; }, 12000);
+  };
+
   //Icon gestures play via CSS on active nav/tab selection; avoid firing hover animations on every button
   //across the window, which causes subpixel text jitter in WebKit.
 
@@ -260,14 +281,11 @@ window.UI = (() => {
     return true;
   };
 
-  //The steps between a blank profile and an interview each get one moment, shown once, ever, wherever the step is finished.
+  //The first two steps of Home's journey each get one moment, shown once, ever. The later steps (tailored, sent, an
+  //interview, an offer) are achievements now: js/achievements.js shows their toast from the same catalog the gallery reads.
   const MOMENTS = {
     0: {pose: "14-writing.png", title: "Your resume is ready", text: "Every version you tailor will start from it."},
     1: {pose: "07-results-found.png", title: "A job to aim at", text: "Now we can see what it asks for and what you already have."},
-    2: {pose: "17-tailoring-in-progress.png", title: "Tailored", text: "Your resume now speaks to that job, and you approved every word."},
-    3: {pose: "20-pdf-exported.png", title: "Application sent", text: "That is the hard part. I’ll keep track of what comes next."},
-    4: {pose: "home/03-youve-got-this.png", title: "An interview", text: "They want to meet you. The tracker has practice questions for it."},
-    offer: {pose: "fun-screen/06-achievement.png", title: "An offer", text: "You earned this one. Take your time deciding."},
   };
   const moment = key => MOMENTS[key] ? milestone(`journey-${key}`, MOMENTS[key]) : false;
 
@@ -305,5 +323,5 @@ window.UI = (() => {
     return {dismiss};
   };
 
-  return {motion, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, moment, undoable};
+  return {motion, announce, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, moment, undoable};
 })();

@@ -308,6 +308,93 @@ func TestApprovalMigrationPreservesExistingAgentConnections(t *testing.T) {
 	}
 }
 
+// Migration 044 on a database that already holds applications: the rows keep their data and gain the two
+// rejection columns as NULL; the taxonomy CHECK and the note cap hold.
+func TestRejectionReasonMigrationUpgradesExistingDatabase(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "upgrade044.db")
+	initial, err := sql.Open("sqlite", dsn(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer initial.Close()
+	ms, err := listMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range ms {
+		if m.version >= 44 {
+			break
+		}
+		body, err := migrationsFS.ReadFile("migrations/" + m.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := apply(initial, m.version, string(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, stmt := range []string{
+		`INSERT INTO profile (id, full_name) VALUES (1, 'Ada')`,
+		`INSERT INTO jobs (id, company_name, position_title, source) VALUES (1, 'Acme', 'Analyst', 'manual')`,
+		`INSERT INTO applications (id, job_id, profile_id, status) VALUES (1, 1, 1, 'Rejected')`,
+	} {
+		if _, err := initial.Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	initial.Close()
+
+	upgraded, err := Open(file)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer upgraded.Close()
+	var reason, note sql.NullString
+	var status string
+	if err := upgraded.QueryRow(`SELECT status, rejection_reason, rejection_note FROM applications WHERE id = 1`).Scan(&status, &reason, &note); err != nil {
+		t.Fatal(err)
+	}
+	if status != "Rejected" || reason.Valid || note.Valid {
+		t.Errorf("row = %q %v %v, want Rejected with NULL reason and note", status, reason, note)
+	}
+	var version int
+	upgraded.QueryRow("PRAGMA user_version").Scan(&version)
+	if version < 44 {
+		t.Errorf("user_version = %d, want at least 44", version)
+	}
+	if _, err := upgraded.Exec(`UPDATE applications SET rejection_reason = 'compensation', rejection_note = 'low' WHERE id = 1`); err != nil {
+		t.Errorf("a taxonomy id must be accepted: %v", err)
+	}
+	if _, err := upgraded.Exec(`UPDATE applications SET rejection_reason = 'bad_taste' WHERE id = 1`); err == nil {
+		t.Error("an id outside the taxonomy must violate the CHECK")
+	}
+}
+
+// A database whose version another build moved past 044 still gets the rejection columns.
+func TestRejectionColumnsRepairedWhenVersionSkippedThem(t *testing.T) {
+	conn, file := openTemp(t)
+	for _, stmt := range []string{
+		"ALTER TABLE applications DROP COLUMN rejection_reason",
+		"ALTER TABLE applications DROP COLUMN rejection_note",
+		"PRAGMA user_version = 99",
+	} {
+		if _, err := conn.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	conn.Close()
+	again, err := Open(file)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer again.Close()
+	for _, col := range []string{"rejection_reason", "rejection_note"} {
+		if has, err := hasColumn(again, "applications", col); err != nil || !has {
+			t.Errorf("applications.%s missing after reopening (err=%v)", col, err)
+		}
+	}
+}
+
 // Item 96: migration 045 adds the bullet bank to a database that already holds data, and leaves that data alone.
 func TestBulletBankMigrationOnAnExistingDatabase(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "upgrade.db")

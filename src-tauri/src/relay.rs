@@ -81,18 +81,33 @@ pub async fn call(channel: &str, a0: Option<&Value>) -> Value {
         },
         _ => return fail("validation_failed", format!("Unknown channel: {channel}")),
     };
-    let mut response = match request.send().await {
+    let request = match request.build() {
+        Ok(r) => r,
+        Err(err) => return fail("internal", format!("Could not build the request: {err}")),
+    };
+    // Item 69: what leaves this computer is noted for the "What left my machine" log.
+    let noted_url = request.url().to_string();
+    let noted_method = request.method().as_str().to_string();
+    let noted_sent = request.body().and_then(|b| b.as_bytes()).map(|b| b.len() as u64).unwrap_or(0);
+    let noted = |status: u16, received: u64, failed: bool| {
+        crate::outbound::note(&noted_url, "Community relay", &noted_method, status, Some(noted_sent), Some(received), failed);
+    };
+    let mut response = match client.execute(request).await {
         Ok(r) => r,
         Err(err) if err.is_timeout() => {
+            noted(0, 0, true);
             return fail(
                 "unavailable",
                 "The Fistbump community service did not answer in time. Try again later.",
             )
         }
-        Err(_) => return fail(
-            "unavailable",
-            "Could not reach the Fistbump community service. Check your connection and try again.",
-        ),
+        Err(_) => {
+            noted(0, 0, true);
+            return fail(
+                "unavailable",
+                "Could not reach the Fistbump community service. Check your connection and try again.",
+            );
+        }
     };
     let status = response.status();
     let mut bytes = Vec::new();
@@ -101,9 +116,13 @@ pub async fn call(channel: &str, a0: Option<&Value>) -> Value {
             Ok(Some(chunk)) if chunk.len() <= MAX_RESPONSE_BYTES - bytes.len() => {
                 bytes.extend_from_slice(&chunk);
             }
-            Ok(Some(_)) => return fail("unavailable", "The community response was too large."),
+            Ok(Some(_)) => {
+                noted(status.as_u16(), bytes.len() as u64, true);
+                return fail("unavailable", "The community response was too large.");
+            }
             Ok(None) => break,
             Err(_) => {
+                noted(status.as_u16(), bytes.len() as u64, true);
                 return fail(
                     "unavailable",
                     "The community response ended before it was complete.",
@@ -111,6 +130,7 @@ pub async fn call(channel: &str, a0: Option<&Value>) -> Value {
             }
         }
     }
+    noted(status.as_u16(), bytes.len() as u64, false);
     let body: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
     if status.is_success() {
         return if body.is_object() {

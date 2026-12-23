@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"net"
 	"net/http"
 	"net/url"
@@ -86,7 +87,7 @@ type webhookDispatcher struct {
 func newWebhookDispatcher(base context.Context, getConfig func(context.Context) (webhookConfig, error), record func(context.Context, string)) *webhookDispatcher {
 	return &webhookDispatcher{
 		ch:        make(chan pushedEvent, 16),
-		client:    &http.Client{Timeout: webhookTimeout},
+		client:    &http.Client{Timeout: webhookTimeout, Transport: outbound.Labeled("Webhook", nil)},
 		base:      base,
 		getConfig: getConfig,
 		record:    record,

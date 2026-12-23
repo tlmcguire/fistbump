@@ -487,6 +487,13 @@
 .job-compare-table th:first-child { min-width: 112px; }
 .job-compare-table small { display: block; font-weight: 400; color: var(--ink-2); }
 .alert-import { width: min(670px, calc(100vw - 36px)); max-height: 85vh; overflow-y: auto; }
+.ics-import { width: min(670px, calc(100vw - 36px)); max-height: 85vh; overflow-y: auto; }
+.ics-import-items { max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+.ics-import-row { min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--rule); overflow-wrap: anywhere; display: grid; gap: 6px; }
+.ics-import-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ics-import-fields[hidden] { display: none; }
+.ics-import-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ics-import-tag { padding: 1px 8px; border: 1px solid var(--rule); border-radius: var(--radius-pill); font-size: var(--fs-small, 0.85em); }
 .alert-import-items { max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
 .alert-import-row { min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--rule); overflow-wrap: anywhere; }
 .alert-import-row a, .alert-import-row small { margin-inline: 6px; }
@@ -748,6 +755,30 @@
   :root .v3 .home3-day { flex-basis: 33%; }
 }
 
+/* Edit layout (item 86): a quiet bar above the cards, and a panel listing them with move, pin and hide. */
+:root .v3 .home3-layout-host { max-width: 1500px; margin: 0 auto; padding: 10px var(--page-gutter) 0; }
+:root .v3 .home3-layout-bar { display: flex; justify-content: flex-end; }
+:root .v3 .home3-layout-bar .btn-text { color: var(--on-canvas-2, var(--on-canvas)); font-size: 13px; }
+:root .v3 .home3-layout { padding: 14px 20px 16px; }
+:root .v3 .home3-layout .paper-head { padding: 0; }
+:root .v3 .home3-layout-note { margin: 4px 0 10px; font-size: 13px; }
+:root .v3 .home3-layout-list, :root .v3 .home3-layout-hidden { list-style: none; margin: 0; padding: 0; border-top: 1.5px dashed var(--rule); }
+:root .v3 .home3-layout-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 6px 4px; border-bottom: 1.5px dashed var(--rule); background: var(--paper); color: var(--ink);
+}
+:root .v3 .home3-layout-row.pinned { border-left: 3px solid var(--mark); }
+:root .v3 .home3-layout-row.dragging { position: relative; z-index: 2; box-shadow: var(--shadow-control); cursor: grabbing; }
+:root .v3 .home3-layout-grip { cursor: grab; color: var(--ink-2); letter-spacing: -2px; padding: 4px 6px; user-select: none; touch-action: none; }
+:root .v3 .home3-layout-name { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+:root .v3 .home3-layout-acts { display: flex; flex-wrap: wrap; gap: 2px; }
+:root .v3 .home3-layout-act { min-height: 32px; padding: 4px 8px; font-size: 13px; }
+:root .v3 .home3-layout-act:disabled { opacity: .4; }
+:root .v3 .home3-layout-sub { margin: 14px 0 4px; font-size: 14px; }
+:root .v3 .home3-layout-none { margin: 2px 0 0; font-size: 13px; }
+:root .v3 .home3-layout-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
+/* No animation here: a dragged row follows the pointer directly, and every other change is instant, so reduced motion needs no override. */
+
 /* First run: how Fistbump works, three steps across one panel. */
 :root .v3 .home3-how { grid-column: 1 / -1; }
 :root .v3 .home3-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1.5px dashed var(--rule); }
@@ -790,6 +821,9 @@
 :root .v3 .job3-more > summary { display: flex; justify-content: center; width: 100%; list-style: none; cursor: pointer; color: var(--ink-2); }
 :root .v3 .job3-more > summary::-webkit-details-marker { display: none; }
 :root .v3 .job3-more-list { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; margin-top: 6px; border-top: 1.5px dashed var(--rule); }
+:root .v3 .job3-kit-status { flex-basis: 100%; margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+:root .v3 .job3-kit-status:empty { display: none; }
+:root .v3 .job3-kit-status.error { color: var(--danger, #b3261e); }
 :root .v3 .job3-more-list .btn { min-height: 32px; padding: 6px 11px; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; }
 :root .v3 .job3-danger { color: var(--urgent-ink); }
 :root .v3 .job3-danger:hover:not(:disabled) { background: var(--urgent-ink); color: var(--paper); }
@@ -1010,7 +1044,7 @@
 :root .v3 .t3-change.current .t3-text { background: color-mix(in srgb, var(--mark) 16%, transparent); }
 
 /* Proof marks: added words in highlighter, removed words struck in red ink; after a decision, the result. */
-:root .v3 .t3-text ins { text-decoration: none; padding: 1px 2px; border-radius: var(--radius-xs); color: var(--ink); background: color-mix(in srgb, var(--mark) 55%, transparent); }
+:root .v3 .t3-text ins { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; padding: 1px 2px; border-radius: var(--radius-xs); color: var(--ink); background: color-mix(in srgb, var(--mark) 55%, transparent); }
 :root .v3 .t3-text del { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--urgent-ink); text-decoration-thickness: 2px; }
 :root .v3 .t3-text mark { color: inherit; background: none; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--mark) 80%, transparent); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 
@@ -1653,6 +1687,16 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .st3-seg button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 :root .v3 .st3-seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
 
+/* Theme schedule (item 71): the day and night themes and their times, under the schedule choice */
+:root .v3 .st3-schedule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+:root .v3 .st3-schedule[hidden], :root .v3 .st3-schedule-times[hidden] { display: none; }
+:root .v3 .st3-schedule-themes, :root .v3 .st3-schedule-times { display: flex; flex-wrap: wrap; gap: 12px; }
+:root .v3 .st3-schedule-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; color: var(--ink-2); }
+:root .v3 .st3-schedule-field input[type="time"] { min-width: 120px; }
+:root .v3 .st3-schedule-look { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+:root .v3 .st3-schedule-status:empty { display: none; }
+:root .v3 .st3-schedule-status { margin-top: 6px; color: var(--ink); font-weight: 600; }
+
 /* ==================== Container queries ==================== */
 
 /* Panels lay themselves out by their own width, so they read well wherever they sit and at any window size. */
@@ -1860,6 +1904,68 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-timeline-loading, :root .v3 .tr3-timeline-error { font-size: 12.5px; color: var(--ink-2); }
 :root .v3 .tr3-icon.tr3-history-open { background: var(--paper-2); color: var(--ink); }
 
+/* Item 95: why applications stop. The picker under a rejected row, its chip, and the analytics block. */
+:root .v3 .tr3-why-chip { margin-left: 6px; padding: 2px 8px; border: 1px dashed var(--ink-3, currentColor); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 11.5px; cursor: pointer; }
+:root .v3 .tr3-why-chip.set { border-style: solid; color: var(--ink); background: var(--paper-2); }
+:root .v3 .tr3-why-chip:hover { background: var(--paper-2); }
+:root .v3 .tr3-why-row > td { padding: 6px 12px 12px 46px; background: var(--paper-2); }
+:root .v3 .tr3-why-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+:root .v3 .tr3-why-legend { padding: 0; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; }
+:root .v3 .tr3-why-options { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+:root .v3 .tr3-why-option { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; cursor: pointer; }
+:root .v3 .tr3-why-notelabel { display: block; margin-top: 8px; }
+:root .v3 .tr3-why-note { width: 100%; max-width: 520px; box-sizing: border-box; font: inherit; font-size: 12.5px; }
+:root .v3 .tr3-why-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+:root .v3 .tr3-why-problem { font-size: 12px; color: var(--danger, #b3261e); }
+:root .v3 .tr3-why-wrap { margin-top: 10px; }
+:root .v3 .tr3-why-grid { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; }
+:root .v3 .tr3-why-grid .tr3-chart-block { flex: 1 1 260px; max-width: 420px; }
+:root .v3 .tr3-why-sub { margin: 0 0 4px; font-size: 11.5px; font-weight: 650; color: var(--ink-2); }
+:root .v3 .tr3-why-name { min-width: 150px; flex: none; font-weight: 500; }
+:root .v3 .tr3-why-insight { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+:root .v3 .tr3-why .tr3-chart-note { margin: 6px 0; }
+/* Item 85: application journey. Static inline SVG, theme tokens only; nothing animates, so reduced motion holds.
+   Narrow windows show the list as a vertical stack instead of the horizontal timeline. */
+:root .v3 .jr-card { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-tag); background: var(--paper); }
+:root .v3 .jr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+:root .v3 .jr-title { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--ink-2); }
+:root .v3 .jr-summary { margin: 0; flex: 1; min-width: 0; font-size: 12.5px; color: var(--ink); }
+:root .v3 .jr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:root .v3 .jr-status { font-size: 12px; color: var(--ink-2); min-width: 4.5em; }
+:root .v3 .jr-scroll { overflow-x: auto; margin-top: 6px; padding-bottom: 4px; }
+:root .v3 .jr-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root .v3 .jr-svg { display: block; max-width: none; color: var(--ink-2); }
+:root .v3 .jr-rail { stroke: var(--line-strong, var(--ink-2)); stroke-width: 2; }
+:root .v3 .jr-rail.jr-open { stroke-dasharray: 4 5; stroke: var(--ink-2); }
+:root .v3 .jr-node circle { fill: var(--paper); stroke: var(--ink-2); stroke-width: 2; }
+:root .v3 .jr-node.jr-stage circle { fill: var(--ink-2); }
+:root .v3 .jr-node.jr-applied circle { fill: var(--accent); stroke: var(--accent); }
+:root .v3 .jr-node.jr-interviewing circle, :root .v3 .jr-node.jr-offered circle { fill: var(--good); stroke: var(--good); }
+:root .v3 .jr-node.jr-rejected circle { fill: var(--urgent); stroke: var(--urgent); }
+:root .v3 .jr-label { font-size: 11.5px; font-weight: 700; fill: var(--ink); }
+:root .v3 .jr-date { font-size: 11px; fill: var(--ink-2); }
+:root .v3 .jr-gap { font-size: 10.5px; fill: var(--ink-2); }
+:root .v3 .jr-gap.jr-wait { fill: var(--ink); font-weight: 650; }
+:root .v3 .jr-list { display: none; margin: 8px 0 0; padding: 0 0 0 14px; list-style: none; border-left: 2px solid var(--line-strong, var(--ink-2)); }
+:root .v3 .jr-item { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 3px 0 3px 6px; font-size: 12.5px; color: var(--ink-2); }
+:root .v3 .jr-item::before { content: ""; position: absolute; left: -21px; top: 0.85em; width: 8px; height: 8px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink-2); }
+:root .v3 .jr-item.jr-stage::before { background: var(--ink-2); }
+:root .v3 .jr-item.jr-applied::before { background: var(--accent); border-color: var(--accent); }
+:root .v3 .jr-item.jr-interviewing::before, :root .v3 .jr-item.jr-offered::before { background: var(--good); border-color: var(--good); }
+:root .v3 .jr-item.jr-rejected::before { background: var(--urgent); border-color: var(--urgent); }
+:root .v3 .jr-item-gap { flex-basis: 100%; font-size: 11.5px; font-style: italic; }
+:root .v3 .jr-item-label { color: var(--ink); }
+:root .v3 .jr-item-detail { min-width: 0; overflow-wrap: anywhere; }
+:root .v3 .jr-as-list .jr-scroll { display: none; }
+:root .v3 .jr-as-list .jr-list { display: block; }
+:root .v3 .jr-stages { margin: 6px 0 0; font-size: 12px; color: var(--ink-2); }
+:root .v3 .jr-warning { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); font-style: italic; }
+@media (max-width: 720px) {
+  :root .v3 .jr-body .jr-scroll { display: none; }
+  :root .v3 .jr-body .jr-list { display: block; }
+  :root .v3 .jr-toggle { display: none; }
+}
+
 /* Item 37: response-rate charts. Static inline SVG — no animation at all, so reduced-motion is honored by construction. */
 :root .v3 .tr3-charts { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; margin-top: 10px; }
 :root .v3 .tr3-chart-block { min-width: 200px; color: var(--on-canvas); }
@@ -1875,6 +1981,18 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-role-name { min-width: 64px; font-weight: 650; }
 :root .v3 .tr3-role-bar { flex: 1; min-width: 60px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--on-canvas) 14%, transparent); overflow: hidden; }
 :root .v3 .tr3-role-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); opacity: 0.75; }
+:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--ink-2); }
+/* Item 84: source attribution. Same bars as By role; a small sample is drawn fainter, never hidden. */
+:root .v3 .tr3-sources { min-width: 320px; max-width: 560px; flex: 1 1 320px; }
+:root .v3 .tr3-source-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
+:root .v3 .tr3-source-name { min-width: 110px; }
+:root .v3 .tr3-source-row.is-small .tr3-role-fill { opacity: 0.35; }
+:root .v3 .tr3-source-lead { color: var(--ink); font-weight: 600; }
+:root .v3 .tr3-source-table { margin-top: 6px; }
+:root .v3 .tr3-chart-table, :root .v3 .tr3-source-details { flex-basis: 100%; font-size: 12.5px; }
+:root .v3 .tr3-chart-table summary, :root .v3 .tr3-source-details summary { cursor: pointer; color: var(--ink-2); }
+:root .v3 .tr3-chart-table table, :root .v3 .tr3-source-details table { border-collapse: collapse; margin-top: 8px; }
+:root .v3 .tr3-chart-table th, :root .v3 .tr3-chart-table td, :root .v3 .tr3-source-details th, :root .v3 .tr3-source-details td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--paper-2); }
 :root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--on-canvas-2); }
 :root .v3 .tr3-chart-table { flex-basis: 100%; font-size: 12.5px; }
 :root .v3 .tr3-chart-table summary { cursor: pointer; color: var(--on-canvas-2); }
@@ -1963,6 +2081,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.find3 .detail-pane.paper { padding: 0; border: 0; overflow-y: auto; scrollbar-gutter: auto; }
 :root .v3.find3 .results-pane .results-head { padding: 14px 18px 8px; }
 :root .v3.find3 #result-counts { color: var(--ink-2); font-weight: 600; }
+/* Item 78: the offline banner is a calm note, never an alarm: neutral surface, no red, a quiet button. */
+:root .v3 .offline-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 12px; border-radius: var(--radius-control); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: color-mix(in srgb, var(--ink) 5%, var(--paper)); color: var(--ink); font-size: 14px; }
+:root .v3 .offline-banner[hidden] { display: none; }
+:root .v3 .offline-banner .offline-text { margin: 0; flex: 1 1 260px; }
+:root .v3.find3 .results-pane #result-offline.offline-banner { margin: 0 18px 10px; }
+
 :root .v3.find3 .results-pane .note { margin: 0 18px 10px; padding: 10px 12px; border: 0; border-radius: var(--radius-control); background: color-mix(in srgb, var(--mark) 14%, var(--paper)); color: var(--ink); }
 :root .v3.find3 .results { padding: 0 10px 10px; }
 :root .v3.find3 .result { margin: 0; padding: 14px 10px; border: 0; border-top: 1.5px dashed var(--rule); border-radius: 0; background: transparent; box-shadow: none; transition: background-color 140ms var(--ease-settle); }
@@ -2876,6 +3000,18 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
+/* Settings > Data and privacy > Database health (item 70): each problem is a row like a setting,
+   with a severity tag and its own Repair button. */
+:root .v3 .integrity-problems { list-style: none; margin: 0; padding: 0; }
+:root .v3 .integrity-problem { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1.5px dashed var(--rule); }
+:root .v3 .integrity-problem .setting-text { min-width: 0; }
+:root .v3 .integrity-problem p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; }
+:root .v3 .integrity-problem .integrity-count { color: var(--ink); font-variant-numeric: tabular-nums; }
+:root .v3 .integrity-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; vertical-align: 1px; background: color-mix(in srgb, var(--ink) 10%, var(--paper)); color: var(--ink-2); }
+:root .v3 .integrity-problem[data-severity="error"] .integrity-badge { background: color-mix(in srgb, var(--urgent) 22%, var(--paper)); color: var(--urgent-ink); }
+:root .v3 .integrity-problem[data-severity="warning"] .integrity-badge { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .integrity-problem > button { flex: none; }
+:root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
 /* Item 96: the master bullet bank (js/bullet-bank.js). The Resume manager, the Tailor panel and the save forms. */
 :root .bank-form { display: grid; gap: 8px; margin: 8px 0 0; }
@@ -2906,6 +3042,288 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .t3-bank-panel > summary { cursor: pointer; font-weight: 650; font-size: 14px; }
 :root .bank-panel-body { margin-top: 10px; display: grid; gap: 8px; }
 :root .t3-bank-panel .hint { margin: 0; color: var(--ink-2); }
+/* Item 69: "What left my machine", the outbound request log in Settings > Data and privacy. */
+:root .v3 .outbound-groups { display: grid; gap: 6px; }
+:root .v3 .outbound-groups:empty { display: none; }
+:root .v3 .outbound-group { border-top: 1px solid var(--rule); padding: 8px 0 4px; }
+:root .v3 .outbound-group > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; cursor: pointer; color: var(--ink); }
+:root .v3 .outbound-host { font-weight: 700; overflow-wrap: anywhere; }
+:root .v3 .outbound-purposes { color: var(--ink-2); }
+:root .v3 .outbound-totals, :root .v3 .outbound-last { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+:root .v3 .outbound-last { margin-left: auto; }
+:root .v3 .outbound-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+:root .v3 .outbound-table th { text-align: left; font-weight: 650; color: var(--ink-2); padding: 4px 8px 4px 0; }
+:root .v3 .outbound-table td { padding: 4px 8px 4px 0; border-top: 1px solid var(--rule); vertical-align: top; color: var(--ink); }
+:root .v3 .outbound-table code { overflow-wrap: anywhere; }
+:root .v3 .outbound-method { font-weight: 650; }
+/* Item 68: posting lifecycle signals. A note under the job's facts, and chips on search results. */
+:root .v3 .job3-lifecycle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin-top: 12px; font-size: 13px; }
+:root .v3 .job3-lifecycle-detail { flex-basis: 100%; margin: 2px 0 0; padding-left: 18px; font-size: 13px; }
+/* The hero sits on the canvas, not on paper. */
+:root .v3.job3 .job3-hero .job3-lifecycle > .ink-2,
+:root .v3.job3 .job3-hero .job3-lifecycle-detail { color: var(--on-canvas-2); }
+:root .v3 .job3-lifecycle-vanished,
+:root .v3 .job3-lifecycle-reposted,
+:root .v3 .job3-lifecycle-long_live { background: color-mix(in srgb, var(--warn) 14%, var(--paper)); color: var(--warn-ink); }
+:root .v3.find3 .result-lifecycle-vanished,
+:root .v3.find3 .result-lifecycle-reposted,
+:root .v3.find3 .result-lifecycle-long_live { background: color-mix(in srgb, var(--warn) 14%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .check-lifecycle { color: var(--warn-ink); font-size: 12px; white-space: nowrap; }
+/* Saved answers (item 54) */
+.answers-list { display: grid; gap: 10px; padding-top: 6px; }
+.answers-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line, rgba(21,26,74,0.14)); border-radius: 10px; }
+.answers-body { margin: 0; white-space: pre-wrap; font-size: 13.5px; }
+.answers-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.answers-tag { padding: 1px 8px; border-radius: 999px; font-size: 12px; background: color-mix(in oklab, currentColor 10%, transparent); }
+.answers-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.answers-form { display: grid; gap: 8px; padding: 8px 0; }
+.answers-form textarea, .answers-form input { width: 100%; box-sizing: border-box; }
+.answers-versions { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.answers-versions li { display: grid; gap: 2px; }
+.answers-vmeta { font-weight: 650; }
+.answers-vbody { white-space: pre-wrap; opacity: 0.85; }
+/* Career track picker (item 52) */
+:root .v3 .tracks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
+:root .v3 .tracks-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; }
+:root .v3 .tracks-select { min-width: 160px; max-width: 260px; }
+:root .v3 .tracks-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-basis: 100%; }
+:root .v3 .tracks-form input { min-width: 200px; }
+:root .v3 .tracks-say { font-size: 12.5px; }
+/* Item 97: the weekly review card in Settings. Calm tones only: no red, no alarm. */
+:root .v3 .digest-row { align-items: flex-start; }
+:root .v3 .digest-card { width: 100%; }
+:root .v3 .digest-span { margin: 0 0 6px; color: var(--faint); font-size: 13px; }
+:root .v3 .digest-note { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent, currentColor); border-radius: var(--radius-tile); background: var(--paper-2); }
+:root .v3 .digest-table { width: 100%; border-collapse: collapse; }
+:root .v3 .digest-table th, :root .v3 .digest-table td { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); }
+:root .v3 .digest-table th { font-size: 12px; font-weight: 600; color: var(--faint); }
+:root .v3 .digest-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+:root .v3 .digest-sub { margin: 14px 0 4px; font-weight: 600; }
+:root .v3 .digest-list { margin: 0; padding-left: 20px; }
+/* ---------- Achievements gallery (Settings): earned in full colour, locked as quiet outlines ---------- */
+.ach-intro { margin: 0 0 4px; color: var(--ink-2); font-size: 13px; }
+.ach-count { margin: 0 0 12px; font-weight: 600; color: var(--ink); }
+.ach-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.ach { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border-radius: var(--radius-lg); }
+.ach.earned { background: var(--paper-2); color: var(--ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mark) 55%, transparent); }
+.ach.locked { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.ach-art { width: 56px; height: 56px; object-fit: contain; }
+.ach.locked .ach-art { filter: grayscale(1); opacity: 0.35; }
+.ach-text { display: grid; gap: 2px; min-width: 0; }
+.ach-text p, .ach-title { margin: 0; }
+.ach-title { font-size: 15px; font-weight: 700; }
+.ach.locked .ach-title { font-weight: 600; }
+.ach-state { font-size: 12px; font-weight: 600; color: var(--mark-ink); }
+.ach.locked .ach-state { color: var(--ink-2); font-weight: 500; }
+.ach-how { font-size: 13px; color: var(--ink-2); }
+.ach-progress { font-size: 12px; font-weight: 600; color: var(--ink); }
+:root .v3 .ach.earned .ach-title { font-family: var(--font-voice); font-weight: 400; font-size: 18px; letter-spacing: 0; }
+@media (forced-colors: active) {
+  .ach.locked { outline: 1px dashed CanvasText; }
+  .ach.earned { outline: 2px solid CanvasText; }
+}
+/* Item 91: the LinkedIn export import dialog, opened from the Tracker and the Resume view. */
+dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; overflow-y: auto; }
+.li-dialog .li-body { display: flex; flex-direction: column; gap: 12px; }
+.li-dialog .li-section { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 12px; }
+.li-dialog .li-legend { padding: 0 6px; }
+.li-dialog .li-check { display: inline-flex; align-items: center; gap: 8px; }
+.li-dialog .li-scroll { max-height: 240px; overflow: auto; margin-top: 6px; }
+.li-dialog .li-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.li-dialog .li-table th { text-align: left; color: var(--muted); font-weight: 650; padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+.li-dialog .li-table td { padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 6%, transparent); overflow-wrap: anywhere; }
+.li-dialog .li-state { font-size: 11.5px; font-weight: 650; }
+.li-dialog .li-state.new { color: var(--success); }
+.li-dialog .li-state.duplicate { color: var(--mark); }
+.li-dialog .li-state.skipped { color: var(--urgent); }
+.li-dialog .li-error { color: var(--urgent); }
+.li-dialog .li-result { margin: 0; padding-left: 18px; }
+/* Item 89: pay-transparency chip, note and law details */
+:root .v3 .pay-law { margin-top: 10px; font-size: 13px; }
+:root .v3 .pay-law-chip, :root .v3 .pay-law-note { margin: 6px 0 0; }
+:root .v3 .pay-law-details { margin-top: 6px; color: var(--ink-2); }
+:root .v3 .pay-law-details summary { cursor: pointer; }
+:root .v3 .pay-law-list { margin: 6px 0 0; padding-left: 18px; }
+:root .v3 .pay-law-src { margin: 6px 0 0; font-size: 12px; }
+:root .v3 .pay-law-details a { color: var(--ink); }
+/* Job-vs-job compare (item 83) */
+:root dialog.ask.jc-dialog { width: min(980px, calc(100vw - 36px)); max-height: 88vh; overflow-y: auto; }
+.jc-diff { margin: 4px 0 8px; }
+.jc-table th[scope="col"] small { display: block; font-weight: 400; color: var(--ink-2); }
+.jc-table tbody th { font-weight: 600; color: var(--ink-2); }
+.jc-list { margin: 0; padding-inline-start: 16px; }
+.jc-table td.jc-best { background: rgb(var(--tint) / 0.06); }
+.jc-better {
+  display: inline-block; margin-inline-start: 6px; padding: 0 6px; border: 1px solid var(--good);
+  border-radius: var(--radius-tag); color: var(--good); font-size: var(--fs-micro); font-weight: 700; vertical-align: middle;
+}
+.jc-pick-list { display: grid; gap: 4px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+:root dialog.ask.jc-pick { width: min(480px, calc(100vw - 36px)); }
+.jl3-compare:disabled { opacity: 0.55; cursor: not-allowed; }
+/* Item 80: the shortcuts button sits quietly beside the count; the shortcuts list takes focus when it opens. */
+:root .v3 .t3-keys-btn { min-height: 28px; padding: 2px 8px; font-size: 12.5px; }
+:root .v3 .t3-help:focus-visible, :root .v3 .t3-note:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+/* Settings > Notifications routing (item 81): one row per kind of notification */
+.notify-routing { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.notify-routing th, .notify-routing td { padding: 6px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25)); }
+.notify-routing thead th { font-weight: 600; font-size: 0.85em; opacity: 0.8; }
+.notify-routing tbody th { font-weight: 500; }
+.notify-routing select { max-width: 100%; }
+.notify-routing-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.notify-routing-foot input[type="time"] { width: auto; }
+/* ==================== Text size ====================
+   Media queries measure the real window, not the zoomed page, so at the larger text sizes the narrow-window
+   rules would never apply. These give the bar and toolbars the same room-saving choices they make when the
+   window is that much narrower. */
+:root[data-text-size="large"] .bottombar .wordmark,
+:root[data-text-size="larger"] .bottombar .wordmark { display: none; }
+:root[data-text-size="large"] .omnibox kbd,
+:root[data-text-size="larger"] .omnibox kbd { display: none; }
+:root[data-text-size="large"] .omnibox,
+:root[data-text-size="larger"] .omnibox { min-width: 150px; }
+:root[data-text-size="larger"] .bottombar { gap: 2px; }
+:root[data-text-size="larger"] .bottombar .bar-item { padding: 0 10px; }
+/* item 73: pay-vs-market chip, on the job page and in the Find detail pane */
+:root .v3 .market-chip { display: inline-flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; cursor: help; }
+:root .v3 .market-chip-est { font-size: 11px; font-weight: 400; color: var(--ink-2); }
+:root .v3 .market-chip-good { background: color-mix(in srgb, var(--success) 18%, var(--paper)); border-color: color-mix(in srgb, var(--success) 48%, transparent); color: var(--success-ink); }
+:root .v3 .market-chip-warn { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn-ink); }
+:root .v3 .market-chip-bad { background: color-mix(in srgb, var(--urgent) 18%, var(--paper)); border-color: color-mix(in srgb, var(--urgent) 48%, transparent); color: var(--urgent-ink); }
+:root .v3 .market-chip-good .market-chip-est, :root .v3 .market-chip-warn .market-chip-est, :root .v3 .market-chip-bad .market-chip-est { color: inherit; opacity: .8; }
+/* ==================== Tracker stage board (item 75) ==================== */
+/* One column per stage, side by side; on a narrow window the board scrolls sideways rather than squeezing the cards.
+   Every colour is a theme token, so the board follows all themes, day and night. */
+:root .v3 .tr3-board-hint { margin: 6px 0 10px; }
+:root .v3 .tr3-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(232px, 1fr); gap: 12px; align-items: start; overflow-x: auto; padding: 2px 2px 10px; }
+:root .v3 .tr3-col { min-width: 0; padding: 10px; border-radius: var(--radius-tile); background: var(--paper-2); border: 2px solid transparent; }
+:root .v3 .tr3-col[data-stage="Saved"] { --stage: var(--ink-2); }
+:root .v3 .tr3-col[data-stage="Applied"] { --stage: var(--c-3f7fd6); }
+:root .v3 .tr3-col[data-stage="Interviewing"] { --stage: var(--mark-deep); }
+:root .v3 .tr3-col[data-stage="Offered"] { --stage: var(--success-ink); }
+:root .v3 .tr3-col[data-stage="Rejected"] { --stage: var(--urgent-ink); }
+:root .v3 .tr3-col.drop-target { border-color: var(--mark); border-style: dashed; background: color-mix(in srgb, var(--mark) 10%, var(--paper-2)); }
+:root .v3 .tr3-col-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 13.5px system-ui, sans-serif; color: var(--ink); }
+:root .v3 .tr3-col-count { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--paper); color: var(--ink-2); font-size: 12px; font-weight: 700; }
+:root .v3 .tr3-col-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root .v3 .tr3-col-empty { margin: 4px 2px 2px; color: var(--ink-2); font-size: 12.5px; font-style: italic; }
+:root .v3 .tr3-card { border-radius: var(--radius-tile); background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); cursor: grab; }
+:root .v3 .tr3-card.due { box-shadow: 0 0 0 1.5px var(--urgent); }
+:root .v3 .tr3-card.archived { opacity: 0.78; }
+:root .v3 .tr3-card.dragging { opacity: 0.45; cursor: grabbing; }
+:root .v3 .tr3-card.focused { outline: 2px solid var(--mark-deep); outline-offset: 2px; }
+:root .v3 .tr3-card-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radius-tile); }
+:root .v3 .tr3-card-company { font-size: 12.5px; color: var(--ink-2); font-weight: 650; overflow-wrap: anywhere; }
+:root .v3 .tr3-card-title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+:root .v3 .tr3-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+:root .v3 .tr3-card-meta .tr3-archived { margin-left: 0; }
+:root .v3 .tr3-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+:root .v3 .tr3-card-move { max-width: 100%; }
+:root .v3 .tr3-card-move option { color: var(--field-ink); background: var(--white); }
+@media (max-width: 820px) {
+  :root .v3 .tr3-board { grid-auto-columns: minmax(220px, 78vw); scroll-snap-type: x proximity; }
+  :root .v3 .tr3-col { scroll-snap-align: start; }
+}
+:root:not(.reduce-motion) .v3 .tr3-card.pop { animation: pop 380ms var(--ease-out); }
+:root:not(.reduce-motion) .v3 .tr3-col { transition: background-color 160ms ease, border-color 160ms ease; }
+/* Item 72: duplicate-application guard. A quiet notice on the job page and a short toast. */
+:root .v3 .job3-dupe { margin-top: 14px; }
+:root .v3 .dupe-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; padding: 10px 14px;
+  border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink);
+  font-size: 14px; font-weight: 600; }
+:root .v3 .dupe-note .dupe-open { padding: 2px 8px; font-weight: 600; text-decoration: underline; }
+/* Weekly goal and streak on Home (item 76): calm, no red states, no guilt. */
+:root .v3 .home3-goal { grid-column: 1 / -1; }
+:root .v3 .home3-goal-body { display: flex; align-items: center; gap: 14px; }
+:root .v3 .home3-goal-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+:root .v3 .home3-goal-pico { width: 56px; height: 56px; object-fit: contain; flex: none; }
+:root .v3 .home3-goal-count { font-weight: 700; font-size: 15px; }
+:root .v3 .home3-goal-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+:root .v3 .home3-goal-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ink); transition: width 240ms var(--ease-out, ease-out); }
+:root .v3 .home3-goal-streak, :root .v3 .home3-goal-line { font-size: 13px; margin: 0; }
+:root .v3 .home3-goal-ask { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+:root .v3 .home3-goal-ask input { width: 5em; }
+.goal-setting { display: flex; align-items: center; gap: 12px; }
+.goal-setting input[type="number"] { width: 5em; }
+@media (prefers-reduced-motion: reduce) { :root .v3 .home3-goal-bar > span { transition: none; } }
+
+/* Application heatmap: shades come from the ink token, so every theme gets a readable ramp. */
+:root .v3 .home3-heat { margin-top: 14px; }
+:root .v3 .home3-heat-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; overflow-x: auto; padding-bottom: 2px; }
+:root .v3 .home3-heat-cell { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+:root .v3 .home3-heat-cell.lv1 { background: color-mix(in srgb, var(--ink) 25%, transparent); }
+:root .v3 .home3-heat-cell.lv2 { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+:root .v3 .home3-heat-cell.lv3 { background: color-mix(in srgb, var(--ink) 68%, transparent); }
+:root .v3 .home3-heat-cell.lv4 { background: var(--ink); }
+:root .v3 .home3-heat-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; font-size: 12px; flex-wrap: wrap; }
+:root .v3 .home3-heat-legend { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-2); }
+:root .v3 .home3-heat-legend > span:first-child { margin-right: 3px; }
+:root .v3 .home3-heat-legend > span:last-child { margin-left: 3px; }
+:root .v3 .home3-heat-table { margin-top: 6px; font-size: 13px; }
+:root .v3 .home3-heat-table table { border-collapse: collapse; margin-top: 6px; }
+:root .v3 .home3-heat-table th, :root .v3 .home3-heat-table td { text-align: left; padding: 2px 16px 2px 0; }
+/* Item 66: scam and gig signs in a posting. Scam signs use the warning colours; a gig note stays neutral. */
+:root .v3 .result-flag.flag-scam { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
+:root .v3 .result-flag.flag-gig { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink-2); }
+:root .v3 .job-flags { margin: 12px 0; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--ink-2);
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
+:root .v3 .job-flags.flag-scam { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--paper)); }
+:root .v3 .job-flags.flag-scam > strong { color: var(--warn-ink); }
+:root .v3 .job-flags ul { margin: 6px 0; padding-left: 18px; }
+:root .v3 .job-flags li q { display: block; color: var(--ink-2); font-size: var(--fs-micro); }
+:root .v3 .job-flags p { margin: 4px 0 0; font-size: var(--fs-micro); }
+/* Storage breakdown (item 59) */
+:root .v3 .storage-breakdown { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+:root .v3 .storage-breakdown li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+:root .v3 .storage-cat-head { grid-column: 1; display: flex; justify-content: space-between; gap: 10px; }
+:root .v3 .storage-bar { grid-column: 1; height: 6px; border-radius: 3px; background: color-mix(in oklab, currentColor 12%, transparent); overflow: hidden; margin: 4px 0; }
+:root .v3 .storage-bar span { display: block; height: 100%; background: #f4b63f; }
+:root .v3 .storage-breakdown li > p { grid-column: 1; margin: 0; font-size: 12.5px; }
+:root .v3 .storage-clear { grid-column: 2; grid-row: 1 / span 3; }
+/* Home agenda with effort (item 58) */
+:root .v3 .home3-agenda[hidden] { display: none; }
+:root .v3 .agenda-sorts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+:root .v3 .agenda-sort { padding: 3px 12px; border-radius: 999px; font-size: 12.5px; }
+:root .v3 .agenda-sort[aria-pressed="true"] { font-weight: 700; background: color-mix(in oklab, currentColor 14%, transparent); }
+:root .v3 .agenda-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+:root .v3 .agenda-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; text-align: left; background: transparent; border-radius: 10px; }
+:root .v3 .agenda-text { display: grid; min-width: 0; }
+:root .v3 .agenda-text b, :root .v3 .agenda-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .v3 .agenda-effort { padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; background: color-mix(in oklab, currentColor 10%, transparent); }
+:root .v3 .agenda-deep { background: color-mix(in oklab, #a15c00 22%, transparent); }
+/* Quiet hours (item 57) */
+.quiet-times { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; font-size: 13px; }
+.quiet-times label { display: inline-flex; align-items: center; gap: 6px; }
+.quiet-urgent { display: grid; gap: 6px; margin-top: 6px; }
+.quiet-urgent-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+/* Vacation mode (item 56) */
+:root .v3 .auto-away { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; font-size: 13px; }
+:root .v3 .auto-away-summary { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line, rgba(21,26,74,0.16)); border-radius: 10px; font-size: 13.5px; }
+:root .v3 .auto-away-summary p { margin: 4px 0; }
+:root .v3 .auto-away-summary ul { margin: 4px 0 8px; padding-left: 1.2rem; }
+/* Resume health (item 53) */
+:root .v3 .health { display: grid; gap: 10px; }
+:root .v3 .health-pick { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 650; }
+:root .v3 .health-pick select { min-width: 0; width: 100%; max-width: 100%; text-overflow: ellipsis; }
+:root .v3 .health-score { margin: 0; font-size: 15px; }
+:root .v3 .health-score strong { font-size: 34px; line-height: 1; }
+:root .v3 .health-good strong { color: #1d7a46; }
+:root .v3 .health-ok strong { color: #a15c00; }
+:root .v3 .health-low strong { color: #b3261e; }
+:root .v3 .health-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+:root .v3 .health-reasons li { display: flex; gap: 10px; align-items: baseline; }
+:root .v3 .health-pts { flex: none; min-width: 2.2em; font-weight: 700; font-variant-numeric: tabular-nums; color: #b3261e; }
+/* App lock */
+#lock-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px;
+  background: var(--canvas-deep, #0b113b); }
+#lock-screen .lock-card { display: grid; gap: 12px; width: min(380px, 100%); padding: 28px; border-radius: 14px;
+  background: var(--paper, #fff8ea); color: var(--ink, #151a4a); }
+#lock-screen h1 { margin: 0; font-size: 22px; }
+#lock-screen .lock-hint { margin: 0; font-size: 14px; opacity: 0.8; }
+#lock-screen input { padding: 10px 12px; font-size: 16px; }
+#lock-screen .lock-say { min-height: 1.3em; margin: 0; font-size: 13.5px; color: #b3261e; }
+.lock-fields { display: grid; gap: 10px; max-width: 360px; padding: 4px 0; }
+.lock-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.lock-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Backup restore drill (item 60) */
 :root .v3 .drill-result:empty { display: none; }
 :root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }

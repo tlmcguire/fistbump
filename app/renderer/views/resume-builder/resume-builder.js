@@ -350,6 +350,7 @@
  
     const importButton = el("button", {type: "button"}, "Import file");
     const pasteButton = el("button", {type: "button"}, "Paste text");
+    const linkedinButton = el("button", {type: "button", title: "Add positions, education and skills from your LinkedIn data export"}, "Import from LinkedIn");
     const saveVersionButton = el("button", {type: "button", class: "primary"}, "Save as version");
     container.classList.add("v3", "rs3");
     const inkMark = id => {
@@ -366,7 +367,7 @@
       el("div", {class: "toolbar-form resume-toolbar"},
         el("h1", {class: "view-title display-xl"}, "Your ", el("span", {class: "underlined"}, "resume", inkMark("underline"))),
         status,
-        el("div", {class: "toolbar-actions"}, importButton, pasteButton, saveVersionButton)));
+        el("div", {class: "toolbar-actions"}, importButton, pasteButton, linkedinButton, saveVersionButton)));
  
     const profileSection = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-profile-h"});
     const experienceSection = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-exp-h"});
@@ -394,6 +395,34 @@
     const exportMdButton = el("button", {type: "button", title: "Save the resume as Markdown, to keep editing elsewhere"}, "Markdown");
     const exportHtmlButton = el("button", {type: "button", title: "Save the resume as a web page that opens in any browser"}, "HTML");
     const versionsList = el("ul", {class: "versions"});
+    //Resume health: a 0-100 score with a reason for every point taken off; optionally checked against a saved job.
+    const healthJob = el("select", {id: "health-job", "aria-label": "Check against a saved job"}, el("option", {value: "", text: "On its own"}));
+    const healthBody = el("div", {class: "health-body", role: "status", "aria-live": "polite"});
+    const healthPanel = el("div", {class: "health"},
+      el("label", {class: "health-pick"}, el("span", {text: "Check against"}), healthJob), healthBody);
+    let healthSeq = 0;
+    const refreshHealth = async () => {
+      const mine = ++healthSeq;
+      try {
+        const r = await api().resume.health(healthJob.value ? Number(healthJob.value) : undefined);
+        if (disposed || mine !== healthSeq) return;
+        const tone = r.score >= 80 ? "good" : r.score >= 60 ? "ok" : "low";
+        healthBody.replaceChildren(
+          el("p", {class: `health-score health-${tone}`}, el("strong", {text: String(r.score)}), el("span", {text: " / 100"})),
+          r.reasons.length
+            ? el("ul", {class: "health-reasons"}, r.reasons.map(x => el("li", {"data-code": x.code}, el("span", {class: "health-pts", text: `\u2212${x.points}`}), el("span", {text: x.message}))))
+            : el("p", {class: "hint", text: "Nothing to fix. Every check passed."}));
+      } catch (error) { healthBody.textContent = error.message || "Could not score the resume."; }
+    };
+    healthJob.addEventListener("change", refreshHealth);
+    (async () => {
+      try {
+        const jobs = await api().jobs.list("");
+        if (disposed) return;
+        for (const j of jobs || []) healthJob.append(el("option", {value: String(j.id), text: `${j.position_title} at ${j.company_name}`}));
+      } catch {}
+    })();
+    const trackHost = el("div", {class: "tracks-host"});
     const versionForm = el("form", {class: "version-form", hidden: true});
 
     //How long the resume should be: 1, 2 or 3 pages. The badge says whether it fits.
@@ -456,6 +485,7 @@
     styleSelect.addEventListener("change", () => {
       window.Prefs?.set("pdfStyle", styleSelect.value);
       refreshAudit();
+      refreshHealth();
       if (previewKind === "pdf") pdf.load();
     });
     window.Prefs?.onChange((key, value) => {
@@ -529,8 +559,12 @@
         exportNote,
         previewPanels.text,
         previewPanels.pdf),
+      el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "health-title"},
+        el("h2", {id: "health-title", text: "Resume health"}),
+        healthPanel),
       el("section", {class: "resume-section paper paper-adapt"},
         el("h2", {text: "Saved versions"}),
+        trackHost,
         versionForm,
         versionsList));
  
@@ -545,6 +579,7 @@
       if (disposed) return;
       fill(previewText, markdown.trim() ? readable(markdown) : el("p", {class: "hint", text: "Your resume appears here once you save your profile."}));
       refreshAudit();
+      refreshHealth();
       drawReady();
       if (previewKind === "pdf") pdf.load(); //the PDF follows the text
     });
@@ -975,7 +1010,7 @@
     }
  
     const loadVersions = () => attempt(async () => {
-      const list = await api().resumes.list();
+      const list = await api().resumes.list(await window.Tracks?.filterId());
       if (disposed) return;
       versions = list;
       renderVersions();
@@ -1003,7 +1038,8 @@
       versionForm.onsubmit = async event => {
         event.preventDefault();
         save.disabled = true;
-        const out = await attempt(() => api().resumes.create({...form.read(), from_master: true}), err => form.showError(err));
+        const track_id = await window.Tracks?.active();
+        const out = await attempt(() => api().resumes.create({...form.read(), from_master: true, track_id}), err => form.showError(err));
         save.disabled = false;
         if (!out || disposed) return;
         versionForm.hidden = true;
@@ -1027,7 +1063,7 @@
     const showEditor = shown => {
       importSection.hidden = shown;
       for (const section of [profileSection, experienceSection, educationSection, customSectionsPanel, bankSection]) if (section) section.hidden = !shown;
-      importButton.disabled = pasteButton.disabled = importing;
+      importButton.disabled = pasteButton.disabled = linkedinButton.disabled = importing;
     };
 
     const closeImport = () => {
@@ -1154,6 +1190,17 @@
     }
 
     importButton.addEventListener("click", () => runImport(() => api().resume.importFile(), null));
+
+    //Item 91: positions, education and skills from a LinkedIn data export, previewed in a dialog first.
+    linkedinButton.addEventListener("click", () => window.LinkedInImport.open({onDone: async () => {
+      const fresh = await attempt(() => api().resume.get());
+      if (!fresh || disposed) return;
+      master = fresh;
+      renderProfile();
+      renderEntries();
+      refreshPreview();
+      say("LinkedIn import applied.");
+    }}));
 
     pasteButton.addEventListener("click", () => {
       const text = el("textarea", {rows: 14, "aria-label": "Resume text", placeholder: "Paste the text of your resume here."});
@@ -1304,6 +1351,8 @@
       renderEntries();
       renderCustomSections();
       refreshPreview();
+      window.Tracks?.mount(trackHost, () => loadVersions());
+      refreshHealth();
       try { await loadVersions(); } finally { if (!disposed) container.append(content); }
     })();
 

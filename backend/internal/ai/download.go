@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/tlmcguire/fistbump/backend/internal/outbound"
 	"hash"
 	"io"
 	"log/slog"
@@ -69,7 +70,7 @@ type Downloads struct {
 func NewDownloads(dataDir string) *Downloads {
 	return &Downloads{
 		DataDir:     dataDir,
-		Client:      &http.Client{},
+		Client:      &http.Client{Transport: outbound.Labeled("Model download", nil)},
 		URLFor:      Model.URL,
 		IdleTimeout: 30 * time.Second,
 		byID:        map[string]*download{},
