@@ -1,10 +1,10 @@
 // The Automations page (item 40): one control room for everything that runs
 // without the user — scheduled searches, auto-save rules, the auto-tailor
 // queue, and notifications. The page hosts what already exists (the schedule
-// API, notification prefs) and duplicates none of its logic; the rules and
-// queue sections are placeholders until items 17 and 16 land, then their
-// sections drop in here. Push updates ride the event bus (item 14) when it is
-// present; without it the page still refreshes on mount and on user action.
+// API, the auto-save rules of item 17, the auto-tailor queue of item 16 and the
+// notification prefs) and duplicates none of their logic. Push updates ride the
+// event bus (item 14) when it is present; without it the page still refreshes on
+// mount and on user action.
 window.Automations = (() => {
   const api = () => window.FistBumpAPI;
   const FREQUENCIES = [[0, "Off"], [6, "Every 6 hours"], [12, "Every 12 hours"], [24, "Daily"], [168, "Weekly"]];

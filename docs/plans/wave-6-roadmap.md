@@ -263,7 +263,7 @@ The MCP server ships on `main` (`backend/internal/agent/`: search, collections, 
 - [x] Fix the stale MCP backlog entry in `planned-features.md` (MCP shipped; remaining work is item 64).
 - [x] Prune the fully-merged `docs/backlog-brainstorm` and `feat/mcp-agent-integration` branches.
 - [x] Retire the superseded planning docs (`proposal.pdf`, `job-search-improvements.md`, `vector-search-plan.md`, `mcp-agent-integration.md`) and fix their references.
-- [ ] Update the stale "placeholders until items 17 and 16 land" comment in the `automations.js` header — both shipped in Wave 1.
+- [x] Update the stale "placeholders until items 17 and 16 land" comment in the `automations.js` header — both shipped in Wave 1.
 
 ## Suggested build order
 1. **Phase L first** (44, 47, 46, 45) — cheapest trust wins on the core search loop.
