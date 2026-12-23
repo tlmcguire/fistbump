@@ -1,0 +1,14 @@
+{
+  "id": "my-plugin",
+  "name": "My plugin",
+  "description": "One sentence on what the commands do for the person who installs it.",
+  "publisher": "Your name",
+  "version": "1.0.0",
+  "released": "2026-12-19",
+  "homepage": "https://github.com/your-name/your-plugin",
+  "min_app_version": "0.8.0",
+  "commands": [
+    {"id": "open-tracker", "label": "Open the tracker", "keywords": ["applications"], "view": "tracker"},
+    {"id": "remote-roles", "label": "Load remote filters", "keywords": ["wfh"], "preset": {"work_mode": "Remote"}}
+  ]
+}

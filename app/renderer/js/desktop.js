@@ -20,6 +20,14 @@
     const apps = await api().applications.list({}).catch(() => []);
     const t = today();
     const items = [];
+    //Follow-up nudges follow the cadence set in Automations, and only notify when that is turned on.
+    const settings = await window.api?.settings?.get?.().catch(() => null);
+    if (settings?.["followup.nudge_notifications"] === "on") {
+      const cadence = Number(settings["followup.applied_days"]) || undefined;
+      for (const {app: a, days} of window.Hints?.followUps(apps, Date.now(), cadence) || []) {
+        items.push({key: `nudge:${a.id}`, title: "Time to follow up", body: `${who(a)} \u00b7 applied ${days} days ago`, id: a.job_id});
+      }
+    }
     for (const a of apps || []) {
       if (!a.next_step_date || a.archived_at || a.status === "Rejected") continue;
       if (a.status === "Interviewing" && (a.next_step_date === t || a.next_step_date === tomorrow())) {
@@ -216,9 +224,12 @@
   ];
   let veil = null;
   let depth = 0;
+  const live = () => document.getElementById("drop-live") || Object.assign(document.body.appendChild(document.createElement("div")), {id: "drop-live", className: "sr-only", role: "status"});
   const hint = event => {
     const item = [...(event.dataTransfer?.items || [])].find(i => i.kind === "file");
     const type = item?.type || "";
+    //Some systems give no type for .eml or .md files while dragging; an empty type stays the generic message.
+    if (type && !DROP_HINTS.some(([re]) => re.test(type))) return [null, "Can’t import this kind of file", "none"];
     return DROP_HINTS.find(([re]) => re.test(type)) || [null, "Drop to import", "any"];
   };
   const showVeil = event => {
@@ -226,19 +237,22 @@
     if (!veil) {
       veil = document.createElement("div");
       veil.className = "drop-veil";
-      veil.setAttribute("role", "status");
+      veil.setAttribute("aria-hidden", "true");
       veil.append(document.createElement("div"));
       document.body.appendChild(veil);
     }
+    if (veil.dataset.dest !== dest) live().textContent = window.I18n?.t(text) || text;
     veil.dataset.dest = dest;
     veil.firstChild.textContent = text;
+    document.body.dataset.dropDest = dest;
   };
-  const hideVeil = () => { depth = 0; veil?.remove(); veil = null; };
+  const hideVeil = () => { depth = 0; veil?.remove(); veil = null; delete document.body.dataset.dropDest; const l = document.getElementById("drop-live"); if (l) l.textContent = ""; };
   const hasFiles = event => [...(event.dataTransfer?.types || [])].includes("Files");
   document.addEventListener("dragenter", event => { if (hasFiles(event)) { depth++; showVeil(event); } });
   document.addEventListener("dragover", event => { if (hasFiles(event)) showVeil(event); });
   document.addEventListener("dragleave", event => { if (hasFiles(event) && --depth <= 0) hideVeil(); });
   document.addEventListener("drop", hideVeil, true);
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && veil) hideVeil(); }, true);
   window.addEventListener("blur", hideVeil);
 
   // ---------- files dropped on the window ----------
@@ -266,6 +280,10 @@
       area.value = text;
       area.dispatchEvent(new Event("input", {bubbles: true}));
       area.focus();
+    } else {
+      //Nothing here reads this kind of file; say so calmly instead of dropping it silently.
+      const note = window.I18n?.t("Can’t import this kind of file") || "Can’t import this kind of file";
+      window.UI.undoable(`${note}: ${file.name}`, {ms: 5000, label: window.I18n?.t("OK") || "OK"});
     }
   });
 
