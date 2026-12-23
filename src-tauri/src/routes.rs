@@ -720,8 +720,20 @@ pub fn route_for_channel(
         "item99:run" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/items/motion-coverage".into(), Some(b.clone()))),
             None => Err(bad("Invalid item 99")),
-        }
-
+        },
+        "market:pack" => Ok((Method::GET, "/v1/market/pack".into(), None)),
+        "market:occupation" => match as_object(a0) {
+            Some(b) => Ok((Method::GET, format!("/v1/market/occupation/{}", b.get("soc").and_then(|v| v.as_str()).unwrap_or("")), None)),
+            None => Err(bad("Invalid occupation")),
+        },
+        "market:signals" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/market/signals".into(), Some(b.clone()))),
+            None => Err(bad("Invalid posting")),
+        },
+        "market:refresh" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/market/refresh".into(), Some(b.clone()))),
+            None => Err(bad("Invalid refresh")),
+        },
         "applications:list" => {
             let qs = build_query(a0, &["status", "q", "archived"]);
             Ok((Method::GET, format!("/v1/applications{qs}"), None))

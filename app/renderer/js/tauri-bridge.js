@@ -385,6 +385,12 @@
     item99: {
       run: (body) => call('item99:run', body),
     },
+    market: {
+      pack: () => call('market:pack'),
+      occupation: (body) => call('market:occupation', body),
+      signals: (body) => call('market:signals', body),
+      refresh: (body) => call('market:refresh', body),
+    },
 
     models: {
       list: () => call('models:list'),
