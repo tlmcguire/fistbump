@@ -55,6 +55,7 @@ window.Prefs = (() => {
     pdfStyle: "classic",     // classic | modern | minimal | compact | executive
     resumePages: 1,          // the length the resume should fit, in pages: 1, 2, or a custom number up to 10
     notifyUpdates: true,     // look for a new version when Fistbump opens, and say so
+    homeLayout: {order: [], hidden: [], pinned: []}, // Home cards: ids in the person's order, the hidden ones and the pinned ones; empty is the default layout (js/home-layout.js)
     onboarded: false,        // the first-run setup has been finished or left (js/wizard.js)
     skippedUpdate: "",       // a version the user chose not to hear about again
   };
@@ -96,12 +97,22 @@ window.Prefs = (() => {
     ? typeof value === "string" && SHAPES[key].test(value)
     : ALLOWED[key] ? ALLOWED[key].includes(value) : typeof value === typeof DEFAULTS[key];
 
+  //Prefs whose value is not one of a short list: each reduces what was saved to a valid value, or undefined to refuse it.
+  const idList = v => Array.isArray(v) ? [...new Set(v.filter(id => typeof id === "string" && id && id.length <= 64))].slice(0, 60) : [];
+  const CLEAN = {
+    homeLayout: v => v && typeof v === "object" && !Array.isArray(v)
+      ? {order: idList(v.order), hidden: idList(v.hidden), pinned: idList(v.pinned)} : undefined,
+  };
+
   let values = {...DEFAULTS};
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
     for (const [key, value] of Object.entries(saved)) {
       if (!(key in DEFAULTS)) continue;
-      if (allowed(key, value)) values[key] = value;
+      if (CLEAN[key]) {
+        const clean = CLEAN[key](value);
+        if (clean !== undefined) values[key] = clean;
+      } else if (allowed(key, value)) values[key] = value;
     }
   } catch {
     //unreadable preferences fall back to the defaults
@@ -221,7 +232,10 @@ window.Prefs = (() => {
     get: key => values[key],
     set(key, value) {
       if (!(key in DEFAULTS)) return;
-      if (!allowed(key, value)) return;
+      if (CLEAN[key]) {
+        value = CLEAN[key](value);
+        if (value === undefined) return;
+      } else if (!allowed(key, value)) return;
       //Picking a theme by hand is a choice for now: it turns the schedule off, and says why.
       const stopsSchedule = key === "theme" && values.themeSchedule !== "off";
       values = {...values, [key]: value, ...(stopsSchedule ? {themeSchedule: "off"} : {})};
