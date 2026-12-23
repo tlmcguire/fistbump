@@ -11,8 +11,9 @@ Kept current by hand: update this section whenever a feature PR is opened, merge
 
 Open feature PRs (all based on `main`, none stacked):
 
-- #163 (item 41, market intelligence): no migration. Merge first.
-- #164 (item 42, adjacent-demand): adds migration 047 (`suggestion_mutes`). Merge after #163.
+- #203 (e2e harness fix for #163): no migration. Merge first; `main` fails End-to-end without it.
+- #163 (item 41, market intelligence): no migration. Merged.
+- #164 (item 42, adjacent-demand): adds migration 047 (`suggestion_mutes`). Merge after #203; it has conflicts to resolve and needs `adjacent:*` entries in `e2e/harness.js`.
 - #165 (item 43, titlebar verification): no migration. Merge at any point.
 
 #105 (public ATS board discovery refresh) is merged. The next migration after 047 is 048.
