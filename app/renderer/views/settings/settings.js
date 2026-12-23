@@ -310,6 +310,91 @@ window.Settings = {
       const barRow = segRow("barPosition", "Navigation bar", "Home, Jobs, Resume, Search and the search box, at the top of the window or at the bottom.",
         [["top", "Top"], ["bottom", "Bottom"]]);
       gallery.after(modeRow);
+
+      //Theme schedule (item 71): a day theme and a night theme, switched at set times or with the computer's
+      //light and dark appearance. The switch itself happens in prefs.js; this is the choice and what it is doing now.
+      const scheduleRow = segRow("themeSchedule", "Theme schedule", "Switch between a day theme and a night theme on its own. Picking a theme above turns the schedule off.",
+        [["off", "Off"], ["times", "Set times"], ["system", "Match system"]]);
+      const schedulePanel = document.createElement("div");
+      schedulePanel.className = "setting st3-schedule";
+      schedulePanel.id = "theme-schedule-panel";
+      const field = (labelText, control) => {
+        const wrap = document.createElement("label");
+        wrap.className = "st3-schedule-field";
+        const name = document.createElement("span");
+        name.textContent = labelText;
+        wrap.append(name, control);
+        return wrap;
+      };
+      const themePicker = id => {
+        const picker = document.createElement("select");
+        picker.id = id;
+        picker.innerHTML = select.innerHTML; //the same themes, in the same groups, as the Color theme list
+        return picker;
+      };
+      const timeInput = id => Object.assign(document.createElement("input"), {id, type: "time", step: 60, required: true});
+      const dayPicker = themePicker("pref-day-theme");
+      const nightPicker = themePicker("pref-night-theme");
+      const dayStart = timeInput("pref-day-start");
+      const nightStart = timeInput("pref-night-start");
+      const times = document.createElement("div");
+      times.className = "st3-schedule-times";
+      times.append(field("Day starts at", dayStart), field("Night starts at", nightStart));
+      const themes = document.createElement("div");
+      themes.className = "st3-schedule-themes";
+      themes.append(field("Day theme", dayPicker), field("Night theme", nightPicker));
+      const look = document.createElement("label");
+      look.className = "st3-schedule-look";
+      const lookBox = Object.assign(document.createElement("input"), {id: "pref-schedule-appearance", type: "checkbox", className: "switch"});
+      lookBox.setAttribute("role", "switch");
+      look.append(lookBox, Object.assign(document.createElement("span"), {textContent: "Also switch Day and Night"}));
+      schedulePanel.append(themes, times, look);
+      const scheduleStatus = document.createElement("p");
+      scheduleStatus.className = "st3-schedule-status";
+      scheduleStatus.id = "theme-schedule-status";
+      scheduleStatus.setAttribute("role", "status");
+      scheduleStatus.setAttribute("aria-live", "polite");
+      scheduleRow.querySelector(".setting-text").append(scheduleStatus);
+      modeRow.after(scheduleRow, schedulePanel);
+      bind("pref-day-theme", "dayTheme");
+      bind("pref-night-theme", "nightTheme");
+      bind("pref-schedule-appearance", "scheduleAppearance", ...checked);
+      for (const [input, key] of [[dayStart, "dayStart"], [nightStart, "nightStart"]]) {
+        input.value = window.Prefs.get(key);
+        //an empty or partial time is not saved; the field goes back to the time in use
+        input.addEventListener("change", () => {
+          window.Prefs.set(key, input.value);
+          input.value = window.Prefs.get(key);
+        });
+      }
+      let stoppedByPick = false;
+      const showSchedule = () => {
+        const mode = window.Prefs.get("themeSchedule");
+        schedulePanel.hidden = mode === "off";
+        times.hidden = mode !== "times";
+        const period = window.Prefs.period();
+        if (mode === "off") {
+          scheduleStatus.textContent = stoppedByPick ? "The schedule is off because you picked a theme by hand. Choose Set times or Match system to turn it on again." : "";
+        } else if (mode === "times") {
+          scheduleStatus.textContent = period === "day"
+            ? `Day theme now, until ${window.Prefs.get("nightStart")}.`
+            : `Night theme now, until ${window.Prefs.get("dayStart")}.`;
+        } else {
+          scheduleStatus.textContent = period === "day"
+            ? "Day theme now, while your computer is light."
+            : "Night theme now, while your computer is dark.";
+        }
+      };
+      window.Prefs.onChange((key, value, reason) => {
+        if (key === "themeSchedule") stoppedByPick = reason === "manual-theme";
+        if (key === "dayTheme") dayPicker.value = value;
+        if (key === "nightTheme") nightPicker.value = value;
+        if (key === "dayStart") dayStart.value = value;
+        if (key === "nightStart") nightStart.value = value;
+        if (key === "scheduleAppearance") lookBox.checked = value === true;
+        if (["themeSchedule", "period", "dayStart", "nightStart"].includes(key)) showSchedule();
+      });
+      showSchedule();
       accentRow.after(paperRow, marksRow, barRow);
       //Calendar: where a plan goes, and which day a week starts on. The rest is in index.html.
       const calendarCard = $("calendar-settings");

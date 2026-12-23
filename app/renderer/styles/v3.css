@@ -1653,6 +1653,16 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .st3-seg button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 :root .v3 .st3-seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
 
+/* Theme schedule (item 71): the day and night themes and their times, under the schedule choice */
+:root .v3 .st3-schedule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+:root .v3 .st3-schedule[hidden], :root .v3 .st3-schedule-times[hidden] { display: none; }
+:root .v3 .st3-schedule-themes, :root .v3 .st3-schedule-times { display: flex; flex-wrap: wrap; gap: 12px; }
+:root .v3 .st3-schedule-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; color: var(--ink-2); }
+:root .v3 .st3-schedule-field input[type="time"] { min-width: 120px; }
+:root .v3 .st3-schedule-look { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+:root .v3 .st3-schedule-status:empty { display: none; }
+:root .v3 .st3-schedule-status { margin-top: 6px; color: var(--ink); font-weight: 600; }
+
 /* ==================== Container queries ==================== */
 
 /* Panels lay themselves out by their own width, so they read well wherever they sit and at any window size. */
