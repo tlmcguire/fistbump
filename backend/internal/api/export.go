@@ -22,6 +22,7 @@ var exportFormats = map[string]struct{ contentType, ext string }{
 	"pdf":  {"application/pdf", "pdf"},
 	"docx": {"application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"},
 	"md":   {"text/markdown; charset=utf-8", "md"},
+	"html": {"text/html; charset=utf-8", "html"},
 }
 
 // exportRequest is the body of both export routes.
@@ -104,7 +105,7 @@ func readFormatAndStyle(w http.ResponseWriter, r *http.Request) (string, string,
 		return "", "", err
 	}
 	if _, ok := exportFormats[req.Format]; !ok {
-		return "", "", validationError("format", "format must be pdf, docx or md")
+		return "", "", validationError("format", "format must be pdf, docx, md or html")
 	}
 	style := strings.TrimSpace(req.Style)
 	if !pdf.ValidStyle(style) {
@@ -135,6 +136,8 @@ func (s *Server) sendExport(w http.ResponseWriter, format, style, markdown, name
 			return internal()
 		}
 		body = docxBytes
+	case "html":
+		body = []byte(render.HTML(markdown, style, name))
 	}
 
 	kind := exportFormats[format]

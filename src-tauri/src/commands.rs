@@ -96,9 +96,10 @@ async fn save_export(
         "pdf" => ("PDF", "pdf"),
         "docx" => ("Word Document", "docx"),
         "md" => ("Markdown", "md"),
+        "html" => ("HTML page", "html"),
         "zip" if url_path.ends_with("/packet") => ("Application packet", "zip"),
         "zip" if url_path.ends_with("/kit") => ("Application kit", "zip"),
-        _ => return bad("Format must be pdf, docx or md"),
+        _ => return bad("Format must be pdf, docx, md or html"),
     };
 
     let (bytes, disposition) = match request_export_bytes(state, url_path, format, style).await {
@@ -503,7 +504,7 @@ pub async fn ipc_call(
                 let style = a1.and_then(|v| v.as_str());
                 save_export(&app, &state, "/v1/resume/export", fmt, style).await
             }
-            None => bad("Format must be pdf, docx or md"),
+            None => bad("Format must be pdf, docx, md or html"),
         },
 
         "applications:exportKit" => match as_id(a0) {
@@ -551,7 +552,7 @@ pub async fn ipc_call(
                 res
             }
             (None, _) => bad("Invalid id"),
-            (_, None) => bad("Format must be pdf, docx or md"),
+            (_, None) => bad("Format must be pdf, docx, md or html"),
         },
 
         "resume:previewPdf" => {
