@@ -228,7 +228,7 @@
                 el("button", {type: "button", class: "btn btn-mark jl3-add", text: "Paste a job",
                   onclick: () => window.App.openTab("tab-paste")})))),
           chosen.length ? el("div", {class: "jl3-group-head"}, bulkBar(chosen)) : null,
-          board ? boardView(withNext) : el("section", {class: "paper jl3-list", "aria-label": "Jobs"}, groups,
+          board ? boardView(withNext) : el("section", {class: "paper jl3-list", "aria-label": "Jobs"}, columnHeads(), groups,
             pagination,
             el("div", {class: "jl3-foot ruled-top"},
               el("span", {class: "ink-2", text: "Archived jobs, the Trash and jobs that did not move forward are under Closed."}),
@@ -258,7 +258,7 @@
         const check = el("input", {type: "checkbox", class: "jl3-check", checked: picked.has(job.id),
           "aria-label": `Select ${job.position_title} at ${job.company_name}`});
         check.addEventListener("change", () => { check.checked ? picked.add(job.id) : picked.delete(job.id); draw(); });
-        return el("article", {class: "jl3-card", "data-job": job.id},
+        return el("article", {class: "jl3-card", "data-job": job.id, "data-url": job.apply_url || job.listing_url || ""},
           el("button", {type: "button", class: "jl3-card-open", onclick: () => window.JobPage.open(job.id), "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
@@ -271,6 +271,17 @@
             el("span", {class: "jl3-moves"},
               move.prev ? el("button", {type: "button", class: "btn btn-text", "aria-label": `Move back to ${STAGE_OF_STATUS[move.prev]}`, title: `Move back to ${STAGE_OF_STATUS[move.prev]}`, onclick: () => go(move.prev)}, icon("chevron")) : null,
               move.next ? el("button", {type: "button", class: "btn btn-text", "aria-label": `Move on to ${STAGE_OF_STATUS[move.next]}`, title: `Move on to ${STAGE_OF_STATUS[move.next]}`, onclick: () => go(move.next)}, icon("chevron")) : null)));
+      }
+
+      //Column labels for the rows below. "Fit" says what the percentage is, since the number alone does not.
+      function columnHeads() {
+        return el("div", {class: "jl3-cols", "aria-hidden": "true"},
+          el("div", {class: "jl3-cols-in"},
+            el("span", {class: "jl3-col-job", text: "Job"}),
+            el("span", {class: "jl3-col-stage", text: "Stage"}),
+            el("span", {class: "jl3-col-fit", title: "Fit: how well this job matches your master resume, from your skills and experience. Higher is a closer match."}, "Fit"),
+            el("span", {class: "jl3-col-pay", text: "Pay"}),
+            el("span", {class: "jl3-col-next", text: "Next step"})));
       }
 
       function group(title, aside, list) {
@@ -294,7 +305,7 @@
         check.addEventListener("click", event => event.stopPropagation());
         check.addEventListener("change", () => { check.checked ? picked.add(job.id) : picked.delete(job.id); draw(); });
         const open = () => window.JobPage.open(job.id);
-        return el("div", {class: picked.has(job.id) ? "jl3-row picked" : "jl3-row", "data-job": job.id},
+        return el("div", {class: picked.has(job.id) ? "jl3-row picked" : "jl3-row", "data-job": job.id, "data-url": job.apply_url || job.listing_url || ""},
           check,
           el("button", {type: "button", class: "jl3-open", onclick: open, "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
@@ -307,7 +318,7 @@
                 })()),
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-stage", text: STAGE_LABEL[e.stage]}),
-            el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`}),
+            el("span", {class: "jl3-fit num", "data-fit": job.id, title: e.fit === null ? "" : `Fit: ${e.fit}% match with your master resume`, text: e.fit === null ? "" : `${e.fit}%`}),
             el("span", {class: "jl3-pay ink-2 num", text: payLine(job) || "—"}),
             el("span", {class: `jl3-next ${next.tone}`.trim(), text: next.text})));
       }

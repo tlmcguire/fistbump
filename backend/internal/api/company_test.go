@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"testing"
 
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -167,5 +168,69 @@ func TestCompanyStoreQueries(t *testing.T) {
 		if job.TrashedAt != nil {
 			t.Fatalf("trashed job leaked: %+v", job)
 		}
+	}
+}
+
+// Item 50: the dossier lists every application at the company with its stage, the stage moves, and the
+// user's reflections, with no external call.
+func TestCompanyDossier(t *testing.T) {
+	s := newTestServer(t, &fakeFetcher{})
+	apiJSON(t, s, http.MethodPut, "/v1/resume/profile", map[string]any{"full_name": "Ada Lovelace"})
+	mk := func(title, status string) int64 {
+		job, err := s.store.CreateJob(context.Background(), models.Job{Source: "pasted", CompanyName: "Acme", PositionTitle: title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		app, err := s.store.CreateApplication(context.Background(), models.Application{JobID: job.ID, Status: "Applied"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status != "Applied" {
+			if rec := apiJSON(t, s, http.MethodPut, "/v1/applications/"+strconv.FormatInt(app.ID, 10), map[string]any{"status": status}); rec.Code != http.StatusOK {
+				t.Fatalf("status move: %d %s", rec.Code, rec.Body)
+			}
+		}
+		return job.ID
+	}
+	jobA := mk("Backend Engineer", "Interviewing")
+	mk("Platform Engineer", "Rejected")
+
+	rec := apiJSON(t, s, http.MethodPost, "/v1/events", map[string]any{"job_id": jobA, "kind": "interview", "title": "Panel",
+		"starts_at": "2026-12-01T10:00:00Z", "ends_at": "2026-12-01T11:00:00Z"})
+	var ev struct{ ID int64 }
+	json.Unmarshal(rec.Body.Bytes(), &ev)
+	app, _ := s.store.GetApplicationForJob(context.Background(), jobA)
+	if rec := apiJSON(t, s, http.MethodPost, "/v1/applications/"+strconv.FormatInt(app.ID, 10)+"/reflections", map[string]any{"event_id": ev.ID, "rating": 4, "study": "Caching"}); rec.Code != http.StatusCreated {
+		t.Fatalf("reflection: %d %s", rec.Code, rec.Body)
+	}
+
+	rec = doAuth(t, s, http.MethodGet, "/v1/companies/ACME/overview")
+	var out struct {
+		Dossier struct {
+			Applications []struct {
+				Status string `json:"status"`
+				JobID  int64  `json:"job_id"`
+				Moves  []any  `json:"moves"`
+			} `json:"applications"`
+			Reflections []struct {
+				Study string `json:"study"`
+			} `json:"reflections"`
+			Summary map[string]int `json:"summary"`
+		} `json:"dossier"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	d := out.Dossier
+	if len(d.Applications) != 2 || d.Summary["interviewing"] != 1 || d.Summary["rejected"] != 1 {
+		t.Fatalf("dossier applications/summary = %+v", d)
+	}
+	for _, a := range d.Applications {
+		if a.Status == "Interviewing" && len(a.Moves) == 0 {
+			t.Errorf("the interviewing application lost its stage moves")
+		}
+	}
+	if len(d.Reflections) != 1 || d.Reflections[0].Study != "Caching" {
+		t.Errorf("reflections = %+v", d.Reflections)
 	}
 }

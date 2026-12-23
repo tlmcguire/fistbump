@@ -512,6 +512,9 @@
 .agent-scope-option { display: flex; align-items: start; gap: 8px; }
 .agent-scope-option input { flex: none; margin-top: 3px; }
 .agent-scope-option small { display: block; color: var(--ink-2); }
+.agent-capabilities { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0; padding: 0; list-style: none; }
+.agent-capabilities li { padding: 1px 8px; border: 1px solid var(--line, currentColor); border-radius: var(--radius-pill); font-size: var(--fs-micro); color: var(--ink-2); }
+.agent-last-use { color: var(--ink-2); }
 .agent-permissions-dialog .agent-scopes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .approval-batch-dialog { width: min(720px, calc(100vw - 36px)); }
 .approval-batch-item { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
@@ -541,6 +544,7 @@
 .auto-toggle-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 10px 0; }
 .auto-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .auto-toggle input { flex: none; }
+.auto-toggle .auto-number { width: 64px; height: 32px; padding: 0 8px; text-align: center; }
 .auto-schedule-row .auto-schedule-controls { display: flex; align-items: center; gap: 8px; flex: none; }
 .auto-schedule-row select, .auto-schedule-row button { font: inherit; }
 :root .v3 .auto-rule { margin-top: 8px; }
@@ -877,6 +881,14 @@
 :root .v3 .job3-notes-area::placeholder { color: var(--ink-2); }
 :root .v3 .job3-notes-area:focus { outline: none; border-color: var(--mark); }
 :root .v3 .job3-notes-hint { margin-top: 8px; font-size: 12.5px; }
+:root .v3 .job3-reflect-card { padding: 10px 0; border-top: 1.5px dashed var(--rule); font-size: 13.5px; }
+:root .v3 .job3-reflect-card p { margin: 4px 0; overflow-wrap: anywhere; }
+:root .v3 .job3-reflect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+:root .v3 .job3-reflect-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+:root .v3 .job3-reflect-area { min-height: 56px; }
+:root .v3 .job3-reflect-actions { display: flex; gap: 8px; justify-content: flex-end; }
+:root .v3 .job3-reflect-new { margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed var(--rule); }
+:root .v3 .job3-reflect-new .jl3-move, :root .v3 .job3-reflect-form .jl3-move { margin: 4px 0; width: 100%; }
 
 /* More like this: saved jobs matched locally by similarity */
 :root .v3 .job3-similar-note { margin: 4px 0 10px; font-size: 13px; }
@@ -1079,254 +1091,7 @@
 :root .v3 .jl3-quick[aria-pressed="true"] { border-style: solid; border-color: var(--mark); color: var(--on-canvas); }
 /* The badge on jobs a saved-search auto-save rule intake (item 17). */
 :root .v3 .jl3-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--mark) 65%, transparent); color: var(--on-canvas-2); font-size: 11.5px; font-weight: 650; white-space: nowrap; }
-:
-r
-o
-o
-t
- 
-.
-v
-3
- 
-.
-j
-l
-3
--
-s
-e
-a
-r
-c
-h
- 
-{
- 
-d
-i
-s
-p
-l
-a
-y
-:
- 
-f
-l
-e
-x
-;
- 
-a
-l
-i
-g
-n
--
-i
-t
-e
-m
-s
-:
- 
-c
-e
-n
-t
-e
-r
-;
- 
-g
-a
-p
-:
- 
-8
-p
-x
-;
- 
-h
-e
-i
-g
-h
-t
-:
- 
-3
-6
-p
-x
-;
- 
-m
-i
-n
--
-w
-i
-d
-t
-h
-:
- 
-2
-2
-0
-p
-x
-;
- 
-p
-a
-d
-d
-i
-n
-g
-:
- 
-0
- 
-1
-2
-p
-x
-;
- 
-b
-o
-r
-d
-e
-r
--
-r
-a
-d
-i
-u
-s
-:
- 
-v
-a
-r
-(
--
--
-r
-a
-d
-i
-u
-s
--
-t
-i
-l
-e
-)
-;
- 
-b
-a
-c
-k
-g
-r
-o
-u
-n
-d
-:
- 
-c
-o
-l
-o
-r
--
-m
-i
-x
-(
-i
-n
- 
-s
-r
-g
-b
-,
- 
-v
-a
-r
-(
--
--
-o
-n
--
-c
-a
-n
-v
-a
-s
-)
- 
-9
-%
-,
- 
-t
-r
-a
-n
-s
-p
-a
-r
-e
-n
-t
-)
-;
- 
-c
-o
-l
-o
-r
-:
- 
-v
-a
-r
-(
--
--
-o
-n
--
-c
-a
-n
-v
-a
-s
--
-2
-)
-;
- 
-}
+:root .v3 .jl3-search { display: flex; align-items: center; gap: 8px; height: 36px; min-width: 220px; padding: 0 12px; border-radius: var(--radius-tile); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); color: var(--on-canvas-2); }
 :root .v3 .jl3-search .icon { width: 15px; height: 15px; flex: none; }
 :root .v3 .jl3-filter { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--on-canvas); font-size: 13.5px; outline: none; box-shadow: none; }
 :root .v3 .jl3-filter::placeholder { color: color-mix(in oklab, var(--on-canvas) 74%, var(--canvas)); }
@@ -1357,6 +1122,13 @@ s
   text-align: left;
   font-weight: 500;
 }
+/* Column labels, on the same grid as the rows so each label sits over its column. */
+:root .v3 .jl3-cols { padding: 8px 6px 4px 40px; }
+:root .v3 .jl3-cols-in { display: grid; grid-template-columns: 38px minmax(0, 1fr) 92px 54px 100px 168px; gap: 14px; align-items: end; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+:root .v3 .jl3-col-job { grid-column: 1 / 3; }
+:root .v3 .jl3-col-fit { text-align: right; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+:root .v3 .jl3-col-pay { text-align: right; }
+:root .v3 .jl3-col-next { text-align: right; }
 :root .v3 .jl3-open:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 :root .v3 .jl3-main { min-width: 0; }
 :root .v3 .jl3-main b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1888,11 +1660,13 @@ img.plugin-preview.loaded { opacity: 1; }
 
 @container (max-width: 860px) {
   :root .v3 .jl3-open { grid-template-columns: 38px minmax(0, 1fr) 84px 50px minmax(130px, 190px); }
-  :root .v3 .jl3-pay { display: none; }
+  :root .v3 .jl3-pay, :root .v3 .jl3-col-pay { display: none; }
+  :root .v3 .jl3-cols-in { grid-template-columns: 38px minmax(0, 1fr) 84px 50px minmax(130px, 190px); }
 }
 @container (max-width: 620px) {
   :root .v3 .jl3-open { grid-template-columns: 38px minmax(0, 1fr) 50px; }
-  :root .v3 .jl3-stage, :root .v3 .jl3-next { display: none; }
+  :root .v3 .jl3-stage, :root .v3 .jl3-next, :root .v3 .jl3-col-stage, :root .v3 .jl3-col-next { display: none; }
+  :root .v3 .jl3-cols-in { grid-template-columns: 38px minmax(0, 1fr) 50px; }
 }
 @container (max-width: 200px) {
   :root .v3 .jl3-card-foot { flex-direction: column; align-items: stretch; }
@@ -1986,8 +1760,12 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 [data-stage="Rejected"] { --stage: var(--urgent); }
 :root .v3 .tr3-tool { height: 34px; padding: 0 12px; border-radius: var(--radius-tile); background: transparent; color: var(--on-canvas); font-size: 13px; font-weight: 650; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--mark) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 :root .v3 .tr3-tool:hover:not(:disabled) { background: color-mix(in srgb, var(--on-canvas) 8%, transparent); }
-:root .v3 .tr3 .jl3-tools .jl3-search { margin-left: auto; }
-:root .v3 .tr3 .jl3-search { min-width: 260px; }
+/* Tracker toolbar: scope switch, stage chips and the tool links wrap in one row instead of stacking. */
+:root .v3.tr3 .jl3-tools { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+:root .v3.tr3 .jl3-tools .jl3-view { flex: none; }
+:root .v3.tr3 .jl3-tools .tr3-stages { flex: 1 1 calc(100% - 230px); }
+:root .v3.tr3 .jl3-tools .jl3-search { flex: 1 1 220px; max-width: 300px; min-width: 200px; }
+:root .v3.tr3 .jl3-tools .jl3-search input { min-width: 0; width: 100%; }
 .tr3 > .jl3-scroll > .jl3-grid > .resume-status:empty { display: none; }
 
 /* The sheet. */
@@ -2084,24 +1862,24 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 
 /* Item 37: response-rate charts. Static inline SVG — no animation at all, so reduced-motion is honored by construction. */
 :root .v3 .tr3-charts { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; margin-top: 10px; }
-:root .v3 .tr3-chart-block { min-width: 200px; }
-:root .v3 .tr3-chart-title { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.4px; }
+:root .v3 .tr3-chart-block { min-width: 200px; color: var(--on-canvas); }
+:root .v3 .tr3-chart-title { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; color: var(--on-canvas-2); text-transform: uppercase; letter-spacing: 0.4px; }
 :root .v3 .tr3-chart { display: block; max-width: 100%; color: var(--accent); }
 :root .v3 .tr3-bar { fill: currentColor; opacity: 0.75; }
 :root .v3 .tr3-rate-line { stroke: currentColor; }
 :root .v3 .tr3-roll-line { stroke: var(--ink-2); opacity: 0.7; }
 :root .v3 .tr3-dot { fill: currentColor; }
-:root .v3 .tr3-chart-note { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--ink-2); }
+:root .v3 .tr3-chart-note { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--on-canvas-2); }
 :root .v3 .tr3-roles { display: flex; flex-direction: column; gap: 5px; }
 :root .v3 .tr3-role-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 :root .v3 .tr3-role-name { min-width: 64px; font-weight: 650; }
-:root .v3 .tr3-role-bar { flex: 1; min-width: 60px; height: 8px; border-radius: 4px; background: var(--paper-2); overflow: hidden; }
+:root .v3 .tr3-role-bar { flex: 1; min-width: 60px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--on-canvas) 14%, transparent); overflow: hidden; }
 :root .v3 .tr3-role-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); opacity: 0.75; }
-:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--ink-2); }
+:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--on-canvas-2); }
 :root .v3 .tr3-chart-table { flex-basis: 100%; font-size: 12.5px; }
-:root .v3 .tr3-chart-table summary { cursor: pointer; color: var(--ink-2); }
+:root .v3 .tr3-chart-table summary { cursor: pointer; color: var(--on-canvas-2); }
 :root .v3 .tr3-chart-table table { border-collapse: collapse; margin-top: 8px; }
-:root .v3 .tr3-chart-table th, :root .v3 .tr3-chart-table td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--paper-2); }
+:root .v3 .tr3-chart-table th, :root .v3 .tr3-chart-table td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--on-canvas) 14%, transparent); }
 
 :root .v3 .tr3-resume { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 :root .v3 .tr3-resume .tr3-mini { margin-left: 6px; }
@@ -2998,6 +2776,9 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .drop-veil > div { position: relative; padding: 14px 24px; border-radius: var(--radius-pill); background: var(--paper); color: var(--ink); font: 700 var(--fs-lede) var(--display, system-ui); box-shadow: 0 14px 36px var(--black-38); }
 .reduce-motion .drop-veil { animation: none; }
 @media (prefers-reduced-motion: reduce) { .drop-veil { animation: none; } }
+/* The destination the drop will reach is outlined, so the veil's words have a place to point at. */
+body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find, body[data-drop-dest="paste"] #tab-paste { outline: 2px solid var(--mark); outline-offset: 2px; position: relative; z-index: 401; }
+.drop-veil[data-dest="none"]::before { border-style: dotted; border-color: var(--ink-3, currentColor); }
 :root.high-contrast .drop-veil > div { outline: 2px solid currentColor; }
 
 /* ==================== First-run setup ==================== */
@@ -3110,3 +2891,10 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .jc-pick-list { display: grid; gap: 4px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
 :root dialog.ask.jc-pick { width: min(480px, calc(100vw - 36px)); }
 .jl3-compare:disabled { opacity: 0.55; cursor: not-allowed; }
+/* Backup restore drill (item 60) */
+:root .v3 .drill-result:empty { display: none; }
+:root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }
+:root .v3 .drill-result[data-ok="false"] { border-left-color: #c0392b; }
+:root .v3 .drill-head { margin: 0 0 6px; font-weight: 650; }
+:root .v3 .drill-result ul { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; }
+:root .v3 .drill-tables li[data-ok="false"] { font-weight: 650; }
