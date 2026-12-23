@@ -168,8 +168,13 @@ window.Prefs = (() => {
       if (resolvedTheme && resolvedTheme !== "classic") root.dataset.theme = resolvedTheme;
       else delete root.dataset.theme;
     }
-    //The desktop shell zooms the whole page, layout included; a browser preview has no such call and stays at 100%
-    window.api?.setZoom?.(ZOOM[values.textSize]);
+    //Text size scales the whole page with CSS zoom (styles/base.css reads data-text-size), so it works in the desktop
+    //shell and a browser alike, and is in place before the first paint
+    if (root.dataset) {
+      if (values.textSize && values.textSize !== "default") root.dataset.textSize = values.textSize;
+      else delete root.dataset.textSize;
+    }
+    root.style?.setProperty?.("--text-scale", String(ZOOM[values.textSize] ?? 1));
   };
 
   systemMotion?.addEventListener?.("change", () => {
@@ -211,6 +216,7 @@ window.Prefs = (() => {
 
   return {
     DEFAULTS,
+    SCALES: ZOOM,
     get: key => values[key],
     set(key, value) {
       if (!(key in DEFAULTS)) return;

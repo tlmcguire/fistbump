@@ -317,7 +317,7 @@ window.I18n.add("es", {
   // Settings
   "Appearance and accessibility": "Apariencia y accesibilidad", "Language": "Idioma",
   "The language of menus, buttons and the explanations of suggestions. Your resume text stays as you wrote it.": "El idioma de los menús, los botones y las explicaciones de las sugerencias. El texto de tu currículum se queda como lo escribiste.",
-  "System": "Sistema", "Text size": "Tamaño del texto", "Makes everything in the window larger or smaller.": "Hace que todo en la ventana sea más grande o más pequeño.",
+  "System": "Sistema", "The quick brown fox jumps over the lazy dog.": "El veloz murciélago hindú comía feliz cardillo y kiwi.", "Text size": "Tamaño del texto", "Makes everything in the window larger or smaller.": "Hace que todo en la ventana sea más grande o más pequeño.",
   "Small": "Pequeño", "Default": "Predeterminado", "Large": "Grande", "Larger": "Más grande", "Reduce motion": "Reducir movimiento",
   "Turns off screen transitions, entrances and spinning animations.": "Desactiva las transiciones, las entradas y las animaciones giratorias.",
   "Match system": "Seguir al sistema", "On": "Activado", "Off": "Desactivado", "Increase contrast": "Aumentar contraste",

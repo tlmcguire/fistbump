@@ -2899,6 +2899,18 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
+/* ==================== Text size ====================
+   Media queries measure the real window, not the zoomed page, so at the larger text sizes the narrow-window
+   rules would never apply. These give the bar and toolbars the same room-saving choices they make when the
+   window is that much narrower. */
+:root[data-text-size="large"] .bottombar .wordmark,
+:root[data-text-size="larger"] .bottombar .wordmark { display: none; }
+:root[data-text-size="large"] .omnibox kbd,
+:root[data-text-size="larger"] .omnibox kbd { display: none; }
+:root[data-text-size="large"] .omnibox,
+:root[data-text-size="larger"] .omnibox { min-width: 150px; }
+:root[data-text-size="larger"] .bottombar { gap: 2px; }
+:root[data-text-size="larger"] .bottombar .bar-item { padding: 0 10px; }
 /* item 73: pay-vs-market chip, on the job page and in the Find detail pane */
 :root .v3 .market-chip { display: inline-flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; cursor: help; }
 :root .v3 .market-chip-est { font-size: 11px; font-weight: 400; color: var(--ink-2); }

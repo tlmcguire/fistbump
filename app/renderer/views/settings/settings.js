@@ -413,6 +413,12 @@ window.Settings = {
       window.UI.transition(() => window.I18n.change($("pref-language").value), "language");
     });
     bind("pref-text-size", "textSize");
+    {
+      //the preview line shows the chosen scale as a percentage; the page itself resizes at once
+      const pct = () => { $("text-size-pct").textContent = Math.round(window.Prefs.SCALES[window.Prefs.get("textSize")] * 100) + "%"; };
+      pct();
+      $("pref-text-size").addEventListener("change", pct);
+    }
     bind("pref-reduce-motion", "reduceMotion");
     bind("pref-sound-cues", "soundCues", ...checked);
     $("pref-sound-cues")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("done"); }); //a sample, so the choice is heard

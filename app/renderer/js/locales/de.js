@@ -314,7 +314,7 @@ window.I18n.add("de", {
   "More memory than this computer has": "Mehr Speicher, als dieser Computer hat",
   "Appearance and accessibility": "Darstellung und Barrierefreiheit", "Language": "Sprache",
   "The language of menus, buttons and the explanations of suggestions. Your resume text stays as you wrote it.": "Die Sprache von Menüs, Schaltflächen und den Erklärungen zu Vorschlägen. Der Text Ihres Lebenslaufs bleibt, wie Sie ihn geschrieben haben.",
-  "System": "System", "Text size": "Textgröße", "Makes everything in the window larger or smaller.": "Macht alles im Fenster größer oder kleiner.",
+  "System": "System", "The quick brown fox jumps over the lazy dog.": "Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich.", "Text size": "Textgröße", "Makes everything in the window larger or smaller.": "Macht alles im Fenster größer oder kleiner.",
   "Small": "Klein", "Default": "Standard", "Large": "Groß", "Larger": "Größer", "Reduce motion": "Bewegung reduzieren",
   "Turns off screen transitions, entrances and spinning animations.": "Schaltet Übergänge, Einblendungen und drehende Animationen aus.",
   "Match system": "Wie System", "On": "An", "Off": "Aus", "Increase contrast": "Kontrast erhöhen",

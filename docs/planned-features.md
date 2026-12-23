@@ -195,7 +195,7 @@ A third pass; these complement rounds 1–2 and the items above rather than repe
 - **Application deadline & portal notes** — per-application portal link, deadline, and “last touched” reminder, surfaced in Home's “what needs you.”
 - **Application journey timeline** — a visual saved→applied→interview→offer timeline per application with dates and gaps, exportable for career services or self-review.
 - **Screen-reader pass for AI streaming & the tailor loop** — announce streaming text and diff accept/reject states via ARIA live regions; verify the tailor keyboard loop is fully keyboard + screen-reader operable (WCAG 2.1 AA target).
-- **Text-scaling control** — a user font-size scale independent of the 23 themes that keeps layout intact, for comfortable reading.
+- **Text-scaling control** — a user font-size scale independent of the 23 themes that keeps layout intact, for comfortable reading. *Promoted as item 74* ([plan](plans/74-text-scaling.md)).
 - **Backup-to-folder sync** — opt-in: point Fistbump at a folder the user already syncs (Syncthing/iCloud/Dropbox) and keep the SQLite + exports there, conflict-safe; user-owned, no new service, built on the shipped JSON export and sealed backups.
 
 ### Brainstorm round 4 (December 2026, fourth code-read against v0.10.0)
