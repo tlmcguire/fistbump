@@ -927,6 +927,19 @@ window.I18n.add("fr", {
   "They want to meet you. The tracker has practice questions for it.": "Ils veulent vous rencontrer. Le suivi a des questions d’entraînement.",
   "An offer": "Une offre",
   "You earned this one. Take your time deciding.": "Vous l’avez mérité. Prenez le temps de décider.",
+  // tracker stage board (item 75)
+  "Table": "Tableau",
+  "Board": "Kanban",
+  "Tracker view": "Vue du suivi",
+  "Applications by stage": "Candidatures par étape",
+  "Open application": "Ouvrir la candidature",
+  "Open application: {0}": "Ouvrir la candidature : {0}",
+  "Move to…": "Déplacer vers…",
+  "Move {0} to…": "Déplacer {0} vers…",
+  "Next step {0}": "Prochaine étape {0}",
+  "Moved {0} to {1}.": "{0} déplacée vers {1}.",
+  "No applications": "Aucune candidature",
+  "Drag a card to another column, or focus a card and use Move to…. Shift + Left or Right also moves the focused card.": "Faites glisser une carte vers une autre colonne, ou placez le focus sur une carte et utilisez Déplacer vers…. Maj + Gauche ou Droite déplace aussi la carte ciblée.",
 
   // Item 72: duplicate-application guard
   "You applied to a similar role at {0} on {1}": "Vous avez déjà postulé à un poste similaire chez {0} le {1}",

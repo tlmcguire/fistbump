@@ -28,6 +28,7 @@ window.Prefs = (() => {
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
     notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
+    trackerView: "table",    // the Tracker shows a table | board (item 75)
     agendaSort: "priority",  // the Home agenda: priority (most urgent first) | effort (shortest first), item 58
     quietHours: false,       // hold non-urgent notifications inside a daily window and send one digest after it (item 57)
     quietStart: "22:00",     // HH:MM the quiet window starts
@@ -70,6 +71,7 @@ window.Prefs = (() => {
     mode: ["night", "darker", "day", "system"],
     themeSchedule: ["off", "times", "system"],
     paper: ["cream", "white", "tinted"],
+    trackerView: ["table", "board"],
     calendarView: ["week", "month"],
     calendarTarget: ["ask", "ics", "google", "outlook"],
     weekStart: ["monday", "sunday"],

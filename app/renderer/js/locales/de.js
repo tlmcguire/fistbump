@@ -927,6 +927,19 @@ window.I18n.add("de", {
   "They want to meet you. The tracker has practice questions for it.": "Man möchte dich kennenlernen. Der Tracker hat Übungsfragen dafür.",
   "An offer": "Ein Angebot",
   "You earned this one. Take your time deciding.": "Das hast du dir verdient. Nimm dir Zeit für die Entscheidung.",
+  // tracker stage board (item 75)
+  "Table": "Tabelle",
+  "Board": "Board",
+  "Tracker view": "Ansicht des Trackers",
+  "Applications by stage": "Bewerbungen nach Phase",
+  "Open application": "Bewerbung öffnen",
+  "Open application: {0}": "Bewerbung öffnen: {0}",
+  "Move to…": "Verschieben nach…",
+  "Move {0} to…": "{0} verschieben nach…",
+  "Next step {0}": "Nächster Schritt {0}",
+  "Moved {0} to {1}.": "{0} nach {1} verschoben.",
+  "No applications": "Keine Bewerbungen",
+  "Drag a card to another column, or focus a card and use Move to…. Shift + Left or Right also moves the focused card.": "Ziehe eine Karte in eine andere Spalte, oder fokussiere eine Karte und nutze Verschieben nach…. Umschalt + Links oder Rechts verschiebt die fokussierte Karte ebenfalls.",
 
   // Item 72: duplicate-application guard
   "You applied to a similar role at {0} on {1}": "Du hast dich bereits auf eine ähnliche Stelle bei {0} am {1} beworben",
