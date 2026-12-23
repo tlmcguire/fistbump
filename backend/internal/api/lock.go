@@ -36,6 +36,7 @@ type appLock struct {
 	unlocked bool
 	fails    int
 	nextTry  time.Time
+	sessions map[string]agentSession // agent unlock sessions; see lock_agent.go
 }
 
 func (l *appLock) load(st *store.Store) {
@@ -89,7 +90,9 @@ func (s *Server) requireUnlocked(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, closed := s.lock.state(); closed {
 			p := r.URL.Path
-			if p != "/v1/health" && p != "/v1/lock" && !strings.HasPrefix(p, "/v1/lock/") {
+			open := p == "/v1/health" || p == "/v1/lock" || strings.HasPrefix(p, "/v1/lock/") ||
+				agentLockRoute(r) || (strings.HasPrefix(p, "/v1/agent/") && s.lock.sessionValid(r))
+			if !open {
 				writeError(w, locked())
 				return
 			}
@@ -208,6 +211,7 @@ func (s *Server) lockNow(w http.ResponseWriter, r *http.Request) error {
 	s.lock.mu.Lock()
 	s.lock.unlocked = false
 	s.lock.mu.Unlock()
+	s.lock.dropSessions()
 	s.writeLock(w, http.StatusOK)
 	return nil
 }
@@ -237,6 +241,7 @@ func (s *Server) lockChange(w http.ResponseWriter, r *http.Request) error {
 	if err := s.store.SetLockHash(r.Context(), hash); err != nil {
 		return storeError(err, "Lock")
 	}
+	s.lock.dropSessions() // a new password ends every session opened with the old one
 	s.writeLock(w, http.StatusOK)
 	return nil
 }
@@ -261,6 +266,7 @@ func (s *Server) lockDisable(w http.ResponseWriter, r *http.Request) error {
 	s.lock.mu.Lock()
 	s.lock.enabled, s.lock.unlocked = false, false
 	s.lock.mu.Unlock()
+	s.lock.dropSessions()
 	s.writeLock(w, http.StatusOK)
 	return nil
 }
