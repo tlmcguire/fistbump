@@ -179,6 +179,7 @@
             words.length ? `${words.join(" ")} ` : "", el("span", {class: "underlined"}, lastWord, ink("underline"))),
           el("div", {class: "job3-facts"}, facts),
           el("div", {class: "glance-reqs", hidden: true, "aria-label": "What the posting asks for"}),
+          window.Listing.flagNote(job.red_flags),
           state ? el("p", {class: "job3-state", text: state}) : null,
           el("div", {class: "job3-dupe", hidden: true}));
       }
