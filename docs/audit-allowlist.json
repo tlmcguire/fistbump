@@ -1,0 +1,4 @@
+{
+  "_note": "Accepted findings the release gate ignores. Each entry needs an id (advisory id), a reason, and an expires date (YYYY-MM-DD); an expired entry counts as a finding again, so nothing is accepted forever by accident.",
+  "accepted": []
+}

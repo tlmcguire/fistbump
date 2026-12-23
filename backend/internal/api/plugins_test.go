@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -86,5 +87,30 @@ func TestPluginCompatibilityAndPreviews(t *testing.T) {
 	bad := `{"manifest":{"id":"link","name":"Link","description":"d","publisher":"Local","version":"1.0.0","homepage":"https://example.com/x","commands":[{"id":"go","label":"Go","view":"home"}]}}`
 	if rec := apiJSON(t, s, http.MethodPost, "/v1/plugins", json.RawMessage(bad)); rec.Code != 422 {
 		t.Fatalf("non-GitHub plugin page accepted: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// The example plugins install from their JSON the way Settings → Import plugin JSON sends them, then toggle and remove.
+func TestExamplePluginsImportAndRemove(t *testing.T) {
+	s := newTestServer(t, &fakeFetcher{})
+	for _, dir := range []string{"daily-review", "contract-presets"} {
+		raw, err := os.ReadFile("../../../plugins-example/" + dir + "/plugin.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := apiJSON(t, s, http.MethodPost, "/v1/plugins", map[string]json.RawMessage{"manifest": raw})
+		var item store.InstalledPlugin
+		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &item) != nil || !item.Enabled || item.Manifest.ID != dir {
+			t.Fatalf("%s did not install: %d %s", dir, rec.Code, rec.Body)
+		}
+		if rec := apiJSON(t, s, http.MethodPut, "/v1/plugins/"+dir, map[string]bool{"enabled": false}); rec.Code != 200 {
+			t.Fatalf("%s did not disable: %d %s", dir, rec.Code, rec.Body)
+		}
+		if rec := apiJSON(t, s, http.MethodDelete, "/v1/plugins/"+dir, nil); rec.Code != 204 {
+			t.Fatalf("%s did not remove: %d %s", dir, rec.Code, rec.Body)
+		}
+	}
+	if rec := apiJSON(t, s, http.MethodGet, "/v1/plugins", nil); strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Fatalf("removed examples still listed: %s", rec.Body)
 	}
 }
