@@ -1,6 +1,6 @@
 # 90. Application kit bundle
 
-**Wave:** unsequenced (Automation extensions backlog) · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/application-kit`
+**Wave:** unsequenced (Automation extensions backlog) · **Phase:** — · **Effort:** S · **Status:** Shipped (item 90, PR #154)
 **Depends on:** nothing hard. Builds on the shipped Tracker activity log (34), application drafts (35), tailored resumes and the PDF export pipeline.
 
 ## Goal

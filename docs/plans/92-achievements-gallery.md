@@ -1,6 +1,6 @@
 # 92. Achievements gallery
 
-**Wave:** unsequenced (promoted from Brainstorm round 3) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/achievements-gallery`
+**Wave:** unsequenced (promoted from Brainstorm round 3) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 92, PR #155)
 **Depends on:** nothing. It reads data that exists on `main` (saved searches, tailored resumes, drafts, applications and the application activity log) and reuses the shipped Pico art and milestone toast.
 
 ## Goal

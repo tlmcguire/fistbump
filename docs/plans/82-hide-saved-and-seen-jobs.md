@@ -1,6 +1,6 @@
 # 82. Hide already saved or seen jobs in search
 
-**Wave:** unsequenced (user request) · **Phase:** — · **Effort:** S–M · **Status:** Built on branch `feat/hide-seen-saved`
+**Wave:** unsequenced (user request) · **Phase:** — · **Effort:** S–M · **Status:** Shipped (item 82, PR #143)
 **Depends on:** item 24 (cross-search dedupe: `search_seen`, `enrichSeen`). No migration.
 
 ## Goal

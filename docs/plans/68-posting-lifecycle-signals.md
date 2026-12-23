@@ -1,6 +1,6 @@
 # 68. Posting lifecycle signals
 
-**Wave:** unsequenced (promoted from the ★ "Discovery signal quality" backlog) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/posting-lifecycle`
+**Wave:** unsequenced (promoted from the ★ "Discovery signal quality" backlog) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 68, PR #130)
 **Depends on:** nothing hard. It builds on item 24's cross-search sightings (`search_seen`, `enrichSeen`), the saved-search scheduler's run snapshots and observation history, and the posting parser. Pairs with the shipped notifications for a later "your saved job is no longer listed" alert.
 
 ## Goal

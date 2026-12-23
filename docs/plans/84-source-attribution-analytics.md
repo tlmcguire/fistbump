@@ -1,6 +1,6 @@
 # 84. Source attribution analytics
 
-**Wave:** unsequenced (Brainstorm round 4) · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/source-attribution`
+**Wave:** unsequenced (Brainstorm round 4) · **Phase:** — · **Effort:** S · **Status:** Shipped (item 84, PR #146)
 **Depends on:** nothing hard. It extends item 37's stats response and Tracker charts (response definition, `by_role`).
 
 ## Goal

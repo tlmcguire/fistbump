@@ -1,6 +1,6 @@
 # 89. Pay-transparency chip
 
-**Wave:** unsequenced · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/pay-transparency`
+**Wave:** unsequenced · **Phase:** — · **Effort:** S · **Status:** Shipped (item 89, PR #151)
 **Depends on:** nothing hard. Lives in item 41's reference-data pack (`backend/internal/cost`) and shows beside the pay section of the job page and the Find detail pane. Promoted from the "Discovery signal quality" backlog bullet.
 
 ## Goal

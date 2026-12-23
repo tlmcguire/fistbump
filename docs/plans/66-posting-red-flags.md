@@ -1,6 +1,6 @@
 # 66. Scam and sketchy-gig red flags
 
-**Wave:** unsequenced (promoted from the Trust & safety backlog) · **Effort:** S · **Status:** shipped on `feat/posting-red-flags`
+**Wave:** unsequenced (promoted from the Trust & safety backlog) · **Effort:** S · **Status:** Shipped (item 66, PR #127)
 **Depends on:** nothing. Shares one mechanism for the two Trust & safety backlog ideas (sketchy "AI trainer" gigs, user-reported, and scam-posting heuristics).
 
 ## Goal

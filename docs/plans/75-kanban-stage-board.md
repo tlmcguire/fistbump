@@ -1,6 +1,6 @@
 # 75. Kanban-style stage board
 
-**Wave:** unsequenced (promoted from the "Brainstorm round 4" backlog) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/kanban-board`
+**Wave:** unsequenced (promoted from the "Brainstorm round 4" backlog) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 75, PR #135)
 **Depends on:** nothing hard — it builds on the shipped Tracker ([34](34-application-activity-log.md)'s activity log, bulk status, archive scopes). Complements the Tracker table; it does not replace it.
 
 ## Goal

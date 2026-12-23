@@ -1,6 +1,6 @@
 # 70. DB integrity check and guided self-repair
 
-**Wave:** unsequenced (promoted from the round-4 backlog) · **Effort:** M · **Status:** Built on branch `feat/db-integrity`
+**Wave:** unsequenced (promoted from the round-4 backlog) · **Effort:** M · **Status:** Shipped (item 70, PR #131)
 **Depends on:** nothing. Sits beside the Storage and Clean up sections of Settings > Data and privacy.
 
 ## Goal

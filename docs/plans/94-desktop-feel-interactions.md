@@ -1,6 +1,6 @@
 # 94. Desktop-feel interactions
 
-**Wave:** unsequenced (from the native-feel audit) · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/desktop-feel`
+**Wave:** unsequenced (from the native-feel audit) · **Phase:** — · **Effort:** S · **Status:** Shipped (item 94, PR #156)
 **Depends on:** nothing.
 
 ## Goal

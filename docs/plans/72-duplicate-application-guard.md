@@ -1,6 +1,6 @@
 # 72. Duplicate-application guard
 
-**Wave:** unsequenced (promoted from "Brainstorm round 2") · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/duplicate-guard`
+**Wave:** unsequenced (promoted from "Brainstorm round 2") · **Phase:** — · **Effort:** S · **Status:** Shipped (item 72, PR #134)
 **Depends on:** nothing hard. It is the applications-table sibling of item 24's cross-search dedupe (`search_seen`, `enrichSeen`): item 24 says "you already saw this posting", this says "you already applied to this role".
 
 ## Goal

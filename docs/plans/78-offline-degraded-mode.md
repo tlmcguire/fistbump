@@ -1,6 +1,6 @@
 # 78. Offline degraded-mode banner
 
-**Wave:** unsequenced (Brainstorm round 2) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/offline-banner`
+**Wave:** unsequenced (Brainstorm round 2) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 78, PR #141)
 **Depends on:** nothing hard — it builds on the shipped listing caches (the Greenhouse cache and `cached_only` mode) and the search response's `errors`, `rate_limited`, `partial` and `boards_cached`.
 
 ## Goal

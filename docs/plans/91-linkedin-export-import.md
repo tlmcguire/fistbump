@@ -1,6 +1,6 @@
 # 91. LinkedIn data-export import
 
-**Wave:** unsequenced (from the "Platform & power users" backlog) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/linkedin-import`
+**Wave:** unsequenced (from the "Platform & power users" backlog) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 91, PR #152)
 **Depends on:** nothing hard. It builds on the shipped tracker CSV import ([36](36-tracker-csv-import.md), `POST /v1/applications/import`) and the resume import apply path. Related: the open `.ics` import PR (#142) adds a similar drop-and-preview flow; this item does not depend on it.
 
 ## Goal

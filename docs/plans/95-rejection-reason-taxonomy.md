@@ -1,6 +1,6 @@
 # 95. Rejection-reason taxonomy
 
-**Wave:** unsequenced (Personal intelligence) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/rejection-reasons`
+**Wave:** unsequenced (Personal intelligence) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 95, PR #158)
 **Depends on:** the shipped Tracker, its activity log ([34](34-application-activity-log.md)) and response-rate analytics ([37](37-response-rate-analytics.md)). Uses migration **044**.
 
 ## Goal

@@ -1,6 +1,6 @@
 # 93. EU connector family
 
-**Wave:** unsequenced · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/eu-connectors`
+**Wave:** unsequenced · **Phase:** — · **Effort:** M · **Status:** Shipped (item 93, PR #157)
 **Depends on:** [19](19-multi-ats-connectors.md) (the `ats` package, board watchlist, `ats:token` form) and item 21's currency table (`backend/internal/fx`). Personio already ships under item 19.
 
 ## Goal

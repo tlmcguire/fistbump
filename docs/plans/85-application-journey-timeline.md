@@ -1,6 +1,6 @@
 # 85. Application journey timeline
 
-**Wave:** unsequenced (Brainstorm round 3 backlog) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/application-journey`
+**Wave:** unsequenced (Brainstorm round 3 backlog) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 85, PR #148)
 **Depends on:** the activity log ([34](34-application-activity-log.md), shipped). Does not depend on interview reflections (PR #109) or follow-up cadence (PR #108), which edit the same detail view.
 
 ## Goal

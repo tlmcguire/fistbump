@@ -1,6 +1,6 @@
 # 86. Customizable Home layout
 
-**Wave:** unsequenced (backlog "Brainstorm round 4") · **Phase:** — · **Effort:** S–M · **Status:** Built on branch `feat/home-layout`
+**Wave:** unsequenced (backlog "Brainstorm round 4") · **Phase:** — · **Effort:** S–M · **Status:** Shipped (item 86, PR #149)
 **Depends on:** nothing. Renderer-only; no migration, no API change.
 
 ## Goal

@@ -1,6 +1,6 @@
 # 88. Company ATS auto-discovery
 
-**Wave:** unsequenced (★ backlog, "Discovery signal quality") · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/ats-autodiscovery`
+**Wave:** unsequenced (★ backlog, "Discovery signal quality") · **Phase:** — · **Effort:** M · **Status:** Shipped (item 88, PR #153)
 **Depends on:** nothing hard. It builds on the shipped company view (25), the connector families (Greenhouse, Lever, Ashby and the `ats` package: Workable, SmartRecruiters, Recruitee, Personio, BambooHR, iCIMS) and the watchlist setting. Soft: item 63's replay fixtures (open PR) would let the per-ATS list responses be recorded; until it lands the tests use plain `httptest` servers and fakes.
 
 ## Goal

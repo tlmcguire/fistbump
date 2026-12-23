@@ -1,6 +1,6 @@
 # 73. Pay-vs-market chip
 
-**Wave:** unsequenced (promoted from the "Brainstorm round 2" backlog) · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/pay-vs-market`
+**Wave:** unsequenced (promoted from the "Brainstorm round 2" backlog) · **Phase:** — · **Effort:** S · **Status:** Shipped (item 73, PR #136)
 **Depends on:** nothing hard — it reuses the shipped `POST /v1/cost` analysis and the bundled `backend/internal/cost` figures. Sits beside [65](65-salary-breakdown-sankey.md), which draws the same cost analysis as a diagram.
 
 ## Goal

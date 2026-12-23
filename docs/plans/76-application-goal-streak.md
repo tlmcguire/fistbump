@@ -1,6 +1,6 @@
 # 76. Application goal and streak
 
-**Wave:** unsequenced · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/goal-streak`
+**Wave:** unsequenced · **Phase:** — · **Effort:** S · **Status:** Shipped (item 76, PR #133)
 **Depends on:** nothing hard — it reads the same `date_applied` weeks as item 37's timeline. Promoted from the "Application goal & streak" bullet in Brainstorm round 4 and the Whimsy "Momentum meter" idea.
 
 ## Goal

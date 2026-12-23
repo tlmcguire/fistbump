@@ -1,6 +1,6 @@
 # 71. Theme auto-scheduling
 
-**Wave:** unsequenced (promoted from the round-4 brainstorm backlog) · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/theme-schedule`
+**Wave:** unsequenced (promoted from the round-4 brainstorm backlog) · **Phase:** — · **Effort:** S · **Status:** Shipped (item 71, PR #129)
 **Depends on:** nothing — it builds on the 23 themes, the Day/Night/Darker mode and the view-transition helper already in the renderer.
 
 ## Goal

@@ -1,6 +1,6 @@
 # 74. Text-scaling control
 
-**Wave:** unsequenced (backlog, "Brainstorm round 3") · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/text-scaling`
+**Wave:** unsequenced (backlog, "Brainstorm round 3") · **Phase:** — · **Effort:** S · **Status:** Shipped (item 74, PR #137)
 **Depends on:** nothing. Renderer-only; no migration, no backend or Tauri change.
 
 ## Goal

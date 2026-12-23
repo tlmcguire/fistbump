@@ -1,6 +1,6 @@
 # 79. Time-to-apply analytics
 
-**Wave:** unsequenced · **Phase:** — · **Effort:** S · **Status:** Built on branch `feat/time-to-apply`
+**Wave:** unsequenced · **Phase:** — · **Effort:** S · **Status:** Shipped (item 79, PR #140)
 **Depends on:** [37](37-response-rate-analytics.md) (stats endpoint, chart pattern, "responded" definition). Promoted from the "Personal intelligence" backlog bullet.
 
 ## Goal

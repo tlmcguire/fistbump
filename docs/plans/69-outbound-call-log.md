@@ -1,6 +1,6 @@
 # 69. "What left my machine" audit log
 
-**Wave:** unsequenced (promoted from brainstorm round 3) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/outbound-log`
+**Wave:** unsequenced (promoted from brainstorm round 3) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 69, PR #132)
 **Depends on:** nothing. Uses migration **043** (other open PRs hold 039–042).
 
 ## Goal

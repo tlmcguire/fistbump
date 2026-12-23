@@ -1,6 +1,6 @@
 # 65. Sankey diagram for salary breakdown
 
-**Wave:** unsequenced (top priority, user request) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/salary-breakdown-sankey` (top priority in the roadmap)
+**Wave:** unsequenced (top priority, user request) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 65, PR #102)
 **Depends on:** nothing hard — it builds on the shipped offer comparison (`POST /v1/cost/compare` and the Tracker compare dialog). Complements [41](41-market-intelligence-signals.md)'s compensation trends; the salary negotiation prep sheet and offer decision tracker backlog ideas in the roadmap consume this.
 
 ## Goal

@@ -1,6 +1,6 @@
 # 81. Notification routing rules
 
-**Wave:** unsequenced (Brainstorm round 2) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/notification-routing`
+**Wave:** unsequenced (Brainstorm round 2) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 81, PR #138)
 **Depends on:** the shipped notification prefs and OS notifications ([15](15-os-notifications.md)). Event kinds from the follow-up cadence reminders and posting lifecycle signals PRs join the table with one line each.
 
 ## Goal

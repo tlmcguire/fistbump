@@ -1,6 +1,6 @@
 # 96. Master bullet bank
 
-**Wave:** unsequenced (backlog, "Brainstorm round 2") · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/bullet-bank`
+**Wave:** unsequenced (backlog, "Brainstorm round 2") · **Phase:** — · **Effort:** M · **Status:** Shipped (item 96, PR #160)
 **Depends on:** nothing hard. It reuses the skill dictionary (`parser`), the skill analysis (`analyze`) and the Tailor's suggestion and review loop (items 28 and the proofing desk). Complements item 54's answers library (open PR #115) (same "saved snippets" idea for application questions, not bullets) without depending on it.
 
 ## Goal

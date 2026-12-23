@@ -1,6 +1,6 @@
 # 67. Resume-version performance
 
-**Wave:** unsequenced (★ backlog) · **Effort:** S · **Status:** shipped on `feat/resume-version-performance`
+**Wave:** unsequenced (★ backlog) · **Effort:** S · **Status:** Shipped (item 67, PR #128)
 **Depends on:** 37 (response-rate analytics). Applications already record `base_resume_id` and `tailored_resume_id`.
 
 ## Goal

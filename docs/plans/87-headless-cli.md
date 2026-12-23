@@ -1,6 +1,6 @@
 # 87. Headless CLI
 
-**Wave:** unsequenced (backlog "Platform & power users") · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/headless-cli`
+**Wave:** unsequenced (backlog "Platform & power users") · **Phase:** — · **Effort:** M · **Status:** Shipped (item 87, PR #145)
 **Depends on:** the shipped agent connection (MCP server, `backend/internal/agent`, `/v1/agent/*`); for the app-password flow, [#113 app lock] and the agent-unlock PR (#150, stacked on #113). Reads [#125 agent access (item 64)]; see Merge notes.
 
 ## Goal

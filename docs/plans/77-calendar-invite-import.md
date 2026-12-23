@@ -1,6 +1,6 @@
 # 77. Calendar invite (.ics) import
 
-**Wave:** unsequenced ("Platform & power users" backlog) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/ics-import`
+**Wave:** unsequenced ("Platform & power users" backlog) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 77, PR #142)
 **Depends on:** nothing hard. Builds on the shipped `.ics` export (`GET /v1/applications/{id}/ics`), the calendar `events` table and API, the application activity log (item 34) and the CSV import's preview-then-confirm pattern (item 36).
 
 ## Goal

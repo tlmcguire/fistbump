@@ -1,6 +1,6 @@
 # 41. Market intelligence pack & signals
 
-**Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** L · **Status:** Planned (for later — scheduled after Wave 2 core)
+**Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** L · **Status:** Shipped (item 41, PR #163, open)
 **Depends on:** nothing hard. Item 26's run history and item 37's analytics give personal demand trends without this; the pack adds market-wide context on top.
 
 ## Goal

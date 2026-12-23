@@ -1,6 +1,6 @@
 # 97. Weekly reflection digest
 
-**Wave:** unsequenced · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/weekly-digest`
+**Wave:** unsequenced · **Phase:** — · **Effort:** M · **Status:** Shipped (item 97, PR #159)
 **Depends on:** nothing hard. It reads the application activity log (item 35), the stats timeline definitions (item 37), saved-search run history (items 14 and 18) and the existing scheduler. Combines two backlog bullets: "Weekly reflection card" and "Scheduled local digest".
 
 ## Goal

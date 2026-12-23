@@ -1,6 +1,6 @@
 # 83. Job-vs-job compare
 
-**Wave:** unsequenced (backlog, "Documents & career toolkit") · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/job-compare`
+**Wave:** unsequenced (backlog, "Documents & career toolkit") · **Phase:** — · **Effort:** M · **Status:** Shipped (item 83, PR #147)
 **Depends on:** nothing hard. It reuses the shipped skill analysis (`s.analyze`), the cost analysis (`backend/internal/cost`) and `window.Listing`; it widens the idea of the Tracker's offer-compare dialog (`openCompareOffers`) from offers to saved postings.
 
 ## Goal

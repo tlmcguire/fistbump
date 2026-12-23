@@ -1,6 +1,6 @@
 # 80. Screen-reader pass for AI streaming and the tailor loop
 
-**Wave:** unsequenced (brainstorm round 3) · **Phase:** — · **Effort:** M · **Status:** Built on branch `feat/a11y-tailor`
+**Wave:** unsequenced (brainstorm round 3) · **Phase:** — · **Effort:** M · **Status:** Shipped (item 80, PR #139)
 **Depends on:** [28](28-tailor-keyboard-loop.md) (the J/K/A/R/E loop) and item 30 (streamed drafts). Renderer-only: no backend change, no migration, no new dependency.
 
 ## Goal
