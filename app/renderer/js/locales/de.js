@@ -1,5 +1,9 @@
 // German. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("de", {
+  "Test my backup": "Mein Backup testen",
+  "Restores a backup into a scratch database and checks that every table comes back with the same rows. Your real data is only read, never changed. Choose a full export file, or test your current data.": "Stellt ein Backup in einer temporären Datenbank wieder her und prüft, dass jede Tabelle mit denselben Zeilen zurückkommt. Ihre echten Daten werden nur gelesen, nie verändert. Wählen Sie eine vollständige Exportdatei oder testen Sie Ihre aktuellen Daten.",
+  "Test a file…": "Datei testen…",
+  "Test current data": "Aktuelle Daten testen",
   // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "Custom": "Eigene",
   "pages": "Seiten",
@@ -239,6 +243,7 @@ window.I18n.add("de", {
   "At most 1": "Höchstens 1", "At most 2": "Höchstens 2", "At most 3": "Höchstens 3", "At most 5": "Höchstens 5",
   "Leave out titles with": "Titel mit diesen Wörtern ausblenden", "e.g. sales, contract": "z. B. Vertrieb, Befristet",
   "Hide postings that do not list pay": "Anzeigen ohne Gehaltsangabe ausblenden", "Reset all": "Alles zurücksetzen",
+  "Already handled": "Bereits bearbeitet", "Hide jobs I've saved": "Gespeicherte Jobs ausblenden", "Hide jobs I've already seen": "Bereits gesehene Jobs ausblenden", "Show them": "Anzeigen", "{0} hidden": "{0} ausgeblendet", "{0} already saved": "{0} bereits gespeichert", "{0} already seen": "{0} bereits gesehen", "Hiding saved jobs": "Ohne gespeicherte Jobs", "Hiding seen jobs": "Ohne gesehene Jobs", "Open the saved job": "Gespeicherten Job öffnen",
   "Greenhouse job link": "Greenhouse-Stellenlink", "Paste a Greenhouse job link": "Greenhouse-Stellenlink einfügen",
   "Open": "Öffnen", "Search saved jobs": "Gespeicherte Stellen durchsuchen", "Search saved jobs by company or title": "Gespeicherte Stellen nach Unternehmen oder Titel durchsuchen",
   "Show": "Anzeigen", "Active": "Aktiv", "Archived": "Archiviert", "Trash": "Papierkorb",
@@ -844,6 +849,9 @@ window.I18n.add("de", {
   "Open Job": "Stelle öffnen",
   "Open Company Site": "Website des Unternehmens öffnen",
   "Move to": "Verschieben nach",
+  "Can’t import this kind of file": "Dieser Dateityp kann nicht importiert werden",
+  "Copy Company": "Unternehmen kopieren",
+  "Open Posting in Browser": "Anzeige im Browser öffnen",
   "Copy Title and Company": "Titel und Unternehmen kopieren",
   "Archive": "Archivieren",
   "Unarchive": "Wiederherstellen",
@@ -902,4 +910,9 @@ window.I18n.add("de", {
   "At market": "Auf Marktniveau",
   "estimate": "Schätzung",
   "Estimate, not a quote. Posted midpoint {0} against a market midpoint of {1} for {2} in {3}. Source: {4}, data from {5}.": "Schätzung, kein Angebot. Veröffentlichte Mitte {0} gegenüber einer Marktmitte von {1} für {2} in {3}. Quelle: {4}, Daten vom {5}.",
+  "Job sources: {0}": "Jobquellen: {0}",
+  "No other permissions.": "Keine weiteren Berechtigungen.",
+  "Waiting for the first authenticated request.": "Warte auf die erste authentifizierte Anfrage.",
+  "Last used {0}": "Zuletzt verwendet {0}",
+  "just now": "gerade eben",
 });
