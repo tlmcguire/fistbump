@@ -268,6 +268,7 @@ type Application struct {
 	ExportedPDFPath       *string `json:"exported_pdf_path"`
 	Notes                 *string `json:"notes"`
 	PipelineTemplateID    *int64  `json:"pipeline_template_id,omitempty"` // item 108; nil for the default sequence
+	OfferDeadline         *string `json:"offer_deadline,omitempty"`       // item 112; decision deadline while Offered
 	RejectionReason       *string `json:"rejection_reason"`               // taxonomy id; only while Rejected
 	RejectionNote         *string `json:"rejection_note"`                 // the person's own words; only while Rejected
 	ArchivedAt            *string `json:"archived_at"`

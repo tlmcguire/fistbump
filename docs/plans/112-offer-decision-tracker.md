@@ -1,6 +1,6 @@
 # 112. Offer decision tracker
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 112; offer deadlines and countdown in the tracker Offers panel, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

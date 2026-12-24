@@ -173,7 +173,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
   window.FistBumpAPI.answers = wrap("answers", ["list", "get", "create", "update", "delete", "match"]);
   window.FistBumpAPI.bullets = wrap("bullets", ["list", "create", "update", "delete", "suggest", "skills", "insert"]);
-  window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete"]);
+  window.FistBumpAPI.drafts = wrap("drafts", ["list", "create", "update", "delete", "decide"]);
   window.FistBumpAPI.companies = wrap("companies", ["overview"]);
   window.FistBumpAPI.linkedin = wrap("linkedin", ["preview", "apply"]);
   window.FistBumpAPI.achievements = wrap("achievements", ["list"]);
@@ -239,6 +239,8 @@ window.FistBumpAPI = {
   window.FistBumpAPI.journal = wrap("journal", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.pipelineTemplates = wrap("pipelineTemplates", ["list", "create", "update", "delete", "apply"]);
   window.FistBumpAPI.watchlist = wrap("watchlist", ["quiet"]);
+  window.FistBumpAPI.references = wrap("references", ["list", "create", "update", "delete"]);
+  window.FistBumpAPI.offers = wrap("offers", ["list", "setDeadline", "negotiationSheet"]);
   window.FistBumpAPI.calendar = wrap("calendar", ["feeds", "addFeed", "clearFeeds", "busy", "openIcs"]);
   window.FistBumpAPI.community = wrap("community", ["similar", "report", "shareBoards", "boards", "shareListing", "listings"]);
 

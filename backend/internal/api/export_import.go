@@ -28,7 +28,7 @@ const maxExportBytes = 512 << 20
 // here — it is a key/value table handled separately.
 var exportTables = []string{
 	"profile", "experiences", "bullet_bank", "education", "career_tracks", "answers", "answer_versions", "resumes", "jobs", "revisions",
-	"suggestions", "tailored_resumes", "pipeline_templates", "applications", "application_drafts", "interview_reflections", "interview_journal",
+	"suggestions", "tailored_resumes", "pipeline_templates", "applications", "application_drafts", "draft_decisions", "interview_reflections", "interview_journal", "references",
 	"saved_searches", "search_shortlist", "search_profiles",
 }
 
@@ -84,7 +84,7 @@ func (s *Server) exportFull(w http.ResponseWriter, r *http.Request) error {
 
 // readTable returns every row of one table as objects, with bytes decoded to strings.
 func readTable(ctx context.Context, db *sql.DB, table string) ([]map[string]any, error) {
-	rows, err := db.QueryContext(ctx, "SELECT * FROM "+table)
+	rows, err := db.QueryContext(ctx, `SELECT * FROM "`+table+`"`)
 	if err != nil {
 		return nil, err
 	}

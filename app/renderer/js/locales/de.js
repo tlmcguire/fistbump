@@ -1638,4 +1638,13 @@ window.I18n.add("de", {
   "Quiet for 30+ days: {0}.": "Seit 30+ Tagen ruhig: {0}.",
   "No watched board has been quiet for 30+ days.": "Kein beobachtetes Board ist seit 30+ Tagen ruhig.",
   "no posting seen": "keine Anzeige gesehen",
+  "References": "Referenzen",
+  "Reference name": "Name der Referenz",
+  "Reference contact": "Kontakt der Referenz",
+  "Reference notes": "Notizen zur Referenz",
+  "Add reference": "Referenz hinzufügen",
+  "Offers": "Angebote",
+  "Negotiation sheet": "Verhandlungsblatt",
+  "Accept": "Annehmen",
+  "Reject": "Ablehnen",
 });

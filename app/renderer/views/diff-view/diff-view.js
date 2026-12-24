@@ -1272,11 +1272,16 @@
               iterateInput,
               el("button", {type: "button", onclick: () => runIterate(iterateInput.value)}, "Iterate")));
 
+          const decide = decision => async () => {
+            try { await api.drafts.decide(active.id, {decision}); say(decision === "accept" ? "Draft accepted." : "Draft rejected."); } catch (error) { say(error.message, true); }
+          };
           return el("section", {class: "tailor-card draft-card"},
             el("div", {class: "card-head"},
               promptInput || el("h3", {text: group.prompt}),
               el("span", {class: "engine-badge", text: badgeForGroup(group)}),
               versionTabs,
+              el("button", {type: "button", class: "btn btn-text", text: "Accept", onclick: decide("accept")}),
+              el("button", {type: "button", class: "btn btn-text", text: "Reject", onclick: decide("reject")}),
               wc),
             area,
             iterateRow,

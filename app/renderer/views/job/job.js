@@ -142,11 +142,12 @@
           notes: el("section", {class: "paper job3-notes", "aria-labelledby": "job3-notes-h"}),
           reflect: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-reflect-h", hidden: true}),
           journal: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-journal-h", hidden: true}),
+          references: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-references-h", hidden: true}),
           similar: el("section", {class: "paper job3-similar", "aria-labelledby": "job3-similar-h", hidden: true}),
           semantic: el("section", {class: "paper job3-semantic", "aria-labelledby": "job3-semantic-h", hidden: true}),
           posting: el("section", {class: "paper job3-posting", "aria-labelledby": "job3-posting-h"}),
         };
-        parts.side.append(parts.pay, parts.notes, parts.reflect, parts.journal, parts.similar, parts.semantic);
+        parts.side.append(parts.pay, parts.notes, parts.reflect, parts.journal, parts.references, parts.similar, parts.semantic);
         fill(scroll, el("div", {class: "job3-grid"}, parts.hero, parts.decide, parts.path, parts.req, parts.side, parts.posting));
         fillHero();
         fillDecide();
@@ -156,6 +157,7 @@
         fillNotes();
         fillReflections();
         fillJournal();
+        fillReferencePeople();
         fillPosting();
         window.UI?.stagger?.(scroll.querySelector(".job3-grid"), 40, 6);
       }
@@ -634,6 +636,41 @@
             el("p", {class: "ink-2", text: "Record what happened and what you learned. Lessons show up in your next prep sheet for this company."}),
             pick, formHost) : null);
         if (plans.length) showNew();
+      }
+
+
+      // ---------- References (item 111) ----------
+      async function fillReferencePeople() {
+        const {app} = current;
+        const host = parts.references;
+        if (!app) { host.hidden = true; return; }
+        let list = [];
+        try { list = await api().references.list(app.id); } catch { host.hidden = true; return; }
+        if (parts.references !== host || current.app?.id !== app.id) return;
+        host.hidden = false;
+        const status = el("span", {class: "ink-2 job3-saved", role: "status"});
+        const redraw = () => fillReferencePeople();
+        const name = el("input", {type: "text", "aria-label": "Reference name", placeholder: "Rae Lin"});
+        const contact = el("input", {type: "text", "aria-label": "Reference contact", placeholder: "Email or phone"});
+        const notes = el("textarea", {class: "job3-notes-area job3-reflect-area", rows: "2", "aria-label": "Reference notes", placeholder: "How you know them"});
+        const add = el("button", {type: "button", class: "btn btn-primary", text: "Add reference"});
+        add.addEventListener("click", async () => {
+          try {
+            await api().references.create(app.id, {name: name.value, contact: contact.value, notes: notes.value, resume_versions: []});
+            redraw();
+          } catch (error) { status.textContent = error.message; }
+        });
+        fill(host,
+          el("div", {class: "paper-head"}, el("h2", {id: "job3-references-h", text: "References"}), status),
+          (list || []).map(r => el("div", {class: "job3-reflect-card"},
+            el("div", {class: "job3-reflect-head"}, el("b", {text: r.name})),
+            r.contact ? el("p", {text: r.contact}) : null,
+            r.notes ? el("p", {text: r.notes}) : null,
+            el("button", {type: "button", class: "btn btn-text job3-danger", text: "Delete", onclick: async () => {
+              try { await api().references.delete(r.id); redraw(); } catch (error) { status.textContent = error.message; }
+            }}))),
+          el("div", {class: "job3-reflect-form"}, name, contact, notes,
+            el("div", {class: "job3-reflect-actions"}, add)));
       }
 
       // ---------- The posting ----------

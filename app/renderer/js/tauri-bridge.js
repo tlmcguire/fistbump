@@ -332,6 +332,17 @@
     watchlist: {
       quiet: (q) => call('watchlist:quiet', q || {}),
     },
+    references: {
+      list: (applicationId) => call('references:list', applicationId),
+      create: (applicationId, b) => call('references:create', applicationId, b),
+      update: (id, b) => call('references:update', id, b),
+      delete: (id) => call('references:delete', id),
+    },
+    offers: {
+      list: () => call('offers:list'),
+      setDeadline: (id, deadline) => call('offers:setDeadline', id, { deadline }),
+      negotiationSheet: (id) => call('offers:negotiationSheet', id),
+    },
     events: {
       list: (q) => call('events:list', q || {}),
       create: (b) => call('events:create', b),
@@ -491,6 +502,7 @@
       match: (question) => call('answers:match', question),
     },
     drafts: {
+      decide: (id, b) => call('drafts:decide', id, b),
       list: (jobId) => call('drafts:list', jobId),
       create: (jobId, body) => call('drafts:create', jobId, body),
       update: (jobId, did, body) => call('drafts:update', jobId, did, body),
