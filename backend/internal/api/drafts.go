@@ -178,6 +178,11 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 					content = strings.TrimSpace(content) + "\n\n" + section
 				}
 			}
+			if past, err := s.store.ListCompanyJournal(r.Context(), job.CompanyName, 8); err == nil {
+				if section := journalSection(past); section != "" {
+					content = strings.TrimSpace(content) + "\n\n" + section
+				}
+			}
 		}
 	}
 	// These are short emails: generated output over the cap is rejected, not silently trimmed.

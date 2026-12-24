@@ -36,3 +36,21 @@ type Reflection struct {
 	CompanyName   string `json:"company_name,omitempty"`
 	PositionTitle string `json:"position_title,omitempty"`
 }
+
+// JournalEntry is the outcome of one interview (item 129): what happened, the feedback
+// received, and lessons for the next round. Distinct from a Reflection, which records
+// what was asked and how it felt. Several entries may share one interview event.
+type JournalEntry struct {
+	ID            int64  `json:"id"`
+	ApplicationID int64  `json:"application_id"`
+	EventID       int64  `json:"event_id"`
+	EventTitle    string `json:"event_title"`
+	EventAt       string `json:"event_at"`
+	Outcome       string `json:"outcome"` // advanced | rejected | no_response | withdrawn | other
+	Feedback      string `json:"feedback"`
+	Lessons       string `json:"lessons"`
+	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
+	CompanyName   string `json:"company_name,omitempty"`
+	PositionTitle string `json:"position_title,omitempty"`
+}

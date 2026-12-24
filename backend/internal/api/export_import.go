@@ -28,7 +28,7 @@ const maxExportBytes = 512 << 20
 // here — it is a key/value table handled separately.
 var exportTables = []string{
 	"profile", "experiences", "bullet_bank", "education", "career_tracks", "answers", "answer_versions", "resumes", "jobs", "revisions",
-	"suggestions", "tailored_resumes", "applications", "application_drafts", "interview_reflections",
+	"suggestions", "tailored_resumes", "pipeline_templates", "applications", "application_drafts", "interview_reflections", "interview_journal",
 	"saved_searches", "search_shortlist", "search_profiles",
 }
 

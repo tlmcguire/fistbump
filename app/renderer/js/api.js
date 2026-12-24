@@ -236,6 +236,9 @@ window.FistBumpAPI = {
   window.FistBumpAPI.events = wrap("events", ["list", "create", "update", "delete", "previewIcs", "applyIcs"]);
   //item 49: a note after each interview
   window.FistBumpAPI.reflections = wrap("reflections", ["list", "create", "update", "delete"]);
+  window.FistBumpAPI.journal = wrap("journal", ["list", "create", "update", "delete"]);
+  window.FistBumpAPI.pipelineTemplates = wrap("pipelineTemplates", ["list", "create", "update", "delete", "apply"]);
+  window.FistBumpAPI.watchlist = wrap("watchlist", ["quiet"]);
   window.FistBumpAPI.calendar = wrap("calendar", ["feeds", "addFeed", "clearFeeds", "busy", "openIcs"]);
   window.FistBumpAPI.community = wrap("community", ["similar", "report", "shareBoards", "boards", "shareListing", "listings"]);
 

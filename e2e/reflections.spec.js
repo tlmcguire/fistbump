@@ -11,7 +11,7 @@ test('reflect on an interview from the job page', async ({ window }) => {
     return { job: job.id, app: app.id };
   });
   await window.evaluate(id => window.JobPage.open(id), ids.job);
-  const section = window.locator('section.job3-reflect');
+  const section = window.locator('section[aria-labelledby="job3-reflect-h"]');
   await expect(section).toBeVisible();
   await section.getByLabel('What was asked').fill('Design a rate limiter');
   await section.getByLabel('What to study').fill('Token bucket');

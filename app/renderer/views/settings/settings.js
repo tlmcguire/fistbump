@@ -790,9 +790,22 @@ window.Settings = {
     };
 
     let customBoards = [];
-    const renderWatchlist = () => {
+    const renderWatchlist = async () => {
       const list = $("watchlist-list");
       if (!list) return;
+      // Item 109: flag watched boards that have been quiet for 30+ days.
+      try {
+        const quiet = await api?.watchlist?.quiet?.({});
+        const line = document.createElement("p");
+        line.id = "watchlist-quiet";
+        line.className = "ink-2";
+        const flagged = window.QuietWatchdog?.flagged(quiet) || (quiet || []).filter(e => e.quiet);
+        line.textContent = flagged.length
+          ? `Quiet for 30+ days: ${flagged.map(e => window.QuietWatchdog?.describe(e) || `${e.board}${e.quiet_days ? ` (${e.quiet_days} days)` : " (no posting seen)"}`).join(", ")}.`
+          : "No watched board has been quiet for 30+ days.";
+        const oldLine = $("watchlist-quiet");
+        if (oldLine) oldLine.replaceWith(line); else list.after(line);
+      } catch { /* quiet watchdog unavailable */ }
       list.replaceChildren(...customBoards.map(entry => {
         const li = document.createElement("li");
         li.className = "chip";
