@@ -1,6 +1,6 @@
 # 43. Custom titlebar & menu strip (Windows and Linux)
 
-**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Shipped (item 43, PR #165, open)
+**Wave:** 2 · **Phase:** H — UI/UX · **Effort:** M · **Status:** Shipped (item 43, PR #165). Verified by tests; Windows/Linux hardware check pending
 **Depends on:** nothing. macOS chrome stays untouched; this adds the missing menu strip on Windows and full chrome parity on Linux.
 
 ## Goal
