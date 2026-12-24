@@ -26,6 +26,8 @@ window.Prefs = (() => {
     menuBarItem: false,      // a menu-bar (tray) item that shows what is due
     notifyAgentApprovals: false, // generic notifications for pending agent proposals
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
+    notifyStalled: false,    // one notice when applications stop moving (item 105)
+    stalledDays: 21,         // days without a change before an application counts as stalled
     notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
     notifyWeeklyDigest: false, // OS notification when a weekly review has been written (item 97)
     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)

@@ -309,6 +309,7 @@ window.UI = (() => {
       clearTimeout(timer);
       try {
         await undo?.();
+        window.Sound?.cue("undo");
         dismiss();
       } catch (error) {
         node.firstChild.textContent = error?.message || "Could not undo that.";

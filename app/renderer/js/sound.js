@@ -14,9 +14,12 @@ window.Sound = (() => {
     saved: [[659.25, 0, 0.07], [783.99, 0.06, 0.1]],
     rejected: [[392, 0, 0.09]],                                           //lower and shorter than an accept
     alert: [[659.25, 0, 0.12], [523.25, 0.1, 0.2]],                       //a notification's own sound (item 81), chosen per kind
+    toggle: [[740, 0, 0.05]],                                             //a switch was flipped
+    undo: [[587.33, 0, 0.06], [440, 0.05, 0.08]],                         //a small step back down
+    palette: [[987.77, 0, 0.05]],                                         //the command palette opened
   };
   //cues that need the second switch, "Sounds for small actions"
-  const FINE = new Set(["tick", "saved", "rejected"]);
+  const FINE = new Set(["tick", "saved", "rejected", "toggle", "undo", "palette"]);
   const LEVEL = {fine: 0.035, normal: 0.06};
   let ctx = null;
   const enabled = () => window.Prefs?.get?.("soundCues") === true && !document.documentElement.classList.contains("reduce-motion");
@@ -55,5 +58,10 @@ window.Sound = (() => {
       return true;
     } catch { return false; }
   };
+  //Every switch the person flips. The two sound switches play their own samples in Settings.
+  document.addEventListener?.("change", event => {
+    const el = event.target;
+    if (event.isTrusted && el?.getAttribute?.("role") === "switch" && !String(el.id).startsWith("pref-sound-cues")) cue("toggle");
+  });
   return {cue, enabled, allowed, register, CUES};
 })();

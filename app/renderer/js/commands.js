@@ -87,6 +87,7 @@ window.Commands = (() => {
       input.value = "";
       draw();
       dialog.showModal();
+      window.Sound?.cue("palette");
       const [saved, enabled] = await Promise.allSettled([
         window.FistBumpAPI.savedSearches.list(),
         window.PluginSettings.loadCommands(),

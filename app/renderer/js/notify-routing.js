@@ -9,6 +9,7 @@ window.NotifyRouting = (() => {
   const KINDS = [
     {id: "follow-up-due", label: "Follow-ups due", pref: "notifyDue"},
     {id: "interview", label: "Interviews today or tomorrow", pref: "notifyDue"},
+    {id: "stalled", label: "Stalled applications", pref: "notifyStalled"},
     {id: "new-matches", label: "New roles from scheduled searches", pref: "notifyNewMatches"},
     {id: "model-download", label: "Model downloads finished", pref: "notifyDownloadFinished"},
     {id: "agent-approvals", label: "Agent approvals waiting", pref: "notifyAgentApprovals"},
