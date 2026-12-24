@@ -1,6 +1,6 @@
 # 131. Advanced search operators
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 131; unit tests, no e2e flow yet)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

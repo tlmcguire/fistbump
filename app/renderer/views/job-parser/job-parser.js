@@ -1922,6 +1922,19 @@ window.JobParser = {
           return;
         }
 
+        //operators typed in the search box move into the filters that do that work (item 131)
+        const read = window.SearchOperators.parse(rawKeywords, [...$("search-source").options].map(o => o.value).filter(Boolean));
+        const note = $("search-operators-note");
+        note.hidden = !read;
+        if (read) {
+          $("search-keywords").value = read.keywords.join(", ");
+          $("search-title-expression").value = read.title_expression;
+          if (read.skills.length) $("search-skills").value = read.skills.join(", ");
+          if (read.source) $("search-source").value = read.source;
+          if (read.company) $("search-company").value = read.company;
+          note.textContent = `Read as ${window.SearchOperators.describe(read)}`;
+        }
+
         const words = id => $(id).value.split(",").map(word => word.trim()).filter(Boolean);
         const number = id => Math.max(0, parseInt($(id).value, 10) || 0);
         const pay = id => parsePay($(id).value);
