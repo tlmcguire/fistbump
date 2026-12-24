@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -287,6 +288,9 @@ func TestRunSpeed(t *testing.T) {
 	}
 	// The race detector and shared CI runners slow this loop by 10x or more, so the limit is looser then.
 	limit := 200 * time.Millisecond
+	if runtime.GOOS == "windows" {
+		limit = 400 * time.Millisecond // hosted Windows runners have measured 215-231 ms
+	}
 	if raceEnabled {
 		limit = 1500 * time.Millisecond
 	}
