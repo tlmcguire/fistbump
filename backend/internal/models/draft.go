@@ -32,3 +32,29 @@ type AnswerVersion struct {
 	Body      string `json:"body"`
 	CreatedAt string `json:"created_at"`
 }
+
+// DraftDecision is an accept/reject/edit call on a draft (item 107). Past decisions
+// bias the tone of future drafts of the same kind for the same job.
+type DraftDecision struct {
+	ID         int64  `json:"id"`
+	DraftID    int64  `json:"draft_id"`
+	JobID      int64  `json:"job_id"`
+	Kind       string `json:"kind"`
+	Decision   string `json:"decision"` // accept | reject | edit
+	EditedText string `json:"edited_text,omitempty"`
+	CreatedAt  string `json:"created_at"`
+}
+
+// Reference is a person who vouches for you on one application (item 111).
+type Reference struct {
+	ID             int64    `json:"id"`
+	ApplicationID  int64    `json:"application_id"`
+	Name           string   `json:"name"`
+	Contact        string   `json:"contact"`
+	ResumeVersions []string `json:"resume_versions"`
+	Notes          string   `json:"notes"`
+	CreatedAt      string   `json:"created_at"`
+	UpdatedAt      string   `json:"updated_at"`
+	CompanyName    string   `json:"company_name,omitempty"`
+	PositionTitle  string   `json:"position_title,omitempty"`
+}

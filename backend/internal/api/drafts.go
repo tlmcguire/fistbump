@@ -95,6 +95,10 @@ func (s *Server) draftCreate(w http.ResponseWriter, r *http.Request) error {
 	if tone != "" && tone != "brief" && tone != "warm" && tone != "formal" {
 		return validationError("tone", "tone must be brief, warm, or formal")
 	}
+	if tone == "" {
+		// Item 107: past accept/reject decisions bias the tone when the caller did not pick one.
+		tone = s.store.BiasedTone(r.Context(), jobID, kind)
+	}
 	prompt := strings.TrimSpace(body.Prompt)
 	if prompt == "" {
 		switch kind {

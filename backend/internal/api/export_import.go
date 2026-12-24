@@ -28,7 +28,7 @@ const maxExportBytes = 512 << 20
 // here — it is a key/value table handled separately.
 var exportTables = []string{
 	"profile", "experiences", "bullet_bank", "education", "career_tracks", "answers", "answer_versions", "resumes", "jobs", "revisions",
-	"suggestions", "tailored_resumes", "pipeline_templates", "applications", "application_drafts", "interview_reflections", "interview_journal",
+	"suggestions", "tailored_resumes", "pipeline_templates", "applications", "application_drafts", "draft_decisions", "interview_reflections", "interview_journal", "references",
 	"saved_searches", "search_shortlist", "search_profiles",
 }
 
@@ -84,7 +84,7 @@ func (s *Server) exportFull(w http.ResponseWriter, r *http.Request) error {
 
 // readTable returns every row of one table as objects, with bytes decoded to strings.
 func readTable(ctx context.Context, db *sql.DB, table string) ([]map[string]any, error) {
-	rows, err := db.QueryContext(ctx, "SELECT * FROM "+table)
+	rows, err := db.QueryContext(ctx, `SELECT * FROM "`+table+`"`)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +160,7 @@ type tableReport struct {
 // requiredColumns are the NOT NULL columns without a default: a row missing one cannot
 // be inserted, so the import rejects it instead of letting SQLite fail mid-transaction.
 func requiredColumns(ctx context.Context, db *sql.DB, table string) (cols []string, err error) {
-	rows, err := db.QueryContext(ctx, fmt.Sprintf("PRAGMA table_info(%s)", table))
+	rows, err := db.QueryContext(ctx, fmt.Sprintf("PRAGMA table_info(\"%s\")", table))
 	if err != nil {
 		return nil, err
 	}
@@ -334,7 +334,7 @@ func validateSettings(raw json.RawMessage) (tableReport, error) {
 
 // tableColumnNames lists every column of one table.
 func tableColumnNames(ctx context.Context, db *sql.DB, table string) (map[string]bool, error) {
-	rows, err := db.QueryContext(ctx, fmt.Sprintf("PRAGMA table_info(%s)", table))
+	rows, err := db.QueryContext(ctx, fmt.Sprintf("PRAGMA table_info(\"%s\")", table))
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +364,7 @@ func existingIDs(ctx context.Context, db *sql.DB, table string) (map[int64]bool,
 	if !cols["id"] {
 		return out, nil
 	}
-	rows, err := db.QueryContext(ctx, "SELECT id FROM "+table)
+	rows, err := db.QueryContext(ctx, `SELECT id FROM "`+table+`"`)
 	if err != nil {
 		return nil, err
 	}
@@ -473,7 +473,7 @@ func (s *Server) commitImport(ctx context.Context, data map[string]json.RawMessa
 				values = append(values, v)
 			}
 			placeholders := strings.TrimSuffix(strings.Repeat("?,", len(names)), ",")
-			stmt := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", table, strings.Join(names, ", "), placeholders)
+			stmt := fmt.Sprintf("INSERT INTO \"%s\" (%s) VALUES (%s)", table, strings.Join(names, ", "), placeholders)
 			if _, err := tx.ExecContext(ctx, stmt, values...); err != nil {
 				rolledBack = true
 				return 0, 0, fmt.Errorf("import failed on %s: %w; nothing was changed", table, err)

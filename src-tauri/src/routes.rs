@@ -1172,6 +1172,35 @@ pub fn route_for_channel(
             let qs = build_query(a0, &["days", "now"]);
             Ok((Method::GET, format!("/v1/watchlist/quiet{qs}"), None))
         }
+        "references:list" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/references"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "references:create" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/applications/{id}/references"), Some(body.clone()))),
+            _ => Err(bad("Invalid reference")),
+        },
+        "references:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/references/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid reference")),
+        },
+        "references:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/references/{id}"), None)),
+            None => Err(bad("Invalid reference id")),
+        },
+        "offers:list" => Ok((Method::GET, "/v1/offers".into(), None)),
+        "offers:setDeadline" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/offers/{id}/deadline"), Some(body.clone()))),
+            _ => Err(bad("Invalid deadline")),
+        },
+        "offers:negotiationSheet" => match as_id(a0) {
+            Some(id) => Ok((Method::POST, format!("/v1/offers/{id}/negotiation-sheet"), Some(json!({})))),
+            None => Err(bad("Invalid offer id")),
+        },
+        "drafts:decide" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/drafts/{id}/decision"), Some(body.clone()))),
+            _ => Err(bad("Invalid decision")),
+        }
         "events:list" => {
             let qs = build_query(a0, &["from", "to"]);
             Ok((Method::GET, format!("/v1/events{qs}"), None))

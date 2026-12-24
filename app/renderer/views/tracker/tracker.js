@@ -769,6 +769,7 @@
       const statsCharts = el("section", {class: "tr3-charts", hidden: true, "aria-label": "Search analytics"});
       const whySection = el("div", {class: "tr3-why-wrap", hidden: true});
       const dueStrip = el("section", {class: "paper tr3-due", "aria-label": "Needs you today", hidden: true});
+      const offersHost = el("section", {class: "paper tr3-offers", "aria-label": "Offers"});
       const templatesHost = el("section", {class: "paper tr3-templates", "aria-label": "Pipeline templates"});
       const table = el("div", {class: "tr3-table-wrap"});
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
@@ -793,10 +794,43 @@
             compareButton, exportCsvButton, importButton, importIcsButton, linkedinButton),
           importHost,
           status,
+          offersHost,
           templatesHost,
           sheet)));
 
 
+
+      // ---------- Offers (items 110 and 112) ----------
+      const fillOffers = async () => {
+        let offers = [];
+        try { offers = await api.offers.list(); } catch { offers = []; }
+        const sheetHost = el("pre", {class: "tr3-negotiation", hidden: true});
+        const rows = (offers || []).map(offer => {
+          const deadline = el("input", {type: "date", "aria-label": `Decision deadline for ${offer.company_name}`});
+          deadline.value = offer.offer_deadline || "";
+          deadline.addEventListener("change", async () => {
+            try { await api.offers.setDeadline(offer.id, deadline.value || null); fillOffers(); }
+            catch (error) { say(error.message, true); }
+          });
+          const sheetBtn = el("button", {type: "button", class: "btn", text: "Negotiation sheet"});
+          sheetBtn.addEventListener("click", async () => {
+            try {
+              const sheet = await api.offers.negotiationSheet(offer.id);
+              sheetHost.hidden = false;
+              sheetHost.textContent = `${offer.company_name} — ${offer.position_title}\nCounter: ${sheet.counter_min ? `$${sheet.counter_min}–$${sheet.counter_max}` : "10–20% above the posted range"} (${sheet.basis})\n\n${sheet.script.join("\n")}\n\n${sheet.leverage.join("\n")}`;
+            } catch (error) { say(error.message, true); }
+          });
+          return el("div", {class: "tr3-offer-row"},
+            el("b", {text: `${offer.company_name} — ${offer.position_title}`}),
+            offer.days_left != null ? el("span", {class: "tag", text: offer.days_left < 0 ? `${-offer.days_left} days past deadline` : offer.days_left === 0 ? "due today" : `${offer.days_left} days left`}) : el("span", {class: "ink-2", text: "no deadline set"}),
+            deadline, sheetBtn);
+        });
+        fill(offersHost,
+          el("div", {class: "paper-head"}, el("h2", {text: "Offers"})),
+          rows.length ? rows : el("p", {class: "ink-2", text: "No offers yet. Applications you move to Offered appear here with a decision deadline and a negotiation sheet."}),
+          sheetHost);
+      };
+      fillOffers();
       // ---------- Pipeline templates (item 108) ----------
       // Canned stage sequences per job type. Applying one starts a new application
       // for a job at the template's first stage. No template = the default sequence.

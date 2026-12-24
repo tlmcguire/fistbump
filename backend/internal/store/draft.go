@@ -28,6 +28,19 @@ func (s *Store) ListDrafts(ctx context.Context, jobID int64) ([]models.Applicati
 	return out, mapErr(rows.Err())
 }
 
+// GetDraftByID looks a draft up by its own id alone (item 107 decisions).
+func (s *Store) GetDraftByID(ctx context.Context, id int64) (models.ApplicationDraft, error) {
+	var d models.ApplicationDraft
+	err := s.db.QueryRowContext(ctx, `
+		SELECT id, job_id, kind, prompt, content, created_at, updated_at
+		FROM application_drafts WHERE id = ?`, id).Scan(
+		&d.ID, &d.JobID, &d.Kind, &d.Prompt, &d.Content, &d.CreatedAt, &d.UpdatedAt)
+	if err != nil {
+		return models.ApplicationDraft{}, mapErr(err)
+	}
+	return d, nil
+}
+
 func (s *Store) GetDraft(ctx context.Context, jobID, id int64) (models.ApplicationDraft, error) {
 	var d models.ApplicationDraft
 	err := s.db.QueryRowContext(ctx, `

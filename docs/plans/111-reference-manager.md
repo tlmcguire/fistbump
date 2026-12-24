@@ -1,6 +1,6 @@
 # 111. Reference manager
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 111; references on the job page, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

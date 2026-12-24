@@ -1638,4 +1638,13 @@ window.I18n.add("fr", {
   "Quiet for 30+ days: {0}.": "Inactif depuis 30+ jours : {0}.",
   "No watched board has been quiet for 30+ days.": "Aucun tableau suivi n’est inactif depuis 30+ jours.",
   "no posting seen": "aucune annonce vue",
+  "References": "Références",
+  "Reference name": "Nom de la référence",
+  "Reference contact": "Contact de la référence",
+  "Reference notes": "Notes sur la référence",
+  "Add reference": "Ajouter une référence",
+  "Offers": "Offres",
+  "Negotiation sheet": "Fiche de négociation",
+  "Accept": "Accepter",
+  "Reject": "Rejeter",
 });

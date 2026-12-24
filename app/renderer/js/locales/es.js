@@ -1646,4 +1646,13 @@ window.I18n.add("es", {
   "Quiet for 30+ days: {0}.": "Sin actividad durante 30+ días: {0}.",
   "No watched board has been quiet for 30+ days.": "Ningún tablero observado lleva 30+ días sin actividad.",
   "no posting seen": "sin publicación vista",
+  "References": "Referencias",
+  "Reference name": "Nombre de la referencia",
+  "Reference contact": "Contacto de la referencia",
+  "Reference notes": "Notas de la referencia",
+  "Add reference": "Añadir referencia",
+  "Offers": "Ofertas",
+  "Negotiation sheet": "Hoja de negociación",
+  "Accept": "Aceptar",
+  "Reject": "Rechazar",
 });

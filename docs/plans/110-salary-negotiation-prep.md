@@ -1,6 +1,6 @@
 # 110. Salary negotiation prep sheet
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 110; negotiation sheet from posted pay range and other offers, in the Offers panel)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
