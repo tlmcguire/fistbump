@@ -169,6 +169,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		Count int    `json:"count"`
 	}
 	gaps := []skillGap{}
+	seen := []missingSkills{}
 	if len(trackedJobs) > 0 {
 		if master, err := s.store.GetMaster(ctx); err == nil && master.Profile != nil {
 			freq := map[string]int{}
@@ -178,6 +179,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 					continue
 				}
 				res := s.analyze(j, master)
+				seen = append(seen, missingSkills{saved: j.CreatedAt, skills: res.Required.Tech.Missing})
 				for _, m := range res.Required.Tech.Missing {
 					freq[m]++
 				}
@@ -220,6 +222,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		Total           int                `json:"total"`
 		ByStage         map[string]int     `json:"by_stage"`
 		TopMissingSkill []skillGap         `json:"top_missing_skills"`
+		SkillTrend      []skillMonth       `json:"skill_trend"`
 		Timeline        []weekBucket       `json:"timeline"`
 		ByRole          []roleBucket       `json:"by_role"`
 		ByResume        []resumeBucket     `json:"by_resume"`
@@ -233,6 +236,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
 		Total:           len(apps),
 		ByStage:         counts,
 		TopMissingSkill: gaps,
+		SkillTrend:      buildSkillTrend(seen),
 		Timeline:        buildTimeline(apps, eventsByApp, time.Now().UTC()),
 		ByRole:          buildByRole(apps, eventsByApp),
 		ByResume:        buildByResume(apps, eventsByApp, labels),

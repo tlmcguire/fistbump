@@ -176,6 +176,21 @@ window.Intelligence = (() => {
         why);
     };
 
+    //item 106: missing skills by the month each tracked job was saved; hidden until there is something to show
+    function trendCard() {
+      const host = el("div", {class: "int3-trend"});
+      window.api.applications?.stats?.().then(stats => {
+        const {months, skills} = window.SkillTrend.rows(stats?.skill_trend);
+        if (!skills.length) return;
+        fill(host, card("Skill gaps over time", "Tracked jobs asking for skills your resume does not show, by the month you saved them.",
+          el("table", {class: "tr3-table"},
+            el("thead", {}, el("tr", {}, el("th", {scope: "col", text: "Skill"}), months.map(m => el("th", {scope: "col", class: "num", text: m})))),
+            el("tbody", {}, skills.map(s => el("tr", {}, el("th", {scope: "row", translate: "no", text: s.name}),
+              s.counts.map(n => el("td", {class: "num", text: String(n)}))))))));
+      }).catch(() => {});
+      return host;
+    }
+
     function drawOverview() {
       const s = data.stats;
       const funnelRows = s.funnel.map((f, i) => ({label: f.label, value: f.count,
@@ -343,6 +358,7 @@ window.Intelligence = (() => {
               el("div", {class: "int3-row-main"}, el("b", {translate: "no", text: g.name}), el("span", {class: "ink-2", text: `Asked for by ${g.jobs} saved ${g.jobs === 1 ? "job" : "jobs"}`})),
               el("button", {type: "button", class: "btn", onclick: () => run(() => window.api.intelligence.putSkill({name: g.name, status: "learning"}))}, "Start learning"))))
               : empty(data.stats.skills.length ? "No gaps. Your resume covers what your saved jobs ask for." : "Gaps appear once your saved jobs have been read."))),
+        trendCard(),
         card("Privacy and memory", null,
           el("p", {class: "int3-privacy"}, el("span", {class: "int3-lock", "aria-hidden": "true"}, "●"),
             el("b", {text: " Sealed on this computer. "}),

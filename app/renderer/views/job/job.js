@@ -371,6 +371,10 @@
             el("div", {class: "paper-head"}, el("h2", {id: "job3-pay-h", text: "Pay and place"}),
               p?.verdict && PAY[p.verdict] ? el("span", {class: `tag tag-${TONE[p.verdict]}`, text: PAY[p.verdict]}) : null),
             payLine(job) ? el("div", {class: "job3-amt display", text: payLine(job)}) : null,
+            //item 123: a silent posting shows the market band, always called an estimate, with its source and date
+            !payLine(job) && p && !p.listed && p.market_low && p.market_high ? [
+              el("div", {class: "job3-amt display", text: `Estimated ${money(p.market_low)} to ${money(p.market_high)}`}),
+              el("p", {class: "ink-2 job3-est", text: `Estimated by Fistbump for this role and place, not listed by the employer. Data from ${c.data_updated_at || "the bundled figures"}${(c.sources || []).filter(x => x.category === "pay").map(x => `, ${x.name}`).join("")}.`})] : null,
             window.Listing.marketChip(c),
             scale,
             el("p", {class: "job3-pay-sum", text: c.summary}),
