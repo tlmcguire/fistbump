@@ -1,6 +1,7 @@
 # 42. Adjacent-demand recommendations
 
 **Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** M · **Status:** Shipped (item 42, PR #164, open)
+**Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** M · **Status:** Shipped (item 42, feat/adjacent-demand)
 **Depends on:** [41](41-market-intelligence-signals.md) — the data pack, occupation mapping, and demand signals. Personal demand trends (items 26/37) inform the signal without the pack.
 
 ## Goal
@@ -30,25 +31,25 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Qualification
-- [ ] Adjacent-occupation selection from the pack taxonomy + demand delta from run history / sector index.
-- [ ] Fit-gated candidate search (resume fit ≥ threshold, ≥ N postings) reusing the existing query path.
+- [x] Adjacent-occupation selection from the pack taxonomy + demand delta from run history / sector index.
+- [x] Fit-gated candidate search (resume fit ≥ threshold, ≥ N postings) reusing the existing query path.
 
 ### Phase 2 — Surface + controls
-- [ ] Nudge line with evidence, "why am I seeing this", drill-through to a filtered search.
-- [ ] Frequency cap, mute, "not now", Settings toggle (default-off).
+- [x] Nudge line with evidence, "why am I seeing this", drill-through to a filtered search.
+- [x] Frequency cap, mute, "not now", Settings toggle (default-off).
 
 ### Phase 3 — Tests
-- [ ] E2E: qualifying signals produce exactly one nudge; caps, mute, and stale-signal suppression hold; no nudge when fit is below threshold.
+- [x] E2E: qualifying signals produce exactly one nudge; caps, mute, and stale-signal suppression hold; no nudge when fit is below threshold.
 
 ## API / schema changes
 - `GET /v1/suggestions/adjacent` (local computation, cacheable); a `suggestion_mutes` table for muted pairings and "not now" suppressions. No changes to search ranking.
 
 ## Acceptance criteria
-- [ ] A nudge appears only when demand is strong, compensation context is present, and resume fit clears the threshold — and never when the user has muted that pairing.
-- [ ] At most one nudge per week; "why am I seeing this" names the data sources and vintage.
-- [ ] Drill-through shows real matching postings from the user's own searches.
-- [ ] Default-off setting is discoverable in Settings; turning it on produces nudges within one session.
-- [ ] `go test ./...`, `npm test` pass; e2e covers qualification, caps, mute, and stale-signal suppression.
+- [x] A nudge appears only when demand is strong, compensation context is present, and resume fit clears the threshold — and never when the user has muted that pairing.
+- [x] At most one nudge per week; "why am I seeing this" names the data sources and vintage.
+- [x] Drill-through shows real matching postings from the user's own searches.
+- [x] Default-off setting is discoverable in Settings; turning it on produces nudges within one session.
+- [x] `go test ./...`, `npm test` pass; e2e covers qualification, caps, mute, and stale-signal suppression.
 
 ## Risks & notes
 - The failure mode is feeling like pushy career advice: err conservative — a weak signal renders nothing, and personal interest always wins over the nudge.
