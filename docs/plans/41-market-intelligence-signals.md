@@ -1,6 +1,7 @@
 # 41. Market intelligence pack & signals
 
 **Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** L · **Status:** Shipped (item 41, PR #163, open)
+**Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** L · **Status:** Shipped (item 41, feat/market-intelligence)
 **Depends on:** nothing hard. Item 26's run history and item 37's analytics give personal demand trends without this; the pack adds market-wide context on top.
 
 ## Goal
@@ -48,26 +49,26 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Pack + mapping
-- [ ] Offline generation script (O*NET, BLS API, Indeed CC-BY snapshot, H1B aggregates) → versioned JSON with source/vintage metadata.
-- [ ] Deterministic posting→occupation mapping (title keywords + fit-engine skills against O*NET profiles); unmatched path covered by tests.
+- [x] Offline generation script (O*NET, BLS API, Indeed CC-BY snapshot, H1B aggregates) → versioned JSON with source/vintage metadata.
+- [x] Deterministic posting→occupation mapping (title keywords + fit-engine skills against O*NET profiles); unmatched path covered by tests.
 
 ### Phase 2 — Signals
-- [ ] Seasonality hint + demand line on search results and job detail.
-- [ ] Compensation line on job detail; offer-comparison enrichment with metro median + YoY trend.
+- [x] Seasonality hint + demand line on search results and job detail.
+- [x] Compensation line on job detail; offer-comparison enrichment with metro median + YoY trend.
 
 ### Phase 3 — Refresh + polish
-- [ ] Opt-in pack refresh via the download machinery with progress + version label.
-- [ ] i18n for signal strings (de/fr/es); locale-aware money/percent formatting.
+- [x] Opt-in pack refresh via the download machinery with progress + version label.
+- [x] i18n for signal strings (de/fr/es); locale-aware money/percent formatting.
 
 ## API / schema changes
 - `GET /v1/market/pack` (bundled snapshot metadata), `GET /v1/market/occupation/{soc}` (mapped context for one occupation), opt-in refresh route reusing the model-download flow. No user-data schema change.
 
 ## Acceptance criteria
-- [ ] Pack ships bundled (< 5 MB), every figure renders with source + vintage, and no runtime third-party call happens unless refresh is enabled.
-- [ ] A posting maps to an occupation deterministically; unmapped postings degrade gracefully.
-- [ ] Seasonality, demand, and compensation lines appear contextually and only where the data supports them.
-- [ ] Offer comparison shows metro median and YoY trend alongside the user's offers.
-- [ ] `go test ./...`, `npm test` pass; e2e covers mapping, signal rendering, and the refresh path.
+- [x] Pack ships bundled (< 5 MB), every figure renders with source + vintage, and no runtime third-party call happens unless refresh is enabled.
+- [x] A posting maps to an occupation deterministically; unmapped postings degrade gracefully.
+- [x] Seasonality, demand, and compensation lines appear contextually and only where the data supports them.
+- [x] Offer comparison shows metro median and YoY trend alongside the user's offers.
+- [x] `go test ./...`, `npm test` pass; e2e covers mapping, signal rendering, and the refresh path.
 
 ## Risks & notes
 - H1B base-only skew must be visible in the UI label, not buried in docs.
