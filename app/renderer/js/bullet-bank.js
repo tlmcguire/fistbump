@@ -145,11 +145,15 @@ window.BulletBank = (() => {
         b.skills.length ? el("ul", {class: "chips", "aria-label": "Skills"}, b.skills.map(s => el("li", {class: "chip", text: s}))) : null,
         el("p", {class: "bank-meta"}, `${SOURCE[b.source] || b.source} · ${b.uses === 1 ? "used once" : `used ${b.uses} times`}`),
         el("div", {class: "bank-actions"},
-          el("button", {type: "button", class: "btn btn-text", "aria-label": `Edit bullet: ${b.text}`, onclick: edit}, "Edit"),
+          (window.Quantify?.ideas(b.text) || []).map(idea => el("button", {type: "button", class: "btn btn-text bank-quantify",
+            "aria-label": `Add a number: ${idea}`, onclick: () => edit(window.Quantify.withIdea(b.text, idea))}, `Add: ${idea}`)),
+          el("button", {type: "button", class: "btn btn-text", "aria-label": `Edit bullet: ${b.text}`, onclick: () => edit()}, "Edit"),
           el("button", {type: "button", class: "btn btn-text danger", "aria-label": `Delete bullet: ${b.text}`, onclick: remove}, "Delete")));
-      const edit = () => fill(item, bulletForm({
-        text: b.text, skills: b.skills, saveLabel: "Save",
-        save: body => bank().update(b.id, body),
+      const edit = draft => fill(item, bulletForm({
+        text: draft || b.text, skills: b.skills, saveLabel: "Save",
+        save: body => window.Quantify?.unfilled(body.text)
+          ? Promise.reject(new Error("Replace each [placeholder] with your own figure, or remove it."))
+          : bank().update(b.id, body),
         onSaved: () => { changed(); load(); },
         onCancel: show,
       }));

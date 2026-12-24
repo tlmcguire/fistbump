@@ -1,6 +1,6 @@
 # 106. Personal skill-gap trend
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 106; by the month each tracked job was saved, in the applications stats; no e2e flow yet)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
