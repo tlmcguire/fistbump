@@ -1,6 +1,6 @@
 # 133. Customizable keyboard shortcuts
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 133; unit tests, no e2e flow yet)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

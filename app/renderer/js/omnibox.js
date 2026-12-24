@@ -245,7 +245,7 @@
   $("nav-search").addEventListener("click", openFind);
 
   document.addEventListener("keydown", event => {
-    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+    if (window.Keymap.matches(event, "search")) {
       event.preventDefault();
       input.focus();
       input.select();

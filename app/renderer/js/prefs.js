@@ -48,6 +48,7 @@ window.Prefs = (() => {
     textSize: "default",     // small | default | large | larger
     reduceMotion: desktopOs() ? "off" : "system",  // system | on (no motion) | gentle (short fades only) | off (full motion)
     picoChat: "standard",    // how much Pico speaks: quiet | standard | lively (item 134)
+    shortcuts: {},           // keyboard shortcuts the person changed, by action (js/keymap.js, item 133)
     soundCues: false,        // soft tones for milestones; off unless turned on
     soundCuesFine: false,    // also a quieter tick for small actions (accept, reject, copy, save); off unless turned on
     highContrast: false,

@@ -16,6 +16,7 @@
         <!--Preferences run before the first paint (they are tiny), so the bar, theme and motion settings are in place from the start and nothing jumps when the rest of the page arrives.-->
         <script src="js/theme-schedule.js"></script>
         <script src="js/prefs.js"></script>
+        <script src="js/keymap.js"></script>
         <script src="js/quiet.js"></script>
         <link rel="stylesheet" href="styles/modes.css" />
     </head>
@@ -586,9 +587,10 @@
                         <section class="settings-group paper-adapt" aria-labelledby="set-keys">
                             <h2 id="set-keys">Keyboard shortcuts</h2>
                             <div class="settings-card">
-                                <div class="setting"><div class="setting-text"><span class="setting-label">Go to Home, Jobs, Resume, Tracker, Tailor</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>1</kbd>&ndash;<kbd>5</kbd></span></div>
-                                <div class="setting"><div class="setting-text"><span class="setting-label">Search, paste a link or a posting, from anywhere</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>K</kbd></span></div>
-                                <div class="setting"><div class="setting-text"><button type="button" id="open-command-palette">Open command palette</button></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>P</kbd></span></div>
+                                <div id="key-bindings"></div>
+                                <p id="key-bindings-status" class="desktop-problem" role="alert" hidden></p>
+                                <div class="setting"><div class="setting-text"><span class="setting-label">Changed shortcuts</span></div><button type="button" id="key-bindings-reset" class="link-button">Reset to defaults</button></div>
+                                <div class="setting"><div class="setting-text"><button type="button" id="open-command-palette">Open command palette</button></div></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Search, on any view</span></div><span class="keys"><kbd>/</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">New search, with filters</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>N</kbd></span></div>
                                 <div class="setting"><div class="setting-text"><span class="setting-label">Paste a job posting</span></div><span class="keys"><kbd class="mod-key">Cmd</kbd> <kbd>Shift</kbd> <kbd>N</kbd></span></div>

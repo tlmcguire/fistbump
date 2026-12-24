@@ -427,6 +427,8 @@ window.Settings = {
     }
     bind("pref-reduce-motion", "reduceMotion");
     bind("pref-pico-chat", "picoChat");
+    window.Keymap.mount($("key-bindings"), $("key-bindings-status"));
+    $("key-bindings-reset").addEventListener("click", () => window.Keymap.reset());
     bind("pref-sound-cues", "soundCues", ...checked);
     $("pref-sound-cues")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("done"); }); //a sample, so the choice is heard
     bind("pref-sound-cues-fine", "soundCuesFine", ...checked);

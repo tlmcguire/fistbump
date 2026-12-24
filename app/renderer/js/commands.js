@@ -98,9 +98,9 @@ window.Commands = (() => {
     };
     document.getElementById("open-command-palette").addEventListener("click", open);
     document.addEventListener("keydown", event => {
-      const key = event.key.toLowerCase();
-      const shortcut = (event.metaKey || event.ctrlKey) && !event.altKey &&
-        ((!event.shiftKey && key === "p") || (event.shiftKey && key === "k"));
+      //Cmd/Ctrl+Shift+K stays as a second way in, unless the person gave it to something else
+      const spare = window.Keymap.read(event) === "mod+shift+k" && !window.Keymap.actionFor(event);
+      const shortcut = window.Keymap.matches(event, "palette") || spare;
       if (!shortcut) return;
       event.preventDefault();
       if (!event.repeat) {
