@@ -1,0 +1,230 @@
+diff --git a/app/renderer/index.html b/app/renderer/index.html
+index 1d0edb7..90efc96 100644
+--- a/app/renderer/index.html
++++ b/app/renderer/index.html
+@@ -1476,6 +1476,7 @@
+         <script src="js/linkedin-import.js" defer></script>
+         <script src="js/bullet-bank.js" defer></script>
+         <script src="js/posting-text.js" defer></script>
++        <script src="js/role-family.js" defer></script>
+         <script src="js/search-state.js" defer></script>
+         <script src="js/fit.js" defer></script>
+         <script src="js/listing.js" defer></script>
+diff --git a/app/renderer/js/locales/de.js b/app/renderer/js/locales/de.js
+index 9ce858a..0e80c6f 100644
+--- a/app/renderer/js/locales/de.js
++++ b/app/renderer/js/locales/de.js
+@@ -1609,4 +1609,9 @@ window.I18n.add("de", {
+   "Could not compare these jobs.": "Diese Jobs konnten nicht verglichen werden.",
+   "Loading…": "Wird geladen…",
+   "Untitled job": "Job ohne Titel",
++  "Group by role": "Nach Rolle gruppieren",
++  "Engineer": "Entwicklung",
++  "Designer": "Design",
++  "Analyst": "Analyse",
++  "Manager": "Leitung",
+ });
+diff --git a/app/renderer/js/locales/es.js b/app/renderer/js/locales/es.js
+index ac4cd92..66bb5c9 100644
+--- a/app/renderer/js/locales/es.js
++++ b/app/renderer/js/locales/es.js
+@@ -1617,4 +1617,9 @@ window.I18n.add("es", {
+   "Could not compare these jobs.": "No se pudieron comparar estos empleos.",
+   "Loading…": "Cargando…",
+   "Untitled job": "Empleo sin título",
++  "Group by role": "Agrupar por puesto",
++  "Engineer": "Ingeniería",
++  "Designer": "Diseño",
++  "Analyst": "Análisis",
++  "Manager": "Gestión",
+ });
+diff --git a/app/renderer/js/locales/fr.js b/app/renderer/js/locales/fr.js
+index 1e92f63..a4aa101 100644
+--- a/app/renderer/js/locales/fr.js
++++ b/app/renderer/js/locales/fr.js
+@@ -1609,4 +1609,9 @@ window.I18n.add("fr", {
+   "Could not compare these jobs.": "Impossible de comparer ces offres.",
+   "Loading…": "Chargement…",
+   "Untitled job": "Offre sans titre",
++  "Group by role": "Grouper par métier",
++  "Engineer": "Ingénierie",
++  "Designer": "Design",
++  "Analyst": "Analyse",
++  "Manager": "Encadrement",
+ });
+diff --git a/app/renderer/js/prefs.js b/app/renderer/js/prefs.js
+index 5bc53bd..af57cb4 100644
+--- a/app/renderer/js/prefs.js
++++ b/app/renderer/js/prefs.js
+@@ -32,6 +32,7 @@ window.Prefs = (() => {
+     notifyWeeklyDigest: false, // OS notification when a weekly review has been written (item 97)
+     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
+     trackerView: "table",    // the Tracker shows a table | board (item 75)
++    trackerGroup: "none",    // the Tracker table is flat (none) or grouped by role family (role), item 118
+     agendaSort: "priority",  // the Home agenda: priority (most urgent first) | effort (shortest first), item 58
+     quietHours: false,       // hold non-urgent notifications inside a daily window and send one digest after it (item 57)
+     quietStart: "22:00",     // HH:MM the quiet window starts
+@@ -78,6 +79,7 @@ window.Prefs = (() => {
+     themeSchedule: ["off", "times", "system"],
+     paper: ["cream", "white", "tinted"],
+     trackerView: ["table", "board"],
++    trackerGroup: ["none", "role"],
+     calendarView: ["week", "month"],
+     calendarTarget: ["ask", "ics", "google", "outlook"],
+     weekStart: ["monday", "sunday"],
+diff --git a/app/renderer/js/role-family.js b/app/renderer/js/role-family.js
+new file mode 100644
+index 0000000..6c631fe
+--- /dev/null
++++ b/app/renderer/js/role-family.js
+@@ -0,0 +1,15 @@
++// Role families (item 118): the same title buckets, in the same order, as rolePatterns in
++// backend/internal/api/applications_timeline.go, so the tracker and the analytics agree.
++window.RoleFamily = (() => {
++  const PATTERNS = [
++    ["Manager", /\b(manager|director)\b|\bhead of\b/i],
++    ["Engineer", /\b(engineer|engineering|developer|programmer|devops|sre|architect)\b|\bdev\b/i],
++    ["Designer", /\b(designer|design|ux|ui)\b/i],
++    ["Analyst", /\b(analyst|analytics)\b/i],
++  ];
++  const ORDER = ["Engineer", "Designer", "Analyst", "Manager", "Other"];
++  const of = title => PATTERNS.find(([, re]) => re.test(String(title || "")))?.[0] || "Other";
++  //[[family, items]] in a fixed order; empty families are left out and the order inside each is kept
++  const group = list => ORDER.map(f => [f, list.filter(a => of(a.position_title) === f)]).filter(([, items]) => items.length);
++  return {of, group};
++})();
+diff --git a/app/renderer/views/tracker/tracker.js b/app/renderer/views/tracker/tracker.js
+index 78a3813..78f0ec8 100644
+--- a/app/renderer/views/tracker/tracker.js
++++ b/app/renderer/views/tracker/tracker.js
+@@ -115,6 +115,17 @@
+           draw();
+         },
+       }, label));
++      //item 118: rows under a heading per role family; the board keeps its stage columns
++      let grouped = window.Prefs?.get("trackerGroup") === "role";
++      const groupButton = el("button", {
++        type: "button", class: "tr3-mini", "aria-pressed": String(grouped),
++        onclick: () => {
++          grouped = !grouped;
++          window.Prefs?.set("trackerGroup", grouped ? "role" : "none");
++          groupButton.setAttribute("aria-pressed", String(grouped));
++          draw();
++        },
++      }, "Group by role");
+       let searchTimer = null;
+       search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 200); });
+ 
+@@ -773,6 +784,7 @@
+           el("div", {class: "jl3-tools"},
+             el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "Show"}, scopeButtons),
+             el("div", {class: "jl3-view tr3-viewtoggle", role: "radiogroup", "aria-label": "Tracker view"}, viewButtons),
++            groupButton,
+             el("div", {class: "tr3-stages", role: "group", "aria-label": "Filter by stage"}, stageChips),
+             el("label", {class: "jl3-search"}, icon("search"), search),
+             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
+@@ -1527,6 +1539,7 @@
+         }
+         const shown = statuses.size ? rows.filter(a => statuses.has(a.status)) : rows;
+         drawBulk();
++        groupButton.hidden = view === "board";
+         if (view === "board") bulkBar.hidden = true; //selection belongs to the table
+         drawDue(today);
+         drawStats();
+@@ -1562,7 +1575,14 @@
+             else { sortKey = key; sortDir = 1; }
+             draw();
+           }}, label, el("span", {class: "sort-arrow", "aria-hidden": "true", text: sortKey === key ? (sortDir === 1 ? "\u2191" : "\u2193") : ""})));
+-        const body = el("tbody", {}, sorted(shown, today).map(a => row(a, today)));
++        const list = sorted(shown, today);
++        const body = el("tbody", {}, grouped
++          ? window.RoleFamily.group(list).flatMap(([family, items]) => [
++            el("tr", {class: "tr3-group-row"}, el("th", {scope: "colgroup", colspan: Object.keys(SORTS).length + 4},
++              el("span", {text: family}), " ", el("span", {class: "num ink-2", text: String(items.length)}))),
++            ...items.flatMap(a => row(a, today)),
++          ])
++          : list.map(a => row(a, today)));
+         fill(table, el("table", {class: "tr3-table"},
+           el("thead", {}, el("tr", {}, el("th", {scope: "col"}, all),
+             Object.entries(SORTS).map(([key, label]) => head(key, label)),
+diff --git a/app/tests/role-family.test.js b/app/tests/role-family.test.js
+new file mode 100644
+index 0000000..94438e5
+--- /dev/null
++++ b/app/tests/role-family.test.js
+@@ -0,0 +1,21 @@
++const test = require('node:test');
++const assert = require('node:assert');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++
++const window = {};
++vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../renderer/js/role-family.js'), 'utf8'), {window});
++
++test('role family: titles map to one family and the rest to Other', () => {
++  const cases = {'Senior Software Engineer': 'Engineer', 'UI Engineer': 'Engineer', 'Engineering Manager': 'Manager',
++    'UX Designer': 'Designer', 'Data Analyst': 'Analyst', 'Head of Data': 'Manager', 'Retail Associate': 'Other', '': 'Other'};
++  for (const [title, family] of Object.entries(cases)) assert.equal(window.RoleFamily.of(title), family, title);
++});
++
++test('role family: grouping keeps every application once', () => {
++  const list = ['Retail Associate', 'Data Analyst', 'DevOps Engineer', 'QA Engineer'].map(position_title => ({position_title}));
++  const groups = window.RoleFamily.group(list);
++  assert.deepEqual(Array.from(groups, ([f]) => f), ['Engineer', 'Analyst', 'Other']);
++  assert.equal(groups.reduce((n, [, items]) => n + items.length, 0), list.length);
++});
+diff --git a/backend/internal/api/applications_timeline.go b/backend/internal/api/applications_timeline.go
+index 598a16f..a3b72f4 100644
+--- a/backend/internal/api/applications_timeline.go
++++ b/backend/internal/api/applications_timeline.go
+@@ -91,6 +91,8 @@ var rolePatterns = []struct {
+ 	role string
+ 	re   *regexp.Regexp
+ }{
++	// manager is checked first, so an "Engineering Manager" is a manager (item 118)
++	{"manager", regexp.MustCompile(`(?i)\b(manager|director)\b|\bhead of\b`)},
+ 	{"engineer", regexp.MustCompile(`(?i)\b(engineer|engineering|developer|programmer|devops|sre|architect)\b|\bdev\b`)},
+ 	{"designer", regexp.MustCompile(`(?i)\b(designer|design|ux|ui)\b`)},
+ 	{"analyst", regexp.MustCompile(`(?i)\b(analyst|analytics)\b`)},
+diff --git a/backend/internal/api/applications_timeline_test.go b/backend/internal/api/applications_timeline_test.go
+index abbb2a4..317597d 100644
+--- a/backend/internal/api/applications_timeline_test.go
++++ b/backend/internal/api/applications_timeline_test.go
+@@ -23,8 +23,9 @@ func TestRoleOfIsDeterministic(t *testing.T) {
+ 		"Data Analyst":                  "analyst",
+ 		"Business Intelligence Analyst": "analyst",
+ 		"Retail Associate":              "other",
+-		"Product Manager":               "other",
+-		"District Manager, Retail Ops":  "other",
++		"Product Manager":               "manager",
++		"District Manager, Retail Ops":  "manager",
++		"Engineering Manager":           "manager",
+ 	}
+ 	for title, want := range cases {
+ 		if got := roleOf(title); got != want {
+diff --git a/docs/api.md b/docs/api.md
+index b0eefbd..73cb389 100644
+--- a/docs/api.md
++++ b/docs/api.md
+@@ -352,7 +352,7 @@ are zero-filled, never skipped. Each bucket carries `applied`, `responded` (reac
+ Offered — the current status or a logged move in the activity log), `response_rate`, and
+ `rolling_rate`, the mean response rate of the last four weeks that have applications. `by_role`
+ groups every application by a deterministic keyword bucket of the job title, checked in order:
+-`engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
++`manager` (manager, director, head of; checked first), `engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
+ (designer, design, ux, ui), `analyst` (analyst, analytics), otherwise `other`.
+ `by_source` (item 46) groups the same applications by the source of the job they came from —
+ Greenhouse, Lever, the web, … — with the same `applications`, `responded` and `response_rate` shape,
+diff --git a/docs/plans/118-role-family-grouping.md b/docs/plans/118-role-family-grouping.md
+index 52bdb80..9595dfe 100644
+--- a/docs/plans/118-role-family-grouping.md
++++ b/docs/plans/118-role-family-grouping.md
+@@ -1,6 +1,6 @@
+ # 118. Role-family grouping
+ 
+-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
++**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 118; grouped in the renderer, not by a ?group= parameter; no e2e flow yet)
+ **Depends on:** the shipped foundations named in Current state.
+ 
+ ## Goal
