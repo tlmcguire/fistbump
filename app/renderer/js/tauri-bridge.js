@@ -316,6 +316,22 @@
       update: (id, b) => call('reflections:update', id, b),
       delete: (id) => call('reflections:delete', id),
     },
+    journal: {
+      list: (applicationId) => call('journal:list', applicationId),
+      create: (applicationId, b) => call('journal:create', applicationId, b),
+      update: (id, b) => call('journal:update', id, b),
+      delete: (id) => call('journal:delete', id),
+    },
+    pipelineTemplates: {
+      list: () => call('pipelineTemplates:list'),
+      create: (b) => call('pipelineTemplates:create', b),
+      update: (id, b) => call('pipelineTemplates:update', id, b),
+      delete: (id) => call('pipelineTemplates:delete', id),
+      apply: (id, b) => call('pipelineTemplates:apply', id, b),
+    },
+    watchlist: {
+      quiet: (q) => call('watchlist:quiet', q || {}),
+    },
     events: {
       list: (q) => call('events:list', q || {}),
       create: (b) => call('events:create', b),

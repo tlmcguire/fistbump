@@ -267,8 +267,9 @@ type Application struct {
 	SubmittedPacketSHA256 *string `json:"submitted_packet_sha256,omitempty"`
 	ExportedPDFPath       *string `json:"exported_pdf_path"`
 	Notes                 *string `json:"notes"`
-	RejectionReason       *string `json:"rejection_reason"` // taxonomy id; only while Rejected
-	RejectionNote         *string `json:"rejection_note"`   // the person's own words; only while Rejected
+	PipelineTemplateID    *int64  `json:"pipeline_template_id,omitempty"` // item 108; nil for the default sequence
+	RejectionReason       *string `json:"rejection_reason"`               // taxonomy id; only while Rejected
+	RejectionNote         *string `json:"rejection_note"`                 // the person's own words; only while Rejected
 	ArchivedAt            *string `json:"archived_at"`
 	CreatedAt             string  `json:"created_at"`
 	UpdatedAt             string  `json:"updated_at"`
@@ -286,6 +287,18 @@ type ApplicationEvent struct {
 	Detail        string `json:"detail"`
 	BatchID       string `json:"batch_id,omitempty"`
 	CreatedAt     string `json:"created_at"`
+}
+
+// PipelineTemplate is a named, ordered stage sequence for a job type (item 108).
+// Stages are pipeline stage names (Saved, Applied, ...); applying one starts a new
+// application at its first stage.
+type PipelineTemplate struct {
+	ID        int64    `json:"id"`
+	Name      string   `json:"name"`
+	JobType   string   `json:"job_type"`
+	Stages    []string `json:"stages"`
+	CreatedAt string   `json:"created_at"`
+	UpdatedAt string   `json:"updated_at"`
 }
 
 // SavedSearch is a user-pinned search query with seen posting keys for "New" badges.

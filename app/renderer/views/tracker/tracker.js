@@ -769,6 +769,7 @@
       const statsCharts = el("section", {class: "tr3-charts", hidden: true, "aria-label": "Search analytics"});
       const whySection = el("div", {class: "tr3-why-wrap", hidden: true});
       const dueStrip = el("section", {class: "paper tr3-due", "aria-label": "Needs you today", hidden: true});
+      const templatesHost = el("section", {class: "paper tr3-templates", "aria-label": "Pipeline templates"});
       const table = el("div", {class: "tr3-table-wrap"});
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
         el("div", {class: "jl3-foot ruled-top"},
@@ -792,8 +793,73 @@
             compareButton, exportCsvButton, importButton, importIcsButton, linkedinButton),
           importHost,
           status,
+          templatesHost,
           sheet)));
 
+
+      // ---------- Pipeline templates (item 108) ----------
+      // Canned stage sequences per job type. Applying one starts a new application
+      // for a job at the template's first stage. No template = the default sequence.
+      const fillTemplates = async () => {
+        let templates = [], jobs = [], apps = [];
+        try {
+          [templates, jobs, apps] = await Promise.all([
+            api.pipelineTemplates.list(),
+            api.jobs.list("", {limit: 200}),
+            api.applications.list({}),
+          ]);
+        } catch { templates = []; }
+        const tracked = new Set((apps || []).map(a => a.job_id));
+        const untracked = (jobs || []).filter(j => !tracked.has(j.id));
+        const status = el("span", {class: "ink-2", role: "status"});
+        const editing = {id: null};
+        const name = el("input", {type: "text", "aria-label": "Template name", placeholder: "Contract roles"});
+        const jobType = el("input", {type: "text", "aria-label": "Job type", placeholder: "contract, internship…"});
+        const checks = STAGES.map(s => el("label", {}, el("input", {type: "checkbox", value: s}), ` ${s}`));
+        const save = el("button", {type: "button", class: "btn btn-primary", text: "Save template"});
+        save.addEventListener("click", async () => {
+          const stages = checks.filter(c => c.querySelector("input").checked).map(c => c.querySelector("input").value);
+          const body = {name: name.value.trim(), job_type: jobType.value.trim(), stages};
+          try {
+            if (editing.id) await api.pipelineTemplates.update(editing.id, body);
+            else await api.pipelineTemplates.create(body);
+            name.value = ""; jobType.value = ""; checks.forEach(c => { c.querySelector("input").checked = false; });
+            editing.id = null; save.textContent = "Save template";
+            fillTemplates();
+          } catch (error) { status.textContent = error.message; }
+        });
+        const cards = (templates || []).map(tmpl => {
+          const applyBtn = el("button", {type: "button", class: "btn", text: "Apply to job"});
+          const target = el("select", {"aria-label": `Job for ${tmpl.name}`},
+            untracked.map(j => el("option", {value: String(j.id), text: `${j.company_name} — ${j.position_title}`})));
+          applyBtn.addEventListener("click", async () => {
+            try {
+              await api.pipelineTemplates.apply(tmpl.id, {job_id: Number(target.value)});
+              await fillTemplates();
+              templatesHost.querySelector('[role="status"]')?.replaceChildren(
+                document.createTextNode(`Started ${tmpl.name} at ${window.PipelineTemplates?.firstStage(tmpl.stages) || tmpl.stages[0]}.`));
+            } catch (error) { status.textContent = error.message; }
+          });
+          return el("div", {class: "tr3-template-card"},
+            el("b", {text: tmpl.name}), tmpl.job_type ? el("span", {class: "ink-2", text: tmpl.job_type}) : null,
+            el("span", {text: window.PipelineTemplates?.stagesText(tmpl.stages) || tmpl.stages.join(" → ")}),
+            untracked.length ? el("span", {}, target, applyBtn) : el("span", {class: "ink-2", text: "Every job is tracked already."}),
+            el("button", {type: "button", class: "btn btn-text", text: "Edit", onclick: () => {
+              editing.id = tmpl.id; name.value = tmpl.name; jobType.value = tmpl.job_type || "";
+              checks.forEach(c => { c.querySelector("input").checked = tmpl.stages.includes(c.querySelector("input").value); });
+              save.textContent = "Save changes"; name.focus();
+            }}),
+            el("button", {type: "button", class: "btn btn-text job3-danger", text: "Delete", onclick: async () => {
+              try { await api.pipelineTemplates.delete(tmpl.id); fillTemplates(); } catch (error) { status.textContent = error.message; }
+            }}));
+        });
+        fill(templatesHost,
+          el("div", {class: "paper-head"}, el("h2", {text: "Pipeline templates"}, status),
+          el("p", {class: "ink-2", text: "Stage sequences for a job type. Applications made from a template start at its first stage; the default sequence is unchanged."}),
+          cards,
+          el("div", {class: "tr3-template-form"}, name, jobType, el("div", {class: "tr3-stage-checks"}, checks), save)));
+      };
+      fillTemplates();
       // --- one PUT per edit; on failure the old value goes back ---
       const save = async (app, field, value, restore) => {
         try {

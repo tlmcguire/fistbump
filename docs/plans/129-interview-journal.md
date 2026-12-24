@@ -1,6 +1,6 @@
 # 129. Interview outcome & lessons journal
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 129; journal entries on the job page, lessons in the prep pack, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

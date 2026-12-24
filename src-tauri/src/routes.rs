@@ -1135,6 +1135,43 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::DELETE, format!("/v1/reflections/{id}"), None)),
             None => Err(bad("Invalid reflection id")),
         },
+        "journal:list" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/journal"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "journal:create" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/applications/{id}/journal"), Some(body.clone()))),
+            _ => Err(bad("Invalid journal entry")),
+        },
+        "journal:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/journal/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid journal entry")),
+        },
+        "journal:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/journal/{id}"), None)),
+            None => Err(bad("Invalid journal id")),
+        },
+        "pipelineTemplates:list" => Ok((Method::GET, "/v1/pipeline-templates".into(), None)),
+        "pipelineTemplates:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/pipeline-templates".into(), Some(body.clone()))),
+            None => Err(bad("Invalid template")),
+        },
+        "pipelineTemplates:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/pipeline-templates/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid template")),
+        },
+        "pipelineTemplates:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/pipeline-templates/{id}"), None)),
+            None => Err(bad("Invalid template id")),
+        },
+        "pipelineTemplates:apply" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/pipeline-templates/{id}/apply"), Some(body.clone()))),
+            _ => Err(bad("Invalid apply")),
+        },
+        "watchlist:quiet" => {
+            let qs = build_query(a0, &["days", "now"]);
+            Ok((Method::GET, format!("/v1/watchlist/quiet{qs}"), None))
+        }
         "events:list" => {
             let qs = build_query(a0, &["from", "to"]);
             Ok((Method::GET, format!("/v1/events{qs}"), None))

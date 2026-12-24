@@ -141,11 +141,12 @@
           pay: el("section", {class: "paper job3-pay", "aria-labelledby": "job3-pay-h", hidden: true}),
           notes: el("section", {class: "paper job3-notes", "aria-labelledby": "job3-notes-h"}),
           reflect: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-reflect-h", hidden: true}),
+          journal: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-journal-h", hidden: true}),
           similar: el("section", {class: "paper job3-similar", "aria-labelledby": "job3-similar-h", hidden: true}),
           semantic: el("section", {class: "paper job3-semantic", "aria-labelledby": "job3-semantic-h", hidden: true}),
           posting: el("section", {class: "paper job3-posting", "aria-labelledby": "job3-posting-h"}),
         };
-        parts.side.append(parts.pay, parts.notes, parts.reflect, parts.similar, parts.semantic);
+        parts.side.append(parts.pay, parts.notes, parts.reflect, parts.journal, parts.similar, parts.semantic);
         fill(scroll, el("div", {class: "job3-grid"}, parts.hero, parts.decide, parts.path, parts.req, parts.side, parts.posting));
         fillHero();
         fillDecide();
@@ -154,6 +155,7 @@
           el("p", {class: "ink-2", text: "Comparing with your resume…"}));
         fillNotes();
         fillReflections();
+        fillJournal();
         fillPosting();
         window.UI?.stagger?.(scroll.querySelector(".job3-grid"), 40, 6);
       }
@@ -564,6 +566,74 @@
             el("p", {class: "ink-2", text: notes.length ? "Another interview to reflect on:" : "Capture what you learned while it is fresh. It stays on this computer and shows up in your next prep sheet for this company."}),
             pick, formHost) : null);
         if (open.length) showNew();
+      }
+
+
+      // ---------- Interview journal (item 129) ----------
+      // What happened, the feedback, and lessons for the next round, per interview.
+      // Lessons reach the next prep pack for this company.
+      async function fillJournal() {
+        const {job, app} = current;
+        const host = parts.journal;
+        if (!app) { host.hidden = true; return; }
+        let entries = [], plans = [];
+        try {
+          [entries, plans] = await Promise.all([
+            api().journal.list(app.id),
+            api().events.list({}).then(list => (list || []).filter(e => e.kind === "interview" && e.job_id === job.id)),
+          ]);
+        } catch { host.hidden = true; return; }
+        if (parts.journal !== host || current.app?.id !== app.id) return;
+        host.hidden = !entries.length && !plans.length;
+        if (host.hidden) return;
+        const day = iso => (iso || "").slice(0, 10);
+        const status = el("span", {class: "ink-2 job3-saved", role: "status"});
+        const redraw = () => fillJournal();
+        const OUTCOMES = window.Journal?.outcomes || [["advanced", "Advanced"], ["rejected", "Rejected"], ["no_response", "No response"], ["withdrawn", "Withdrawn"], ["other", "Other"]];
+        const form = (event, existing) => {
+          const outcome = el("select", {class: "jl3-move", "aria-label": "Outcome"}, OUTCOMES.map(([v, label]) => el("option", {value: v, text: label})));
+          outcome.value = existing?.outcome || "advanced";
+          const area = (label, value, placeholder) => el("textarea", {class: "job3-notes-area job3-reflect-area", rows: "2", "aria-label": label, placeholder, maxlength: "4000"}, value || "");
+          const feedback = area("Feedback received", existing?.feedback, "What they said afterwards");
+          const lessons = area("Lessons for next time", existing?.lessons, "What to do differently next round");
+          const save = el("button", {type: "button", class: "btn btn-primary", text: existing ? "Save changes" : "Save journal entry"});
+          save.addEventListener("click", async () => {
+            save.disabled = true;
+            const body = {outcome: outcome.value, feedback: feedback.value, lessons: lessons.value};
+            try {
+              if (existing) await api().journal.update(existing.id, body);
+              else await api().journal.create(app.id, {...body, event_id: event.id});
+              redraw();
+            } catch (error) { status.textContent = error.message; save.disabled = false; }
+          });
+          return el("div", {class: "job3-reflect-form"}, outcome, feedback, lessons, el("div", {class: "job3-reflect-actions"}, save));
+        };
+        const pick = el("select", {class: "jl3-move", "aria-label": "Which interview"}, plans.map(e => el("option", {value: String(e.id), text: `${e.title} · ${day(e.starts_at)}`})));
+        const formHost = el("div", {});
+        const showNew = () => { const e = plans.find(x => String(x.id) === pick.value); fill(formHost, e ? form(e, null) : null); };
+        pick.addEventListener("change", showNew);
+        const card = n => {
+          const view = el("div", {class: "job3-reflect-card"});
+          const read = () => fill(view,
+            el("div", {class: "job3-reflect-head"}, el("b", {text: `${n.event_title || "Interview"} · ${day(n.event_at)}`}),
+              el("span", {class: "tag", text: n.outcome})),
+            n.feedback ? el("p", {}, el("b", {text: "Feedback: "}), n.feedback) : null,
+            n.lessons ? el("p", {}, el("b", {text: "Lesson: "}), n.lessons) : null,
+            el("div", {class: "job3-reflect-actions"},
+              el("button", {type: "button", class: "btn btn-text", text: "Edit", onclick: () => fill(view, form(null, n))}),
+              el("button", {type: "button", class: "btn btn-text job3-danger", text: "Delete", onclick: async () => {
+                try { await api().journal.delete(n.id); redraw(); } catch (error) { status.textContent = error.message; }
+              }})));
+          read();
+          return view;
+        };
+        fill(host,
+          el("div", {class: "paper-head"}, el("h2", {id: "job3-journal-h", text: "Interview journal"}), status),
+          entries.map(card),
+          plans.length ? el("div", {class: "job3-reflect-new"},
+            el("p", {class: "ink-2", text: "Record what happened and what you learned. Lessons show up in your next prep sheet for this company."}),
+            pick, formHost) : null);
+        if (plans.length) showNew();
       }
 
       // ---------- The posting ----------
