@@ -385,6 +385,10 @@
     item99: {
       run: (body) => call('item99:run', body),
     },
+    adjacent: {
+      list: () => call('adjacent:list'),
+      mute: (body) => call('adjacent:mute', body),
+    },
     market: {
       pack: () => call('market:pack'),
       occupation: (body) => call('market:occupation', body),
