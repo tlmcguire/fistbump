@@ -481,6 +481,8 @@ window.Settings = {
     bind("pref-menu-bar", "menuBarItem", ...checked);
     bind("pref-keep-searches", "keepSearchesRunning", ...checked);
     bind("pref-notify-due", "notifyDue", ...checked);
+    bind("pref-notify-stalled", "notifyStalled", ...checked);
+    bind("pref-stalled-days", "stalledDays", control => window.Stalled.threshold(control.value));
     bind("pref-notify-agent-approvals", "notifyAgentApprovals", ...checked);
     bind("pref-notify-new-matches", "notifyNewMatches", ...checked);
     bind("pref-notify-download", "notifyDownloadFinished", ...checked);

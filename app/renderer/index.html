@@ -551,7 +551,7 @@
                                 <div class="setting">
                                     <div class="setting-text">
                                         <label for="pref-sound-cues-fine">Sounds for small actions</label>
-                                        <p>A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.</p>
+                                        <p>A quieter tick when you accept or reject a suggestion, save a job, copy text, flip a switch, undo, or open the command palette. Needs Sound cues on.</p>
                                     </div>
                                     <input id="pref-sound-cues-fine" type="checkbox" class="switch" role="switch">
                                 </div>
@@ -1147,6 +1147,14 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-notify-stalled">Notify me about stalled applications</label>
+                                        <p>One notice when Applied or Interviewing applications have not changed for a while. Nothing leaves this computer.</p>
+                                        <label>Days without a change <input id="pref-stalled-days" type="number" min="1" max="365" step="1"></label>
+                                    </div>
+                                    <input id="pref-notify-stalled" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-notify-new-matches">Notify me when scheduled searches find new roles</label>
                                         <p>Once per check, with the count. Nothing leaves this computer.</p>
                                     </div>
@@ -1498,6 +1506,7 @@
         <script src="views/settings/plugins.js" defer></script>
         <script src="js/app.js" defer></script>
         <script src="js/notify-routing.js" defer></script>
+        <script src="js/stalled.js" defer></script>
         <script src="js/desktop.js" defer></script>
         <script src="js/adjacent.js" defer></script>
         <script src="js/market.js" defer></script>

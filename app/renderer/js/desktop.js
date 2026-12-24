@@ -108,6 +108,21 @@
     if (note) await desk.notify(note.title, note.body).catch(() => {});
   }
 
+  const STALLED_KEY = "fistbump.notified-stalled"; //application id to the updated_at it was said for
+  async function sayStalled() {
+    if (!window.Prefs.get("notifyStalled")) return;
+    const apps = await api().applications.list({}).catch(() => []);
+    const days = window.Prefs.get("stalledDays");
+    let said = {};
+    try { said = JSON.parse(localStorage.getItem(STALLED_KEY)) || {}; } catch {}
+    const fresh = window.Stalled.unsaid(window.Stalled.find(apps, Date.now(), days), said);
+    if (!fresh.length) return;
+    const note = window.Stalled.message(fresh, days);
+    await route("stalled", note.title, note.body);
+    for (const a of fresh) said[a.id] = a.updated_at;
+    try { localStorage.setItem(STALLED_KEY, JSON.stringify(said)); } catch {}
+  }
+
   let syncing = null;
   let syncAgain = false;
   async function sync() {
@@ -137,6 +152,7 @@
         }
         saveNotified(done);
       }
+      await sayStalled();
     })().finally(() => {
       syncing = null;
       if (syncAgain) {
@@ -221,7 +237,7 @@
     window.addEventListener("fistbump:applications", () => sync());
     window.Prefs.onChange(key => {
       if (key === "globalShortcut") applyShortcut();
-      if (["menuBarItem", "notifyDue", "keepSearchesRunning"].includes(key)) sync();
+      if (["menuBarItem", "notifyDue", "keepSearchesRunning", "notifyStalled", "stalledDays"].includes(key)) sync();
       if (["quietHours", "quietStart", "quietEnd"].includes(key)) flushDigest();
     });
     desk.onFocusSearch(() => {
