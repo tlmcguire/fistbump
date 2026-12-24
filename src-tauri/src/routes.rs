@@ -726,7 +726,6 @@ pub fn route_for_channel(
             Some(b) => Ok((Method::POST, "/v1/suggestions/adjacent/mute".into(), Some(b.clone()))),
             None => Err(bad("Invalid mute")),
         },
-        },
         "market:pack" => Ok((Method::GET, "/v1/market/pack".into(), None)),
         "market:occupation" => match as_object(a0) {
             Some(b) => Ok((Method::GET, format!("/v1/market/occupation/{}", b.get("soc").and_then(|v| v.as_str()).unwrap_or("")), None)),
