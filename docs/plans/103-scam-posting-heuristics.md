@@ -1,6 +1,6 @@
 # 103. Scam-posting heuristics
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 103; Go and unit tests, no e2e flow yet)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
