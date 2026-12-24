@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -52,7 +53,25 @@ func checkFields(a *models.Application) error {
 	if a.Notes, err = longText("notes", a.Notes); err != nil {
 		return err
 	}
-	return nil
+	if a.Deadline, err = date("deadline", a.Deadline); err != nil {
+		return err
+	}
+	a.PortalURL, err = portalURL(a.PortalURL)
+	return err
+}
+
+// portalURL trims a portal link and accepts only http and https addresses with a host, since the
+// app opens it in the browser. Blank clears it.
+func portalURL(v *string) (*string, error) {
+	if v == nil || strings.TrimSpace(*v) == "" {
+		return nil, nil
+	}
+	t := strings.TrimSpace(*v)
+	u, err := url.Parse(t)
+	if err != nil || len(t) > 2000 || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil, validationError("portal_url", "portal_url must be a web address starting with http:// or https://")
+	}
+	return &t, nil
 }
 
 // checkRejection validates the item-95 fields of a after a patch was merged onto it. The reason must be in
@@ -255,6 +274,7 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 		fields := map[string]any{
 			"status": &a.Status, "date_applied": &a.DateApplied, "next_step_date": &a.NextStepDate,
 			"notes": &a.Notes, "base_resume_id": &a.BaseResumeID, "tailored_resume_id": &a.TailoredResumeID,
+			"portal_url": &a.PortalURL, "deadline": &a.Deadline,
 			"exported_pdf_path": &a.ExportedPDFPath, "rejection_reason": &a.RejectionReason, "rejection_note": &a.RejectionNote,
 		}
 		for name, raw := range patch {

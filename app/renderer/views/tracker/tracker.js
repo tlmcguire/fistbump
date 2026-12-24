@@ -824,6 +824,21 @@
         }
       };
 
+      //item 127: the portal link and closing date, edited in the row's expanded details
+      const portalFields = a => {
+        const link = el("input", {type: "url", "aria-label": "Portal link", placeholder: "https://"});
+        link.value = a.portal_url || "";
+        link.addEventListener("change", () => {
+          const old = a.portal_url || "";
+          save(a, "portal_url", link.value.trim() || null, () => { link.value = old; }).then(updated => { if (updated) draw(); });
+        });
+        const deadline = dateCell(a, "deadline", "Deadline", "No deadline");
+        return el("div", {class: "prep-toolbar tr3-portal"},
+          el("label", {}, "Portal link ", link),
+          el("span", {}, "Deadline ", deadline.wrap),
+          a.portal_url ? el("button", {type: "button", class: "tr3-mini", onclick: () => window.open(a.portal_url, "_blank")}, "Open portal") : null);
+      };
+
       const resumeLabel = a => {
         if (a.tailored_resume_id) return tailoredNames.get(a.tailored_resume_id) || "Tailored resume";
         if (a.base_resume_id) return versionNames.get(a.base_resume_id) || "Saved version";
@@ -1051,7 +1066,7 @@
       };
 
       const timelineRow = a => el("tr", {class: "tr3-timeline-row", "data-for": String(a.id)},
-        el("td", {colspan: Object.keys(SORTS).length + 4}, window.Journey.card(a, api), timelineBody(a)));
+        el("td", {colspan: Object.keys(SORTS).length + 4}, window.Journey.card(a, api), portalFields(a), timelineBody(a)));
 
       //Rapid edits of the same kind within a minute collapse into one line: the newest detail wins
       //and a count pill shows how many events it stands for. Events arrive oldest first.

@@ -262,6 +262,8 @@ type Application struct {
 	Status                string  `json:"status"` // Saved, Applied, Interviewing, Offered or Rejected
 	DateApplied           *string `json:"date_applied"`
 	NextStepDate          *string `json:"next_step_date"`
+	PortalURL             *string `json:"portal_url"` // http(s) link to the employer's application portal
+	Deadline              *string `json:"deadline"`   // YYYY-MM-DD
 	SubmittedPacketSHA256 *string `json:"submitted_packet_sha256,omitempty"`
 	ExportedPDFPath       *string `json:"exported_pdf_path"`
 	Notes                 *string `json:"notes"`

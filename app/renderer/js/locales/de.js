@@ -1,5 +1,12 @@
 // German. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("de", {
+  "Portal link": "Portal-Link",
+  "Deadline": "Frist",
+  "No deadline": "Keine Frist",
+  "Open portal": "Portal öffnen",
+  "The application deadline has passed": "Die Bewerbungsfrist ist abgelaufen",
+  "The application deadline is today": "Die Bewerbungsfrist endet heute",
+  "Nothing recorded for two weeks. Check in?": "Seit zwei Wochen nichts erfasst. Nachfragen?",
   // LinkedIn data-export import (item 91)
   "Import from LinkedIn": "Von LinkedIn importieren",
   "Bring in the job applications from your LinkedIn data export": "Bewerbungen aus deinem LinkedIn-Datenexport übernehmen",
