@@ -273,6 +273,14 @@ function routeRequest(channel, args) {
     'applications:create': () => ['POST', '/v1/applications', a0],
     'cost:analyze': () => ['POST', '/v1/cost', a0],
     'cost:compare': () => ['POST', '/v1/cost/compare', a0],
+    'item120:run': () => ['POST', '/v1/items/tracker-sheets-import', a0],
+    'adjacent:list': () => ['GET', '/v1/suggestions/adjacent'],
+    'adjacent:mute': () => ['POST', '/v1/suggestions/adjacent/mute', a0],
+    'item99:run': () => ['POST', '/v1/items/motion-coverage', a0],
+    'market:pack': () => ['GET', '/v1/market/pack'],
+    'market:occupation': () => ['GET', `/v1/market/occupation/${encodeURIComponent(a0?.soc || '')}`],
+    'market:signals': () => ['POST', '/v1/market/signals', a0],
+    'market:refresh': () => ['POST', '/v1/market/refresh', a0],
   };
   return map[channel]?.() || null;
 }
@@ -346,6 +354,10 @@ const CLIENT_SHIM = `
     app: { ...group('app', { info: 0, checkForUpdates: 'app:check-updates', showDataFolder: 'app:show-data-folder', openReleases: 'app:open-releases', downloadUpdate: 'app:download-update', cancelUpdate: 'app:cancel-update', openUpdate: 'app:open-update', installUpdate: 'app:install-update' }), onUpdateProgress: () => {}, onOpenSettings: () => {} },
     jobs: group('jobs', { parse: 0, create: 0, list: 0, get: 0, similarApplications: 0, update: 0, delete: 0, deletePreview: 'jobs:delete-preview', batch: 0, compare: 0, analyze: 0, analyzeText: 0, archive: 0, unarchive: 0, trash: 0, restore: 0 }),
     cost: group('cost', { analyze: 0, compare: 0 }),
+    item120: group('item120', { run: 0 }),
+    adjacent: group('adjacent', { list: 0, mute: 0 }),
+    item99: group('item99', { run: 0 }),
+    market: group('market', { pack: 0, occupation: 0, signals: 0, refresh: 0 }),
     models: group('models', { list: 0, get: 0, download: 0, downloadStatus: 0, cancelDownload: 0, delete: 0 }),
     applications: group('applications', { submittedPacket: 0, recordPacket: 0, exportKit: 0, list: 0, create: 0, get: 0, update: 0, delete: 0, bulkStatus: 0, archive: 0, unarchive: 0, bulkArchive: 0, events: 0, journey: 0, stats: 0, goal: 0, emailSuggestion: 0, emailStage: 0, importCSV: 'applications:import' }),
   };
