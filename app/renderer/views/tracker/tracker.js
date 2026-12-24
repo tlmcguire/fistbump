@@ -115,6 +115,17 @@
           draw();
         },
       }, label));
+      //item 118: rows under a heading per role family; the board keeps its stage columns
+      let grouped = window.Prefs?.get("trackerGroup") === "role";
+      const groupButton = el("button", {
+        type: "button", class: "tr3-mini", "aria-pressed": String(grouped),
+        onclick: () => {
+          grouped = !grouped;
+          window.Prefs?.set("trackerGroup", grouped ? "role" : "none");
+          groupButton.setAttribute("aria-pressed", String(grouped));
+          draw();
+        },
+      }, "Group by role");
       let searchTimer = null;
       search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 200); });
 
@@ -773,6 +784,7 @@
           el("div", {class: "jl3-tools"},
             el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "Show"}, scopeButtons),
             el("div", {class: "jl3-view tr3-viewtoggle", role: "radiogroup", "aria-label": "Tracker view"}, viewButtons),
+            groupButton,
             el("div", {class: "tr3-stages", role: "group", "aria-label": "Filter by stage"}, stageChips),
             el("label", {class: "jl3-search"}, icon("search"), search),
             el("button", {type: "button", class: "tr3-tool", title: "Add a job listing from Greenhouse, Lever, Ashby, LinkedIn, Indeed, or any site", onclick: () => window.App.openTab("tab-paste")}, "Add listing"),
@@ -1527,6 +1539,7 @@
         }
         const shown = statuses.size ? rows.filter(a => statuses.has(a.status)) : rows;
         drawBulk();
+        groupButton.hidden = view === "board";
         if (view === "board") bulkBar.hidden = true; //selection belongs to the table
         drawDue(today);
         drawStats();
@@ -1562,7 +1575,14 @@
             else { sortKey = key; sortDir = 1; }
             draw();
           }}, label, el("span", {class: "sort-arrow", "aria-hidden": "true", text: sortKey === key ? (sortDir === 1 ? "\u2191" : "\u2193") : ""})));
-        const body = el("tbody", {}, sorted(shown, today).map(a => row(a, today)));
+        const list = sorted(shown, today);
+        const body = el("tbody", {}, grouped
+          ? window.RoleFamily.group(list).flatMap(([family, items]) => [
+            el("tr", {class: "tr3-group-row"}, el("th", {scope: "colgroup", colspan: Object.keys(SORTS).length + 4},
+              el("span", {text: family}), " ", el("span", {class: "num ink-2", text: String(items.length)}))),
+            ...items.flatMap(a => row(a, today)),
+          ])
+          : list.map(a => row(a, today)));
         fill(table, el("table", {class: "tr3-table"},
           el("thead", {}, el("tr", {}, el("th", {scope: "col"}, all),
             Object.entries(SORTS).map(([key, label]) => head(key, label)),

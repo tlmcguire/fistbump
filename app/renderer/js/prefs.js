@@ -32,6 +32,7 @@ window.Prefs = (() => {
     notifyWeeklyDigest: false, // OS notification when a weekly review has been written (item 97)
     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
     trackerView: "table",    // the Tracker shows a table | board (item 75)
+    trackerGroup: "none",    // the Tracker table is flat (none) or grouped by role family (role), item 118
     agendaSort: "priority",  // the Home agenda: priority (most urgent first) | effort (shortest first), item 58
     quietHours: false,       // hold non-urgent notifications inside a daily window and send one digest after it (item 57)
     quietStart: "22:00",     // HH:MM the quiet window starts
@@ -78,6 +79,7 @@ window.Prefs = (() => {
     themeSchedule: ["off", "times", "system"],
     paper: ["cream", "white", "tinted"],
     trackerView: ["table", "board"],
+    trackerGroup: ["none", "role"],
     calendarView: ["week", "month"],
     calendarTarget: ["ask", "ics", "google", "outlook"],
     weekStart: ["monday", "sunday"],

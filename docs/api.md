@@ -352,7 +352,7 @@ are zero-filled, never skipped. Each bucket carries `applied`, `responded` (reac
 Offered — the current status or a logged move in the activity log), `response_rate`, and
 `rolling_rate`, the mean response rate of the last four weeks that have applications. `by_role`
 groups every application by a deterministic keyword bucket of the job title, checked in order:
-`engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
+`manager` (manager, director, head of; checked first), `engineer` (engineer, engineering, developer, programmer, devops, sre, architect, dev), `designer`
 (designer, design, ux, ui), `analyst` (analyst, analytics), otherwise `other`.
 `by_source` (item 46) groups the same applications by the source of the job they came from —
 Greenhouse, Lever, the web, … — with the same `applications`, `responded` and `response_rate` shape,

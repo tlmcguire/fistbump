@@ -1,6 +1,6 @@
 # 118. Role-family grouping
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 118; grouped in the renderer, not by a ?group= parameter; no e2e flow yet)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
