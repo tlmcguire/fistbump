@@ -229,7 +229,11 @@
       if (!items.length) return;
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      mark(active < 0 ? (step > 0 ? 0 : items.length - 1) : (active + step + items.length) % items.length);
+      mark(active < 0 ? (step > 0 ? 0 : items.length - 1) : window.Keyboard?.step(active, step, items.length));
+    } else if (event.key === "Home") {
+      if (items.length) { event.preventDefault(); mark(0); }
+    } else if (event.key === "End") {
+      if (items.length) { event.preventDefault(); mark(items.length - 1); }
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (!panel.hidden) close(); //first Esc closes the suggestions, a second clears and leaves the box

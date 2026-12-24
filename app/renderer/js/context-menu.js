@@ -5,6 +5,7 @@
 window.ContextMenu = (() => {
   let panel = null;
   let opener = null;
+  let menuLayer = null;
 
   const el = (tag, attrs = {}, text) => {
     const e = document.createElement(tag);
@@ -17,6 +18,7 @@ window.ContextMenu = (() => {
 
   function close(restore = true) {
     if (!panel) return;
+    if (menuLayer) { window.Keyboard?.stack.pop(); menuLayer = null; }
     panel.remove();
     panel = null;
     if (restore && opener && document.contains(opener)) opener.focus?.();
@@ -44,6 +46,7 @@ window.ContextMenu = (() => {
       panel.appendChild(b);
     }
     document.body.appendChild(panel);
+    menuLayer = window.Keyboard?.stack.push(() => close());
     const r = panel.getBoundingClientRect();
     panel.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 6))}px`;
     panel.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 6))}px`;
@@ -56,9 +59,11 @@ window.ContextMenu = (() => {
     if (!panel) return;
     const list = items();
     const at = list.indexOf(document.activeElement);
-    const go = n => { e.preventDefault(); e.stopPropagation(); list[(n + list.length) % list.length]?.focus(); };
-    if (e.key === "ArrowDown") go(at + 1);
-    else if (e.key === "ArrowUp") go(at < 0 ? -1 : at - 1);
+    const go = delta => { e.preventDefault(); e.stopPropagation(); list[window.Keyboard ? window.Keyboard.step(at, delta, list.length) : ((at + delta + list.length) % list.length)]?.focus(); };
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") go(1);
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") go(-1);
+    else if (e.key === "Home") { e.preventDefault(); e.stopPropagation(); list[0]?.focus(); }
+    else if (e.key === "End") { e.preventDefault(); e.stopPropagation(); list[list.length - 1]?.focus(); }
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(-1);
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }

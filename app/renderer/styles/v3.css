@@ -1933,7 +1933,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .jr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 :root .v3 .jr-status { font-size: 12px; color: var(--ink-2); min-width: 4.5em; }
 :root .v3 .jr-scroll { overflow-x: auto; margin-top: 6px; padding-bottom: 4px; }
-:root .v3 .jr-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root .v3 .jr-scroll:focus-visible { outline: var(--focus-ring-width) solid var(--accent); outline-offset: 2px; }
 :root .v3 .jr-svg { display: block; max-width: none; color: var(--ink-2); }
 :root .v3 .jr-rail { stroke: var(--line-strong, var(--ink-2)); stroke-width: 2; }
 :root .v3 .jr-rail.jr-open { stroke-dasharray: 4 5; stroke: var(--ink-2); }
@@ -2540,7 +2540,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .cal3-col.today { background: color-mix(in srgb, var(--mark) 6%, transparent); }
 :root .v3 .cal3-slot { height: 100%; min-height: 0; padding: 0; border: 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 0; background: transparent; cursor: copy; }
 :root .v3 .cal3-slot:hover:not(:disabled) { background: color-mix(in srgb, var(--mark) 14%, transparent); }
-:root .v3 .cal3-slot:focus-visible { outline: 2px solid var(--mark-deep); outline-offset: -2px; }
+:root .v3 .cal3-slot:focus-visible { outline: var(--focus-ring-width) solid var(--mark-deep); outline-offset: -2px; }
 :root .v3 .cal3-busy { position: absolute; left: 3px; right: 3px; z-index: 1; display: flex; align-items: flex-start; padding: 4px 6px; border-radius: var(--radius-tag); pointer-events: none;
   background: color-mix(in srgb, var(--ink) 8%, transparent); outline: 1.5px dashed var(--rule); outline-offset: -1.5px; color: var(--ink-2); font-size: var(--fs-micro); font-weight: 650; }
 :root .v3 .cal3-plan { position: absolute; left: 4px; right: 4px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; height: auto; min-height: 0; padding: 5px 8px; overflow: hidden;
@@ -2863,7 +2863,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
   color: var(--text); font-size: 12.5px; font-weight: 600; transition: background 120ms, color 120ms;
 }
 .menustrip > button:hover, .menustrip > button[aria-expanded="true"] { background: color-mix(in oklab, var(--text) 14%, transparent); color: var(--text); }
-.menustrip > button:focus-visible, .menustrip-panel button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.menustrip > button:focus-visible, .menustrip-panel button:focus-visible { outline: var(--focus-ring-width) solid var(--text); outline-offset: -2px; }
 .menustrip-panel button:focus-visible { outline-color: var(--paper); }
 .menustrip-panel {
   position: fixed; z-index: 300; min-width: 232px; padding: 5px; display: flex; flex-direction: column;
@@ -3162,7 +3162,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 .jl3-compare:disabled { opacity: 0.55; cursor: not-allowed; }
 /* Item 80: the shortcuts button sits quietly beside the count; the shortcuts list takes focus when it opens. */
 :root .v3 .t3-keys-btn { min-height: 28px; padding: 2px 8px; font-size: 12.5px; }
-:root .v3 .t3-help:focus-visible, :root .v3 .t3-note:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+:root .v3 .t3-help:focus-visible, :root .v3 .t3-note:focus-visible { outline: var(--focus-ring-width) solid var(--accent-hover); outline-offset: 2px; }
 /* Settings > Notifications routing (item 81): one row per kind of notification */
 .notify-routing { width: 100%; border-collapse: collapse; font-size: 0.92em; }
 .notify-routing th, .notify-routing td { padding: 6px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25)); }

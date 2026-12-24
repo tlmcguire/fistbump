@@ -1,6 +1,6 @@
 # 98. Keyboard-depth audit
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 98; Keyboard.step/stack, context-menu Home/End and Left/Right, omnibox Home/End, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

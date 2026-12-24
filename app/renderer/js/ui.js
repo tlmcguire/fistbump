@@ -187,8 +187,15 @@ window.UI = (() => {
   //Counts a number up to its value (progress, scores). Plain text under reduced motion. With a key, the last value
   //shown under that key is remembered, so a redraw counts on from it instead of from zero and an unchanged number
   //stays still. suffix is appended to every frame ("%").
+  //The displayed value at progress t (0..1). With overshoot the number passes
+  //slightly above its target mid-flight and settles back onto it (item 99).
+  const countValue = (from, value, t, overshoot = false) => {
+    const eased = 1 - Math.pow(1 - t, 3);
+    const lift = overshoot ? 1 + 0.08 * Math.sin(Math.PI * t) : 1;
+    return Math.round(from + (value - from) * eased * lift);
+  };
   const counted = new Map();
-  const countTo = (node, value, ms = 500, key = null, suffix = "") => {
+  const countTo = (node, value, ms = 500, key = null, suffix = "", overshoot = false) => {
     const from = key && counted.has(key) ? counted.get(key) : Number(node.dataset.value || 0);
     if (key) counted.set(key, value);
     node.dataset.value = String(value);
@@ -196,13 +203,13 @@ window.UI = (() => {
     const start = performance.now();
     const tick = now => {
       const t = Math.min(1, (now - start) / ms);
-      node.textContent = `${Math.round(from + (value - from) * (1 - Math.pow(1 - t, 3)))}${suffix}`;
+      node.textContent = `${countValue(from, value, t, overshoot)}${suffix}`;
       if (t < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   };
   //A stat: the node, counted to its value. Used where a number is built into the page.
-  const stat = (node, value, key, suffix = "") => { countTo(node, value, 450, key, suffix); return node; };
+  const stat = (node, value, key, suffix = "", overshoot = false) => { countTo(node, value, 450, key, suffix, overshoot); return node; };
 
   //Runs a change that redraws much of the window as a view transition: the old picture fades out as the new
   //one comes in. type picks the style in motion.css.
@@ -325,5 +332,5 @@ window.UI = (() => {
     return {dismiss};
   };
 
-  return {motion, announce, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, answerAt, milestone, moment, undoable};
+  return {motion, announce, transition, make, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, countTo, stat, countValue, answerAt, milestone, moment, undoable};
 })();
