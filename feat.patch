@@ -1,0 +1,321 @@
+diff --git a/app/renderer/index.html b/app/renderer/index.html
+index 2c001e1..c22f765 100644
+--- a/app/renderer/index.html
++++ b/app/renderer/index.html
+@@ -551,7 +551,7 @@
+                                 <div class="setting">
+                                     <div class="setting-text">
+                                         <label for="pref-sound-cues-fine">Sounds for small actions</label>
+-                                        <p>A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.</p>
++                                        <p>A quieter tick when you accept or reject a suggestion, save a job, copy text, flip a switch, undo, or open the command palette. Needs Sound cues on.</p>
+                                     </div>
+                                     <input id="pref-sound-cues-fine" type="checkbox" class="switch" role="switch">
+                                 </div>
+@@ -1145,6 +1145,14 @@
+                                     </div>
+                                     <input id="pref-notify-due" type="checkbox" class="switch" role="switch">
+                                 </div>
++                                <div class="setting">
++                                    <div class="setting-text">
++                                        <label for="pref-notify-stalled">Notify me about stalled applications</label>
++                                        <p>One notice when Applied or Interviewing applications have not changed for a while. Nothing leaves this computer.</p>
++                                        <label>Days without a change <input id="pref-stalled-days" type="number" min="1" max="365" step="1"></label>
++                                    </div>
++                                    <input id="pref-notify-stalled" type="checkbox" class="switch" role="switch">
++                                </div>
+                                 <div class="setting">
+                                     <div class="setting-text">
+                                         <label for="pref-notify-new-matches">Notify me when scheduled searches find new roles</label>
+@@ -1498,6 +1506,7 @@
+         <script src="views/settings/plugins.js" defer></script>
+         <script src="js/app.js" defer></script>
+         <script src="js/notify-routing.js" defer></script>
++        <script src="js/stalled.js" defer></script>
+         <script src="js/desktop.js" defer></script>
+         <script src="js/adjacent.js" defer></script>
+         <script src="js/market.js" defer></script>
+diff --git a/app/renderer/js/commands.js b/app/renderer/js/commands.js
+index 3aa57eb..e65bd4f 100644
+--- a/app/renderer/js/commands.js
++++ b/app/renderer/js/commands.js
+@@ -87,6 +87,7 @@ window.Commands = (() => {
+       input.value = "";
+       draw();
+       dialog.showModal();
++      window.Sound?.cue("palette");
+       const [saved, enabled] = await Promise.allSettled([
+         window.FistBumpAPI.savedSearches.list(),
+         window.PluginSettings.loadCommands(),
+diff --git a/app/renderer/js/desktop.js b/app/renderer/js/desktop.js
+index d9477b3..a69ecfc 100644
+--- a/app/renderer/js/desktop.js
++++ b/app/renderer/js/desktop.js
+@@ -108,6 +108,21 @@
+     if (note) await desk.notify(note.title, note.body).catch(() => {});
+   }
+ 
++  const STALLED_KEY = "fistbump.notified-stalled"; //application id to the updated_at it was said for
++  async function sayStalled() {
++    if (!window.Prefs.get("notifyStalled")) return;
++    const apps = await api().applications.list({}).catch(() => []);
++    const days = window.Prefs.get("stalledDays");
++    let said = {};
++    try { said = JSON.parse(localStorage.getItem(STALLED_KEY)) || {}; } catch {}
++    const fresh = window.Stalled.unsaid(window.Stalled.find(apps, Date.now(), days), said);
++    if (!fresh.length) return;
++    const note = window.Stalled.message(fresh, days);
++    await route("stalled", note.title, note.body);
++    for (const a of fresh) said[a.id] = a.updated_at;
++    try { localStorage.setItem(STALLED_KEY, JSON.stringify(said)); } catch {}
++  }
++
+   let syncing = null;
+   let syncAgain = false;
+   async function sync() {
+@@ -137,6 +152,7 @@
+         }
+         saveNotified(done);
+       }
++      await sayStalled();
+     })().finally(() => {
+       syncing = null;
+       if (syncAgain) {
+@@ -221,7 +237,7 @@
+     window.addEventListener("fistbump:applications", () => sync());
+     window.Prefs.onChange(key => {
+       if (key === "globalShortcut") applyShortcut();
+-      if (["menuBarItem", "notifyDue", "keepSearchesRunning"].includes(key)) sync();
++      if (["menuBarItem", "notifyDue", "keepSearchesRunning", "notifyStalled", "stalledDays"].includes(key)) sync();
+       if (["quietHours", "quietStart", "quietEnd"].includes(key)) flushDigest();
+     });
+     desk.onFocusSearch(() => {
+diff --git a/app/renderer/js/locales/de.js b/app/renderer/js/locales/de.js
+index 8c61bb5..c8466f3 100644
+--- a/app/renderer/js/locales/de.js
++++ b/app/renderer/js/locales/de.js
+@@ -984,7 +984,11 @@ window.I18n.add("de", {
+   "Close comparison": "Vergleich schließen",
+   "Draft, still being written": "Entwurf, wird noch geschrieben",
+   "Sounds for small actions": "Töne für kleine Aktionen",
+-  "A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.": "Ein leiseres Ticken, wenn du einen Vorschlag annimmst oder ablehnst, eine Stelle speicherst oder Text kopierst. Erfordert eingeschaltete Klangsignale.",
++  "Notify me about stalled applications": "Über stockende Bewerbungen benachrichtigen",
++  "One notice when Applied or Interviewing applications have not changed for a while. Nothing leaves this computer.": "Ein Hinweis, wenn sich gesendete Bewerbungen oder solche im Gespräch eine Weile nicht geändert haben. Nichts verlässt diesen Computer.",
++  "Days without a change": "Tage ohne Änderung",
++  "Stalled applications": "Stockende Bewerbungen",
++  "A quieter tick when you accept or reject a suggestion, save a job, copy text, flip a switch, undo, or open the command palette. Needs Sound cues on.": "Ein leiseres Ticken, wenn du einen Vorschlag annimmst oder ablehnst, eine Stelle speicherst, Text kopierst, einen Schalter umlegst, etwas rückgängig machst oder die Befehlspalette öffnest. Erfordert eingeschaltete Klangsignale.",
+   "Finish the import first: Apply or Discard it. A saved version is a snapshot of your master resume, and the import is not in it yet.": "Beende zuerst den Import: Übernehmen oder Verwerfen. Eine gespeicherte Version ist ein Abbild deines Hauptlebenslaufs, und der Import ist darin noch nicht enthalten.",
+   "A version is a snapshot of your master resume when you saved it. Edit the master resume, then save another version to see what changed.": "Eine Version ist ein Abbild deines Hauptlebenslaufs zum Zeitpunkt des Speicherns. Bearbeite den Hauptlebenslauf und speichere dann eine weitere Version, um die Änderungen zu sehen.",
+   "Your progress": "Dein Fortschritt",
+diff --git a/app/renderer/js/locales/es.js b/app/renderer/js/locales/es.js
+index dab38bd..e1936eb 100644
+--- a/app/renderer/js/locales/es.js
++++ b/app/renderer/js/locales/es.js
+@@ -992,7 +992,11 @@ window.I18n.add("es", {
+   "Close comparison": "Cerrar comparación",
+   "Draft, still being written": "Borrador, aún se está escribiendo",
+   "Sounds for small actions": "Sonidos para acciones pequeñas",
+-  "A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.": "Un tic más suave al aceptar o rechazar una sugerencia, guardar un empleo o copiar texto. Requiere activar los avisos sonoros.",
++  "Notify me about stalled applications": "Avisarme de candidaturas estancadas",
++  "One notice when Applied or Interviewing applications have not changed for a while. Nothing leaves this computer.": "Un solo aviso cuando las candidaturas enviadas o en entrevistas llevan un tiempo sin cambios. Nada sale de este equipo.",
++  "Days without a change": "Días sin cambios",
++  "Stalled applications": "Candidaturas estancadas",
++  "A quieter tick when you accept or reject a suggestion, save a job, copy text, flip a switch, undo, or open the command palette. Needs Sound cues on.": "Un tic más suave al aceptar o rechazar una sugerencia, guardar un empleo, copiar texto, cambiar un interruptor, deshacer o abrir la paleta de comandos. Requiere las señales sonoras activadas.",
+   "Finish the import first: Apply or Discard it. A saved version is a snapshot of your master resume, and the import is not in it yet.": "Termina primero la importación: aplícala o descártala. Una versión guardada es una copia de tu currículum principal, y la importación aún no está en él.",
+   "A version is a snapshot of your master resume when you saved it. Edit the master resume, then save another version to see what changed.": "Una versión es una copia de tu currículum principal en el momento de guardarla. Edita el currículum principal y guarda otra versión para ver qué cambió.",
+   "Your progress": "Tu progreso",
+diff --git a/app/renderer/js/locales/fr.js b/app/renderer/js/locales/fr.js
+index 000a73f..78d59e5 100644
+--- a/app/renderer/js/locales/fr.js
++++ b/app/renderer/js/locales/fr.js
+@@ -984,7 +984,11 @@ window.I18n.add("fr", {
+   "Close comparison": "Fermer la comparaison",
+   "Draft, still being written": "Brouillon, encore en cours d’écriture",
+   "Sounds for small actions": "Sons pour les petites actions",
+-  "A quieter tick when you accept or reject a suggestion, save a job, or copy text. Needs Sound cues on.": "Un tic plus discret quand vous acceptez ou rejetez une suggestion, enregistrez une offre ou copiez du texte. Nécessite les signaux sonores activés.",
++  "Notify me about stalled applications": "Me signaler les candidatures au point mort",
++  "One notice when Applied or Interviewing applications have not changed for a while. Nothing leaves this computer.": "Une seule alerte quand des candidatures envoyées ou en entretien n’ont pas changé depuis un moment. Rien ne quitte cet ordinateur.",
++  "Days without a change": "Jours sans changement",
++  "Stalled applications": "Candidatures au point mort",
++  "A quieter tick when you accept or reject a suggestion, save a job, copy text, flip a switch, undo, or open the command palette. Needs Sound cues on.": "Un tic plus discret quand vous acceptez ou refusez une suggestion, enregistrez une offre, copiez du texte, actionnez un interrupteur, annulez ou ouvrez la palette de commandes. Nécessite les signaux sonores.",
+   "Finish the import first: Apply or Discard it. A saved version is a snapshot of your master resume, and the import is not in it yet.": "Terminez d’abord l’import : appliquez-le ou abandonnez-le. Une version enregistrée est une copie de votre CV principal, et l’import n’y figure pas encore.",
+   "A version is a snapshot of your master resume when you saved it. Edit the master resume, then save another version to see what changed.": "Une version est une copie de votre CV principal au moment de l’enregistrement. Modifiez le CV principal, puis enregistrez une autre version pour voir ce qui a changé.",
+   "Your progress": "Votre progression",
+diff --git a/app/renderer/js/notify-routing.js b/app/renderer/js/notify-routing.js
+index 4096fb9..a26b224 100644
+--- a/app/renderer/js/notify-routing.js
++++ b/app/renderer/js/notify-routing.js
+@@ -9,6 +9,7 @@ window.NotifyRouting = (() => {
+   const KINDS = [
+     {id: "follow-up-due", label: "Follow-ups due", pref: "notifyDue"},
+     {id: "interview", label: "Interviews today or tomorrow", pref: "notifyDue"},
++    {id: "stalled", label: "Stalled applications", pref: "notifyStalled"},
+     {id: "new-matches", label: "New roles from scheduled searches", pref: "notifyNewMatches"},
+     {id: "model-download", label: "Model downloads finished", pref: "notifyDownloadFinished"},
+     {id: "agent-approvals", label: "Agent approvals waiting", pref: "notifyAgentApprovals"},
+diff --git a/app/renderer/js/prefs.js b/app/renderer/js/prefs.js
+index 3582e2f..d6c658e 100644
+--- a/app/renderer/js/prefs.js
++++ b/app/renderer/js/prefs.js
+@@ -26,6 +26,8 @@ window.Prefs = (() => {
+     menuBarItem: false,      // a menu-bar (tray) item that shows what is due
+     notifyAgentApprovals: false, // generic notifications for pending agent proposals
+     notifyDue: false,        // notifications for follow-ups due and interviews coming up
++    notifyStalled: false,    // one notice when applications stop moving (item 105)
++    stalledDays: 21,         // days without a change before an application counts as stalled
+     notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
+     notifyWeeklyDigest: false, // OS notification when a weekly review has been written (item 97)
+     notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
+diff --git a/app/renderer/js/sound.js b/app/renderer/js/sound.js
+index fe209d7..4f7718a 100644
+--- a/app/renderer/js/sound.js
++++ b/app/renderer/js/sound.js
+@@ -14,9 +14,12 @@ window.Sound = (() => {
+     saved: [[659.25, 0, 0.07], [783.99, 0.06, 0.1]],
+     rejected: [[392, 0, 0.09]],                                           //lower and shorter than an accept
+     alert: [[659.25, 0, 0.12], [523.25, 0.1, 0.2]],                       //a notification's own sound (item 81), chosen per kind
++    toggle: [[740, 0, 0.05]],                                             //a switch was flipped
++    undo: [[587.33, 0, 0.06], [440, 0.05, 0.08]],                         //a small step back down
++    palette: [[987.77, 0, 0.05]],                                         //the command palette opened
+   };
+   //cues that need the second switch, "Sounds for small actions"
+-  const FINE = new Set(["tick", "saved", "rejected"]);
++  const FINE = new Set(["tick", "saved", "rejected", "toggle", "undo", "palette"]);
+   const LEVEL = {fine: 0.035, normal: 0.06};
+   let ctx = null;
+   const enabled = () => window.Prefs?.get?.("soundCues") === true && !document.documentElement.classList.contains("reduce-motion");
+@@ -55,5 +58,10 @@ window.Sound = (() => {
+       return true;
+     } catch { return false; }
+   };
++  //Every switch the person flips. The two sound switches play their own samples in Settings.
++  document.addEventListener?.("change", event => {
++    const el = event.target;
++    if (event.isTrusted && el?.getAttribute?.("role") === "switch" && !String(el.id).startsWith("pref-sound-cues")) cue("toggle");
++  });
+   return {cue, enabled, allowed, register, CUES};
+ })();
+diff --git a/app/renderer/js/stalled.js b/app/renderer/js/stalled.js
+new file mode 100644
+index 0000000..11a1a6d
+--- /dev/null
++++ b/app/renderer/js/stalled.js
+@@ -0,0 +1,31 @@
++// Stalled applications (item 105): Applied or Interviewing, unchanged for a number of days, with no step planned.
++// Pure functions; desktop.js sends the notification.
++window.Stalled = (() => {
++  const DAY = 86400000;
++  const DEFAULT_DAYS = 21;
++  const threshold = value => {
++    const n = Math.floor(Number(value));
++    return n >= 1 && n <= 365 ? n : DEFAULT_DAYS;
++  };
++  //stored times are UTC, as "2026-01-05 10:00:00" or RFC 3339
++  const parse = text => {
++    const iso = String(text || "").replace(" ", "T");
++    return Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`);
++  };
++  const find = (apps, now = Date.now(), days = DEFAULT_DAYS) => {
++    const today = new Date(now).toLocaleDateString("en-CA"); //YYYY-MM-DD on this computer's clock
++    return (apps || []).filter(a => (a.status === "Applied" || a.status === "Interviewing") && !a.archived_at &&
++      !(a.next_step_date && a.next_step_date >= today) && now - parse(a.updated_at) >= threshold(days) * DAY);
++  };
++  //what has not been said yet: each application once, until it changes and stalls again
++  const unsaid = (stalled, said) => stalled.filter(a => said[a.id] !== a.updated_at);
++  const message = (list, days) => {
++    const names = list.slice(0, 3).map(a => [a.position_title, a.company_name].filter(Boolean).join(" at ") || "A job");
++    if (list.length > 3) names.push(`${list.length - 3} more`);
++    return {
++      title: `${list.length === 1 ? "1 application" : `${list.length} applications`} stuck ${threshold(days)}+ days`,
++      body: names.join(", "),
++    };
++  };
++  return {find, unsaid, message, threshold, DEFAULT_DAYS};
++})();
+diff --git a/app/renderer/js/ui.js b/app/renderer/js/ui.js
+index ffe42f2..4d78d66 100644
+--- a/app/renderer/js/ui.js
++++ b/app/renderer/js/ui.js
+@@ -309,6 +309,7 @@ window.UI = (() => {
+       clearTimeout(timer);
+       try {
+         await undo?.();
++        window.Sound?.cue("undo");
+         dismiss();
+       } catch (error) {
+         node.firstChild.textContent = error?.message || "Could not undo that.";
+diff --git a/app/renderer/views/settings/settings.js b/app/renderer/views/settings/settings.js
+index 4d06aa8..75bd63f 100644
+--- a/app/renderer/views/settings/settings.js
++++ b/app/renderer/views/settings/settings.js
+@@ -481,6 +481,8 @@ window.Settings = {
+     bind("pref-menu-bar", "menuBarItem", ...checked);
+     bind("pref-keep-searches", "keepSearchesRunning", ...checked);
+     bind("pref-notify-due", "notifyDue", ...checked);
++    bind("pref-notify-stalled", "notifyStalled", ...checked);
++    bind("pref-stalled-days", "stalledDays", control => window.Stalled.threshold(control.value));
+     bind("pref-notify-agent-approvals", "notifyAgentApprovals", ...checked);
+     bind("pref-notify-new-matches", "notifyNewMatches", ...checked);
+     bind("pref-notify-download", "notifyDownloadFinished", ...checked);
+diff --git a/app/tests/stalled.test.js b/app/tests/stalled.test.js
+new file mode 100644
+index 0000000..e05146a
+--- /dev/null
++++ b/app/tests/stalled.test.js
+@@ -0,0 +1,33 @@
++const test = require('node:test');
++const assert = require('node:assert');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++
++const window = {};
++vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../renderer/js/stalled.js'), 'utf8'), {window});
++const {Stalled} = window;
++const now = Date.parse('2026-03-01T12:00:00Z');
++const app = (id, extra = {}) => ({id, status: 'Applied', updated_at: '2026-02-01 12:00:00', position_title: 'Dev', company_name: `Co${id}`, ...extra});
++const ids = list => Array.from(list, a => a.id);
++
++test('stalled: only open applications past the threshold with no step ahead', () => {
++  const apps = [app(1), app(2, {status: 'Saved'}), app(3, {status: 'Rejected'}), app(4, {archived_at: '2026-02-02'}),
++    app(5, {updated_at: '2026-02-20T12:00:00Z'}), app(6, {next_step_date: '2026-03-10'}),
++    app(7, {status: 'Interviewing', next_step_date: '2026-02-10'})];
++  assert.deepEqual(ids(Stalled.find(apps, now, 21)), [1, 7]);
++  assert.deepEqual(ids(Stalled.find(apps, now, 5)), [1, 5, 7]);
++  assert.deepEqual(ids(Stalled.find(apps, now, 'junk')), [1, 7]);
++});
++
++test('stalled: each application is said once until it changes', () => {
++  const list = [app(1), app(2)];
++  assert.deepEqual(ids(Stalled.unsaid(list, {1: '2026-02-01 12:00:00'})), [2]);
++  assert.deepEqual(ids(Stalled.unsaid(list, {1: '2026-01-01 12:00:00', 2: '2026-02-01 12:00:00'})), [1]);
++});
++
++test('stalled: one message for the whole group', () => {
++  const m = Stalled.message([app(1), app(2), app(3), app(4)], 21);
++  assert.equal(m.title, '4 applications stuck 21+ days');
++  assert.equal(m.body, 'Dev at Co1, Dev at Co2, Dev at Co3, 1 more');
++});
+diff --git a/docs/plans/100-sound-cues.md b/docs/plans/100-sound-cues.md
+index 3f5d96f..b36eaf4 100644
+--- a/docs/plans/100-sound-cues.md
++++ b/docs/plans/100-sound-cues.md
+@@ -1,6 +1,6 @@
+ # 100. Sound-cue expansion
+ 
+-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
++**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 100; unit tests, no e2e flow yet)
+ **Depends on:** the shipped foundations named in Current state.
+ 
+ ## Goal
+diff --git a/docs/plans/105-stalled-application-alerts.md b/docs/plans/105-stalled-application-alerts.md
+index dfae005..b8858c6 100644
+--- a/docs/plans/105-stalled-application-alerts.md
++++ b/docs/plans/105-stalled-application-alerts.md
+@@ -1,6 +1,6 @@
+ # 105. Stalled-application alerts
+ 
+-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
++**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 105; unit tests, no e2e flow yet)
+ **Depends on:** the shipped foundations named in Current state.
+ 
+ ## Goal
