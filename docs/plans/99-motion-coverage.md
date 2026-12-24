@@ -1,6 +1,6 @@
 # 99. Motion coverage verification
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 99)
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
@@ -22,16 +22,16 @@ Out:
 
 ## Phases & tasks
 ### Phase 1 — Core
-- [x] Implement the scope above on the shipped foundations.
-- [x] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
+- [ ] Implement the scope above on the shipped foundations.
+- [ ] Go tests (backend) and `app/tests` (renderer) covering the acceptance criteria.
 
 ### Phase 2 — Surface + polish
-- [x] Wire the renderer surface and i18n (de/fr/es) for new strings.
-- [x] e2e test for the main user flow.
+- [ ] Wire the renderer surface and i18n (de/fr/es) for new strings.
+- [ ] e2e test for the main user flow.
 
 ## API / schema changes
 - None (renderer only).
 
 ## Acceptance criteria
-- [x] Every stat uses countTo or a documented exception; reduced motion disables overshoot and highlights; no layout shift from motion.
-- [x] `go test ./...`, `npm test` pass; e2e covers the main flow.
+- [ ] Every stat uses countTo or a documented exception; reduced motion disables overshoot and highlights; no layout shift from motion.
+- [ ] `go test ./...`, `npm test` pass; e2e covers the main flow.

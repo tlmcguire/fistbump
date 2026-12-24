@@ -1,7 +1,6 @@
 # 42. Adjacent-demand recommendations
 
-**Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** M · **Status:** Shipped (item 42, PR #164, open)
-**Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** M · **Status:** Shipped (item 42, feat/adjacent-demand)
+**Wave:** 2 · **Phase:** K — Market Intelligence (later) · **Effort:** M · **Status:** Shipped (item 42, PR #164)
 **Depends on:** [41](41-market-intelligence-signals.md) — the data pack, occupation mapping, and demand signals. Personal demand trends (items 26/37) inform the signal without the pack.
 
 ## Goal
