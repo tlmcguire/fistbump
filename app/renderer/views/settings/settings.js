@@ -426,6 +426,7 @@ window.Settings = {
       $("pref-text-size").addEventListener("change", pct);
     }
     bind("pref-reduce-motion", "reduceMotion");
+    bind("pref-pico-chat", "picoChat");
     bind("pref-sound-cues", "soundCues", ...checked);
     $("pref-sound-cues")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("done"); }); //a sample, so the choice is heard
     bind("pref-sound-cues-fine", "soundCuesFine", ...checked);

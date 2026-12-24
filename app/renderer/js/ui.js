@@ -255,6 +255,7 @@ window.UI = (() => {
   //the same action goes by quietly. {pose, title, text, action, onAction}; answers whether it was shown.
   const MILESTONES_KEY = "fistbump.milestones";
   const milestone = (id, {pose, title, text, action = "", onAction = null}) => {
+    if (window.Prefs?.get?.("picoChat") === "quiet") return false; //not recorded, so it can still be said later
     let done = [];
     try { done = JSON.parse(localStorage.getItem(MILESTONES_KEY) || "[]"); } catch {}
     if (!Array.isArray(done) || done.includes(id) || document.querySelector(".milestone")) return false;

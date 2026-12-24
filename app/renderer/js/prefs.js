@@ -47,6 +47,7 @@ window.Prefs = (() => {
     language: "system",      // system | en | es | fr | de
     textSize: "default",     // small | default | large | larger
     reduceMotion: desktopOs() ? "off" : "system",  // system | on (no motion) | gentle (short fades only) | off (full motion)
+    picoChat: "standard",    // how much Pico speaks: quiet | standard | lively (item 134)
     soundCues: false,        // soft tones for milestones; off unless turned on
     soundCuesFine: false,    // also a quieter tick for small actions (accept, reject, copy, save); off unless turned on
     highContrast: false,
