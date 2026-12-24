@@ -1609,4 +1609,11 @@ window.I18n.add("de", {
   "Could not compare these jobs.": "Diese Jobs konnten nicht verglichen werden.",
   "Loading…": "Wird geladen…",
   "Untitled job": "Job ohne Titel",
+  "Portal link": "Portal-Link",
+  "Deadline": "Frist",
+  "No deadline": "Keine Frist",
+  "Open portal": "Portal öffnen",
+  "The application deadline has passed": "Die Bewerbungsfrist ist abgelaufen",
+  "The application deadline is today": "Die Bewerbungsfrist endet heute",
+  "Nothing recorded for two weeks. Check in?": "Seit zwei Wochen nichts erfasst. Nachfragen?",
 });

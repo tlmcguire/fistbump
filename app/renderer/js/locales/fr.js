@@ -1609,4 +1609,11 @@ window.I18n.add("fr", {
   "Could not compare these jobs.": "Impossible de comparer ces offres.",
   "Loading…": "Chargement…",
   "Untitled job": "Offre sans titre",
+  "Portal link": "Lien du portail",
+  "Deadline": "Date limite",
+  "No deadline": "Aucune date limite",
+  "Open portal": "Ouvrir le portail",
+  "The application deadline has passed": "La date limite de candidature est passée",
+  "The application deadline is today": "La date limite de candidature est aujourd'hui",
+  "Nothing recorded for two weeks. Check in?": "Rien d'enregistré depuis deux semaines. Une relance ?",
 });

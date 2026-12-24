@@ -1617,4 +1617,11 @@ window.I18n.add("es", {
   "Could not compare these jobs.": "No se pudieron comparar estos empleos.",
   "Loading…": "Cargando…",
   "Untitled job": "Empleo sin título",
+  "Portal link": "Enlace del portal",
+  "Deadline": "Fecha límite",
+  "No deadline": "Sin fecha límite",
+  "Open portal": "Abrir portal",
+  "The application deadline has passed": "El plazo de la solicitud ha terminado",
+  "The application deadline is today": "El plazo de la solicitud es hoy",
+  "Nothing recorded for two weeks. Check in?": "Nada registrado en dos semanas. ¿Haces seguimiento?",
 });
