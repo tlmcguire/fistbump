@@ -720,6 +720,11 @@ pub fn route_for_channel(
         "item99:run" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/items/motion-coverage".into(), Some(b.clone()))),
             None => Err(bad("Invalid item 99")),
+        }
+        "adjacent:list" => Ok((Method::GET, "/v1/suggestions/adjacent".into(), None)),
+        "adjacent:mute" => match as_object(a0) {
+            Some(b) => Ok((Method::POST, "/v1/suggestions/adjacent/mute".into(), Some(b.clone()))),
+            None => Err(bad("Invalid mute")),
         },
         "market:pack" => Ok((Method::GET, "/v1/market/pack".into(), None)),
         "market:occupation" => match as_object(a0) {
