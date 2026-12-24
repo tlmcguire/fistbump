@@ -9,14 +9,16 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-23. `main` ends at migration 046.
 
-Open feature PRs (all based on `main`, none stacked):
+All open PRs are based on `main`, none stacked. #164–#202 conflict with `main` and need it merged in first.
 
-- #203 (e2e harness fix for #163): no migration. Merge first; `main` fails End-to-end without it.
-- #163 (item 41, market intelligence): no migration. Merged.
-- #164 (item 42, adjacent-demand): adds migration 047 (`suggestion_mutes`). Merge after #203; it has conflicts to resolve and needs `adjacent:*` entries in `e2e/harness.js`.
-- #165 (item 43, titlebar verification): no migration. Merge at any point.
+1. #203 (e2e harness fix for #163): no migration. `main` fails End-to-end without it.
+2. #204 (omnibox Escape fix): no migration. Update from `main` after #203.
+3. #164 (item 42): migration 047.
+4. #165 (item 43): no migration.
+5. In this order, because a lower-numbered migration merged later is skipped on existing databases: #175 (048), #200 (049), #177 (050), #191 (051), #193 (052), #194 (053).
+6. No migration, one at a time: #166, #168–#174, #176, #178–#190, #192, #195–#199, #201, #202.
 
-#105 (public ATS board discovery refresh) is merged. The next migration after 047 is 048.
+Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration after 053 is 054.
 
 ## Top priority — next up
 Plan: [plans/65-salary-breakdown-sankey.md](plans/65-salary-breakdown-sankey.md) · tracker slot: [wave overview](plans/wave-overview.md).
