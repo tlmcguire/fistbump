@@ -15,7 +15,7 @@ func liveCounts(t *testing.T, s *Server) map[string]int {
 	out := map[string]int{}
 	for _, table := range exportTables {
 		var n int
-		if err := s.db.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&n); err != nil {
+		if err := s.db.QueryRow(`SELECT COUNT(*) FROM "` + table + `"`).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		out[table] = n
