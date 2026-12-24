@@ -190,7 +190,8 @@
   input.addEventListener("focus", async () => {
     draw();
     await Promise.all([loadSaved(), loadIdeas()]);
-    if (document.activeElement === input) draw();
+    //not if Esc closed the panel while these loaded: redrawing would open it again
+    if (document.activeElement === input && !panel.hidden) draw();
   });
   input.addEventListener("input", draw);
   input.addEventListener("blur", close);
