@@ -1,0 +1,593 @@
+{
+ "version": "2026.12",
+ "generated": "2026-12-23",
+ "sources": {
+  "O*NET": "CC-BY 4.0, DOL",
+  "BLS OEWS": "May 2024",
+  "BLS CES": "2026",
+  "BLS JOLTS": "2026",
+  "Indeed Hiring Lab": "CC-BY 4.0",
+  "DOL OFLC H-1B": "FY2025"
+ },
+ "occupations": [
+  {
+   "soc": "15-1252",
+   "title": "Software Developers",
+   "family": "technology",
+   "titles": [
+    "software developer",
+    "software engineer",
+    "backend engineer",
+    "frontend engineer",
+    "full-stack developer",
+    "full stack developer",
+    "programmer"
+   ],
+   "skills": [
+    "go",
+    "python",
+    "rust",
+    "javascript",
+    "typescript",
+    "java",
+    "kubernetes",
+    "docker"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 135000,
+     "p10": 83700,
+     "p90": 209250,
+     "yoy": 0.04,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 159300,
+     "New York": 151200,
+     "Austin": 141750
+    }
+   },
+   "growth": 0.25,
+   "sector": "Information",
+   "h1b_median": 140000,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "15-2051",
+   "title": "Data Scientists",
+   "family": "technology",
+   "titles": [
+    "data scientist",
+    "machine learning engineer",
+    "ml engineer",
+    "data analyst"
+   ],
+   "skills": [
+    "python",
+    "sql",
+    "pandas",
+    "machine learning",
+    "statistics"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 118000,
+     "p10": 73160,
+     "p90": 182900,
+     "yoy": 0.05,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 139240,
+     "New York": 132160,
+     "Austin": 123900
+    }
+   },
+   "growth": 0.36,
+   "sector": "Information",
+   "h1b_median": 125000,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "15-1244",
+   "title": "Network and Computer Systems Administrators",
+   "family": "technology",
+   "titles": [
+    "sysadmin",
+    "systems administrator",
+    "devops engineer",
+    "sre"
+   ],
+   "skills": [
+    "linux",
+    "kubernetes",
+    "docker",
+    "terraform",
+    "bash"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 98000,
+     "p10": 60760,
+     "p90": 151900,
+     "yoy": 0.03,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 115640,
+     "New York": 109760,
+     "Austin": 102900
+    }
+   },
+   "growth": 0.08,
+   "sector": "Information",
+   "h1b_median": 102000,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "25-2021",
+   "title": "Elementary School Teachers",
+   "family": "education",
+   "titles": [
+    "elementary school teacher",
+    "teacher",
+    "educator"
+   ],
+   "skills": [
+    "curriculum",
+    "classroom",
+    "pbl"
+   ],
+   "seasonality": {
+    "peak_months": [
+     5,
+     6,
+     7,
+     8
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 62000,
+     "p10": 38440,
+     "p90": 96100,
+     "yoy": 0.02,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 73160,
+     "New York": 69440,
+     "Austin": 65100
+    }
+   },
+   "growth": 0.03,
+   "sector": "Education and health services",
+   "h1b_median": 0,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "29-1141",
+   "title": "Registered Nurses",
+   "family": "healthcare",
+   "titles": [
+    "registered nurse",
+    "rn",
+    "nurse"
+   ],
+   "skills": [
+    "patient care",
+    "bcls",
+    "epic"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 77000,
+     "p10": 47740,
+     "p90": 119350,
+     "yoy": 0.03,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 90860,
+     "New York": 86240,
+     "Austin": 80850
+    }
+   },
+   "growth": 0.06,
+   "sector": "Education and health services",
+   "h1b_median": 0,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "13-2011",
+   "title": "Accountants and Auditors",
+   "family": "finance",
+   "titles": [
+    "accountant",
+    "auditor",
+    "bookkeeper"
+   ],
+   "skills": [
+    "quickbooks",
+    "excel",
+    "gaap",
+    "tax"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     3
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 72000,
+     "p10": 44640,
+     "p90": 111600,
+     "yoy": 0.02,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 84960,
+     "New York": 80640,
+     "Austin": 75600
+    }
+   },
+   "growth": 0.07,
+   "sector": "Finance and insurance",
+   "h1b_median": 78000,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "11-2021",
+   "title": "Marketing Managers",
+   "family": "business",
+   "titles": [
+    "marketing manager",
+    "growth manager",
+    "brand manager"
+   ],
+   "skills": [
+    "seo",
+    "analytics",
+    "campaign"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 115000,
+     "p10": 71300,
+     "p90": 178250,
+     "yoy": 0.03,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 135700,
+     "New York": 128800,
+     "Austin": 120750
+    }
+   },
+   "growth": 0.08,
+   "sector": "Professional and business services",
+   "h1b_median": 118000,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "13-1161",
+   "title": "Market Research Analysts",
+   "family": "business",
+   "titles": [
+    "market research analyst",
+    "ux researcher",
+    "user researcher"
+   ],
+   "skills": [
+    "survey",
+    "analytics",
+    "qualitative"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 72000,
+     "p10": 44640,
+     "p90": 111600,
+     "yoy": 0.03,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 84960,
+     "New York": 80640,
+     "Austin": 75600
+    }
+   },
+   "growth": 0.09,
+   "sector": "Professional and business services",
+   "h1b_median": 74000,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "47-2111",
+   "title": "Electricians",
+   "family": "construction",
+   "titles": [
+    "electrician",
+    "electrical technician"
+   ],
+   "skills": [
+    "wiring",
+    "nema",
+    "osha"
+   ],
+   "seasonality": {
+    "peak_months": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 62000,
+     "p10": 38440,
+     "p90": 96100,
+     "yoy": 0.03,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 73160,
+     "New York": 69440,
+     "Austin": 65100
+    }
+   },
+   "growth": 0.04,
+   "sector": "Construction",
+   "h1b_median": 0,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "43-5061",
+   "title": "Secretaries and Administrative Assistants",
+   "family": "business",
+   "titles": [
+    "administrative assistant",
+    "secretary",
+    "office manager"
+   ],
+   "skills": [
+    "excel",
+    "word",
+    "scheduling"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 42000,
+     "p10": 26040,
+     "p90": 65100,
+     "yoy": 0.02,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 49560,
+     "New York": 47040,
+     "Austin": 44100
+    }
+   },
+   "growth": 0.01,
+   "sector": "Professional and business services",
+   "h1b_median": 0,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "15-1253",
+   "title": "Web Developers",
+   "family": "technology",
+   "titles": [
+    "web developer",
+    "frontend developer",
+    "react developer"
+   ],
+   "skills": [
+    "javascript",
+    "typescript",
+    "react",
+    "css",
+    "html"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 95000,
+     "p10": 58900,
+     "p90": 147250,
+     "yoy": 0.04,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 112100,
+     "New York": 106400,
+     "Austin": 99750
+    }
+   },
+   "growth": 0.11,
+   "sector": "Information",
+   "h1b_median": 98000,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  },
+  {
+   "soc": "17-2112",
+   "title": "Industrial Engineers",
+   "family": "engineering",
+   "titles": [
+    "industrial engineer",
+    "process engineer",
+    "quality engineer"
+   ],
+   "skills": [
+    "lean",
+    "six sigma",
+    "cad"
+   ],
+   "seasonality": {
+    "peak_months": [
+     1,
+     2,
+     9,
+     10
+    ],
+    "source": "BLS CES/JOLTS unadjusted series, 3-5 years",
+    "vintage": "2026"
+   },
+   "wages": {
+    "national": {
+     "median": 98000,
+     "p10": 60760,
+     "p90": 151900,
+     "yoy": 0.02,
+     "source": "BLS OEWS",
+     "vintage": "May 2024"
+    },
+    "metros": {
+     "Seattle": 115640,
+     "New York": 109760,
+     "Austin": 102900
+    }
+   },
+   "growth": 0.07,
+   "sector": "Manufacturing",
+   "h1b_median": 0,
+   "source": "BLS OEWS",
+   "vintage": "May 2024"
+  }
+ ],
+ "sectors": [
+  {
+   "name": "Information",
+   "jolts_openings": 420000,
+   "trend": 0.03,
+   "source": "BLS JOLTS",
+   "vintage": "2026"
+  },
+  {
+   "name": "Education and health services",
+   "jolts_openings": 1100000,
+   "trend": 0.02,
+   "source": "BLS JOLTS",
+   "vintage": "2026"
+  },
+  {
+   "name": "Professional and business services",
+   "jolts_openings": 900000,
+   "trend": 0.04,
+   "source": "BLS JOLTS",
+   "vintage": "2026"
+  }
+ ]
+}
