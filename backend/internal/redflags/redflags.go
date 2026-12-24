@@ -78,6 +78,9 @@ var rules = []rule{
 		`(?i)\b(?:sexual(?:ly explicit)?|explicit|graphic|offensive|disturbing|violent|nsfw|harmful|toxic) (?:content|material|text|images|conversations|responses|prompts)\b`), false, nil},
 }
 
+// unnamed matches a company field that names nobody.
+var unnamed = regexp.MustCompile(`(?i)^(?:confidential(?: company| employer)?|stealth(?: startup| company)?|(?:a )?(?:leading|top) (?:ai |tech )?(?:company|lab|firm)|undisclosed|anonymous|not (?:disclosed|specified))$`)
+
 // cultureRules are phrases that often stand for long hours or thin staffing (item 124).
 var cultureRules = []struct {
 	code, label string
@@ -191,6 +194,10 @@ func Check(p Posting) []Flag {
 	}
 	if loc := otherDomain(p, text); loc != nil {
 		add("domain_mismatch", KindScam, "Contact address does not match the company", text[loc[0]:loc[1]])
+	}
+	// An AI gig that will not say who it is for cannot be checked (item 102).
+	if seen["ai_training"] && unnamed.MatchString(strings.TrimSpace(p.CompanyName)) {
+		add("unnamed_employer", KindScam, "AI gig from an employer it does not name", p.CompanyName+" "+p.Title)
 	}
 	for _, r := range cultureRules {
 		if loc := r.re.FindStringIndex(text); loc != nil {

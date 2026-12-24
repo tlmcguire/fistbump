@@ -366,7 +366,6 @@ window.addEventListener("fistbump:events", event => {
 window.api?.app?.onOpenSettings?.(() => window.App.openTab("tab-settings"));
 
 // Keyboard: Cmd/Ctrl+1..5 go to Home, Jobs, Resume, Tracker and Tailor; "/" goes to the search box on the view.
-const SHORTCUTS = {1: "nav-home", 2: "nav-jobs", 3: "nav-resume", 4: "nav-tracker", 5: "nav-tailor", 6: "nav-calendar", 7: "nav-intelligence"};
 document.addEventListener("keydown", event => {
   if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
   const modifier = window.api?.platform === "darwin" ? event.metaKey : event.ctrlKey;
@@ -375,9 +374,10 @@ document.addEventListener("keydown", event => {
     window.App.openTab("tab-settings");
     return;
   }
-  if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && SHORTCUTS[event.key]) {
+  const action = window.Keymap.actionFor(event);
+  if (action.startsWith("nav-")) {
     event.preventDefault();
-    document.getElementById(SHORTCUTS[event.key]).click();
+    document.getElementById(action).click();
     return;
   }
   if (event.key === "/" && !event.metaKey && !event.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) {
@@ -394,13 +394,17 @@ document.addEventListener("keydown", event => {
 
 // Tooltips name each place and its shortcut.
 {
-  const mod = window.api?.platform === "darwin" ? "\u2318" : "Ctrl+";
-  for (const [id, key, label] of [["nav-home", 1, "Home"], ["nav-jobs", 2, "Jobs"], ["nav-resume", 3, "Master resume"],
-    ["nav-tracker", 4, "Tracker"], ["nav-tailor", 5, "Tailor"], ["nav-calendar", 6, "Calendar"], ["nav-intelligence", 7, "Intel"]]) {
-    const item = document.getElementById(id);
-    item.title = label;
-    item.dataset.shortcut = `${mod}${key}`;
-  }
+  const mac = window.api?.platform === "darwin";
+  const mod = mac ? "\u2318" : "Ctrl+";
+  const label = () => {
+    for (const action of window.Keymap.ACTIONS.filter(a => a.id.startsWith("nav-"))) {
+      const item = document.getElementById(action.id);
+      item.title = action.label;
+      item.dataset.shortcut = window.Keymap.show(window.Keymap.combo(action.id), mac);
+    }
+  };
+  label();
+  window.Prefs.onChange(key => { if (key === "shortcuts") label(); });
   const settingsTab = document.getElementById("tab-settings");
   settingsTab.title = "Settings";
   settingsTab.dataset.shortcut = `${mod},`;
