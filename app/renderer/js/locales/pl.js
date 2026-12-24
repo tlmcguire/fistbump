@@ -1810,4 +1810,11 @@ window.I18n.add("pl", {
   "Tailoring": "Tailoring",
   "Drafts": "Drafts",
   "Use the model in use": "Use the model in use",
+}
+  "References": "References",
+  "Reference name": "Reference name",
+  "Reference contact": "Reference contact",
+  "Reference notes": "Reference notes",
+  "Add reference": "Add reference",
+  "Negotiation sheet": "Negotiation sheet",
 });
