@@ -384,6 +384,18 @@
     },
     item102: {
       run: (body) => call('item102:run', body),
+    item99: {
+      run: (body) => call('item99:run', body),
+    },
+    adjacent: {
+      list: () => call('adjacent:list'),
+      mute: (body) => call('adjacent:mute', body),
+    },
+    market: {
+      pack: () => call('market:pack'),
+      occupation: (body) => call('market:occupation', body),
+      signals: (body) => call('market:signals', body),
+      refresh: (body) => call('market:refresh', body),
     },
 
     models: {
