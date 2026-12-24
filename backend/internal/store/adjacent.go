@@ -15,12 +15,6 @@ func (s *Store) AdjacentDemand(ctx context.Context) (recent, prior int64, err er
 	return recent, prior, err
 }
 
-func (s *Store) sumRuns(ctx context.Context, from, to time.Time) (int64, error) {
-	var n int64
-	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(new_count), 0) FROM saved_search_runs WHERE error = '' AND finished_at >= ? AND finished_at < ?`, from.Format(time.RFC3339), to.Format(time.RFC3339)).Scan(&n)
-	return n, mapErr(err)
-}
-
 func (s *Store) SetSuggestionMute(ctx context.Context, soc, kind string) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO suggestion_mutes (soc, kind, created_at) VALUES (?, ?, ?)`, soc, kind, time.Now().Format(time.RFC3339))
 	return mapErr(err)
