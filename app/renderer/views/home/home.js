@@ -552,6 +552,7 @@
       parts = {
         hero: el("section", {class: "home3-hero", "aria-labelledby": "home-greeting"}),
         scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
+        adjacentHost: el("div", {id: "adjacent-nudge-host", hidden: true}),
         agenda: el("section", {class: "paper home3-agenda", "aria-labelledby": "home-agenda-h"}),
         activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
         goal: el("section", {class: "paper home3-goal", "aria-labelledby": "home-goal-h", hidden: true}),
@@ -570,6 +571,7 @@
       fillHero(state);
       fillScene(state);
       if (p) fillAgenda(state);
+      loadAdjacent();
       activityKey = undefined;
       renderActivity();
       loadChecks();
@@ -841,6 +843,16 @@
     // ----- Today's agenda with effort (item 58) -----
     //Every item that needs you, each with how long it usually takes (from its type), and a switch between the
     //urgent-first order and the shortest-first order so the day can be planned around the time there is.
+    async function loadAdjacent() {
+      try {
+        const host = parts.adjacentHost;
+        if (!host) return;
+        if (!host.isConnected) parts.agenda.before(host);
+        const nudges = await window.Adjacent.load();
+        window.Adjacent.render(host, nudges);
+      } catch { /* nudges are additive */ }
+    }
+
     function fillAgenda(state) {
       const items = state.needs || [];
       parts.agenda.hidden = !items.length;
