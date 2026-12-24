@@ -1810,7 +1810,6 @@ window.I18n.add("ja", {
   "Tailoring": "Tailoring",
   "Drafts": "Drafts",
   "Use the model in use": "Use the モデル in use",
-}
   "References": "References",
   "Reference name": "Reference name",
   "Reference contact": "Reference contact",
