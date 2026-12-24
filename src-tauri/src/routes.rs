@@ -733,6 +733,7 @@ pub fn route_for_channel(
         },
         "market:signals" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/market/signals".into(), Some(b.clone()))),
+            None => Err(bad("Invalid posting")),
         },
         "market:refresh" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/market/refresh".into(), Some(b.clone()))),
