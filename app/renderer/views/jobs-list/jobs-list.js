@@ -168,7 +168,7 @@
         const stageTabs = el("div", {class: "jl3-stages", role: "tablist", "aria-label": "Stage"}, STAGES.map(s => el("button", {
           type: "button", role: "tab", "aria-selected": String(prefs.stage === s.key),
           onclick: () => { prefs.stage = s.key; page = 0; picked.clear(); writePrefs(prefs); draw(); },
-        }, s.label, window.UI.stat(el("span", {class: "num", text: String(counts[s.key])}), counts[s.key], `jobs:tab:${s.key}`))));
+        }, s.label, window.UI.stat(el("span", {class: "num", text: String(counts[s.key])}), counts[s.key], `jobs:tab:${s.key}`, "", true))));
         const quick = (key, label) => el("button", {type: "button", class: "jl3-quick", "aria-pressed": String(prefs[key]),
           onclick: () => { prefs[key] = !prefs[key]; page = 0; picked.clear(); writePrefs(prefs); draw(); }}, label);
         const filter = el("input", {type: "search", class: "jl3-filter", placeholder: "Filter by company or title", "aria-label": "Filter by company or title", value: query});

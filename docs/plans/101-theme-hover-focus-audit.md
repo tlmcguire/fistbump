@@ -1,6 +1,6 @@
 # 101. Theme/hover/focus micro-audit
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 101; focus rings unified to --focus-ring-width, High-Contrast 4px, icon-set test, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
