@@ -457,6 +457,31 @@ test('the search box suggests before anything is typed, and the Search button op
   await expect(window.locator('#nav-search')).toHaveAttribute('aria-current', 'page');
 });
 
+test('suggestions closed with Escape stay closed when a slow load finishes', async ({ window }) => {
+  await window.evaluate(() => {
+    //hold the resume read the box makes on focus until the test lets it go
+    const get = window.FistBumpAPI.resume.get;
+    window.FistBumpAPI.resume.get = () => new Promise(resolve => {
+      window.releaseResume = () => resolve(get());
+    });
+  });
+  const input = window.locator('#omnibox-input');
+  const panel = window.locator('#omnibox-panel');
+  await input.click();
+  await expect(panel).toBeVisible();
+  await window.waitForFunction(() => typeof window.releaseResume === 'function');
+  await window.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  //the box keeps focus, so the finished load must not draw the panel again
+  await window.evaluate(async () => {
+    window.releaseResume();
+    await new Promise(resolve => setTimeout(resolve, 500));
+  });
+  await expect(input).toBeFocused();
+  await expect(panel).toBeHidden();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('themes bring their own accent, and Settings can pick another for every theme', async ({ window }) => {
   await window.locator('#tab-settings').click();
   await window.locator('.st3-swatch[data-theme="bubblegum"]').click();
