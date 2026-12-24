@@ -91,6 +91,8 @@ var rolePatterns = []struct {
 	role string
 	re   *regexp.Regexp
 }{
+	// manager is checked first, so an "Engineering Manager" is a manager (item 118)
+	{"manager", regexp.MustCompile(`(?i)\b(manager|director)\b|\bhead of\b`)},
 	{"engineer", regexp.MustCompile(`(?i)\b(engineer|engineering|developer|programmer|devops|sre|architect)\b|\bdev\b`)},
 	{"designer", regexp.MustCompile(`(?i)\b(designer|design|ux|ui)\b`)},
 	{"analyst", regexp.MustCompile(`(?i)\b(analyst|analytics)\b`)},

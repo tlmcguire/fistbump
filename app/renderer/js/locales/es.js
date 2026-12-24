@@ -1617,4 +1617,9 @@ window.I18n.add("es", {
   "Could not compare these jobs.": "No se pudieron comparar estos empleos.",
   "Loading…": "Cargando…",
   "Untitled job": "Empleo sin título",
+  "Group by role": "Agrupar por puesto",
+  "Engineer": "Ingeniería",
+  "Designer": "Diseño",
+  "Analyst": "Análisis",
+  "Manager": "Gestión",
 });

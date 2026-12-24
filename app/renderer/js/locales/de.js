@@ -1609,4 +1609,9 @@ window.I18n.add("de", {
   "Could not compare these jobs.": "Diese Jobs konnten nicht verglichen werden.",
   "Loading…": "Wird geladen…",
   "Untitled job": "Job ohne Titel",
+  "Group by role": "Nach Rolle gruppieren",
+  "Engineer": "Entwicklung",
+  "Designer": "Design",
+  "Analyst": "Analyse",
+  "Manager": "Leitung",
 });

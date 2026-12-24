@@ -1609,4 +1609,9 @@ window.I18n.add("fr", {
   "Could not compare these jobs.": "Impossible de comparer ces offres.",
   "Loading…": "Chargement…",
   "Untitled job": "Offre sans titre",
+  "Group by role": "Grouper par métier",
+  "Engineer": "Ingénierie",
+  "Designer": "Design",
+  "Analyst": "Analyse",
+  "Manager": "Encadrement",
 });

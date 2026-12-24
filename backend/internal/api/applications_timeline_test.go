@@ -23,8 +23,9 @@ func TestRoleOfIsDeterministic(t *testing.T) {
 		"Data Analyst":                  "analyst",
 		"Business Intelligence Analyst": "analyst",
 		"Retail Associate":              "other",
-		"Product Manager":               "other",
-		"District Manager, Retail Ops":  "other",
+		"Product Manager":               "manager",
+		"District Manager, Retail Ops":  "manager",
+		"Engineering Manager":           "manager",
 	}
 	for title, want := range cases {
 		if got := roleOf(title); got != want {
