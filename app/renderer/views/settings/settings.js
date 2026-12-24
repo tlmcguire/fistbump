@@ -2010,6 +2010,7 @@ window.Settings = {
         return;
       }
       modelList.replaceChildren(...list.map(modelRow));
+      renderModelRouting(list);
       applySemanticAvailability(list);
       //Nothing chosen yet and the recommended model is already on this computer: use it, so local writing works at once.
       const writing = list.filter(m => m.role !== "embedding");
@@ -2018,6 +2019,31 @@ window.Settings = {
         autoPicked = true;
         useModel(pick);
       }
+    };
+
+    // Item 117: per-task model routing. Empty falls back to the model in use.
+    const renderModelRouting = async list => {
+      let host = document.getElementById("model-routing");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "model-routing";
+        modelList.after(host);
+      }
+      const writing = list.filter(m => m.role !== "embedding");
+      let routing = {};
+      try { routing = await window.FistBumpAPI.modelRouting.get(); } catch {}
+      const rows = [["triage", "Search triage"], ["tailor", "Tailoring"], ["draft", "Drafts"]].map(([task, label]) => {
+        const sel = document.createElement("select");
+        sel.setAttribute("aria-label", `${label} model`);
+        sel.innerHTML = `<option value="">Use the model in use</option>` + writing.map(m =>
+          `<option value="${m.id}"${routing[task] === m.id ? " selected" : ""}>${m.name}</option>`).join("");
+        sel.addEventListener("change", async () => {
+          try { await api.settings.put({[`ai.model.${task}`]: sel.value}); aiStatus(`${label} now uses ${sel.value ? sel.selectedOptions[0].text : "the model in use"}.`); }
+          catch (error) { aiStatus(error.message, true); }
+        });
+        const lbl = document.createElement("label"); lbl.textContent = label + " "; lbl.append(sel); return lbl;
+      });
+      host.replaceChildren(Object.assign(document.createElement("h3"), {textContent: "Model routing by task"}), ...rows);
     };
 
     //The download runs in the backend, so the page only asks how far it has come.

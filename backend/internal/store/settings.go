@@ -59,9 +59,13 @@ var knownSettings = map[string]settingDef{
 	"discovery.alert_inbox":        {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	"ai.mode":                      {kind: kindString, def: "auto", allowed: []string{"auto", "local", "remote", "rules"}},
 	"ai.selected_model":            {kind: kindString, def: ""},
-	"ai.idle_minutes":              {kind: kindInt, def: 5, min: 1},
-	"ai.remote.base_url":           {kind: kindString, def: ""},
-	"ai.remote.model":              {kind: kindString, def: ""},
+	// Item 117: per-task model routing; empty falls back to ai.selected_model.
+	"ai.model.triage":    {kind: kindString, def: ""},
+	"ai.model.tailor":    {kind: kindString, def: ""},
+	"ai.model.draft":     {kind: kindString, def: ""},
+	"ai.idle_minutes":    {kind: kindInt, def: 5, min: 1},
+	"ai.remote.base_url": {kind: kindString, def: ""},
+	"ai.remote.model":    {kind: kindString, def: ""},
 	// Item 47: the person's own skill aliases, alias -> skill. Fed to parser.ApplyUserAliases.
 	"search.skill_aliases": {kind: kindMap, def: map[string]string{}},
 	// "" means unset; the client treats it as openai. DELETE /v1/ai/remote writes "".

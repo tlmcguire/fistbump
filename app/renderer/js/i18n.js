@@ -4,7 +4,7 @@
 // Unknown strings stay in English, so a missing translation is never blank. Your own text (resumes, job
 // postings) is never translated: those places carry translate="no".
 window.I18n = (() => {
-  const LANGUAGES = [["en", "English"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"]];
+  const LANGUAGES = [["en", "English"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"], ["ja", "日本語"], ["pt", "Português"], ["pl", "Polski"]];
   const catalogs = {};
   let lang = "en";
   let exact = new Map();
