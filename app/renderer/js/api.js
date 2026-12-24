@@ -167,7 +167,6 @@ window.FistBumpAPI = {
   };
 
   window.FistBumpAPI.cost = wrap("cost", ["analyze", "compare"]);
-  window.FistBumpAPI.item99 = wrap("item99", ["run"]);
   window.FistBumpAPI.adjacent = wrap("adjacent", ["list", "mute"]);
   window.FistBumpAPI.market = wrap("market", ["pack", "occupation", "signals", "refresh"]);
   window.FistBumpAPI.digest = wrap("digest", ["list", "get", "generate"]); //item 97: the weekly review

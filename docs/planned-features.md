@@ -5,20 +5,7 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 **Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Wave 1 (automation core) then shipped the rest of Phase E — items 14, 15, 16, 17, 18 and 40 — plus quick wins 20, 26 and 28, on `feat/wave1-automation-core`. Wave 3 (UX & AI feel) and Wave 4 (tracker CRM) shipped next, on `feat/wave3-ux-ai-feel` and `feat/wave4-tracker-crm`. Wave 5's fill-in items — 24, 25, 31, 32, 38 and 39 — completed the sequence on `feat/wave5-fill-in`. Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
-## Merge order of open PRs
-
-Kept current by hand: update this section whenever a feature PR is opened, merged or retargeted. Last updated 2026-12-23. `main` ends at migration 046.
-
-All open PRs are based on `main`, none stacked. #164–#202 conflict with `main` and need it merged in first.
-
-1. #203 (e2e harness fix for #163): no migration. `main` fails End-to-end without it.
-2. #204 (omnibox Escape fix): no migration. Update from `main` after #203.
-3. #164 (item 42): migration 047.
-4. #165 (item 43): no migration.
-5. In this order, because a lower-numbered migration merged later is skipped on existing databases: #175 (048), #200 (049), #177 (050), #191 (051), #193 (052), #194 (053).
-6. No migration, one at a time: #166, #168–#174, #176, #178–#190, #192, #195–#199, #201, #202.
-
-Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration after 053 is 054.
+Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration is 048.
 
 ## Top priority — next up
 Plan: [plans/65-salary-breakdown-sankey.md](plans/65-salary-breakdown-sankey.md) · tracker slot: [wave overview](plans/wave-overview.md).
