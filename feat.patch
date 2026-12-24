@@ -1,0 +1,371 @@
+diff --git a/app/renderer/index.html b/app/renderer/index.html
+index 66c5810..2ff2b1e 100644
+--- a/app/renderer/index.html
++++ b/app/renderer/index.html
+@@ -1481,6 +1481,8 @@
+         <script src="js/app-deadlines.js" defer></script>
+         <script src="js/search-state.js" defer></script>
+         <script src="js/fit.js" defer></script>
++        <script src="js/quantify.js" defer></script>
++        <script src="js/skill-trend.js" defer></script>
+         <script src="js/role-family.js" defer></script>
+         <script src="js/listing.js" defer></script>
+         <script src="js/dup-guard.js" defer></script>
+diff --git a/app/renderer/js/bullet-bank.js b/app/renderer/js/bullet-bank.js
+index e882c17..a1f3a17 100644
+--- a/app/renderer/js/bullet-bank.js
++++ b/app/renderer/js/bullet-bank.js
+@@ -145,11 +145,15 @@ window.BulletBank = (() => {
+         b.skills.length ? el("ul", {class: "chips", "aria-label": "Skills"}, b.skills.map(s => el("li", {class: "chip", text: s}))) : null,
+         el("p", {class: "bank-meta"}, `${SOURCE[b.source] || b.source} · ${b.uses === 1 ? "used once" : `used ${b.uses} times`}`),
+         el("div", {class: "bank-actions"},
+-          el("button", {type: "button", class: "btn btn-text", "aria-label": `Edit bullet: ${b.text}`, onclick: edit}, "Edit"),
++          (window.Quantify?.ideas(b.text) || []).map(idea => el("button", {type: "button", class: "btn btn-text bank-quantify",
++            "aria-label": `Add a number: ${idea}`, onclick: () => edit(window.Quantify.withIdea(b.text, idea))}, `Add: ${idea}`)),
++          el("button", {type: "button", class: "btn btn-text", "aria-label": `Edit bullet: ${b.text}`, onclick: () => edit()}, "Edit"),
+           el("button", {type: "button", class: "btn btn-text danger", "aria-label": `Delete bullet: ${b.text}`, onclick: remove}, "Delete")));
+-      const edit = () => fill(item, bulletForm({
+-        text: b.text, skills: b.skills, saveLabel: "Save",
+-        save: body => bank().update(b.id, body),
++      const edit = draft => fill(item, bulletForm({
++        text: draft || b.text, skills: b.skills, saveLabel: "Save",
++        save: body => window.Quantify?.unfilled(body.text)
++          ? Promise.reject(new Error("Replace each [placeholder] with your own figure, or remove it."))
++          : bank().update(b.id, body),
+         onSaved: () => { changed(); load(); },
+         onCancel: show,
+       }));
+diff --git a/app/renderer/js/locales/de.js b/app/renderer/js/locales/de.js
+index 2119641..486a58b 100644
+--- a/app/renderer/js/locales/de.js
++++ b/app/renderer/js/locales/de.js
+@@ -740,6 +740,9 @@ window.I18n.add("de", {
+   "In a few words": "In wenigen Worten",
+   "What happened?": "Was ist passiert?",
+   "Tell us more": "Erzähl uns mehr",
++  "Skill gaps over time": "Lücken im Zeitverlauf",
++  "Skill": "Fähigkeit",
++  "Replace each [placeholder] with your own figure, or remove it.": "Ersetze jeden [Platzhalter] durch deine eigene Zahl oder entferne ihn.",
+   "What did you do, and what happened instead? For example: I picked a date in the Tracker and it went back to empty.": "Was hast du getan, und was ist stattdessen passiert? Zum Beispiel: Ich habe im Tracker ein Datum gewählt und es war danach wieder leer.",
+   "What would make Fistbump better for you? For example: let me sort the Tracker by company.": "Was würde Fistbump für dich besser machen? Zum Beispiel: den Tracker nach Firma sortieren.",
+   "What would you like to know?": "Was möchtest du wissen?",
+diff --git a/app/renderer/js/locales/es.js b/app/renderer/js/locales/es.js
+index 4495a63..54dd314 100644
+--- a/app/renderer/js/locales/es.js
++++ b/app/renderer/js/locales/es.js
+@@ -749,6 +749,9 @@ window.I18n.add("es", {
+   "What happened?": "¿Qué pasó?",
+   "Tell us more": "Cuéntanos más",
+   "What did you do, and what happened instead? For example: I picked a date in the Tracker and it went back to empty.": "¿Qué hiciste y qué pasó en su lugar? Por ejemplo: elegí una fecha en el Seguimiento y volvió a quedar vacía.",
++  "Skill gaps over time": "Evolución de las carencias",
++  "Skill": "Habilidad",
++  "Replace each [placeholder] with your own figure, or remove it.": "Sustituye cada [marcador] por tu propia cifra, o quítalo.",
+   "What would make Fistbump better for you? For example: let me sort the Tracker by company.": "¿Qué haría Fistbump mejor para ti? Por ejemplo: poder ordenar el Seguimiento por empresa.",
+   "What would you like to know?": "¿Qué te gustaría saber?",
+   "How to make it happen (optional)": "Cómo hacer que pase (opcional)",
+diff --git a/app/renderer/js/locales/fr.js b/app/renderer/js/locales/fr.js
+index 27cf830..6004fb6 100644
+--- a/app/renderer/js/locales/fr.js
++++ b/app/renderer/js/locales/fr.js
+@@ -742,6 +742,9 @@ window.I18n.add("fr", {
+   "Tell us more": "Dites-nous en plus",
+   "What did you do, and what happened instead? For example: I picked a date in the Tracker and it went back to empty.": "Qu’avez-vous fait, et que s’est-il passé à la place ? Par exemple : j’ai choisi une date dans le Suivi et elle est redevenue vide.",
+   "What would make Fistbump better for you? For example: let me sort the Tracker by company.": "Qu’est-ce qui rendrait Fistbump meilleur pour vous ? Par exemple : trier le Suivi par entreprise.",
++  "Skill gaps over time": "Évolution des lacunes",
++  "Skill": "Compétence",
++  "Replace each [placeholder] with your own figure, or remove it.": "Remplacez chaque [emplacement] par votre propre chiffre, ou supprimez-le.",
+   "What would you like to know?": "Que voulez-vous savoir ?",
+   "How to make it happen (optional)": "Comment le reproduire (facultatif)",
+   "What will be sent": "Ce qui sera envoyé",
+diff --git a/app/renderer/js/quantify.js b/app/renderer/js/quantify.js
+new file mode 100644
+index 0000000..546b51f
+--- /dev/null
++++ b/app/renderer/js/quantify.js
+@@ -0,0 +1,21 @@
++// Item 113: bullets with no number get placeholder phrases to fill in. Nothing is invented: every figure is
++// typed by the user, and a bullet cannot be saved while a [placeholder] is still in it.
++window.Quantify = (() => {
++  const NUMBER = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|dozens?|hundreds?|thousands?|millions?|half|doubled|tripled)\b/i;
++  const IDEAS = [
++    [/\b(reduc|cut|lower|decreas|sav)/i, "by [percent]%, saving [hours or dollars] a [period]"],
++    [/\b(improv|increas|grew|boost|optimi|accelerat|speed)/i, "by [percent]% over [period]"],
++    [/\b(led|managed|mentor|train|coordinat|supervis)/i, "across a team of [number]"],
++    [/\b(support|resolv|handl|triag|respond|review)/i, "handling [number] requests a [period]"],
++    [/\b(built|develop|design|creat|implement|launch|ship|deploy|automat)/i, "used by [number] users"],
++  ];
++  const needs = text => Boolean(String(text || "").trim()) && !NUMBER.test(text);
++  const ideas = text => {
++    if (!needs(text)) return [];
++    const found = IDEAS.filter(([re]) => re.test(text)).map(([, idea]) => idea);
++    return found.length ? found : ["for [number] people, systems or projects"];
++  };
++  const withIdea = (text, idea) => `${String(text).trim().replace(/[.\s]+$/, "")}, ${idea}`;
++  const unfilled = text => /\[[^\]]*(percent|number|period|hours or dollars)[^\]]*\]/i.test(String(text || ""));
++  return {needs, ideas, withIdea, unfilled};
++})();
+diff --git a/app/renderer/js/skill-trend.js b/app/renderer/js/skill-trend.js
+new file mode 100644
+index 0000000..46adb36
+--- /dev/null
++++ b/app/renderer/js/skill-trend.js
+@@ -0,0 +1,13 @@
++// Item 106: rows for the intelligence page's skill-gap trend: the skills missing most often, month by month.
++window.SkillTrend = (() => {
++  const rows = (trend, limit = 5) => {
++    const months = (trend || []).map(m => m.month);
++    const totals = new Map();
++    for (const m of trend || []) {
++      for (const [skill, n] of Object.entries(m.skills || {})) totals.set(skill, (totals.get(skill) || 0) + n);
++    }
++    const skills = [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
++    return {months, skills: skills.map(([name, total]) => ({name, total, counts: trend.map(m => m.skills[name] || 0)}))};
++  };
++  return {rows};
++})();
+diff --git a/app/renderer/views/intelligence/intelligence.js b/app/renderer/views/intelligence/intelligence.js
+index 519b70a..893fbc4 100644
+--- a/app/renderer/views/intelligence/intelligence.js
++++ b/app/renderer/views/intelligence/intelligence.js
+@@ -176,6 +176,21 @@ window.Intelligence = (() => {
+         why);
+     };
+ 
++    //item 106: missing skills by the month each tracked job was saved; hidden until there is something to show
++    function trendCard() {
++      const host = el("div", {class: "int3-trend"});
++      window.api.applications?.stats?.().then(stats => {
++        const {months, skills} = window.SkillTrend.rows(stats?.skill_trend);
++        if (!skills.length) return;
++        fill(host, card("Skill gaps over time", "Tracked jobs asking for skills your resume does not show, by the month you saved them.",
++          el("table", {class: "tr3-table"},
++            el("thead", {}, el("tr", {}, el("th", {scope: "col", text: "Skill"}), months.map(m => el("th", {scope: "col", class: "num", text: m})))),
++            el("tbody", {}, skills.map(s => el("tr", {}, el("th", {scope: "row", translate: "no", text: s.name}),
++              s.counts.map(n => el("td", {class: "num", text: String(n)}))))))));
++      }).catch(() => {});
++      return host;
++    }
++
+     function drawOverview() {
+       const s = data.stats;
+       const funnelRows = s.funnel.map((f, i) => ({label: f.label, value: f.count,
+@@ -343,6 +358,7 @@ window.Intelligence = (() => {
+               el("div", {class: "int3-row-main"}, el("b", {translate: "no", text: g.name}), el("span", {class: "ink-2", text: `Asked for by ${g.jobs} saved ${g.jobs === 1 ? "job" : "jobs"}`})),
+               el("button", {type: "button", class: "btn", onclick: () => run(() => window.api.intelligence.putSkill({name: g.name, status: "learning"}))}, "Start learning"))))
+               : empty(data.stats.skills.length ? "No gaps. Your resume covers what your saved jobs ask for." : "Gaps appear once your saved jobs have been read."))),
++        trendCard(),
+         card("Privacy and memory", null,
+           el("p", {class: "int3-privacy"}, el("span", {class: "int3-lock", "aria-hidden": "true"}, "●"),
+             el("b", {text: " Sealed on this computer. "}),
+diff --git a/app/renderer/views/job/job.js b/app/renderer/views/job/job.js
+index 1f22894..51d1d4d 100644
+--- a/app/renderer/views/job/job.js
++++ b/app/renderer/views/job/job.js
+@@ -371,6 +371,10 @@
+             el("div", {class: "paper-head"}, el("h2", {id: "job3-pay-h", text: "Pay and place"}),
+               p?.verdict && PAY[p.verdict] ? el("span", {class: `tag tag-${TONE[p.verdict]}`, text: PAY[p.verdict]}) : null),
+             payLine(job) ? el("div", {class: "job3-amt display", text: payLine(job)}) : null,
++            //item 123: a silent posting shows the market band, always called an estimate, with its source and date
++            !payLine(job) && p && !p.listed && p.market_low && p.market_high ? [
++              el("div", {class: "job3-amt display", text: `Estimated ${money(p.market_low)} to ${money(p.market_high)}`}),
++              el("p", {class: "ink-2 job3-est", text: `Estimated by Fistbump for this role and place, not listed by the employer. Data from ${c.data_updated_at || "the bundled figures"}${(c.sources || []).filter(x => x.category === "pay").map(x => `, ${x.name}`).join("")}.`})] : null,
+             window.Listing.marketChip(c),
+             scale,
+             el("p", {class: "job3-pay-sum", text: c.summary}),
+diff --git a/app/tests/quantify-trend.test.js b/app/tests/quantify-trend.test.js
+new file mode 100644
+index 0000000..044f4ad
+--- /dev/null
++++ b/app/tests/quantify-trend.test.js
+@@ -0,0 +1,27 @@
++const test = require('node:test');
++const assert = require('node:assert');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++
++const window = {};
++for (const file of ['quantify.js', 'skill-trend.js']) {
++  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../renderer/js', file), 'utf8'), {window});
++}
++
++test('quantify: only bullets without a number get ideas', () => {
++  assert.equal(window.Quantify.ideas('Reduced build times by 40%').length, 0);
++  assert.equal(window.Quantify.ideas('Mentored two interns').length, 0);
++  const [idea] = window.Quantify.ideas('Reduced build times.');
++  assert.match(idea, /\[percent\]/);
++  const draft = window.Quantify.withIdea('Reduced build times.', idea);
++  assert.ok(draft.startsWith('Reduced build times, by'));
++  assert.equal(window.Quantify.unfilled(draft), true);
++  assert.equal(window.Quantify.unfilled('Reduced build times [CI] by 40%'), false);
++});
++
++test('skill trend: most missed skills, month by month', () => {
++  const {months, skills} = window.SkillTrend.rows([{month: '2026-10', skills: {Go: 1}}, {month: '2026-11', skills: {Go: 2, SQL: 1}}]);
++  assert.deepEqual(Array.from(months), ['2026-10', '2026-11']);
++  assert.deepEqual(Array.from(skills, s => [s.name, Array.from(s.counts).join()]), [['Go', '1,2'], ['SQL', '0,1']]);
++});
+diff --git a/backend/internal/api/applications_extra.go b/backend/internal/api/applications_extra.go
+index 9efe282..d86f5e4 100644
+--- a/backend/internal/api/applications_extra.go
++++ b/backend/internal/api/applications_extra.go
+@@ -169,6 +169,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
+ 		Count int    `json:"count"`
+ 	}
+ 	gaps := []skillGap{}
++	seen := []missingSkills{}
+ 	if len(trackedJobs) > 0 {
+ 		if master, err := s.store.GetMaster(ctx); err == nil && master.Profile != nil {
+ 			freq := map[string]int{}
+@@ -178,6 +179,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
+ 					continue
+ 				}
+ 				res := s.analyze(j, master)
++				seen = append(seen, missingSkills{saved: j.CreatedAt, skills: res.Required.Tech.Missing})
+ 				for _, m := range res.Required.Tech.Missing {
+ 					freq[m]++
+ 				}
+@@ -220,6 +222,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
+ 		Total           int                `json:"total"`
+ 		ByStage         map[string]int     `json:"by_stage"`
+ 		TopMissingSkill []skillGap         `json:"top_missing_skills"`
++		SkillTrend      []skillMonth       `json:"skill_trend"`
+ 		Timeline        []weekBucket       `json:"timeline"`
+ 		ByRole          []roleBucket       `json:"by_role"`
+ 		ByResume        []resumeBucket     `json:"by_resume"`
+@@ -233,6 +236,7 @@ func (s *Server) appStats(w http.ResponseWriter, r *http.Request) error {
+ 		Total:           len(apps),
+ 		ByStage:         counts,
+ 		TopMissingSkill: gaps,
++		SkillTrend:      buildSkillTrend(seen),
+ 		Timeline:        buildTimeline(apps, eventsByApp, time.Now().UTC()),
+ 		ByRole:          buildByRole(apps, eventsByApp),
+ 		ByResume:        buildByResume(apps, eventsByApp, labels),
+diff --git a/backend/internal/api/applications_skilltrend.go b/backend/internal/api/applications_skilltrend.go
+new file mode 100644
+index 0000000..128eb3f
+--- /dev/null
++++ b/backend/internal/api/applications_skilltrend.go
+@@ -0,0 +1,48 @@
++// Item 106: the personal skill-gap trend. Counts only, from the jobs the user tracks.
++package api
++
++import "sort"
++
++const skillTrendMonths = 6
++
++type missingSkills struct {
++	saved  string // the job's created_at, RFC 3339
++	skills []string
++}
++
++// skillMonth is one month of tracked jobs: how many there were and how many asked for each skill
++// the resume does not show.
++type skillMonth struct {
++	Month  string         `json:"month"` // YYYY-MM
++	Jobs   int            `json:"jobs"`
++	Skills map[string]int `json:"skills"`
++}
++
++// buildSkillTrend groups by the month each job was saved, oldest first, keeping the latest months.
++func buildSkillTrend(seen []missingSkills) []skillMonth {
++	byMonth := map[string]*skillMonth{}
++	for _, s := range seen {
++		if len(s.saved) < 7 {
++			continue
++		}
++		key := s.saved[:7]
++		m, ok := byMonth[key]
++		if !ok {
++			m = &skillMonth{Month: key, Skills: map[string]int{}}
++			byMonth[key] = m
++		}
++		m.Jobs++
++		for _, skill := range s.skills {
++			m.Skills[skill]++
++		}
++	}
++	out := []skillMonth{}
++	for _, m := range byMonth {
++		out = append(out, *m)
++	}
++	sort.Slice(out, func(i, j int) bool { return out[i].Month < out[j].Month })
++	if len(out) > skillTrendMonths {
++		out = out[len(out)-skillTrendMonths:]
++	}
++	return out
++}
+diff --git a/backend/internal/api/applications_skilltrend_test.go b/backend/internal/api/applications_skilltrend_test.go
+new file mode 100644
+index 0000000..a19b67d
+--- /dev/null
++++ b/backend/internal/api/applications_skilltrend_test.go
+@@ -0,0 +1,19 @@
++package api
++
++import "testing"
++
++func TestBuildSkillTrend(t *testing.T) {
++	seen := []missingSkills{
++		{saved: "2026-11-02T10:00:00Z", skills: []string{"Go", "SQL"}},
++		{saved: "2026-10-30T10:00:00Z", skills: []string{"Go"}},
++		{saved: "2026-11-20T10:00:00Z", skills: []string{"Go"}},
++		{saved: "", skills: []string{"Rust"}},
++	}
++	got := buildSkillTrend(seen)
++	if len(got) != 2 || got[0].Month != "2026-10" || got[1].Month != "2026-11" {
++		t.Fatalf("months: %+v", got)
++	}
++	if got[1].Jobs != 2 || got[1].Skills["Go"] != 2 || got[1].Skills["SQL"] != 1 {
++		t.Fatalf("november: %+v", got[1])
++	}
++}
+diff --git a/docs/api.md b/docs/api.md
+index 292ec9d..f43a01f 100644
+--- a/docs/api.md
++++ b/docs/api.md
+@@ -322,7 +322,7 @@ CSV exports treat formula-like values in company names, positions, and notes as
+ | `PUT /v1/reflections/{id}` | `{ "rating"?, "asked"?, "how_it_went"?, "study"? }`; the interview cannot change | `200` Reflection. `404` unknown id | UPDATE `interview_reflections` |
+ | `DELETE /v1/reflections/{id}` | none | `204`. `404` unknown id | DELETE `interview_reflections` |
+ | `POST /v1/applications/import` | `{ "csv"?, "rows"?, "dry_run"?: true, "include_duplicates"?: true }`. CSV (header names case and punctuation insensitive, BOM stripped, a semicolon separator detected) or a JSON array of row objects; columns company, title, status, date_applied, next_step_date, notes, listing_url. At most 1 MiB and 2,000 rows. | With `dry_run`: `{ counts, rows, note, cap }`, each row with a `state` of `ok`, `duplicate` or `invalid` plus a reason and warnings; nothing is written. Otherwise one transaction commits the good rows: `{ imported, duplicates_skipped, invalid_skipped, warnings }`. `409` without a master resume. | INSERT `jobs` (stub) + `applications` |
+-| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `timeline`, `by_role`, `by_source`, `time_to_response`, `time_in_stage`, `by_rejection_reason`, `by_speed`, `speed_basis`, `by_resume` | SELECT `applications` JOIN `jobs`, `application_events` |
++| `GET /v1/applications/stats` | Query: `archived` (same values as `GET /v1/applications`) | Stats object: `total`, `by_stage`, `top_missing_skills`, `skill_trend`, `timeline`, `by_role`, `by_source`, `time_to_response`, `time_in_stage`, `by_rejection_reason`, `by_speed`, `speed_basis`, `by_resume` | SELECT `applications` JOIN `jobs`, `application_events` |
+ | `PUT /v1/applications/{id}` | Any subset of `status`, `date_applied`, `next_step_date`, `notes`, `base_resume_id`, `tailored_resume_id`, `exported_pdf_path`, `rejection_reason`, `rejection_note`, `portal_url` (http or https), `deadline` | Application. Setting `status` to `Applied` with no `date_applied` sets today's date. `rejection_reason` and `rejection_note` are accepted only while the resulting `status` is `Rejected` (see below). | UPDATE `applications`, sets `updated_at` |
+ | `POST /v1/calendar/import/preview` | `{ "ics" }`: the text of a `.ics` file, at most 1 MiB and 200 events. | `{ events, warnings, cap }`. Each event: `{ index, event, kind, guess_company, guess_role, match, candidates, already_imported, existing_event_id? }`. `event` is the parsed VEVENT (`uid`, `summary`, `start`, `end`, `all_day`, `floating`, `location`, `description`, `url`, `organizer_name`, `organizer_email`, `cancelled`); `match` and `candidates` are existing applications whose company matches the guess (`application_id`, `job_id`, `company_name`, `position_title`, `status`, `archived`). Nothing is written. `422` for a file that is not a calendar or is over the caps. | SELECT only |
+ | `POST /v1/calendar/import/apply` | `{ "ics", "decisions": [{ "uid", "action": "match"\|"create"\|"skip", "application_id"?, "company"?, "title"?, "kind"? }] }`. The server re-parses `ics`; a decision names an event by `uid`. | `{ created_events, updated_events, removed_events, created_applications, skipped, application_ids }`. One transaction, validated first. `match` adds the event to that application, `create` makes a job stub (source `manual`) and an application in `Interviewing`, `skip` writes nothing. `409` without a master resume when creating. | INSERT/UPDATE `events`, INSERT `jobs`, `applications`, `application_events` |
+diff --git a/docs/plans/106-skill-gap-trend.md b/docs/plans/106-skill-gap-trend.md
+index 70a7257..b4cfc86 100644
+--- a/docs/plans/106-skill-gap-trend.md
++++ b/docs/plans/106-skill-gap-trend.md
+@@ -1,6 +1,6 @@
+ # 106. Personal skill-gap trend
+ 
+-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
++**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 106; by the month each tracked job was saved, in the applications stats; no e2e flow yet)
+ **Depends on:** the shipped foundations named in Current state.
+ 
+ ## Goal
+diff --git a/docs/plans/113-bullet-quantifier.md b/docs/plans/113-bullet-quantifier.md
+index 65cce9c..eda8b04 100644
+--- a/docs/plans/113-bullet-quantifier.md
++++ b/docs/plans/113-bullet-quantifier.md
+@@ -1,6 +1,6 @@
+ # 113. Bullet quantifier
+ 
+-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
++**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 113; deterministic placeholder phrases, no AI model call; no e2e flow yet)
+ **Depends on:** the shipped foundations named in Current state.
+ 
+ ## Goal
+diff --git a/docs/plans/123-estimated-pay-band.md b/docs/plans/123-estimated-pay-band.md
+index 0cf07ab..1eefc72 100644
+--- a/docs/plans/123-estimated-pay-band.md
++++ b/docs/plans/123-estimated-pay-band.md
+@@ -1,6 +1,6 @@
+ # 123. Estimated pay band for silent postings
+ 
+-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Planned
++**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** S · **Status:** Shipped (item 123; job page; no e2e flow yet)
+ **Depends on:** the shipped foundations named in Current state.
+ 
+ ## Goal
