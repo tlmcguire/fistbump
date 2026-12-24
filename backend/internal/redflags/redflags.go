@@ -16,6 +16,8 @@ import (
 const (
 	KindScam = "scam" // signs of fraud: money or identity asked for, contact moved off the record
 	KindGig  = "gig"  // an "AI training" or rating gig, which is often legitimate but worth a closer look
+	// KindCulture is wording worth asking about in an interview. It says nothing about fraud.
+	KindCulture = "culture"
 )
 
 // Flag is one reason a posting deserves a second look.
@@ -76,6 +78,74 @@ var rules = []rule{
 		`(?i)\b(?:sexual(?:ly explicit)?|explicit|graphic|offensive|disturbing|violent|nsfw|harmful|toxic) (?:content|material|text|images|conversations|responses|prompts)\b`), false, nil},
 }
 
+// cultureRules are phrases that often stand for long hours or thin staffing (item 124).
+var cultureRules = []struct {
+	code, label string
+	re          *regexp.Regexp
+}{
+	{"fast_paced", "Describes the pace as fast", regexp.MustCompile(`(?i)\bfast[- ]paced\b`)},
+	{"many_hats", "Expects one person to cover several roles", regexp.MustCompile(`(?i)\b(?:wear(?:ing|s)? (?:many|multiple|several) hats)\b`)},
+	{"like_family", "Calls the team a family", regexp.MustCompile(`(?i)\b(?:we(?:'re| are)|work(?:ing)?) (?:like|as) (?:a |one )?(?:big )?family\b|\bwe(?:'re| are) a family\b`)},
+	{"rockstar", "Asks for a rockstar or ninja", regexp.MustCompile(`(?i)\b(?:rock ?star|ninja|guru) (?:developer|engineer|designer|marketer|analyst|programmer)\b`)},
+	{"hustle", "Praises working long or hard", regexp.MustCompile(`(?i)\bwork hard,? (?:and )?play hard\b|\bhustle culture\b|\bnot a (?:9|nine)[- ]to[- ](?:5|five)\b`)},
+}
+
+// email finds any contact address and captures its domain.
+var email = regexp.MustCompile(`(?i)\b[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b`)
+
+// applyWords mark a sentence that tells the reader where to apply.
+var applyWords = regexp.MustCompile(`(?i)\b(?:apply|resume|résumé|cv|application|send|email)\b`)
+
+var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
+
+// otherDomain finds an address to apply to whose domain shares nothing with the company's name or
+// with the posting's own links (item 103). No network lookup: it compares the text it was given.
+func otherDomain(p Posting, text string) []int {
+	words := strings.Fields(nonAlnum.ReplaceAllString(strings.ToLower(p.CompanyName), " "))
+	if len(words) == 0 {
+		return nil
+	}
+	initials, names := "", []string{strings.Join(words, "")}
+	for _, w := range words {
+		initials += w[:1]
+		switch w {
+		case "the", "inc", "llc", "ltd", "corp", "company", "group", "and":
+		default:
+			if len(w) >= 3 {
+				names = append(names, w)
+			}
+		}
+	}
+	if len(initials) >= 2 {
+		names = append(names, initials)
+	}
+next:
+	for _, m := range email.FindAllStringSubmatchIndex(text, 8) {
+		domain := strings.ToLower(text[m[2]:m[3]])
+		if freeMail.MatchString(text[m[0]:m[1]]) || !applyWords.MatchString(context(text, m[:2], 120)) {
+			continue
+		}
+		flat := nonAlnum.ReplaceAllString(domain, "")
+		for _, n := range names {
+			if strings.Contains(flat, n) {
+				continue next
+			}
+		}
+		for _, link := range []string{p.ListingURL, p.ApplyURL} {
+			u, err := url.Parse(link)
+			if err != nil {
+				continue
+			}
+			host := strings.ToLower(u.Hostname())
+			if host == domain || strings.HasSuffix(host, "."+domain) || strings.HasSuffix(domain, "."+host) && host != "" {
+				continue next
+			}
+		}
+		return m[:2]
+	}
+	return nil
+}
+
 // freeMail finds a contact address at a free mail provider.
 var freeMail = regexp.MustCompile(`(?i)\b[a-z0-9._%+-]+@(?:gmail|googlemail|yahoo|ymail|hotmail|outlook|live|aol|icloud|me|mail|gmx|proton|protonmail|yandex|zoho)\.(?:com|net|de|me|ru|co\.uk|fr|es|it)\b`)
 
@@ -119,11 +189,20 @@ func Check(p Posting) []Flag {
 	if loc := freeMail.FindStringIndex(text); loc != nil && !freeMailExpected(p) {
 		add("free_mail", KindScam, "Contact address is a free email account", text[loc[0]:loc[1]])
 	}
+	if loc := otherDomain(p, text); loc != nil {
+		add("domain_mismatch", KindScam, "Contact address does not match the company", text[loc[0]:loc[1]])
+	}
+	for _, r := range cultureRules {
+		if loc := r.re.FindStringIndex(text); loc != nil {
+			add(r.code, KindCulture, r.label, context(text, loc, 50))
+		}
+	}
 	// Disturbing content alone is a warning for any job that rates it, not otherwise.
 	if seen["disturbing_content"] && !seen["ai_training"] {
 		out = without(out, "disturbing_content")
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Kind == KindScam && out[j].Kind != KindScam })
+	rank := map[string]int{KindScam: 0, KindGig: 1, KindCulture: 2}
+	sort.SliceStable(out, func(i, j int) bool { return rank[out[i].Kind] < rank[out[j].Kind] })
 	return out
 }
 

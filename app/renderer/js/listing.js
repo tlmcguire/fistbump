@@ -169,9 +169,10 @@ window.Listing = (() => {
   //Item 66: scam and "AI training" gig signs the core found in a posting. Each names its reason and quotes the
   //words that raised it; nothing is hidden. A chip for a result row, a note for the job page.
   const scam = flags => (flags || []).some(f => f.kind === "scam");
+  const gig = flags => (flags || []).some(f => f.kind === "gig");
   const flagChip = flags => {
     if (!flags?.length) return null;
-    const label = scam(flags) ? "Check before applying" : "AI training gig";
+    const label = scam(flags) ? "Check before applying" : gig(flags) ? "AI training gig" : "Wording to ask about";
     return make("small", {class: `result-state result-flag ${scam(flags) ? "flag-scam" : "flag-gig"}`, text: label,
       title: flags.map(f => f.quote ? `${f.label}: “${f.quote}”` : f.label).join("\n")});
   };
@@ -179,12 +180,13 @@ window.Listing = (() => {
     if (!flags?.length) return null;
     const isScam = scam(flags);
     return make("aside", {class: `job-flags ${isScam ? "flag-scam" : "flag-gig"}`, role: "note", "aria-label": "Red flags in this posting"},
-      make("strong", {text: isScam ? "Check before you apply" : "About this kind of gig"}),
+      make("strong", {text: isScam ? "Check before you apply" : gig(flags) ? "About this kind of gig" : "Wording to ask about"}),
       make("ul", {}, flags.map(f => make("li", {}, make("span", {text: f.label}),
         f.quote ? make("q", {translate: "no", text: f.quote}) : null))),
       make("p", {class: "ink-2", text: isScam
         ? "A real employer does not charge you to work or ask for bank or ID details before an offer. Look the company up on its own website before you reply."
-        : "Many AI training gigs are genuine, but pay, hours and content vary. Check who runs it and what you would be rating before you sign up."}));
+        : gig(flags) ? "Many AI training gigs are genuine, but pay, hours and content vary. Check who runs it and what you would be rating before you sign up."
+        : "These phrases are common. Ask in an interview about hours, workload and who does what."}));
   };
 
   return {payLine, ago, facts, glance, fillRequirements, posting, sources, flagChip, flagNote, marketChip, payTransparency};
