@@ -1,5 +1,12 @@
 // French. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("fr", {
+  "Portal link": "Lien du portail",
+  "Deadline": "Date limite",
+  "No deadline": "Aucune date limite",
+  "Open portal": "Ouvrir le portail",
+  "The application deadline has passed": "La date limite de candidature est passée",
+  "The application deadline is today": "La date limite de candidature est aujourd'hui",
+  "Nothing recorded for two weeks. Check in?": "Rien d'enregistré depuis deux semaines. Une relance ?",
   // LinkedIn data-export import (item 91)
   "Import from LinkedIn": "Importer depuis LinkedIn",
   "Bring in the job applications from your LinkedIn data export": "Importez les candidatures de votre export de données LinkedIn",
@@ -1609,11 +1616,4 @@ window.I18n.add("fr", {
   "Could not compare these jobs.": "Impossible de comparer ces offres.",
   "Loading…": "Chargement…",
   "Untitled job": "Offre sans titre",
-  "Portal link": "Lien du portail",
-  "Deadline": "Date limite",
-  "No deadline": "Aucune date limite",
-  "Open portal": "Ouvrir le portail",
-  "The application deadline has passed": "La date limite de candidature est passée",
-  "The application deadline is today": "La date limite de candidature est aujourd'hui",
-  "Nothing recorded for two weeks. Check in?": "Rien d'enregistré depuis deux semaines. Une relance ?",
 });

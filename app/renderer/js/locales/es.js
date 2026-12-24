@@ -1,5 +1,12 @@
 // Spanish. Keys are the English text of the page; see js/i18n.js.
 window.I18n.add("es", {
+  "Portal link": "Enlace del portal",
+  "Deadline": "Fecha límite",
+  "No deadline": "Sin fecha límite",
+  "Open portal": "Abrir portal",
+  "The application deadline has passed": "El plazo de la solicitud ha terminado",
+  "The application deadline is today": "El plazo de la solicitud es hoy",
+  "Nothing recorded for two weeks. Check in?": "Nada registrado en dos semanas. ¿Haces seguimiento?",
   // LinkedIn data-export import (item 91)
   "Import from LinkedIn": "Importar desde LinkedIn",
   "Bring in the job applications from your LinkedIn data export": "Trae las candidaturas de tu exportación de datos de LinkedIn",
@@ -1617,11 +1624,4 @@ window.I18n.add("es", {
   "Could not compare these jobs.": "No se pudieron comparar estos empleos.",
   "Loading…": "Cargando…",
   "Untitled job": "Empleo sin título",
-  "Portal link": "Enlace del portal",
-  "Deadline": "Fecha límite",
-  "No deadline": "Sin fecha límite",
-  "Open portal": "Abrir portal",
-  "The application deadline has passed": "El plazo de la solicitud ha terminado",
-  "The application deadline is today": "El plazo de la solicitud es hoy",
-  "Nothing recorded for two weeks. Check in?": "Nada registrado en dos semanas. ¿Haces seguimiento?",
 });
