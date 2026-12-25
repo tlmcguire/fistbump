@@ -454,7 +454,8 @@ async function startHarness(dataDir) {
     } catch { /* the harness is shutting down */ }
   })();
 
-  const server = http.createServer(async (req, res) => {
+  let closing = false;
+  const handle = async (req, res) => {
     if (req.method === 'POST' && req.url === '/__rpc') {
       let body = '';
       for await (const chunk of req) body += chunk;
@@ -654,7 +655,12 @@ async function startHarness(dataDir) {
     }
     res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream' });
     fs.createReadStream(full).pipe(res);
-  });
+  };
+  const server = http.createServer((req, res) => handle(req, res).catch((error) => {
+    // A request still in flight when the backend stops fails here; that is not a test failure.
+    if (!closing) console.error('harness request failed:', error);
+    res.destroy();
+  }));
 
   await new Promise((resolve) => server.listen(0, HOST, resolve));
   const url = `http://${HOST}:${server.address().port}/`;
@@ -670,6 +676,7 @@ async function startHarness(dataDir) {
       });
     },
     async close() {
+      closing = true;
       busAbort.abort();
       for (const rec of Object.values(mockProviders)) await new Promise(resolve => rec.srv.close(resolve));
       // The page is still open here: drop its connections so an unfinished request cannot hold up teardown.

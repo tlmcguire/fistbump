@@ -126,9 +126,12 @@
   async function pipeline(limit = 4, preloadedApps = null, preloadedJobs = null) {
     //Tracker loads on demand, so fall back to this computer's own date, not the UTC one.
     const today = window.Tracker?.localToday?.() || isoDay(new Date());
-    const [apps, jobs] = await Promise.all([
+    // Home's first paint waits on these, so they are asked for together.
+    const [apps, jobs, next, settings] = await Promise.all([
       preloadedApps !== null ? Promise.resolve(preloadedApps) : api().applications.list({}).catch(() => []),
       preloadedJobs !== null ? Promise.resolve(preloadedJobs) : api().jobs.list("").catch(() => []),
+      api().interviews?.next().catch(() => null),
+      window.api?.settings?.get?.().catch(() => null),
     ]);
     const items = [];
     const named = a => [a.position_title, a.company_name || "Unknown company"].filter(Boolean).join(" at ");
@@ -138,7 +141,6 @@
       items.push({kind: "due", title: named(a), aside: "Open", onclick: () => window.JobPage.open(a.job_id),
         detail: days < 0 ? "The offer deadline has passed" : days === 0 ? "Offer decision due today" : days === 1 ? "Offer decision due in 1 day" : `Offer decision due in ${days} days`});
     }
-    const next = await api().interviews?.next().catch(() => null);
     if (next?.interview && next.hours_left >= 0 && next.hours_left <= 14 * 24) {
       const a = (apps || []).find(x => x.id === next.interview.application_id);
       if (a) {
@@ -156,7 +158,7 @@
         aside: "Open", onclick: () => window.JobPage.open(a.job_id),
       });
     }
-    const cadence = window.Hints?.cadence(await window.api?.settings?.get?.().catch(() => null));
+    const cadence = window.Hints?.cadence(settings);
     for (const {app: a, days} of (window.Hints?.followUps(apps, Date.now(), cadence) || []).slice(0, 2)) {
       if (items.length >= limit) break;
       items.push({kind: "follow", title: [a.position_title, a.company_name || "Unknown company"].filter(Boolean).join(" at "),
