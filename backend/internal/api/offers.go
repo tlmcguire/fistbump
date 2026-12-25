@@ -135,9 +135,13 @@ func (s *Server) negotiationSheet(w http.ResponseWriter, r *http.Request) error 
 	if app.OfferDeadline != nil {
 		leverage = append(leverage, "The decision deadline is "+*app.OfferDeadline+". Do not answer before your counter is written.")
 	}
+	ask := "Based on the market for this role, I would like to talk about the base salary. What range do you have in mind?"
+	if counterMin != nil {
+		ask = "Based on the market for this role, I am looking for a base of " + counterMinStr(counterMin, counterMax) + " plus the usual benefits."
+	}
 	script := []string{
 		"Thank you — the role and the team are exactly what I was looking for.",
-		"Based on the market for this role, I am looking for a base of $" + counterMinStr(counterMin, counterMax) + " plus the usual benefits.",
+		ask,
 		"If that base works, I would like to confirm this week. If not, what would it take to get there?",
 	}
 	// The bundled wage snapshot, labeled with its source and vintage.
@@ -182,7 +186,7 @@ func (s *Server) negotiationSheet(w http.ResponseWriter, r *http.Request) error 
 
 func counterMinStr(min, max *int64) string {
 	if min == nil {
-		return "10-20% above the posted range"
+		return "not set; ask for their range first"
 	}
 	return formatMoney(*min) + "–" + formatMoney(*max)
 }

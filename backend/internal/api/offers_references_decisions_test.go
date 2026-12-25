@@ -89,6 +89,18 @@ func TestOfferDeadlineAndNegotiationSheet(t *testing.T) {
 	}
 	if len(sheet.Script) != 3 {
 		t.Errorf("script: %v", sheet.Script)
+	} else if !strings.Contains(sheet.Script[1], "base of $132000–$144000 ") {
+		t.Errorf("ask: %q", sheet.Script[1])
+	}
+
+	// No posted pay: the script asks for their range rather than naming one.
+	_, noPay := mkJobApp(t, s, "Gamma", "Backend Engineer")
+	if rec := apiJSON(t, s, http.MethodPut, "/v1/applications/"+strconv.FormatInt(noPay, 10), map[string]any{"status": "Offered"}); rec.Code != 200 {
+		t.Fatalf("status: %d %s", rec.Code, rec.Body)
+	}
+	rec = apiJSON(t, s, http.MethodPost, "/v1/offers/"+strconv.FormatInt(noPay, 10)+"/negotiation-sheet", nil)
+	if strings.Contains(rec.Body.String(), "$10") || !strings.Contains(rec.Body.String(), "What range do you have in mind?") {
+		t.Errorf("sheet without pay: %d %s", rec.Code, rec.Body)
 	}
 }
 

@@ -672,7 +672,8 @@ async function startHarness(dataDir) {
     async close() {
       busAbort.abort();
       for (const rec of Object.values(mockProviders)) await new Promise(resolve => rec.srv.close(resolve));
-      await new Promise((resolve) => server.close(resolve));
+      // The page is still open here: drop its connections so an unfinished request cannot hold up teardown.
+      await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
       await stopBackend(child);
     },
   };
