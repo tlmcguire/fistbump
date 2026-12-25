@@ -1199,7 +1199,7 @@ pub fn route_for_channel(
             _ => Err(bad("Invalid deadline")),
         },
         "offers:negotiationSheet" => match as_id(a0) {
-            Some(id) => Ok((Method::POST, format!("/v1/offers/{id}/negotiation-sheet"), Some(json!({})))),
+            Some(id) => Ok((Method::POST, format!("/v1/offers/{id}/negotiation-sheet"), Some(as_object(a1).cloned().unwrap_or_else(|| json!({}).into())))),
             None => Err(bad("Invalid offer id")),
         },
         "draftBlocks:list" => match as_id(a0) {

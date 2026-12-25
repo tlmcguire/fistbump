@@ -34,3 +34,27 @@ test('a section order can be saved as a layout', async ({ window }) => {
   await window.getByRole('button', { name: 'Save order as layout' }).click();
   await expect(window.getByLabel('Saved layout')).toContainText('Skills first');
 });
+
+test('Home counts down to an offer decision and the sheet shows market pay', async ({ window }) => {
+  await window.evaluate(async () => {
+    await window.api.resume.putProfile({ full_name: 'Sam Doe', email: 'sam@example.com' });
+    const job = await window.api.jobs.create({ source: 'manual', position_title: 'Software Engineer', company_name: 'Acme', raw_text: 'Software engineer. Python.' });
+    const app = await window.api.applications.create({ job_id: job.id, status: 'Offered' });
+    const due = new Date(Date.now() + 3 * 86400000).toLocaleDateString('en-CA');
+    await window.api.offers.setDeadline(app.id, due);
+  });
+  await window.reload({ waitUntil: 'domcontentloaded' });
+  await window.evaluate(() => window.App.go('home'));
+  await expect(window.locator('.home3-agenda')).toContainText('Offer decision due in 3 days');
+  await window.evaluate(() => { location.hash = '#/tracker'; });
+  await window.getByRole('button', { name: 'Negotiation sheet' }).click();
+  await expect(window.locator('.tr3-negotiation')).toContainText('Median $');
+});
+
+test('a follow-up delay for a later stage is saved', async ({ window }) => {
+  await window.evaluate(() => { location.hash = '#/automations'; });
+  const box = window.getByLabel('Days without an update while Interviewing before a nudge');
+  await box.fill('2');
+  await box.press('Tab');
+  await expect.poll(() => window.evaluate(async () => (await window.api.settings.get())['followup.interviewing_days'])).toBe(2);
+});

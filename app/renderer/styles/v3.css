@@ -3360,3 +3360,5 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 .search-tracks, .resume-layouts, .tr3-batch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .search-tracks input, .resume-layouts input { width: 14rem; }
 .tr3-batch-row > span.ink-2 { flex: 1 1 16rem; }
+.tr3-negotiation pre { white-space: pre-wrap; margin: 0 0 8px; }
+.tr3-negotiation-ai label { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }

@@ -864,7 +864,7 @@
       const fillOffers = async () => {
         let offers = [];
         try { offers = await api.offers.list(); } catch { offers = []; }
-        const sheetHost = el("pre", {class: "tr3-negotiation", hidden: true});
+        const sheetHost = el("div", {class: "tr3-negotiation", hidden: true});
         const rows = (offers || []).map(offer => {
           const deadline = el("input", {type: "date", "aria-label": `Decision deadline for ${offer.company_name}`});
           deadline.value = offer.offer_deadline || "";
@@ -873,13 +873,27 @@
             catch (error) { say(error.message, true); }
           });
           const sheetBtn = el("button", {type: "button", class: "btn", text: "Negotiation sheet"});
-          sheetBtn.addEventListener("click", async () => {
+          const showSheet = async useAI => {
             try {
-              const sheet = await api.offers.negotiationSheet(offer.id);
+              const sheet = await api.offers.negotiationSheet(offer.id, {use_ai: useAI});
+              const text = `${offer.company_name} — ${offer.position_title}\nCounter: ${sheet.counter_min ? `$${sheet.counter_min}–$${sheet.counter_max}` : "10–20% above the posted range"} (${sheet.basis})` +
+                (sheet.compensation ? `\n${sheet.compensation}` : "") + `\n\n${sheet.script.join("\n")}\n\n${sheet.leverage.join("\n")}`;
+              //model suggestions stay out of the sheet until each one is ticked
+              const approved = el("div", {class: "tr3-negotiation-ai"}, (sheet.ai_suggestions || []).map(line => el("label", {},
+                el("input", {type: "checkbox", "data-line": line}), el("span", {translate: "no", text: line}))));
               sheetHost.hidden = false;
-              sheetHost.textContent = `${offer.company_name} — ${offer.position_title}\nCounter: ${sheet.counter_min ? `$${sheet.counter_min}–$${sheet.counter_max}` : "10–20% above the posted range"} (${sheet.basis})\n\n${sheet.script.join("\n")}\n\n${sheet.leverage.join("\n")}`;
+              fill(sheetHost, el("pre", {text}),
+                sheet.ai_error ? el("p", {class: "ink-2", role: "status", text: sheet.ai_error}) : null,
+                (sheet.ai_suggestions || []).length ? [el("p", {class: "ink-2", text: "AI suggestions. Tick the ones you want to use."}), approved] : null,
+                el("button", {type: "button", class: "btn btn-text", text: "Suggest more with AI", onclick: () => showSheet(true)}),
+                el("button", {type: "button", class: "btn btn-text", text: "Copy sheet", onclick: async () => {
+                  const lines = [...approved.querySelectorAll("input:checked")].map(i => i.dataset.line);
+                  await navigator.clipboard.writeText([text, ...lines].join("\n"));
+                  say("Sheet copied.");
+                }}));
             } catch (error) { say(error.message, true); }
-          });
+          };
+          sheetBtn.addEventListener("click", () => showSheet(false));
           return el("div", {class: "tr3-offer-row"},
             el("b", {text: `${offer.company_name} — ${offer.position_title}`}),
             offer.days_left != null ? el("span", {class: "tag", text: offer.days_left < 0 ? `${-offer.days_left} days past deadline` : offer.days_left === 0 ? "due today" : `${offer.days_left} days left`}) : el("span", {class: "ink-2", text: "no deadline set"}),

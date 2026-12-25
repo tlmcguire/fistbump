@@ -23,7 +23,7 @@
     //Follow-up nudges follow the cadence set in Automations, and only notify when that is turned on.
     const settings = await window.api?.settings?.get?.().catch(() => null);
     if (settings?.["followup.nudge_notifications"] === "on") {
-      const cadence = Number(settings["followup.applied_days"]) || undefined;
+      const cadence = window.Hints?.cadence(settings);
       for (const {app: a, days} of window.Hints?.followUps(apps, Date.now(), cadence) || []) {
         items.push({kind: "follow-up-due", key: `nudge:${a.id}`, title: "Time to follow up", body: `${who(a)} \u00b7 applied ${days} days ago`, id: a.job_id});
       }

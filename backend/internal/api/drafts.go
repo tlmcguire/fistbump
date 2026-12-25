@@ -742,7 +742,7 @@ func (s *Server) generateQuestionsAI(ctx context.Context, job models.Job, master
 			Content: "Generate 5 likely application or interview questions for this role:\n\n" + s.draftContextBlock(job, master),
 		},
 	}
-	reply, engine, err := s.rounds.engines.Chat(ctx, mode, msgs, 400, false)
+	reply, engine, err := s.rounds.engines.Chat(s.forTask(ctx, "triage"), mode, msgs, 400, false)
 	if err != nil {
 		return nil, "", err
 	}
@@ -805,7 +805,7 @@ func (s *Server) generateDraftTextAI(ctx context.Context, job models.Job, master
 			Content: task + "\n\n" + contextBlock,
 		},
 	}
-	reply, engine, err := s.rounds.engines.ChatStream(ctx, mode, msgs, 1200, false, s.draftProgress(job.ID, kind))
+	reply, engine, err := s.rounds.engines.ChatStream(s.forTask(ctx, "draft"), mode, msgs, 1200, false, s.draftProgress(job.ID, kind))
 	if err != nil {
 		return "", "", err
 	}
@@ -829,7 +829,7 @@ func (s *Server) iterateDraftTextAI(ctx context.Context, job models.Job, master 
 				kind, prompt, instruction, baseContent, s.draftContextBlock(job, master)),
 		},
 	}
-	reply, engine, err := s.rounds.engines.ChatStream(ctx, mode, msgs, 1200, false, s.draftProgress(job.ID, kind))
+	reply, engine, err := s.rounds.engines.ChatStream(s.forTask(ctx, "draft"), mode, msgs, 1200, false, s.draftProgress(job.ID, kind))
 	if err != nil {
 		return "", "", err
 	}

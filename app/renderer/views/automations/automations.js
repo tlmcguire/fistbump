@@ -271,15 +271,28 @@ window.Automations = (() => {
       cadenceDays.value = String(days);
       setSetting("followup.applied_days", days, cadenceNote);
     });
+    const stageDays = (key, label) => {
+      const box = el("input", {type: "number", id: `automations-${key}`, min: "0", max: "90", step: "1", value: "0", class: "auto-number", "aria-label": label});
+      box.addEventListener("change", () => {
+        const days = Math.max(0, Math.min(90, Math.floor(Number(box.value)) || 0));
+        box.value = String(days);
+        setSetting(`followup.${key}`, days, cadenceNote);
+      });
+      return box;
+    };
+    const screeningDays = stageDays("screening_days", "Days without an update in Screening before a nudge");
+    const interviewingDays = stageDays("interviewing_days", "Days without an update while Interviewing before a nudge");
     const nudgeBox = el("input", {type: "checkbox", id: "automations-nudge-notify"});
     nudgeBox.addEventListener("change", () => setSetting("followup.nudge_notifications", nudgeBox.checked ? "on" : "off", cadenceNote));
     const cadenceNote = el("p", {class: "ink-2", hidden: true, role: "status"});
     const cadence = el("section", {class: "paper auto-section", "aria-labelledby": "automations-cadence-h", id: "automations-cadence"},
       el("h2", {id: "automations-cadence-h", text: "Follow-up cadence"}),
       el("label", {class: "auto-toggle"}, el("span", {text: "Nudge me to follow up"}), cadenceDays, el("span", {text: "days after I apply"})),
+      el("label", {class: "auto-toggle"}, el("span", {text: "In Screening, nudge after"}), screeningDays, el("span", {text: "quiet days (0 is off)"})),
+      el("label", {class: "auto-toggle"}, el("span", {text: "While Interviewing, nudge after"}), interviewingDays, el("span", {text: "quiet days (0 is off)"})),
       el("label", {class: "auto-toggle"}, nudgeBox,
         el("span", {text: "Also send a notification for these nudges"})),
-      el("p", {class: "ink-2", text: "Applies to jobs still marked Applied with no next step. The default is 7 days; notifications also need the follow-up switch below."}),
+      el("p", {class: "ink-2", text: "Applies to jobs with no next step. Applied defaults to 7 days; notifications also need the follow-up switch below."}),
       cadenceNote);
     const notifications = el("section", {class: "paper auto-section", "aria-labelledby": "automations-notify-h", id: "automations-notifications"},
       el("h2", {id: "automations-notify-h", text: "Notifications"}),
@@ -405,6 +418,8 @@ window.Automations = (() => {
         launchBox.checked = settings["automation.run_on_launch"] === "on";
         tailorBox.checked = settings["automation.auto_tailor"] === "on";
         cadenceDays.value = String(Number(settings["followup.applied_days"]) || 7);
+        screeningDays.value = String(Number(settings["followup.screening_days"]) || 0);
+        interviewingDays.value = String(Number(settings["followup.interviewing_days"]) || 0);
         nudgeBox.checked = settings["followup.nudge_notifications"] === "on";
         const fit = Number(settings["automation.auto_tailor_min_fit"]);
         tailorFit.value = String(Number.isFinite(fit) ? fit : 70);

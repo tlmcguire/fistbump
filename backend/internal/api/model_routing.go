@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
@@ -43,4 +44,14 @@ func (s *Server) modelRouting(w http.ResponseWriter, r *http.Request) error {
 		"draft":   pick("draft"),
 	})
 	return nil
+}
+
+// forTask marks ctx with the model chosen for a task: triage, tailor or draft.
+func (s *Server) forTask(ctx context.Context, task string) context.Context {
+	values, err := s.store.GetSettings(ctx)
+	if err != nil {
+		return ctx
+	}
+	id, _ := values["ai.model."+task].(string)
+	return ai.WithModel(ctx, id)
 }

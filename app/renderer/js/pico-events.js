@@ -15,6 +15,13 @@ window.PicoEvents = (() => {
     return {id: `interview-${soon.id}-${soon.next_step_date}`, pose: "14-writing.png",
       title: isToday ? "Interview today" : "Interview tomorrow", text: "Take a few minutes to read your prep notes."};
   };
+  //A scheduled interview within two days (item 121). The id makes the card show once.
+  const scheduled = next => {
+    const i = next?.interview;
+    if (!i || !(next.hours_left >= 0 && next.hours_left <= 48)) return null;
+    return {id: `scheduled-${i.id}-${i.starts_at}`, pose: "14-writing.png", title: "Interview coming up",
+      text: "Take a few minutes to read your prep notes."};
+  };
   const streak = (goal, chat, now = new Date()) => {
     if (!goal?.goal || !goal.met || goal.streak < (chat === "lively" ? 1 : 2)) return null;
     const monday = new Date(now);
@@ -30,6 +37,8 @@ window.PicoEvents = (() => {
     if (!api) return;
     const apps = await api.applications.list({}).catch(() => []);
     if (say(interview(apps))) return;
+    const next = await api.interviews?.next().catch(() => null);
+    if (say(scheduled(next))) return;
     const goal = await api.applications.goal?.().catch(() => null);
     say(streak(goal, window.Prefs?.get?.("picoChat")));
   }
@@ -40,5 +49,5 @@ window.PicoEvents = (() => {
     });
     setTimeout(check, 4000); //after the first view has settled
   }
-  return {interview, streak, digest, check};
+  return {interview, scheduled, streak, digest, check};
 })();

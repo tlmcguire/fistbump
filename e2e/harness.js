@@ -222,7 +222,7 @@ function routeRequest(channel, args) {
     'references:delete': () => ['DELETE', `/v1/references/${a0}`],
     'offers:list': () => ['GET', '/v1/offers'],
     'offers:setDeadline': () => ['PUT', `/v1/offers/${a0}/deadline`, a1],
-    'offers:negotiationSheet': () => ['POST', `/v1/offers/${a0}/negotiation-sheet`, {}],
+    'offers:negotiationSheet': () => ['POST', `/v1/offers/${a0}/negotiation-sheet`, a1 || {}],
     'drafts:decide': () => ['POST', `/v1/drafts/${a0}/decision`, a1],
     'draftBlocks:list': () => ['GET', `/v1/drafts/${a0}/blocks`],
     'draftBlocks:create': () => ['POST', '/v1/drafts/blocks', a0],
@@ -386,7 +386,7 @@ const CLIENT_SHIM = `
     offers: {
       list: () => call('offers:list'),
       setDeadline: (id, deadline) => call('offers:setDeadline', id, { deadline }),
-      negotiationSheet: (id) => call('offers:negotiationSheet', id),
+      negotiationSheet: (id, b) => call('offers:negotiationSheet', id, b),
     },
     calendar: {
       feeds: async () => ({ count: window.__feeds ? 1 : 0 }),

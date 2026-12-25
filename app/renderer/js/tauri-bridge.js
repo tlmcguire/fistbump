@@ -341,7 +341,7 @@
     offers: {
       list: () => call('offers:list'),
       setDeadline: (id, deadline) => call('offers:setDeadline', id, { deadline }),
-      negotiationSheet: (id) => call('offers:negotiationSheet', id),
+      negotiationSheet: (id, b) => call('offers:negotiationSheet', id, b),
     },
     events: {
       list: (q) => call('events:list', q || {}),
