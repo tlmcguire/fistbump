@@ -2,8 +2,9 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
-	"io"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -134,8 +135,9 @@ func (s *Server) batchQueueDecide(w http.ResponseWriter, r *http.Request) error 
 	return nil
 }
 
-// Item 128: backup folder sync. Timestamped copy of the SQLite file in the
-// data dir; never overwrites a newer file (counter suffix), verified by size.
+// Item 128: backup folder sync. A timestamped snapshot of the database plus the readable JSON export.
+// The snapshot comes from SQLite itself, so it holds what is still in the write-ahead log (copying
+// the .db file alone would not). Nothing already in the folder is ever overwritten.
 func (s *Server) backupSync(w http.ResponseWriter, r *http.Request) error {
 	var body struct {
 		Folder string `json:"folder"`
@@ -149,48 +151,65 @@ func (s *Server) backupSync(w http.ResponseWriter, r *http.Request) error {
 	if err := os.MkdirAll(body.Folder, 0o755); err != nil {
 		return validationError("folder", "Could not create the folder")
 	}
-	entries, _ := os.ReadDir(s.dataDir)
-	src := ""
-	for _, e := range entries {
-		if strings.HasSuffix(e.Name(), ".db") && !strings.HasSuffix(e.Name(), "-wal") && !strings.HasSuffix(e.Name(), "-shm") {
-			src = filepath.Join(s.dataDir, e.Name())
-			break
-		}
-	}
-	if src == "" {
-		return validationError("folder", "No SQLite database found in the data dir")
-	}
-	in, err := os.Open(src)
+	ctx := r.Context()
+	doc, err := s.exportDocument(ctx)
 	if err != nil {
 		return storeError(err, "Backup")
 	}
-	defer in.Close()
+	export, err := json.Marshal(doc)
+	if err != nil {
+		return err
+	}
 	stamp := time.Now().Format("2006-01-02-150405")
-	base := filepath.Base(src)
+	var dst, jsonDst string
 	for i := 0; ; i++ {
-		name := base
+		base := filepath.Join(body.Folder, stamp+"-fistbump")
 		if i > 0 {
-			name = base + "-" + strconv.Itoa(i)
+			base += "-" + strconv.Itoa(i)
 		}
-		dst := filepath.Join(body.Folder, stamp+"-"+name)
-		if _, err := os.Stat(dst); os.IsNotExist(err) {
-			out, err := os.Create(dst)
-			if err != nil {
-				return storeError(err, "Backup")
-			}
-			if _, err := io.Copy(out, in); err != nil {
-				out.Close()
-				return storeError(err, "Backup")
-			}
-			out.Close()
-			info, _ := os.Stat(dst)
-			if info == nil || info.Size() == 0 {
-				return validationError("folder", "The backup copy was empty")
-			}
-			writeJSON(w, http.StatusOK, map[string]any{"file": dst, "bytes": info.Size(), "verified": true})
-			return nil
+		dst, jsonDst = base+".db", base+".json"
+		_, dbErr := os.Stat(dst)
+		_, jsonErr := os.Stat(jsonDst)
+		if errors.Is(dbErr, os.ErrNotExist) && errors.Is(jsonErr, os.ErrNotExist) {
+			break
+		}
+		if i > 100 {
+			return validationError("folder", "Could not find a free file name in the folder")
 		}
 	}
+	if _, err := s.db.ExecContext(ctx, `VACUUM INTO ?`, dst); err != nil {
+		return validationError("folder", "Could not write the backup to the folder")
+	}
+	if err := checkSnapshot(ctx, dst); err != nil {
+		os.Remove(dst)
+		return validationError("folder", "The backup copy did not pass its check")
+	}
+	if err := os.WriteFile(jsonDst, export, 0o600); err != nil {
+		return validationError("folder", "Could not write the export to the folder")
+	}
+	info, err := os.Stat(dst)
+	if err != nil {
+		return storeError(err, "Backup")
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"file": dst, "export": jsonDst, "bytes": info.Size(), "verified": true})
+	return nil
+}
+
+// checkSnapshot opens the copy and asks SQLite whether it is sound.
+func checkSnapshot(ctx context.Context, path string) error {
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	var result string
+	if err := conn.QueryRowContext(ctx, `PRAGMA quick_check`).Scan(&result); err != nil {
+		return err
+	}
+	if result != "ok" {
+		return errors.New(result)
+	}
+	return conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs`).Scan(new(int))
 }
 
 // Item 130: concept tracks.

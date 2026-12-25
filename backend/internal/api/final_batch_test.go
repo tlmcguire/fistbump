@@ -1,6 +1,7 @@
 package api
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -67,29 +68,37 @@ func TestBatchQueueDecide(t *testing.T) {
 	}
 }
 
+// Recent writes live in the write-ahead log, so the copy is opened and its rows counted.
 func TestBackupSyncCopiesDatabase(t *testing.T) {
 	s := newTestServer(t, &fakeFetcher{})
-	srcDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(srcDir, "fistbump.db"), []byte("sqlite-bytes"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	s.dataDir = srcDir
+	mkJobApp(t, s, "Acme", "Backend Engineer")
 	dir := t.TempDir()
-	rec := apiJSON(t, s, http.MethodPost, "/v1/backup/sync", map[string]any{"folder": dir})
-	if rec.Code != 200 {
-		t.Fatalf("sync: %d %s", rec.Code, rec.Body)
+	var last struct{ File, Export string }
+	for i := 0; i < 2; i++ {
+		rec := apiJSON(t, s, http.MethodPost, "/v1/backup/sync", map[string]any{"folder": dir})
+		if rec.Code != 200 {
+			t.Fatalf("sync: %d %s", rec.Code, rec.Body)
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &last); err != nil {
+			t.Fatal(err)
+		}
 	}
-	files, _ := os.ReadDir(dir)
-	if len(files) != 1 {
+	// The second sync never overwrites the first: two snapshots and two exports.
+	if files, _ := os.ReadDir(dir); len(files) != 4 {
 		t.Fatalf("backup files: %v", files)
 	}
-	// Second sync never overwrites: a second, distinct file appears.
-	if rec := apiJSON(t, s, http.MethodPost, "/v1/backup/sync", map[string]any{"folder": dir}); rec.Code != 200 {
-		t.Fatalf("sync2: %d", rec.Code)
+	conn, err := sql.Open("sqlite", last.File)
+	if err != nil {
+		t.Fatal(err)
 	}
-	files, _ = os.ReadDir(dir)
-	if len(files) != 2 {
-		t.Fatalf("second sync files: %v", files)
+	defer conn.Close()
+	var n int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM jobs`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("jobs in the copy: %d %v", n, err)
+	}
+	export, err := os.ReadFile(last.Export)
+	if err != nil || !strings.Contains(string(export), "Backend Engineer") {
+		t.Fatalf("export: %v", err)
 	}
 }
 
