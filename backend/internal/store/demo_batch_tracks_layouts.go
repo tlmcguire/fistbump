@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -11,21 +12,43 @@ import (
 func strPtr(s string) *string { return &s }
 
 // --- Item 125: demo data, clearly marked (source = "demo") ---
+// SeedDemo adds the sample jobs and their applications. It works on a fresh install, where it first
+// makes the blank profile an application needs, and running it again adds nothing.
 func (s *Store) SeedDemo(ctx context.Context) ([]models.Job, error) {
 	demo := []models.Job{
 		{CompanyName: "Demo Co", PositionTitle: "Backend Engineer", Source: "manual", ExternalID: strPtr("demo-backend"), RawText: strPtr("Demo posting: Go services.")},
 		{CompanyName: "Demo Co", PositionTitle: "Frontend Engineer", Source: "manual", ExternalID: strPtr("demo-frontend"), RawText: strPtr("Demo posting: TypeScript UI.")},
 	}
 	out := []models.Job{}
-	for _, j := range demo {
-		created, err := s.CreateJob(ctx, j)
-		if err != nil {
-			return nil, err
+	err := s.WithTx(ctx, func(tx *Store) error {
+		if _, err := tx.GetProfile(ctx); errors.Is(err, ErrNotFound) {
+			if _, err := tx.UpsertProfile(ctx, models.Profile{}); err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
 		}
-		out = append(out, created)
-		if _, err := s.CreateApplication(ctx, models.Application{JobID: created.ID, Status: "Applied"}); err != nil {
-			return nil, err
+		for _, j := range demo {
+			var n int
+			if err := tx.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs WHERE external_id = ?`, *j.ExternalID).Scan(&n); err != nil {
+				return mapErr(err)
+			}
+			if n > 0 {
+				continue
+			}
+			created, err := tx.CreateJob(ctx, j)
+			if err != nil {
+				return err
+			}
+			out = append(out, created)
+			if _, err := tx.CreateApplication(ctx, models.Application{JobID: created.ID, Status: "Applied"}); err != nil {
+				return err
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return out, nil
 }
