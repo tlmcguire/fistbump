@@ -1687,4 +1687,5 @@ window.I18n.add("de", {
   "Text of this block": "Text dieses Blocks",
   "Resume versions shared": "Geteilte Lebenslaufversionen",
   "Shared: {0}": "Geteilt: {0}",
+  "already in your tracker, will be skipped": "bereits in deiner Übersicht, wird übersprungen",
 });

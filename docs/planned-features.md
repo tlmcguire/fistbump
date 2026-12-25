@@ -9,6 +9,8 @@ Every new `window.api` channel also needs entries in `e2e/harness.js`. The next 
 
 ## Merge order
 
+Finishing the planned features: #232 (career and search track routes) merges first, then #233 (the unfinished screens and translations), which is built on it. #231 (folder backup) is independent. None adds a migration. Still open afterwards: item 43 needs checking on real Windows and Linux hardware.
+
 Pre-release audit fixes: #228 (demo seeding) and the visual fixes PR do not depend on each other and can merge in either order. Neither adds a migration.
 
 ## Top priority — next up

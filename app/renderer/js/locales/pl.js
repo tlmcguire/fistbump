@@ -1893,4 +1893,5 @@ window.I18n.add("pl", {
   "Text of this block": "Treść tego bloku",
   "Resume versions shared": "Udostępnione wersje CV",
   "Shared: {0}": "Udostępnione: {0}",
+  "already in your tracker, will be skipped": "już jest w trackerze, zostanie pominięta",
 });

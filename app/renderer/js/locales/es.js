@@ -1687,4 +1687,5 @@ window.I18n.add("es", {
   "Text of this block": "Texto de este bloque",
   "Resume versions shared": "Versiones del currículum compartidas",
   "Shared: {0}": "Compartido: {0}",
+  "already in your tracker, will be skipped": "ya está en tu seguimiento; se omitirá",
 });

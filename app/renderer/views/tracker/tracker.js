@@ -817,10 +817,18 @@
       const fillSheetsImport = () => {
         const status = el("span", {class: "ink-2", role: "status"});
         const data = el("textarea", {"aria-label": "Sheets or Notion export", rows: "4", placeholder: "Company,Position,Status\nAcme,Backend Engineer,Applied"});
+        const preview = el("ul", {class: "int3-rows tr3-sheet-preview"});
+        const rowNote = r => !r.valid ? (r.errors || []).join(", ") : r.duplicate ? "already in your tracker, will be skipped" : "";
         const run = async apply => {
           try {
-            const res = await api.sheets.import({source: "sheets", format: "csv", data: data.value, apply});
+            // A Notion export can be JSON; anything else is read as CSV.
+            const json = /^\s*\ufeff?\s*\[/.test(data.value);
+            const res = await api.sheets.import({source: json ? "notion" : "sheets", format: json ? "json" : "csv", data: data.value, apply});
             status.textContent = apply ? `Imported ${res.imported}, skipped ${res.skipped}.` : `${res.rows.length} rows previewed; ${(res.rows || []).filter(r => !r.valid).length} bad.`;
+            fill(preview, (res.rows || []).map(r => el("li", {},
+              el("span", {text: [r.company, r.position, r.status, r.date_applied].filter(Boolean).join(" · ")}),
+              rowNote(r) ? " — " : null,
+              rowNote(r) ? el("span", {class: "ink-2", text: rowNote(r)}) : null)));
           } catch (error) { status.textContent = error.message; }
         };
         fill(sheetsHost,
@@ -829,7 +837,8 @@
           data,
           el("div", {class: "job3-reflect-actions"},
             el("button", {type: "button", text: "Preview import", onclick: () => run(false)}),
-            el("button", {type: "button", class: "btn btn-primary", text: "Import", onclick: () => run(true)})));
+            el("button", {type: "button", class: "btn btn-primary", text: "Import", onclick: () => run(true)})),
+          preview);
       };
       fillNextInterview();
       fillSheetsImport();

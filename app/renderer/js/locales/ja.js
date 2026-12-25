@@ -1893,4 +1893,5 @@ window.I18n.add("ja", {
   "Text of this block": "このブロックの文章",
   "Resume versions shared": "共有した履歴書の版",
   "Shared: {0}": "共有：{0}",
+  "already in your tracker, will be skipped": "すでに登録済みのためスキップします",
 });

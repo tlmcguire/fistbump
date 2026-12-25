@@ -99,3 +99,14 @@ test('a reference records which resume versions were shared and can be edited', 
   await refs.getByRole('button', { name: 'Save changes' }).click();
   await expect(refs.locator('.job3-reflect-card')).toContainText('Shared: Backend v2');
 });
+
+test('the import previews each row and does not add the same one twice', async ({ window }) => {
+  await window.evaluate(() => window.api.resume.putProfile({ full_name: 'Ada Okafor', email: 'ada@example.com', summary: 'Engineer.' }));
+  await window.evaluate(() => window.App.go('tracker'));
+  const host = window.locator('.tr3-sheets');
+  await host.getByLabel('Sheets or Notion export').fill('[{"Company":"Gamma","Position":"Writer","Status":"Applied"}]');
+  await host.getByRole('button', { name: 'Preview import' }).click();
+  await expect(host.locator('.tr3-sheet-preview')).toContainText('Gamma · Writer · Applied');
+  await host.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect.poll(() => window.evaluate(async () => (await window.api.applications.list()).length)).toBe(1);
+});
