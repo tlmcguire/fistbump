@@ -1309,9 +1309,14 @@
 
       const pct = rate => `${Math.round(rate * 100)}%`;
 
+      //visible axis labels, not just hover titles: week labels under every bar/dot, and the
+      //0% / 100% scale on the rate chart, so touch users see the same numbers
+      const weekLabel = b => b.week.slice(5); // "2026-12-21" -> "12-21"
+      const axisText = (x, y, text) => svg("text", {x, y, class: "tr3-axis", "text-anchor": "middle"}, text);
+
       //one bar per week; the tallest bar sets the scale, empty weeks still draw a baseline tick
       const weekBars = buckets => {
-        const step = 24, pad = 8, height = 70, base = height - 16;
+        const step = 24, pad = 8, height = 82, base = height - 20;
         const width = Math.max(120, buckets.length * step + pad * 2);
         const max = Math.max(1, ...buckets.map(b => b.applied));
         return svg("svg", {viewBox: `0 0 ${width} ${height}`, class: "tr3-chart", role: "img",
@@ -1319,17 +1324,19 @@
           buckets.map((b, i) => {
             const h = Math.round((b.applied / max) * (base - 14));
             const x = pad + i * step;
-            return svg("rect", {
-              x, y: b.applied > 0 ? base - h : base - 2,
-              width: 14, height: b.applied > 0 ? h : 2, rx: 3, class: "tr3-bar",
-            }, svg("title", {text: `Week of ${b.week}: ${b.applied} applied, ${b.responded} responded`}));
+            return svg("g", {},
+              svg("rect", {
+                x, y: b.applied > 0 ? base - h : base - 2,
+                width: 14, height: b.applied > 0 ? h : 2, rx: 3, class: "tr3-bar",
+              }, svg("title", {text: `Week of ${b.week}: ${b.applied} applied, ${b.responded} responded`})),
+              axisText(x + 7, height - 6, weekLabel(b)));
           }));
       };
 
       //solid line is the weekly response rate, dashed line the rolling four-week average
       const rateLine = buckets => {
-        const step = 24, pad = 8, height = 70, top = 12, base = height - 16;
-        const width = Math.max(120, buckets.length * step + pad * 2);
+        const step = 24, pad = 34, height = 82, top = 14, base = height - 20;
+        const width = Math.max(140, buckets.length * step + pad + 10);
         const pts = buckets.map((b, i) => ({
           x: pad + i * step + 7,
           y: base - b.response_rate * (base - top),
@@ -1342,9 +1349,12 @@
           "aria-label": "Response rate per week"},
           svg("path", {d: path("roll"), class: "tr3-roll-line", fill: "none", "stroke-width": "1.5", "stroke-dasharray": "4 3"}),
           svg("path", {d: path("rate"), class: "tr3-rate-line", fill: "none", "stroke-width": "2"}),
-          buckets.map((b, i) => svg("circle", {cx: pts[i].x, cy: pts[i].y, r: 3, class: "tr3-dot"},
-            svg("title", {text: `Week of ${b.week}: ${b.responded} of ${b.applied} responded`
-              + (b.rolling_rate != null ? `, 4-week average ${pct(b.rolling_rate)}` : "")}))));
+          buckets.map((b, i) => svg("g", {},
+            svg("circle", {cx: pts[i].x, cy: pts[i].y, r: 3, class: "tr3-dot"},
+              svg("title", {text: `Week of ${b.week}: ${b.responded} of ${b.applied} responded`
+                + (b.rolling_rate != null ? `, 4-week average ${pct(b.rolling_rate)}` : "")})),
+            axisText(pts[i].x, height - 6, weekLabel(b)))),
+          axisText(17, top + 3, "100%"), axisText(17, base + 3, "0%"));
       };
 
       //bar length is the response rate; the label carries the counts so small numbers never mislead

@@ -266,6 +266,13 @@
             (n => { if (fit && fit.total) window.UI.stat(n, fit.percent, `job:fit:${window.JobPage.jobId}`, "%"); return n; })(el("span", {class: "job3-fit-n num", text: fit === null ? "—" : fit.total ? `${fit.percent}%` : "n/a"})),
             el("span", {class: "job3-fit-l", text: "fit"})),
           el("p", {class: "ink-2 job3-fit-sub", text: sub}),
+          fit && !fit.total ? el("button", {type: "button", class: "btn job3-fit-cta", text: "Paste the posting",
+            onclick: async () => {
+              await window.App.go("jobs");
+              //the Jobs view mounts on demand; wait for its tab switcher before switching
+              for (let i = 0; i < 20 && typeof window.JobParser?.selectTab !== "function"; i++) await new Promise(r => setTimeout(r, 100));
+              window.JobParser?.selectTab?.("paste");
+            }}) : null,
           el("button", {type: "button", class: "btn btn-primary job3-go", text: step.label, onclick: step.run}),
           el("details", {class: "job3-more"}, el("summary", {class: "btn btn-text", text: "More actions"}),
             el("div", {class: "job3-more-list"}, actions, kitStatus)));

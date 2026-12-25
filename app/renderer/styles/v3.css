@@ -1975,6 +1975,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-rate-line { stroke: currentColor; }
 :root .v3 .tr3-roll-line { stroke: var(--ink-2); opacity: 0.7; }
 :root .v3 .tr3-dot { fill: currentColor; }
+:root .v3 .tr3-axis { font-size: 10px; fill: var(--on-canvas-2); }
 :root .v3 .tr3-chart-note { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--on-canvas-2); }
 :root .v3 .tr3-roles { display: flex; flex-direction: column; gap: 5px; }
 :root .v3 .tr3-role-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
