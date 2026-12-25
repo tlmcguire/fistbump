@@ -1,6 +1,6 @@
 # 116. Commute / hybrid-fit filter
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 116; max-commute and max-hybrid-days filters in search, resolved from home location via places)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
