@@ -138,11 +138,11 @@
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
-    conceptTracks: {
-      list: () => call('conceptTracks:list'),
-      create: (body) => call('conceptTracks:create', body),
+    tracks: {
+      list: () => call('tracks:list'),
+      create: (body) => call('tracks:create', body),
       rename: (id, name) => call('tracks:rename', id, name),
-      delete: (id) => call('conceptTracks:delete', id),
+      delete: (id) => call('tracks:delete', id),
     },
     lock: {
       status: () => call('lock:status'),
@@ -535,10 +535,10 @@
     backup: {
       sync: (b) => call('backup:sync', b),
     },
-    tracks: {
-      list: () => call('tracks:list'),
-      create: (b) => call('tracks:create', b),
-      delete: (id) => call('tracks:delete', id),
+    conceptTracks: {
+      list: () => call('conceptTracks:list'),
+      create: (b) => call('conceptTracks:create', b),
+      delete: (id) => call('conceptTracks:delete', id),
     },
     resumeLayouts: {
       list: () => call('resumeLayouts:list'),
