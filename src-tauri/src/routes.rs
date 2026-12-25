@@ -260,8 +260,8 @@ pub fn route_for_channel(
             Some(track) if track > 0 => Ok((Method::GET, format!("/v1/resumes?track={track}"), None)),
             _ => Ok((Method::GET, "/v1/resumes".into(), None)),
         },
-        "tracks:list" => Ok((Method::GET, "/v1/career-tracks".into(), None)),
-        "tracks:create" => match as_object(a0) {
+        "conceptTracks:list" => Ok((Method::GET, "/v1/career-tracks".into(), None)),
+        "conceptTracks:create" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/career-tracks".into(), Some(b.clone()))),
             None => Err(bad("Name the track")),
         },
@@ -269,7 +269,7 @@ pub fn route_for_channel(
             (Some(id), Some(name)) => Ok((Method::PUT, format!("/v1/career-tracks/{id}"), Some(serde_json::json!({"name": name})))),
             _ => Err(bad("Invalid track")),
         },
-        "tracks:delete" => match as_id(a0) {
+        "conceptTracks:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/career-tracks/{id}"), None)),
             None => Err(bad("Invalid track id")),
         },

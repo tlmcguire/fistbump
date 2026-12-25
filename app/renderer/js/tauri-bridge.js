@@ -138,11 +138,11 @@
       previewPdf: (style) => call('resume:previewPdf', style),
     },
 
-    tracks: {
-      list: () => call('tracks:list'),
-      create: (body) => call('tracks:create', body),
+    conceptTracks: {
+      list: () => call('conceptTracks:list'),
+      create: (body) => call('conceptTracks:create', body),
       rename: (id, name) => call('tracks:rename', id, name),
-      delete: (id) => call('tracks:delete', id),
+      delete: (id) => call('conceptTracks:delete', id),
     },
     lock: {
       status: () => call('lock:status'),

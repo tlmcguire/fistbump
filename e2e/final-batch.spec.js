@@ -9,7 +9,7 @@ test('demo seed/clear, batch queue, tracks and layouts work end to end', async (
     const cleared = await window.api.demo.clear();
     const queued = await window.api.batchQueue.create({ job_ids: [job.id], kind: 'fit' });
     const decided = await window.api.batchQueue.decide(queued.items[0].id, { decision: 'accept' });
-    const track = await window.api.tracks.create({ name: 'Backend', search_ids: [] });
+    const track = await window.api.conceptTracks.create({ name: 'Backend', search_ids: [] });
     const layouts = await window.api.resumeLayouts.list();
     return { seeded, cleared, decided, track, layouts };
   });
