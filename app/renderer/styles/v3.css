@@ -707,7 +707,7 @@
 :root .v3 .home3-stack { display: flex; flex-direction: column-reverse; gap: 5px; }
 :root .v3 .home3-stack button.tile { cursor: pointer; transition: transform 120ms var(--ease-settle); }
 :root .v3 .home3-stack button.tile:hover:not(:disabled) { transform: scale(1.08); background: var(--ink); color: var(--paper); }
-:root .v3 .home3-stack button.tile-mark:hover:not(:disabled) { background: var(--mark); color: var(--ink); }
+:root .v3 .home3-stack button.tile-mark:hover:not(:disabled) { background: var(--mark); color: var(--on-mark); }
 :root .v3 .home3-stack .tile-slot .ink { width: 18px; height: 18px; color: var(--mark-ink); }
 :root .v3 .home3-more { background: var(--paper-2); color: var(--ink); font-size: 13px; }
 :root .v3 .home3-stage-label { font-size: 12px; font-weight: 650; color: var(--ink-2); }
@@ -1402,7 +1402,7 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .rs3-head .resume-status { color: var(--on-canvas-2); }
 :root .v3 .rs3-head button { height: 40px; padding: 0 16px; border-radius: var(--radius-control); background: color-mix(in srgb, var(--on-canvas) 10%, transparent); color: var(--on-canvas); font-weight: 650; }
 :root .v3 .rs3-head button:hover:not(:disabled) { background: color-mix(in srgb, var(--on-canvas) 16%, transparent); }
-:root .v3 .rs3-head button.primary { background: var(--mark); color: var(--ink); }
+:root .v3 .rs3-head button.primary { background: var(--mark); color: var(--on-mark); }
 :root .v3.rs3 .resume-content {
   flex: 1;
   min-height: 0;
@@ -2544,7 +2544,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .cal3-busy { position: absolute; left: 3px; right: 3px; z-index: 1; display: flex; align-items: flex-start; padding: 4px 6px; border-radius: var(--radius-tag); pointer-events: none;
   background: color-mix(in srgb, var(--ink) 8%, transparent); outline: 1.5px dashed var(--rule); outline-offset: -1.5px; color: var(--ink-2); font-size: var(--fs-micro); font-weight: 650; }
 :root .v3 .cal3-plan { position: absolute; left: 4px; right: 4px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; height: auto; min-height: 0; padding: 5px 8px; overflow: hidden;
-  border: 0; border-radius: var(--radius-tile); background: var(--mark); color: var(--ink); text-align: left; font-weight: 500; box-shadow: 0 6px 12px -8px var(--black-45); }
+  border: 0; border-radius: var(--radius-tile); background: var(--mark); color: var(--on-mark); text-align: left; font-weight: 500; box-shadow: 0 6px 12px -8px var(--black-45); }
 :root .v3 .cal3-plan b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 720; }
 :root .v3 .cal3-plan span { font-size: 11.5px; color: color-mix(in oklab, var(--ink) 82%, var(--mark)); }
 :root .v3 .cal3-plan.short { flex-direction: row; align-items: center; gap: 6px; padding-block: 2px; }
@@ -2623,7 +2623,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.tl3 .tailor-stage:has(.t3-desk) > .round-head .round-actions > .quiet { display: none; }
 :root .v3.tl3 .tailor-stage:has(.t3-desk) > .round-head:not(:has(button.primary)) { display: none; }
 :root .v3.tl3 .tailor-stage:has(.t3-desk) > .round-head { justify-content: flex-end; margin-bottom: 8px; }
-:root .v3.tl3 .round-head button.primary { min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--radius-control); background: var(--mark); color: var(--ink); font-weight: 700; box-shadow: var(--shadow-control); }
+:root .v3.tl3 .round-head button.primary { min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--radius-control); background: var(--mark); color: var(--on-mark); font-weight: 700; box-shadow: var(--shadow-control); }
 :root .v3.tl3 .t3-priv { display: none; }
 
 :root .v3.tl3 .t3-bar { gap: 12px 20px; margin-bottom: 14px; padding: 12px 14px 12px 20px; border-radius: var(--radius-lg); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-paper); }
@@ -2792,7 +2792,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .lib3-tools input[type="search"] { flex: 1; min-width: 0; }
 .lib3-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .lib3-filters .chip-button { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; border-radius: 999px; padding: 3px 12px; font-size: 13px; color: inherit; }
-.lib3-filters .chip-button[aria-pressed="true"] { background: var(--mark); border-color: transparent; color: var(--ink); }
+.lib3-filters .chip-button[aria-pressed="true"] { background: var(--mark); border-color: transparent; color: var(--on-mark); }
 .lib3-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .lib3-row { position: relative; border-radius: var(--radius-control); background: var(--paper); color: var(--ink); }
 .lib3-row.selected { outline-color: var(--mark); }
@@ -3242,6 +3242,8 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root .v3 .home3-goal-streak, :root .v3 .home3-goal-line { font-size: 13px; margin: 0; }
 :root .v3 .home3-goal-ask { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 :root .v3 .home3-goal-ask input { width: 5em; }
+/* Set goal matches the row, not the hero button. */
+:root .v3 .home3-goal-ask .btn-primary { min-height: 36px; padding: 8px 14px; font-size: 14px; box-shadow: none; }
 .goal-setting { display: flex; align-items: center; gap: 12px; }
 .goal-setting input[type="number"] { width: 5em; }
 @media (prefers-reduced-motion: reduce) { :root .v3 .home3-goal-bar > span { transition: none; } }
