@@ -11,6 +11,11 @@ window.DomHelpers = (() => {
       else if (key === "text") node.textContent = value;
       else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
       else if (key === "value") node.value = value;
+      // CSP blocks style attributes, so style props go through the CSSOM.
+      else if (key === "style") for (const decl of String(value).split(";")) {
+        const [prop, ...rest] = decl.split(":");
+        if (prop && rest.length) node.style.setProperty(prop.trim(), rest.join(":").trim());
+      }
       else if (key === "checked" || key === "disabled" || key === "hidden") node[key] = Boolean(value);
       else node.setAttribute(key, value === true ? "" : value);
     }

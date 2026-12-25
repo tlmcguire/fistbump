@@ -146,7 +146,8 @@ window.Intelligence = (() => {
 
     // ---------- Overview ----------
     const kpi = (label, value, sub) => el("div", {class: "paper int3-kpi"},
-      el("span", {class: "int3-kpi-label", text: label}), el("b", {class: "int3-kpi-num num", text: value}), sub ? el("span", {class: "ink-2 int3-kpi-sub", text: sub}) : null);
+      el("span", {class: "int3-kpi-label", text: label}), el("b", {class: "int3-kpi-num num", text: value}),
+      sub ? (typeof sub === "string" ? el("span", {class: "ink-2 int3-kpi-sub", text: sub}) : sub) : null);
 
     const matchRow = m => {
       const like = el("button", {type: "button", class: "btn int3-opinion", "aria-pressed": String(m.opinion === 1), title: "Teach Fistbump you want more like this",
@@ -219,7 +220,13 @@ window.Intelligence = (() => {
           kpi("Applied", String(s.applied)),
           kpi("Heard back", s.applied ? percent(s.response_rate) : "–", s.applied ? `${s.interviews} interviewing or beyond · ${s.rejected} closed` : "Apply to see this"),
           kpi("Offers", String(s.offers)),
-          kpi("Median pay", s.median_pay ? money(s.median_pay) : "–", s.median_pay ? "across saved jobs that list pay" : "No pay listed yet")),
+          kpi("Median pay", s.median_pay ? money(s.median_pay) : "–", s.median_pay ? "across saved jobs that list pay"
+            : el("button", {type: "button", class: "btn int3-kpi-cta", text: "Add pay to a job",
+              onclick: async () => {
+                const jobs = await window.FistBumpAPI.jobs.list("").catch(() => []);
+                const first = (Array.isArray(jobs) ? jobs : jobs?.jobs || [])[0];
+                if (first) window.JobPage?.open(first.id); else window.App.go("list");
+              }}))),
         el("div", {class: "int3-grid2"},
           card("The last 12 weeks", "Jobs you found and applications you sent, by week.",
             hasActivity(s.weeks) ? [activityChart(s.weeks), el("p", {class: "int3-legend"}, el("span", {class: "key found"}), " Found ", el("span", {class: "key applied"}), " Applied")]

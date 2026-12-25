@@ -5,7 +5,7 @@
 // The banner is calm on purpose: a plain note with a Try again button, no red. It clears itself when the browser
 // fires `online`, or when a retry's results are not offline anymore (the caller mounts again with the new data).
 window.OfflineBanner = (() => {
-  const {el} = window.DomHelpers;
+  const {el, fill} = window.DomHelpers;
   const hosts = new Set();
 
   const isOffline = data => Boolean(data?.offline) || (typeof navigator !== "undefined" && navigator.onLine === false);
@@ -47,7 +47,7 @@ window.OfflineBanner = (() => {
       } catch { /* the caller shows its own error */ }
       if (retry.isConnected) retry.disabled = false;
     });
-    host.replaceChildren(el("p", {class: "offline-text", text: message(count, place, emptyText)}), onRetry ? retry : null);
+    fill(host, el("p", {class: "offline-text", text: message(count, place, emptyText)}), onRetry ? retry : null);
     host.classList.add("offline-banner");
     host.setAttribute("role", "status");
     host.hidden = false;
