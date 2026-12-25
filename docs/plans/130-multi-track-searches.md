@@ -1,6 +1,6 @@
 # 130. Multi-track / parallel job searches
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** L · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** L · **Status:** Shipped (item 130; concept tracks grouping saved searches)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

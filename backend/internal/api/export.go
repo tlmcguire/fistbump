@@ -29,8 +29,9 @@ var exportFormats = map[string]struct{ contentType, ext string }{
 
 // exportRequest is the body of both export routes.
 type exportRequest struct {
-	Format string `json:"format"`
-	Style  string `json:"style"`
+	Format   string `json:"format"`
+	Style    string `json:"style"`
+	Template string `json:"template"` // item 132: ats-classic | ats-compact | ats-executive
 }
 
 // resumeExport handles POST /v1/resume/export: the master resume as a PDF or Markdown file.
@@ -133,6 +134,16 @@ func readFormatAndStyle(w http.ResponseWriter, r *http.Request) (string, string,
 		return "", "", validationError("format", "format must be pdf, docx, md or html")
 	}
 	style := strings.TrimSpace(req.Style)
+	if style == "" {
+		switch strings.TrimSpace(req.Template) {
+		case "ats-classic":
+			style = pdf.StyleClassic
+		case "ats-compact":
+			style = pdf.StyleCompact
+		case "ats-executive":
+			style = "executive"
+		}
+	}
 	if !pdf.ValidStyle(style) {
 		return "", "", validationError("style", "style must be classic, modern, minimal, compact, or executive")
 	}

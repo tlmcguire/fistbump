@@ -1,6 +1,6 @@
 # 128. Backup-to-folder sync
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 128; timestamped never-overwriting SQLite copy, verified)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

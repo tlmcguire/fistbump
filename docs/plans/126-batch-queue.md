@@ -1,6 +1,6 @@
 # 126. Manual application batch queue
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 126; batch queue with per-item accept/reject, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

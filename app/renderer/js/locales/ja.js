@@ -1838,4 +1838,10 @@ window.I18n.add("ja", {
   "Interview timezone": "Interview timezone",
   "Interview label": "Interview label",
   "Query optimizer": "Query optimizer",
+  "Demo data and backup": "Demo data and backup",
+  "Seed demo data": "Seed demo data",
+  "Clear demo data": "Clear demo data",
+  "Backup folder": "Backup folder",
+  "Sync backup to folder": "Sync backup to folder",
+  "Batch queue": "Batch queue",
 });

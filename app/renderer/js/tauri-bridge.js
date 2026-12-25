@@ -523,6 +523,27 @@
     optimizer: {
       suggest: () => call('optimizer:suggest'),
     },
+    demo: {
+      seed: () => call('demo:seed'),
+      clear: () => call('demo:clear'),
+    },
+    batchQueue: {
+      create: (b) => call('batchQueue:create', b),
+      list: () => call('batchQueue:list'),
+      decide: (id, b) => call('batchQueue:decide', id, b),
+    },
+    backup: {
+      sync: (b) => call('backup:sync', b),
+    },
+    conceptTracks: {
+      list: () => call('conceptTracks:list'),
+      create: (b) => call('conceptTracks:create', b),
+      delete: (id) => call('conceptTracks:delete', id),
+    },
+    resumeLayouts: {
+      list: () => call('resumeLayouts:list'),
+      create: (b) => call('resumeLayouts:create', b),
+    },
     drafts: {
       decide: (id, b) => call('drafts:decide', id, b),
       list: (jobId) => call('drafts:list', jobId),

@@ -1,6 +1,6 @@
 # 132. Resume layout templates
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 132; ATS-safe layout store + template field on resume export)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

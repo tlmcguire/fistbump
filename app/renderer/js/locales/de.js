@@ -1632,4 +1632,10 @@ window.I18n.add("de", {
   "Interview timezone": "Interview-Zeitzone",
   "Interview label": "Interview-Beschriftung",
   "Query optimizer": "Abfrage-Optimierung",
+  "Demo data and backup": "Demo-Daten und Sicherung",
+  "Seed demo data": "Demo-Daten einfügen",
+  "Clear demo data": "Demo-Daten löschen",
+  "Backup folder": "Sicherungsordner",
+  "Sync backup to folder": "Sicherung synchronisieren",
+  "Batch queue": "Stapelwarteschlange",
 });

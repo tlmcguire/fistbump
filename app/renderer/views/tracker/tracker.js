@@ -771,6 +771,7 @@
       const dueStrip = el("section", {class: "paper tr3-due", "aria-label": "Needs you today", hidden: true});
       const offersHost = el("section", {class: "paper tr3-offers", "aria-label": "Offers"});
       const sheetsHost = el("section", {class: "paper tr3-sheets", "aria-label": "Import from sheets"});
+      const batchHost = el("section", {class: "paper tr3-batch", "aria-label": "Batch queue"});
       const nextInterviewHost = el("section", {class: "paper tr3-next-interview", "aria-label": "Next interview"});
       const templatesHost = el("section", {class: "paper tr3-templates", "aria-label": "Pipeline templates"});
       const table = el("div", {class: "tr3-table-wrap"});
@@ -799,6 +800,7 @@
           nextInterviewHost,
           offersHost,
           sheetsHost,
+          batchHost,
           templatesHost,
           sheet)));
 
@@ -831,6 +833,21 @@
       };
       fillNextInterview();
       fillSheetsImport();
+      const fillBatchQueue = async () => {
+        let items = [];
+        try { items = await api.batchQueue.list(); } catch {}
+        fill(batchHost,
+          el("div", {class: "paper-head"}, el("h2", {text: "Batch queue"})),
+          (items || []).length ? items.map(it => el("div", {class: "tr3-batch-row"},
+            el("span", {text: `${it.kind} for job ${it.job_id} — ${it.status}${it.decision ? " (" + it.decision + ")" : ""}`}),
+            it.status === "queued" ? el("button", {type: "button", text: "Accept", onclick: async () => {
+              try { await api.batchQueue.decide(it.id, {decision: "accept"}); fillBatchQueue(); } catch (error) { say(error.message, true); }
+            }}) : null,
+            it.status === "queued" ? el("button", {type: "button", text: "Reject", onclick: async () => {
+              try { await api.batchQueue.decide(it.id, {decision: "reject"}); fillBatchQueue(); } catch (error) { say(error.message, true); }
+            }}) : null)) : el("p", {class: "ink-2", text: "Nothing queued. Queue fit-checks or drafts from search results."}));
+      };
+      fillBatchQueue();
 
       // ---------- Offers (items 110 and 112) ----------
       const fillOffers = async () => {
