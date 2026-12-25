@@ -42,6 +42,42 @@ func TestOpenAppliesMigrations(t *testing.T) {
 	}
 }
 
+// A database whose user_version lags behind a table that already exists (a
+// shared data folder, a crash mid-migration) must open, not fail on 046.
+func TestOpenToleratesStaleVersionWithExistingTable(t *testing.T) {
+	conn, file := openTemp(t)
+	if _, err := conn.Exec(`DROP TABLE search_feedback`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`CREATE TABLE search_feedback (
+		posting_key TEXT PRIMARY KEY,
+		polarity    INTEGER NOT NULL CHECK (polarity IN (-1, 1)),
+		updated_at  TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`PRAGMA user_version = 45`); err != nil {
+		t.Fatal(err)
+	}
+	conn.Close()
+
+	again, err := Open(file)
+	if err != nil {
+		t.Fatalf("reopen with stale user_version: %v", err)
+	}
+	defer again.Close()
+	var version int
+	if err := again.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	ms, err := listMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := ms[len(ms)-1].version; version != want {
+		t.Errorf("user_version = %d, want %d", version, want)
+	}
+}
+
 func TestOpenIsIdempotent(t *testing.T) {
 	conn, file := openTemp(t)
 	if _, err := conn.Exec("UPDATE settings SET value='local' WHERE key='ai.mode'"); err != nil {
