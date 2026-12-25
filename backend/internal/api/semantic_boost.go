@@ -243,6 +243,12 @@ func (s *Server) semanticRecall(ctx context.Context, q connectors.Query, rows []
 // part recall exists to widen, so it is not applied here.
 func recallGateOK(q connectors.Query, p connectors.Posting) bool {
 	if q.WithinRadius != nil && !q.WithinRadius(p.Location) {
+		if q.CommuteWithin != nil && !q.CommuteWithin(p.Location) {
+			return false
+		}
+		if q.MaxHybridDays != nil && hybridDaysOver(p, *q.MaxHybridDays) {
+			return false
+		}
 		return false
 	}
 	titleLower := strings.ToLower(p.PositionTitle)

@@ -22,6 +22,7 @@ import (
 	"github.com/tlmcguire/fistbump/backend/internal/logos"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/parser"
+	"github.com/tlmcguire/fistbump/backend/internal/places"
 	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
@@ -272,6 +273,23 @@ func (s *Server) runSearch(ctx context.Context, q connectors.Query) (connectors.
 		if !boardPattern.MatchString(board) {
 			return connectors.SearchResult{}, validationFailed("Board token is not valid")
 		}
+	}
+
+	if q.MaxCommuteMiles != nil {
+		origin := q.Location
+		if strings.TrimSpace(origin) == "" {
+			if profile, err := s.store.GetProfile(ctx); err == nil && profile.HomeLocation != nil {
+				origin = *profile.HomeLocation
+			}
+		}
+		if strings.TrimSpace(origin) == "" {
+			return connectors.SearchResult{}, validationFailed("Set a search location or a home location on your resume before using a commute limit")
+		}
+		match, ok := places.Within(origin, *q.MaxCommuteMiles)
+		if !ok {
+			return connectors.SearchResult{}, validationFailed("The home location is not a recognized place")
+		}
+		q.CommuteWithin = match
 	}
 
 	if q.RadiusMiles != 0 {
@@ -880,6 +898,12 @@ func finishCustom(ctx context.Context, result *connectors.SearchResult, matched 
 
 func customPostingMatches(p connectors.Posting, q connectors.Query, oldest time.Time) bool {
 	if q.WithinRadius != nil && !q.WithinRadius(p.Location) {
+		if q.CommuteWithin != nil && !q.CommuteWithin(p.Location) {
+			return false
+		}
+		if q.MaxHybridDays != nil && hybridDaysOver(p, *q.MaxHybridDays) {
+			return false
+		}
 		return false
 	}
 	if !q.TitleMatches(p.PositionTitle) {
@@ -1466,4 +1490,8 @@ func (s *Server) jobFromPosting(p connectors.Posting) models.Job {
 		j.PositionTitle = "Untitled job"
 	}
 	return j
+}
+
+func hybridDaysOver(p connectors.Posting, maxDays int) bool {
+	return connectors.HybridDaysOver(p, maxDays)
 }

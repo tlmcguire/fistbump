@@ -390,6 +390,7 @@
       list: (q, opts) => call('jobs:list', q, opts),
       get: (id) => call('jobs:get', id),
       similar: (id) => call('jobs:similar', id),
+      moreLike: (b) => call('jobs:moreLike', b),
       similarApplications: (id) => call('jobs:similarApplications', id),
       semanticRelated: (id) => call('jobs:semanticRelated', id),
       update: (id, b) => call('jobs:update', id, b),
@@ -420,6 +421,9 @@
       refresh: (body) => call('market:refresh', body),
     },
 
+    modelRouting: {
+      get: () => call('modelRouting:get'),
+    },
     models: {
       list: () => call('models:list'),
       get: (id) => call('models:get', id),

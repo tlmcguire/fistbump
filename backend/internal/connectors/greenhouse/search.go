@@ -125,6 +125,12 @@ func (c *Client) Search(ctx context.Context, q connectors.Query, boards []string
 				p := listingPosting(board, l)
 				p.WorkMode = WorkMode(p.Location, p.PositionTitle)
 				if q.WithinRadius != nil && !q.WithinRadius(p.Location) {
+					if q.CommuteWithin != nil && !q.CommuteWithin(p.Location) {
+						continue
+					}
+					if q.MaxHybridDays != nil && connectors.HybridDaysOver(p, *q.MaxHybridDays) {
+						continue
+					}
 					continue
 				}
 				if !ModeOK(p.WorkMode, q.WorkMode) || !LocationOK(p.Location, p.WorkMode, groups, q.WorkMode) {

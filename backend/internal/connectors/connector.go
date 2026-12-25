@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"net"
+	"regexp"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -312,6 +314,11 @@ type Query struct {
 	RateOf func(p Posting) *Ratings `json:"-"`
 	// WithinRadius is resolved by the API from a local place index. Nil means no radius filter.
 	WithinRadius func(location string) bool `json:"-"`
+	// Item 116: commute and hybrid fit. CommuteWithin is resolved by the API from
+	// the home location; MaxHybridDays drops Hybrid postings above that many days.
+	MaxCommuteMiles *int                       `json:"max_commute_miles,omitempty"`
+	MaxHybridDays   *int                       `json:"max_hybrid_days,omitempty"`
+	CommuteWithin   func(location string) bool `json:"-"`
 	// Skills lists skills a posting must name to pass the search (item 23). SkillsScope decides
 	// whether every listed skill or any one of them is enough. SkillsNamed is set by the API layer
 	// with the parser's skill vocabulary; it counts how many of Skills a posting text names, so the
@@ -692,3 +699,22 @@ func IsNetworkError(err error) bool {
 	var ne net.Error
 	return errors.As(err, &ne) && ne.Timeout()
 }
+
+// HybridDaysOver reports whether a Hybrid posting states more than maxDays in the
+// office per week, parsed from its location or text ("Hybrid - Boston, 2 days/week").
+// Unknown days count as fitting: only a stated count can fail.
+func HybridDaysOver(p Posting, maxDays int) bool {
+	if !strings.EqualFold(p.WorkMode, "Hybrid") {
+		return false
+	}
+	for _, text := range []string{p.Location, p.RawText} {
+		for _, m := range hybridDaysRe.FindAllStringSubmatch(text, -1) {
+			if n, err := strconv.Atoi(m[1]); err == nil && n > maxDays {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+var hybridDaysRe = regexp.MustCompile(`(?i)(\d+)\s*days?\s*(?:/|(?:a|per)\s*)week`)

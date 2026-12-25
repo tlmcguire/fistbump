@@ -642,6 +642,11 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/similar"), None)),
             None => Err(bad("Invalid job id")),
         },
+        "jobs:moreLike" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/jobs/more-like".into(), Some(body.clone()))),
+            _ => Err(bad("Invalid posting")),
+        },
+        "modelRouting:get" => Ok((Method::GET, "/v1/model-routing".into(), None)),
         "jobs:similarApplications" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/jobs/{id}/similar-applications"), None)),
             None => Err(bad("Invalid job id")),

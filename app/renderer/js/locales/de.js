@@ -7,7 +7,6 @@ window.I18n.add("de", {
   "The application deadline has passed": "Die Bewerbungsfrist ist abgelaufen",
   "The application deadline is today": "Die Bewerbungsfrist endet heute",
   "Nothing recorded for two weeks. Check in?": "Seit zwei Wochen nichts erfasst. Nachfragen?",
-  // LinkedIn data-export import (item 91)
   "Import from LinkedIn": "Von LinkedIn importieren",
   "Bring in the job applications from your LinkedIn data export": "Bewerbungen aus deinem LinkedIn-Datenexport übernehmen",
   "Add positions, education and skills from your LinkedIn data export": "Stationen, Ausbildung und Fähigkeiten aus deinem LinkedIn-Datenexport hinzufügen",
@@ -81,7 +80,6 @@ window.I18n.add("de", {
   "Restores a backup into a scratch database and checks that every table comes back with the same rows. Your real data is only read, never changed. Choose a full export file, or test your current data.": "Stellt ein Backup in einer temporären Datenbank wieder her und prüft, dass jede Tabelle mit denselben Zeilen zurückkommt. Ihre echten Daten werden nur gelesen, nie verändert. Wählen Sie eine vollständige Exportdatei oder testen Sie Ihre aktuellen Daten.",
   "Test a file…": "Datei testen…",
   "Test current data": "Aktuelle Daten testen",
-  // v3 screens: Home, Jobs list, Job page, Tailor desk, Settings, Resume
   "How each notification arrives": "Wie jede Benachrichtigung ankommt",
   "Right away, held for one daily digest, or off. A kind also needs its own switch above. Until you change a row, everything arrives right away with no sound.": "Sofort, in einer täglichen Zusammenfassung gesammelt oder aus. Jede Art braucht außerdem ihren eigenen Schalter oben. Solange du keine Zeile änderst, kommt alles sofort und ohne Ton.",
   "Notification": "Benachrichtigung",
@@ -329,7 +327,6 @@ window.I18n.add("de", {
   "Thanksgiving": "Thanksgiving",
   "Christmas Day": "Weihnachten",
   "New Year's Day": "Neujahr",
-  // v3 shell: Jobs sections and the omnibox
   "Saved": "Gespeichert", "Find": "Suchen", "Paste": "Einfügen", "Jobs sections": "Bereiche für Stellen", "Workflow": "Ablauf", "Search jobs, paste a link, or drop in a posting": "Stellen suchen, Link einfügen oder Anzeige ablegen", "Search jobs, paste a job link, or paste a posting": "Stellen suchen, Stellenlink einfügen oder Anzeige einfügen", "Go to Home, Jobs, Resume, Tracker, Tailor": "Zu Start, Stellen, Lebenslauf, Verfolgung, Anpassen", "Search, paste a link or a posting, from anywhere": "Suchen, Link oder Anzeige einfügen, von überall",
   "App": "App", "Home": "Start", "Tracker": "Verfolgung", "Jobs": "Stellen", "Find jobs": "Stellen suchen",
   "Recent searches": "Letzte Suchen", "Open a link": "Link öffnen", "Paste a job": "Stelle einfügen",
@@ -355,7 +352,6 @@ window.I18n.add("de", {
   "Greenhouse job link": "Greenhouse-Stellenlink", "Paste a Greenhouse job link": "Greenhouse-Stellenlink einfügen",
   "Open": "Öffnen", "Search saved jobs": "Gespeicherte Stellen durchsuchen", "Search saved jobs by company or title": "Gespeicherte Stellen nach Unternehmen oder Titel durchsuchen",
   "Show": "Anzeigen", "Active": "Aktiv", "Archived": "Archiviert", "Trash": "Papierkorb",
-  // Archive, Trash and Delete: archived work is kept, trashed work is deleted later
   "Archived (kept, hidden)": "Archiviert — bleibt erhalten, ausgeblendet",
   "Trash (deleted in {0} days)": "Papierkorb — nach {0} Tagen gelöscht",
   "In the Trash": "Im Papierkorb",
@@ -379,7 +375,6 @@ window.I18n.add("de", {
   "Hide these applications from Active. They are kept, not deleted.": "Blendet diese Bewerbungen unter Aktiv aus. Sie bleiben erhalten und werden nicht gelöscht.",
   "Bring these applications back to Active.": "Bringt diese Bewerbungen zurück zu Aktiv.",
   "Archived applications are hidden from Active, but nothing is deleted. Unarchive them to bring them back.": "Archivierte Bewerbungen sind unter Aktiv ausgeblendet, aber es wird nichts gelöscht — holen Sie sie aus dem Archiv, um sie zurückzuholen.",
-  // Local models: the catalog the app can download
   "Use this model": "Dieses Modell verwenden",
   "Delete?": "Löschen?",
   "This is the model in use.": "Das ist das verwendete Modell.",
@@ -422,7 +417,6 @@ window.I18n.add("de", {
   "Reset": "Zurücksetzen", "Storage": "Speicher", "Search cache": "Such-Cache",
   "Job listings, descriptions and logos kept for a day so searches are fast.": "Stellenanzeigen, Beschreibungen und Logos werden einen Tag lang gespeichert, damit Suchen schnell sind.",
   "Clear cache": "Cache leeren", "Database": "Datenbank", "Everything Fistbump stores, including the cache.": "Alles, was Fistbump speichert, einschließlich des Caches.",
-  // Phase 9: the storage report and the cleanup targets
   "Local models": "Lokale Modelle", "Models you downloaded to write suggestions on this computer.": "Modelle, die Sie heruntergeladen haben, um Vorschläge auf diesem Computer zu schreiben.",
   "Unfinished downloads": "Unvollständige Downloads", "Parts of a model download that stopped halfway.": "Teile eines Modelldownloads, der halbwegs stehen blieb.",
   "Total": "Gesamt", "What Fistbump keeps on this computer.": "Was Fistbump auf diesem Computer behält.",
@@ -517,7 +511,6 @@ window.I18n.add("de", {
   "OK": "OK", "Confirm": "Bestätigen", "Expand": "Vergrößern", "Making the PDF...": "PDF wird erstellt...", "Show the PDF larger (Esc closes)": "PDF größer anzeigen (Esc schließt)",
   "Text": "Text", "PDF": "PDF", "Preview format": "Vorschauformat", "Tailored resume as a PDF": "Angepasster Lebenslauf als PDF", "Master resume as a PDF": "Haupt-Lebenslauf als PDF",
   "PDF export failed. Save as Markdown instead?": "PDF-Export fehlgeschlagen. Stattdessen als Markdown speichern?", "Save Markdown": "Markdown speichern", "Delete entry": "Eintrag löschen", "Delete version": "Version löschen", "Delete job": "Stelle löschen",
-  // Home, Master resume, tooltips and the rest
   "Good morning": "Guten Morgen",
   "Good afternoon": "Guten Tag",
   "Good evening": "Guten Abend",
@@ -683,10 +676,6 @@ window.I18n.add("de", {
   "Not now": "Nicht jetzt",
   "See what's new": "Neuigkeiten ansehen",
   "Don't remind me about this version": "An diese Version nicht mehr erinnern",
-});
-
-// 0.5.0: day, darker and night; the Tracker sheet; the calendar; report an issue; shared boards; the update prompt
-window.I18n.add("de", {
   "Every theme comes in both, and in Darker: dark paper with light ink, for dark rooms. Match system switches with your computer’s light and dark appearance.": "Jedes Thema gibt es in beiden Varianten und als Dunkler: dunkles Papier mit heller Tinte für dunkle Räume. Wie das System folgt dem hellen oder dunklen Erscheinungsbild deines Computers.",
   "Calendar": "Kalender",
   "calendar": "Kalender",
@@ -902,7 +891,6 @@ window.I18n.add("de", {
   "Saved jobs, applications, resumes, and other records.": "Gespeicherte Stellen, Bewerbungen, Lebensläufe und weitere Einträge.",
   "Export your resume, jobs, applications, saved searches, and settings to JSON. Import can restore your master resume, saved searches, and selected settings.": "Exportiere Lebenslauf, Stellen, Bewerbungen, gespeicherte Suchen und Einstellungen als JSON. Beim Import werden der Hauptlebenslauf, gespeicherte Suchen und ausgewählte Einstellungen wiederhergestellt.",
   "No recent searches. The search boxes still remember suggestions.": "Keine kürzlichen Suchen. Die Suchfelder enthalten noch gespeicherte Vorschläge.",
-  // menu strip (Windows and Linux)
   "File": "Datei",
   "Edit": "Bearbeiten",
   "View": "Ansicht",
@@ -952,7 +940,6 @@ window.I18n.add("de", {
   "About Fistbump": "Über Fistbump",
   "A local-first job-search assistant. Your data stays on this computer.": "Ein lokaler Assistent für die Jobsuche. Deine Daten bleiben auf diesem Computer.",
   "Close": "Schließen",
-  // context menu, drop veil
   "Drop to import": "Zum Importieren ablegen",
   "Drop to import your resume": "Zum Importieren deines Lebenslaufs ablegen",
   "Drop to import job alerts": "Zum Importieren der Job-Alerts ablegen",
@@ -978,7 +965,6 @@ window.I18n.add("de", {
   "This computer has {0} GB of memory. {1} is the lightest writing model, and memory will be tight. Close other apps while it runs.": "Dieser Computer hat {0} GB Arbeitsspeicher. {1} ist das leichteste Schreibmodell, und der Speicher wird knapp. Schließe andere Apps, solange es läuft.",
   "{0} is the lightest writing model. I could not read this computer’s memory.": "{0} ist das leichteste Schreibmodell. Ich konnte den Arbeitsspeicher dieses Computers nicht lesen.",
   "Memory free right now is low, so close other apps before you download or run it.": "Gerade ist wenig Speicher frei. Schließe andere Apps, bevor du es herunterlädst oder ausführst.",
-  // version comparison
   "Compare…": "Vergleichen…",
   "Compare versions": "Versionen vergleichen",
   "Compare with": "Vergleichen mit",
@@ -1047,7 +1033,6 @@ window.I18n.add("de", {
   "More like this — applied on your next search": "Mehr davon — gilt für deine nächste Suche",
   "Fewer like this — applied on your next search": "Weniger davon — gilt für deine nächste Suche",
   "Vote cleared — the listing is back in its natural place": "Abstimmung aufgehoben — die Anzeige ist wieder an ihrer natürlichen Stelle",
-  // Item 96: the master bullet bank
   "From your bullet bank": "Aus deiner Stichpunkt-Sammlung",
   "Save to bullet bank": "In der Stichpunkt-Sammlung speichern",
   "Saved to your bullet bank.": "In deiner Stichpunkt-Sammlung gespeichert.",
@@ -1092,7 +1077,6 @@ window.I18n.add("de", {
   "Save to bullet bank: {0}": "In der Stichpunkt-Sammlung speichern: {0}",
   "Insert “{0}” into the chosen role": "„{0}“ in die gewählte Stelle einfügen",
   "Add “{0}” to": "„{0}“ hinzufügen zu",
-  // item 95: why applications stop
   "No response (ghosted)": "Keine Antwort (Funkstille)",
   "Position filled": "Stelle besetzt",
   "Not enough experience": "Zu wenig Erfahrung",
@@ -1128,7 +1112,6 @@ window.I18n.add("de", {
   "Why it stopped": "Warum sie endete",
   "Note about the rejection from {0}": "Notiz zur Absage von {0}",
   "Why it stopped, {0}: {1}": "Warum sie endete, {0}: {1}",
-  // Item 69: What left my machine (Settings > Data and privacy)
   "What left my machine": "Was meinen Computer verlassen hat",
   "Requests sent from this computer": "Von diesem Computer gesendete Anfragen",
   "Where each request went, why, and how many bytes went each way. Fistbump never keeps the full address, keys, or what was sent.": "Wohin jede Anfrage ging, warum und wie viele Bytes in jede Richtung flossen. Fistbump speichert nie die vollständige Adresse, Schlüssel oder das Gesendete.",
@@ -1166,7 +1149,6 @@ window.I18n.add("de", {
   "Calendar feed": "Kalender-Feed",
   "App updates": "App-Updates",
   "Available in the app.": "In der App verfügbar.",
-  // Item 68: posting lifecycle signals
   "Posting history": "Verlauf der Anzeige",
   "Reposted": "Neu ausgeschrieben",
   "Live {0} days": "Seit {0} Tagen online",
@@ -1176,7 +1158,6 @@ window.I18n.add("de", {
   "First seen {0}. A posting open this long may be a ghost job.": "Zuerst gesehen am {0}. Eine so lange offene Anzeige kann eine Geisterstelle sein.",
   "Its requirements changed on {0}. Check what is new before applying.": "Die Anforderungen haben sich am {0} geändert. Prüfe vor der Bewerbung, was neu ist.",
   "A complete check stopped finding it on {0}. It may be filled.": "Eine vollständige Prüfung findet sie seit dem {0} nicht mehr. Die Stelle ist vielleicht besetzt.",
-  // Home layout (item 86)
   "Greeting and next step": "Begrüßung und nächster Schritt",
   "New matches": "Neue Treffer",
   "Edit layout": "Layout bearbeiten",
@@ -1206,7 +1187,6 @@ window.I18n.add("de", {
   "Hid {0}": "{0} ausgeblendet",
   "Restored {0}": "{0} eingeblendet",
   "Home layout reset to default": "Startseiten-Layout zurückgesetzt",
-  // Weekly review (item 97)
   "Weekly review": "Wochenrückblick",
   "Write a weekly review": "Wochenrückblick erstellen",
   "Once a week, the first time Fistbump is open after the week ends, it saves a short summary of your week as a web page and a spreadsheet in your data folder. Off until you turn it on. Nothing leaves this computer.": "Einmal pro Woche, beim ersten Öffnen von Fistbump nach Wochenende, speichert es eine kurze Zusammenfassung als Webseite und Tabelle in Ihrem Datenordner. Aus, bis Sie es einschalten. Nichts verlässt diesen Computer.",
@@ -1248,7 +1228,6 @@ window.I18n.add("de", {
   "Application kit saved to {0}": "Bewerbungspaket gespeichert unter {0}",
   "Application kit not saved.": "Das Bewerbungspaket wurde nicht gespeichert.",
   "Application kit": "Bewerbungspaket",
-  // item 88: company ATS auto-discovery
   "Find careers board": "Karriereboard finden",
   "Find board": "Board finden",
   "Company name": "Firmenname",
@@ -1288,7 +1267,6 @@ window.I18n.add("de", {
   "That page could not be read. Check the address, or add the board by name instead.": "Die Seite konnte nicht gelesen werden. Prüfe die Adresse oder füge das Board über den Namen hinzu.",
   "The job boards could not be reached. Check your connection and try again.": "Die Stellenboards sind nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
   "A job board is limiting requests. Wait a minute and try again.": "Ein Stellenboard begrenzt Anfragen. Warte eine Minute und versuche es erneut.",
-  // Item 85: application journey
   "Application journey": "Bewerbungsverlauf",
   "Application journey timeline": "Zeitleiste der Bewerbung",
   "Application journey steps": "Schritte der Bewerbung",
@@ -1352,7 +1330,6 @@ window.I18n.add("de", {
   "Responded": "Mit Antwort",
   "Rate": "Quote",
   "Offers": "Angebote",
-  // Item 77: calendar invite import
   "Import calendar invite": "Kalendereinladung importieren",
   "Bring interview invites in from a calendar (.ics) file": "Interview-Einladungen aus einer Kalenderdatei (.ics) übernehmen",
   "Import a calendar invite": "Eine Kalendereinladung importieren",
@@ -1389,7 +1366,6 @@ window.I18n.add("de", {
   "New applications: {0}": "Neue Bewerbungen: {0}",
   "Calendar invite": "Kalendereinladung",
   "Drop to import a calendar invite": "Zum Importieren einer Kalendereinladung ablegen",
-  // Item 78: offline banner
   "You appear to be offline. Showing {0} cached results from {1}.": "Sie scheinen offline zu sein. Es werden {0} gespeicherte Ergebnisse aus {1} angezeigt.",
   "You appear to be offline. Showing 1 cached result from {0}.": "Sie scheinen offline zu sein. Es wird 1 gespeichertes Ergebnis aus {0} angezeigt.",
   "You appear to be offline. Nothing is saved on this computer for this search yet, so there are no results to show.": "Sie scheinen offline zu sein. Für diese Suche ist auf diesem Computer noch nichts gespeichert, daher gibt es keine Ergebnisse.",
@@ -1411,7 +1387,6 @@ window.I18n.add("de", {
  "Days are counted from when a search first saw the posting, or when you saved the job.": "Die Tage zählen ab dem Zeitpunkt, an dem eine Suche die Anzeige zuerst sah, oder ab dem Speichern der Stelle.",
  "1 application left out: no applied date or posting date to compare.": "1 Bewerbung ausgelassen: kein Bewerbungs- oder Anzeigedatum zum Vergleichen.",
  "{0} applications left out: no applied date or posting date to compare.": "{0} Bewerbungen ausgelassen: kein Bewerbungs- oder Anzeigedatum zum Vergleichen.",
-  // item 80: screen-reader announcements and names for the tailor review
   "{0}: suggested change, {1}": "{0}: vorgeschlagene Änderung, {1}",
   "Accept change {0}": "Änderung {0} annehmen",
   "Reject change {0}": "Änderung {0} ablehnen",
@@ -1431,7 +1406,6 @@ window.I18n.add("de", {
   "At market": "Auf Marktniveau",
   "estimate": "Schätzung",
   "Estimate, not a quote. Posted midpoint {0} against a market midpoint of {1} for {2} in {3}. Source: {4}, data from {5}.": "Schätzung, kein Angebot. Veröffentlichte Mitte {0} gegenüber einer Marktmitte von {1} für {2} in {3}. Quelle: {4}, Daten vom {5}.",
-  // tracker stage board (item 75)
   "Table": "Tabelle",
   "Board": "Board",
   "Tracker view": "Ansicht des Trackers",
@@ -1444,8 +1418,6 @@ window.I18n.add("de", {
   "Moved {0} to {1}.": "{0} nach {1} verschoben.",
   "No applications": "Keine Bewerbungen",
   "Drag a card to another column, or focus a card and use Move to…. Shift + Left or Right also moves the focused card.": "Ziehe eine Karte in eine andere Spalte, oder fokussiere eine Karte und nutze Verschieben nach…. Umschalt + Links oder Rechts verschiebt die fokussierte Karte ebenfalls.",
-
-  // Item 72: duplicate-application guard
   "You applied to a similar role at {0} on {1}": "Du hast dich bereits auf eine ähnliche Stelle bei {0} am {1} beworben",
   "You applied to a similar role at {0}": "Du hast dich bereits auf eine ähnliche Stelle bei {0} beworben",
   "Open that application": "Diese Bewerbung öffnen",
@@ -1471,7 +1443,6 @@ window.I18n.add("de", {
   "{0} applications in the last 26 weeks": "{0} Bewerbungen in den letzten 26 Wochen",
   "1 application on {0}": "1 Bewerbung am {0}",
   "{0} applications on {1}": "{0} Bewerbungen am {1}",
-  // Item 70: Settings > Data and privacy > Database health, and the check's problem text from the backend
   "Database health": "Zustand der Datenbank",
   "Integrity check": "Integritätsprüfung",
   "Fistbump checks its database once a day when it starts. A check only reads; nothing changes until you choose a repair.": "Fistbump prüft seine Datenbank einmal am Tag beim Start. Eine Prüfung liest nur; nichts ändert sich, bis Sie eine Reparatur wählen.",
@@ -1511,7 +1482,6 @@ window.I18n.add("de", {
   "The index that widens searches with listings this computer already knows has entries for listings that are gone, or is damaged. It is built from your listings, so rebuilding it loses nothing.": "Der Index, der Suchen um Anzeigen erweitert, die dieser Computer bereits kennt, enthält Einträge für Anzeigen, die es nicht mehr gibt, oder ist beschädigt. Er wird aus Ihren Anzeigen aufgebaut, daher geht beim Neuaufbau nichts verloren.",
   "Settings this version does not know": "Einstellungen, die diese Version nicht kennt",
   "Some saved settings are not ones this version of Fistbump uses, most likely left by an older or experimental build. They have no effect. Repair removes them.": "Einige gespeicherte Einstellungen verwendet diese Version von Fistbump nicht; vermutlich stammen sie von einer älteren oder experimentellen Version. Sie haben keine Wirkung. Reparieren entfernt sie.",
-  // Theme schedule (item 71)
   "Theme schedule": "Themenzeitplan",
   "Switch between a day theme and a night theme on its own. Picking a theme above turns the schedule off.": "Wechselt von selbst zwischen einem Tag- und einem Nachtthema. Wenn du oben ein Thema wählst, wird der Zeitplan ausgeschaltet.",
   "Set times": "Feste Zeiten",
@@ -1555,10 +1525,6 @@ window.I18n.add("de", {
   "Waiting for the first authenticated request.": "Warte auf die erste authentifizierte Anfrage.",
   "Last used {0}": "Zuletzt verwendet {0}",
   "just now": "gerade eben",
-});
-
-// Achievements gallery (item 92)
-window.I18n.add("de", {
   "Achievements": "Erfolge",
   "See achievements": "Erfolge ansehen",
   "Small marks of progress, worked out from what is already on this computer. Nothing here is shared, ranked or timed, and a locked one is just not here yet.": "Kleine Zeichen Ihres Fortschritts, berechnet aus dem, was schon auf diesem Computer liegt. Nichts davon wird geteilt, verglichen oder zeitlich begrenzt, und ein gesperrter Erfolg ist einfach noch nicht da.",
@@ -1587,10 +1553,6 @@ window.I18n.add("de", {
   "Write a follow-up message for an application.": "Schreiben Sie eine Nachfassnachricht zu einer Bewerbung.",
   "Move an application to Interviewing.": "Setzen Sie eine Bewerbung auf Im Gespräch.",
   "Move an application to Offered.": "Setzen Sie eine Bewerbung auf Angebot.",
-});
-
-window.I18n.add("de", {
-  // job-vs-job compare (item 83)
   "Compare jobs": "Jobs vergleichen",
   "Compare": "Vergleichen",
   "Compare with…": "Vergleichen mit…",
@@ -1638,13 +1600,21 @@ window.I18n.add("de", {
   "Quiet for 30+ days: {0}.": "Seit 30+ Tagen ruhig: {0}.",
   "No watched board has been quiet for 30+ days.": "Kein beobachtetes Board ist seit 30+ Tagen ruhig.",
   "no posting seen": "keine Anzeige gesehen",
+  "More like this": "Mehr wie dies",
+  "Max commute (miles)": "Maximale Fahrtstrecke (Meilen)",
+  "Max hybrid days per week": "Maximal hybrid-Tage pro Woche",
+  "Any commute": "Beliebige Fahrtstrecke",
+  "Any hybrid fit": "Beliebige Hybrid-Passung",
+  "Model routing by task": "Modell-Routing nach Aufgabe",
+  "Search triage": "Such-Triage",
+  "Tailoring": "Anpassung",
+  "Drafts": "Entwürfe",
+  "Use the model in use": "Aktuelles Modell verwenden",
   "References": "Referenzen",
   "Reference name": "Name der Referenz",
   "Reference contact": "Kontakt der Referenz",
   "Reference notes": "Notizen zur Referenz",
   "Add reference": "Referenz hinzufügen",
-  "Offers": "Angebote",
   "Negotiation sheet": "Verhandlungsblatt",
-  "Accept": "Annehmen",
   "Reject": "Ablehnen",
 });

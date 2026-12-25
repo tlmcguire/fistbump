@@ -145,7 +145,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.outbound = wrap("outbound", ["list", "clear"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
-    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare"]);
+    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare", "moreLike"]);
 
   window.FistBumpAPI.confirmJobDeletion = async ids => {
     const jobs = window.FistBumpAPI.jobs;
@@ -223,6 +223,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.sources = wrap("sources", ["status", "test", "setKeys"]);
   window.FistBumpAPI.ai = wrap("ai", ["status", "setMode", "setRemote", "clearRemote", "test"]);
   //phase 8: the local model catalog
+  window.FistBumpAPI.modelRouting = wrap("modelRouting", ["get"]);
   window.FistBumpAPI.models = wrap("models", ["list", "get", "download", "downloadStatus", "cancelDownload", "delete"]);
 
   //phase 6: show an exported file in its folder

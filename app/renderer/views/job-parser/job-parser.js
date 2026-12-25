@@ -1143,6 +1143,19 @@ window.JobParser = {
             extras.append(link);
           }
           if (extras.children.length) body.append(extras);
+          // Item 104: similar saved jobs for this posting, deterministic and local.
+          const moreHost = document.createElement("div");
+          const moreBtn = el("button", "More like this");
+          moreBtn.type = "button"; moreBtn.className = "result-link";
+          moreBtn.addEventListener("click", async () => {
+            try {
+              const res = await window.FistBumpAPI.jobs.moreLike({position_title: result.position_title, company_name: result.company_name});
+              moreHost.textContent = (res.similar || []).length
+                ? "Similar saved jobs: " + res.similar.map(s => `${s.position_title} at ${s.company_name} (${Math.round(s.similarity * 100)}% similar)`).join("; ")
+                : "No similar saved jobs yet.";
+            } catch (error) { moreHost.textContent = error.message; }
+          });
+          body.append(moreBtn, moreHost);
           return item;
       };
 
@@ -1957,6 +1970,8 @@ window.JobParser = {
           location: locationText,
           ...(locations.length && !radiusMiles ? {locations} : {}),
           ...(radiusMiles ? {radius_miles: radiusMiles} : {}),
+          ...($("search-max-commute").value !== "" ? {max_commute_miles: number("search-max-commute")} : {}),
+          ...($("search-max-hybrid-days").value !== "" ? {max_hybrid_days: number("search-max-hybrid-days")} : {}),
           work_mode: $("search-work-mode").value,
           remote_country: $("search-remote-country").value,
           sponsorship: $("search-sponsorship").value,

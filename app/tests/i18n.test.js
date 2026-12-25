@@ -15,7 +15,7 @@ function load(lang) {
     Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 },
   };
   vm.createContext(sandbox);
-  for (const file of ['i18n.js', ...['es', 'fr', 'de'].map((l) => `locales/${l}.js`)]) {
+  for (const file of ['i18n.js', ...['es', 'fr', 'de', 'ja', 'pt', 'pl'].map((l) => `locales/${l}.js`)]) {
     vm.runInContext(fs.readFileSync(path.join(dir, file), 'utf8'), sandbox);
   }
   window.I18n.init(lang);
@@ -30,7 +30,7 @@ const holes = (s) => (s.match(/\{\d\}/g) || []).sort().join('');
 
 test('every language covers the same strings as Spanish', () => {
   const base = new Set(entries('es').map(([k]) => k));
-  for (const lang of ['fr', 'de']) {
+  for (const lang of ['fr', 'de', 'ja', 'pt', 'pl']) {
     const have = new Set(entries(lang).map(([k]) => k));
     assert.deepEqual([...base].filter((k) => !have.has(k)), [], `${lang} is missing strings`);
     assert.deepEqual([...have].filter((k) => !base.has(k)), [], `${lang} has strings Spanish lacks`);
@@ -38,7 +38,7 @@ test('every language covers the same strings as Spanish', () => {
 });
 
 test('a translation keeps the same {0} {1} parts as its source and is never empty', () => {
-  for (const lang of ['es', 'fr', 'de']) {
+  for (const lang of ['es', 'fr', 'de', 'ja', 'pt', 'pl']) {
     for (const [source, target] of entries(lang)) {
       assert.ok(target.trim(), `${lang}: "${source}" is empty`);
       assert.equal(holes(target), holes(source), `${lang}: "${source}" changes its parts`);

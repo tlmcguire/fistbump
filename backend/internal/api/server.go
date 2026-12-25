@@ -299,6 +299,8 @@ func (s *Server) routes() []route {
 		{"POST /v1/market/signals", s.marketSignals},
 		{"POST /v1/market/refresh", s.marketRefresh},
 		{"POST /v1/cost/compare", s.costCompare},
+		{"POST /v1/jobs/more-like", s.jobsMoreLike},
+		{"GET /v1/model-routing", s.modelRouting},
 		{"POST /v1/jobs/{id}/archive", s.jobArchive},
 		{"GET /v1/bullets", s.bulletList},
 		{"POST /v1/bullets", s.bulletCreate},
