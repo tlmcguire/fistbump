@@ -1236,6 +1236,35 @@ pub fn route_for_channel(
         },
         "interviews:next" => Ok((Method::GET, "/v1/interviews/next".into(), None)),
         "optimizer:suggest" => Ok((Method::GET, "/v1/search/optimizer".into(), None)),
+        "demo:seed" => Ok((Method::POST, "/v1/demo/seed".into(), Some(json!({})))),
+        "demo:clear" => Ok((Method::POST, "/v1/demo/clear".into(), Some(json!({})))),
+        "batchQueue:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/batch-queue".into(), Some(body.clone()))),
+            _ => Err(bad("Invalid batch")),
+        },
+        "batchQueue:list" => Ok((Method::GET, "/v1/batch-queue".into(), None)),
+        "batchQueue:decide" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/batch-queue/{id}/decide"), Some(body.clone()))),
+            _ => Err(bad("Invalid decision")),
+        },
+        "backup:sync" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/backup/sync".into(), Some(body.clone()))),
+            _ => Err(bad("Invalid backup")),
+        },
+        "tracks:list" => Ok((Method::GET, "/v1/tracks".into(), None)),
+        "tracks:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/tracks".into(), Some(body.clone()))),
+            _ => Err(bad("Invalid track")),
+        },
+        "tracks:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/tracks/{id}"), None)),
+            None => Err(bad("Invalid track id")),
+        },
+        "resumeLayouts:list" => Ok((Method::GET, "/v1/resume/layouts".into(), None)),
+        "resumeLayouts:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/resume/layouts".into(), Some(body.clone()))),
+            _ => Err(bad("Invalid layout")),
+        },
         "drafts:decide" => match (as_id(a0), as_object(a1)) {
             (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/drafts/{id}/decision"), Some(body.clone()))),
             _ => Err(bad("Invalid decision")),

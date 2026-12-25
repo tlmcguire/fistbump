@@ -81,3 +81,34 @@ type Interview struct {
 	CreatedAt       string `json:"created_at"`
 	UpdatedAt       string `json:"updated_at"`
 }
+
+// BatchQueueItem is one queued fit-check or draft (item 126).
+type BatchQueueItem struct {
+	ID        int64  `json:"id"`
+	JobID     int64  `json:"job_id"`
+	Kind      string `json:"kind"` // fit | draft
+	Status    string `json:"status"`
+	Decision  string `json:"decision"`
+	Result    string `json:"result"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// ConceptTrack groups saved searches under one concept (item 130).
+type ConceptTrack struct {
+	ID        int64   `json:"id"`
+	Name      string  `json:"name"`
+	SearchIDs []int64 `json:"search_ids"`
+	CreatedAt string  `json:"created_at"`
+	UpdatedAt string  `json:"updated_at"`
+}
+
+// ResumeLayout is a custom ATS-safe layout template (item 132).
+type ResumeLayout struct {
+	ID        int64    `json:"id"`
+	Name      string   `json:"name"`
+	ATSSafe   bool     `json:"ats_safe"`
+	Sections  []string `json:"sections"`
+	CreatedAt string   `json:"created_at"`
+	UpdatedAt string   `json:"updated_at"`
+}

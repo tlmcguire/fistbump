@@ -2011,6 +2011,7 @@ window.Settings = {
       }
       modelList.replaceChildren(...list.map(modelRow));
       renderModelRouting(list);
+      renderDemoBackup();
       applySemanticAvailability(list);
       //Nothing chosen yet and the recommended model is already on this computer: use it, so local writing works at once.
       const writing = list.filter(m => m.role !== "embedding");
@@ -2019,6 +2020,38 @@ window.Settings = {
         autoPicked = true;
         useModel(pick);
       }
+    };
+
+    // Items 125 and 128: demo data and backup-folder sync.
+    const renderDemoBackup = () => {
+      let host = document.getElementById("demo-backup");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "demo-backup";
+        modelList.after(host);
+      }
+      const status = document.createElement("span");
+      status.setAttribute("role", "status");
+      const folder = document.createElement("input");
+      folder.type = "text";
+      folder.setAttribute("aria-label", "Backup folder");
+      folder.placeholder = "/Users/you/Backups";
+      const mkBtn = (text, fn) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = text;
+        b.addEventListener("click", async () => {
+          try { const r = await fn(); status.textContent = r?.file ? `Backed up to ${r.file}` : "Done."; }
+          catch (error) { status.textContent = error.message; }
+        });
+        return b;
+      };
+      host.replaceChildren(
+        Object.assign(document.createElement("h3"), {textContent: "Demo data and backup"}),
+        status,
+        mkBtn("Seed demo data", () => window.FistBumpAPI.demo.seed()),
+        mkBtn("Clear demo data", () => window.FistBumpAPI.demo.clear()),
+        folder,
+        mkBtn("Sync backup to folder", () => window.FistBumpAPI.backup.sync({folder: folder.value})));
     };
 
     // Item 117: per-task model routing. Empty falls back to the model in use.
