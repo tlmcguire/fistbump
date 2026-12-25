@@ -1508,7 +1508,7 @@
         }
         const ttr = statsData.time_to_response || {avg_days: 0, count: 0};
         statsCharts.hidden = false;
-        statsCharts.replaceChildren(
+        fill(statsCharts,
           el("div", {class: "tr3-chart-block"},
             el("h2", {class: "tr3-chart-title", text: "Applications per week"}), weekBars(timeline)),
           el("div", {class: "tr3-chart-block"},
