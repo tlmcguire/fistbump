@@ -92,15 +92,23 @@
         loadFits(mine);
       }
 
+      const fitText = e => e.noSkills ? "n/a" : e.fit === null ? "" : `${e.fit}%`;
+
       //fit is the same analysis the Job page shows; it fills in after the list is drawn
       async function loadFits(mine) {
         const open = entries.filter(e => !e.closed).slice(0, 60);
         const results = await Promise.all(open.map(e => api().jobs.analyze(e.job.id).catch(() => null)));
         if (mine !== seq) return;
-        open.forEach((e, i) => { if (results[i]) e.fit = Math.round((results[i].score || 0) * 100); });
+        //a posting with no required skills has nothing to score against: the Job page says n/a, so does the list
+        open.forEach((e, i) => {
+          if (!results[i]) return;
+          const {total, percent} = window.Fit.adjust(results[i]);
+          e.fit = total ? percent : null;
+          e.noSkills = !total;
+        });
         for (const e of open) {
           const cell = scroll.querySelector(`[data-fit="${e.job.id}"]`);
-          if (cell && e.fit !== null) cell.textContent = `${e.fit}%`;
+          if (cell) cell.textContent = fitText(e);
         }
         if (prefs.fit) draw();
       }
@@ -264,7 +272,7 @@
             el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
               window.CompanyDrawer?.companyName(job.company_name, {class: "ink-2"}) || el("span", {class: "ink-2", translate: "no", text: job.company_name || ""}),
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
-            el("span", {class: "jl3-fit num", "data-fit": job.id, text: e.fit === null ? "" : `${e.fit}%`})),
+            el("span", {class: "jl3-fit num", "data-fit": job.id, text: fitText(e)})),
           el("div", {class: "jl3-card-foot"},
             check,
             el("span", {class: `jl3-next ${next.tone}`.trim(), text: next.text}),
@@ -318,7 +326,7 @@
                 })()),
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-stage", text: STAGE_LABEL[e.stage]}),
-            el("span", {class: "jl3-fit num", "data-fit": job.id, title: e.fit === null ? "" : `Fit: ${e.fit}% match with your master resume`, text: e.fit === null ? "" : `${e.fit}%`}),
+            el("span", {class: "jl3-fit num", "data-fit": job.id, title: e.fit === null ? "" : `Fit: ${e.fit}% match with your master resume`, text: fitText(e)}),
             el("span", {class: "jl3-pay ink-2 num", text: payLine(job) || "—"}),
             el("span", {class: `jl3-next ${next.tone}`.trim(), text: next.text})));
       }

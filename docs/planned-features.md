@@ -7,6 +7,10 @@ Current release: v0.10.0. The next wave of ideas — items 44–64 from the Dece
 
 Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration is 048.
 
+## Merge order
+
+Pre-release audit fixes: #228 (demo seeding) and the visual fixes PR do not depend on each other and can merge in either order. Neither adds a migration.
+
 ## Top priority — next up
 Plan: [plans/65-salary-breakdown-sankey.md](plans/65-salary-breakdown-sankey.md) · tracker slot: [wave overview](plans/wave-overview.md).
 
