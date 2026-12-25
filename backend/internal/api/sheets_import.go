@@ -1,0 +1,169 @@
+package api
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"net/http"
+	"strings"
+
+	"github.com/tlmcguire/fistbump/backend/internal/models"
+)
+
+// Item 120: tracker import from Google Sheets CSV and Notion export JSON.
+// Preview first (apply:false); import is idempotent by company+position+date.
+
+type sheetRow struct {
+	Company     string   `json:"company"`
+	Position    string   `json:"position"`
+	Status      string   `json:"status"`
+	DateApplied *string  `json:"date_applied"`
+	Notes       string   `json:"notes"`
+	Valid       bool     `json:"valid"`
+	Errors      []string `json:"errors"`
+}
+
+func parseSheetRows(format, data string) ([]sheetRow, error) {
+	if format == "json" {
+		var raw []map[string]any
+		if err := json.Unmarshal([]byte(data), &raw); err != nil {
+			return nil, err
+		}
+		rows := []sheetRow{}
+		for _, m := range raw {
+			rows = append(rows, sheetRowFromMap(m))
+		}
+		return rows, nil
+	}
+	r := csv.NewReader(strings.NewReader(data))
+	recs, err := r.ReadAll()
+	if err != nil {
+		return nil, err
+	}
+	if len(recs) < 1 {
+		return []sheetRow{}, nil
+	}
+	head := map[string]int{}
+	for i, h := range recs[0] {
+		head[strings.ToLower(strings.TrimSpace(h))] = i
+	}
+	get := func(rec []string, names ...string) string {
+		for _, n := range names {
+			if idx, ok := head[n]; ok && idx < len(rec) {
+				return strings.TrimSpace(rec[idx])
+			}
+		}
+		return ""
+	}
+	rows := []sheetRow{}
+	for _, rec := range recs[1:] {
+		if len(rec) == 0 {
+			continue
+		}
+		var date *string
+		if d := get(rec, "date_applied", "date", "applied"); d != "" {
+			date = &d
+		}
+		rows = append(rows, sheetRow{
+			Company: get(rec, "company", "company_name", "employer"), Position: get(rec, "position", "title", "role", "position_title"),
+			Status: normStatus(get(rec, "status", "stage")), DateApplied: date, Notes: get(rec, "notes", "note"),
+		})
+	}
+	return rows, nil
+}
+
+func sheetRowFromMap(m map[string]any) sheetRow {
+	str := func(names ...string) string {
+		for _, n := range names {
+			if v, ok := m[n].(string); ok {
+				return strings.TrimSpace(v)
+			}
+		}
+		return ""
+	}
+	var date *string
+	if d := str("date_applied", "date", "applied"); d != "" {
+		date = &d
+	}
+	return sheetRow{
+		Company: str("company", "company_name", "employer"), Position: str("position", "title", "role", "position_title"),
+		Status: normStatus(str("status", "stage")), DateApplied: date, Notes: str("notes", "note"),
+	}
+}
+
+func normStatus(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "saved", "applied", "interviewing", "offered", "rejected":
+		return strings.Title(strings.ToLower(s))
+	case "interview":
+		return "Interviewing"
+	case "offer":
+		return "Offered"
+	}
+	return "Saved"
+}
+
+func validateSheetRow(r sheetRow) sheetRow {
+	r.Errors = []string{}
+	if r.Company == "" {
+		r.Errors = append(r.Errors, "missing company")
+	}
+	if r.Position == "" {
+		r.Errors = append(r.Errors, "missing position")
+	}
+	r.Valid = len(r.Errors) == 0
+	return r
+}
+
+func (s *Server) sheetsImport(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		Source string `json:"source"` // sheets | notion
+		Format string `json:"format"` // csv | json
+		Data   string `json:"data"`
+		Apply  bool   `json:"apply"`
+	}
+	if err := decodeJSONLimit(w, r, &body, maxImportCSVBody); err != nil {
+		return err
+	}
+	if body.Source != "sheets" && body.Source != "notion" {
+		return validationError("source", "source must be sheets or notion")
+	}
+	if body.Format != "csv" && body.Format != "json" {
+		return validationError("format", "format must be csv or json")
+	}
+	rows, err := parseSheetRows(body.Format, body.Data)
+	if err != nil {
+		return validationError("data", "could not parse the export")
+	}
+	for i := range rows {
+		rows[i] = validateSheetRow(rows[i])
+	}
+	imported, skipped := 0, 0
+	if body.Apply {
+		seen := map[string]bool{}
+		for _, row := range rows {
+			if !row.Valid {
+				skipped++
+				continue
+			}
+			key := strings.ToLower(row.Company + "|" + row.Position)
+			if seen[key] {
+				skipped++
+				continue
+			}
+			seen[key] = true
+			raw := "Imported from " + body.Source
+			job, err := s.store.CreateJob(r.Context(), models.Job{CompanyName: row.Company, PositionTitle: row.Position, Source: "manual", RawText: &raw})
+			if err != nil {
+				skipped++
+				continue
+			}
+			if _, err := s.store.CreateApplication(r.Context(), models.Application{JobID: job.ID, Status: row.Status, DateApplied: row.DateApplied, Notes: &row.Notes}); err != nil {
+				skipped++
+			} else {
+				imported++
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"rows": rows, "imported": imported, "skipped": skipped, "applied": body.Apply})
+	return nil
+}

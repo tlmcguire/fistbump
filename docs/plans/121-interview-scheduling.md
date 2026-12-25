@@ -1,6 +1,6 @@
 # 121. Timezone-safe interview scheduling
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 121; IANA timezone scheduling stored as UTC, next-interview countdown, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

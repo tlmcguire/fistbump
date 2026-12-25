@@ -1202,6 +1202,40 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::POST, format!("/v1/offers/{id}/negotiation-sheet"), Some(json!({})))),
             None => Err(bad("Invalid offer id")),
         },
+        "draftBlocks:list" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/drafts/{id}/blocks"), None)),
+            None => Err(bad("Invalid draft id")),
+        },
+        "draftBlocks:create" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/drafts/blocks".into(), Some(body.clone()))),
+            _ => Err(bad("Invalid block")),
+        },
+        "draftBlocks:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/draft-blocks/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid block")),
+        },
+        "draftBlocks:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/draft-blocks/{id}"), None)),
+            None => Err(bad("Invalid block id")),
+        },
+        "draftBlocks:assemble" => match as_id(a0) {
+            Some(id) => Ok((Method::POST, "/v1/drafts/blocks/assemble".into(), Some(json!({ "draft_id": id })))),
+            None => Err(bad("Invalid draft id")),
+        },
+        "sheets:import" => match as_object(a0) {
+            Some(body) => Ok((Method::POST, "/v1/applications/import/sheets".into(), Some(body.clone()))),
+            _ => Err(bad("Invalid import")),
+        },
+        "interviews:create" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/applications/{id}/interviews"), Some(body.clone()))),
+            _ => Err(bad("Invalid interview")),
+        },
+        "interviews:list" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/interviews"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "interviews:next" => Ok((Method::GET, "/v1/interviews/next".into(), None)),
+        "optimizer:suggest" => Ok((Method::GET, "/v1/search/optimizer".into(), None)),
         "drafts:decide" => match (as_id(a0), as_object(a1)) {
             (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/drafts/{id}/decision"), Some(body.clone()))),
             _ => Err(bad("Invalid decision")),

@@ -505,6 +505,24 @@
       delete: (id) => call('answers:delete', id),
       match: (question) => call('answers:match', question),
     },
+    draftBlocks: {
+      list: (draftId) => call('draftBlocks:list', draftId),
+      create: (b) => call('draftBlocks:create', b),
+      update: (id, b) => call('draftBlocks:update', id, b),
+      delete: (id) => call('draftBlocks:delete', id),
+      assemble: (draftId) => call('draftBlocks:assemble', draftId),
+    },
+    sheets: {
+      import: (b) => call('sheets:import', b),
+    },
+    interviews: {
+      create: (appId, b) => call('interviews:create', appId, b),
+      list: (appId) => call('interviews:list', appId),
+      next: () => call('interviews:next'),
+    },
+    optimizer: {
+      suggest: () => call('optimizer:suggest'),
+    },
     drafts: {
       decide: (id, b) => call('drafts:decide', id, b),
       list: (jobId) => call('drafts:list', jobId),

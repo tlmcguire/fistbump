@@ -1,6 +1,6 @@
 # 119. Structured cover-letter blocks
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 119; greeting/pitch/evidence/close blocks, assemble in order, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

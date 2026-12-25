@@ -143,11 +143,12 @@
           reflect: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-reflect-h", hidden: true}),
           journal: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-journal-h", hidden: true}),
           references: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-references-h", hidden: true}),
+          interviews: el("section", {class: "paper job3-reflect", "aria-labelledby": "job3-interviews-h", hidden: true}),
           similar: el("section", {class: "paper job3-similar", "aria-labelledby": "job3-similar-h", hidden: true}),
           semantic: el("section", {class: "paper job3-semantic", "aria-labelledby": "job3-semantic-h", hidden: true}),
           posting: el("section", {class: "paper job3-posting", "aria-labelledby": "job3-posting-h"}),
         };
-        parts.side.append(parts.pay, parts.notes, parts.reflect, parts.journal, parts.references, parts.similar, parts.semantic);
+        parts.side.append(parts.pay, parts.notes, parts.reflect, parts.journal, parts.references, parts.interviews, parts.similar, parts.semantic);
         fill(scroll, el("div", {class: "job3-grid"}, parts.hero, parts.decide, parts.path, parts.req, parts.side, parts.posting));
         fillHero();
         fillDecide();
@@ -158,6 +159,7 @@
         fillReflections();
         fillJournal();
         fillReferencePeople();
+        fillInterviews();
         fillPosting();
         window.UI?.stagger?.(scroll.querySelector(".job3-grid"), 40, 6);
       }
@@ -670,6 +672,34 @@
               try { await api().references.delete(r.id); redraw(); } catch (error) { status.textContent = error.message; }
             }}))),
           el("div", {class: "job3-reflect-form"}, name, contact, notes,
+            el("div", {class: "job3-reflect-actions"}, add)));
+      }
+
+      // Item 121: interview scheduling with IANA timezones.
+      async function fillInterviews() {
+        const {app} = current;
+        const host = parts.interviews;
+        if (!app) { host.hidden = true; return; }
+        let list = [];
+        try { list = await api().interviews.list(app.id); } catch { host.hidden = true; return; }
+        if (parts.interviews !== host || current.app?.id !== app.id) return;
+        host.hidden = false;
+        const status = el("span", {class: "ink-2 job3-saved", role: "status"});
+        const startsAt = el("input", {type: "datetime-local", "aria-label": "Interview start"});
+        const zone = el("select", {"aria-label": "Interview timezone"},
+          ["UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Tokyo", "Australia/Sydney"].map(z => el("option", {value: z}, z)));
+        const label = el("input", {type: "text", "aria-label": "Interview label", placeholder: "Final round"});
+        const add = el("button", {type: "button", class: "btn btn-primary", text: "Schedule interview"});
+        add.addEventListener("click", async () => {
+          try {
+            await api().interviews.create(app.id, {starts_at: new Date(startsAt.value).toISOString(), timezone: zone.value, duration_minutes: 60, label: label.value});
+            fillInterviews();
+          } catch (error) { status.textContent = error.message; }
+        });
+        fill(host,
+          el("div", {class: "paper-head"}, el("h2", {id: "job3-interviews-h", text: "Interviews"}), status),
+          (list || []).map(i => el("div", {class: "job3-reflect-card"}, el("p", {text: `${i.label || "Interview"} — ${i.starts_at} (${i.timezone}, ${i.duration_minutes} min)`}))),
+          el("div", {class: "job3-reflect-form"}, startsAt, zone, label,
             el("div", {class: "job3-reflect-actions"}, add)));
       }
 
