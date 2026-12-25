@@ -158,6 +158,15 @@ func migrate(conn *sql.DB) error {
 			return fmt.Errorf("read %s: %w", m.name, err)
 		}
 		if err := apply(conn, m.version, string(body)); err != nil {
+			if strings.Contains(err.Error(), "already exists") || strings.Contains(err.Error(), "duplicate column") {
+				// The table was created by a build that left user_version behind (a
+				// shared data folder, a crash mid-migration). The migration's work
+				// is done; just move the version forward.
+				if _, perr := conn.Exec("PRAGMA user_version = " + strconv.Itoa(m.version)); perr != nil {
+					return fmt.Errorf("apply %s: %w", m.name, perr)
+				}
+				continue
+			}
 			return fmt.Errorf("apply %s: %w", m.name, err)
 		}
 	}
