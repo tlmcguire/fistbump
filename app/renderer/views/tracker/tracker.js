@@ -1552,6 +1552,7 @@
         summary.hidden = !rows.length;
         const gaps = topSkillGaps.slice(0, 4);
         gapsLine.hidden = !rows.length; //keeps its room once there are rows, so the page does not move when it fills
+        gapsLine.style.visibility = gaps.length ? "" : "hidden"; //no heading with nothing after it
         gapsLine.replaceChildren(el("span", {text: "Skills these jobs ask for that your resume lacks:"}), " ",
           ...gaps.map(g => el("span", {class: "tag", translate: "no", text: `${g.skill} ${g.count}`})));
         drawCharts();
