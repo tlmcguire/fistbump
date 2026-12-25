@@ -1499,6 +1499,23 @@ window.JobParser = {
       const renderResults = (data, {rows = true, animate = true} = {}) => {
         const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
         //one short line; the postings scanned are in the tooltip, so the count never wraps beside the sort
+        if (!window.__optimizerBtn) {
+          window.__optimizerBtn = document.createElement("button");
+          window.__optimizerBtn.type = "button";
+          window.__optimizerBtn.textContent = "Query optimizer";
+          window.__optimizerBtn.addEventListener("click", async () => {
+            try {
+              const res = await window.FistBumpAPI.optimizer.suggest();
+              window.__optimizerOut.textContent = (res.suggestions || []).length
+                ? res.suggestions.map(s => `${s.name}: try ${s.variants.join(" | ")}`).join("\n")
+                : "Save a search first; the optimizer suggests wider variants from its keywords.";
+            } catch (error) { window.__optimizerOut.textContent = error.message; }
+          });
+          window.__optimizerOut = document.createElement("div");
+          window.__optimizerOut.className = "optimizer-out";
+          $("result-counts").parentNode.insertBefore(window.__optimizerBtn, $("result-counts").nextSibling);
+          window.__optimizerBtn.after(window.__optimizerOut);
+        }
         $("result-counts").textContent = `${data.matched.toLocaleString()}${data.partial ? "+" : ""} ${data.matched === 1 && !data.partial ? "match" : "matches"}` +
           ` \u00b7 ${count(data.boards_searched, "board", "boards")}`;
         $("result-counts").title = `${count(data.postings_scanned, "posting", "postings")} read on ${count(data.boards_searched, "board", "boards")}`;

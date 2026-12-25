@@ -770,6 +770,8 @@
       const whySection = el("div", {class: "tr3-why-wrap", hidden: true});
       const dueStrip = el("section", {class: "paper tr3-due", "aria-label": "Needs you today", hidden: true});
       const offersHost = el("section", {class: "paper tr3-offers", "aria-label": "Offers"});
+      const sheetsHost = el("section", {class: "paper tr3-sheets", "aria-label": "Import from sheets"});
+      const nextInterviewHost = el("section", {class: "paper tr3-next-interview", "aria-label": "Next interview"});
       const templatesHost = el("section", {class: "paper tr3-templates", "aria-label": "Pipeline templates"});
       const table = el("div", {class: "tr3-table-wrap"});
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
@@ -794,11 +796,41 @@
             compareButton, exportCsvButton, importButton, importIcsButton, linkedinButton),
           importHost,
           status,
+          nextInterviewHost,
           offersHost,
+          sheetsHost,
           templatesHost,
           sheet)));
 
 
+
+      // Items 120 and 121: Sheets/Notion import and the next interview countdown.
+      const fillNextInterview = async () => {
+        let next = null;
+        try { next = await api.interviews.next(); } catch {}
+        fill(nextInterviewHost,
+          el("div", {class: "paper-head"}, el("h2", {text: "Next interview"})),
+          next?.interview ? el("p", {text: `${next.interview.label || "Interview"} at ${next.local_display} (${next.interview.timezone}) — ${next.hours_left} hours left.`}) : el("p", {class: "ink-2", text: "No interviews scheduled yet."}));
+      };
+      const fillSheetsImport = () => {
+        const status = el("span", {class: "ink-2", role: "status"});
+        const data = el("textarea", {"aria-label": "Sheets or Notion export", rows: "4", placeholder: "Company,Position,Status\nAcme,Backend Engineer,Applied"});
+        const run = async apply => {
+          try {
+            const res = await api.sheets.import({source: "sheets", format: "csv", data: data.value, apply});
+            status.textContent = apply ? `Imported ${res.imported}, skipped ${res.skipped}.` : `${res.rows.length} rows previewed; ${(res.rows || []).filter(r => !r.valid).length} bad.`;
+          } catch (error) { status.textContent = error.message; }
+        };
+        fill(sheetsHost,
+          el("div", {class: "paper-head"}, el("h2", {text: "Import from Sheets or Notion"}, status)),
+          el("p", {class: "ink-2", text: "Paste a Sheets CSV (Company, Position, Status, Date) or Notion export. Preview first, then import."}),
+          data,
+          el("div", {class: "job3-reflect-actions"},
+            el("button", {type: "button", text: "Preview import", onclick: () => run(false)}),
+            el("button", {type: "button", class: "btn btn-primary", text: "Import", onclick: () => run(true)})));
+      };
+      fillNextInterview();
+      fillSheetsImport();
 
       // ---------- Offers (items 110 and 112) ----------
       const fillOffers = async () => {

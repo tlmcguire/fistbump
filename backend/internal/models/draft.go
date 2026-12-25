@@ -58,3 +58,26 @@ type Reference struct {
 	CompanyName    string   `json:"company_name,omitempty"`
 	PositionTitle  string   `json:"position_title,omitempty"`
 }
+
+// DraftBlock is one paragraph block of a structured cover letter (item 119).
+type DraftBlock struct {
+	ID        int64  `json:"id"`
+	DraftID   int64  `json:"draft_id"`
+	Kind      string `json:"kind"` // greeting, pitch, evidence, close
+	Text      string `json:"text"`
+	Position  int    `json:"position"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// Interview is a scheduled interview (item 121). StartsAt is RFC3339 UTC.
+type Interview struct {
+	ID              int64  `json:"id"`
+	ApplicationID   int64  `json:"application_id"`
+	StartsAt        string `json:"starts_at"`
+	Timezone        string `json:"timezone"`
+	DurationMinutes int    `json:"duration_minutes"`
+	Label           string `json:"label"`
+	CreatedAt       string `json:"created_at"`
+	UpdatedAt       string `json:"updated_at"`
+}

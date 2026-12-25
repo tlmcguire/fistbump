@@ -1272,6 +1272,38 @@
               iterateInput,
               el("button", {type: "button", onclick: () => runIterate(iterateInput.value)}, "Iterate")));
 
+          // Item 119: structured cover-letter blocks (greeting/pitch/evidence/close).
+          const blocksSection = group.kind === "cover_letter" ? (() => {
+            const host = el("div", {class: "draft-blocks"});
+            const redraw = async () => {
+              let blocks = [];
+              try { blocks = await api.draftBlocks.list(active.id); } catch {}
+              host.replaceChildren(
+                el("h4", {text: "Cover-letter blocks"}),
+                ...(blocks || []).map(b => el("div", {class: "draft-block"},
+                  el("b", {text: b.kind}),
+                  el("p", {text: b.text}),
+                  el("button", {type: "button", class: "btn btn-text", text: "Delete block", onclick: async () => {
+                    try { await api.draftBlocks.delete(b.id); redraw(); } catch (error) { say(error.message, true); }
+                  }}))),
+                el("div", {class: "draft-block-form"},
+                  el("select", {"aria-label": "Block kind", id: "block-kind"},
+                    ["greeting", "pitch", "evidence", "close"].map(k => el("option", {value: k}, k))),
+                  el("input", {type: "text", "aria-label": "Block text", placeholder: "Block text"}),
+                  el("button", {type: "button", text: "Add block", onclick: async () => {
+                    const kind = host.querySelector('[aria-label="Block kind"]').value;
+                    const text = host.querySelector('[aria-label="Block text"]').value;
+                    try { await api.draftBlocks.create({draft_id: active.id, kind, text}); redraw(); }
+                    catch (error) { say(error.message, true); }
+                  }}),
+                  el("button", {type: "button", text: "Assemble blocks", onclick: async () => {
+                    try { const r = await api.draftBlocks.assemble(active.id); say(r.content ? "Assembled cover letter ready." : "No blocks yet."); }
+                    catch (error) { say(error.message, true); }
+                  }})));
+            };
+            redraw();
+            return host;
+          })() : null;
           const decide = decision => async () => {
             try { await api.drafts.decide(active.id, {decision}); say(decision === "accept" ? "Draft accepted." : "Draft rejected."); } catch (error) { say(error.message, true); }
           };
@@ -1285,6 +1317,7 @@
               wc),
             area,
             iterateRow,
+            blocksSection,
             el("div", {class: "tailor-actions"},
               el("button", {type: "button", title: "Keep the current version and snapshot your edits as a new version", onclick: async () => {
                 if (!area.value.trim()) return;

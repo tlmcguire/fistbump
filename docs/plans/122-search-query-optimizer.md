@@ -1,6 +1,6 @@
 # 122. Search query optimizer
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 122; drop-one-keyword variants of saved searches, e2e flow)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
