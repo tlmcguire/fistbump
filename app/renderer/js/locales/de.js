@@ -1680,4 +1680,11 @@ window.I18n.add("de", {
   "Interview in 1 day": "Gespräch in 1 Tag",
   "Interview in {0} days": "Gespräch in {0} Tagen",
   "Interview coming up": "Ein Gespräch steht an",
+  "Add from your answers": "Aus deinen Antworten hinzufügen",
+  "Replace the draft text?": "Entwurfstext ersetzen?",
+  "Blocks placed in the draft.": "Blöcke in den Entwurf eingefügt.",
+  "No blocks yet.": "Noch keine Blöcke.",
+  "Text of this block": "Text dieses Blocks",
+  "Resume versions shared": "Geteilte Lebenslaufversionen",
+  "Shared: {0}": "Geteilt: {0}",
 });

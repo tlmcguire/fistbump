@@ -1277,29 +1277,65 @@
             const host = el("div", {class: "draft-blocks"});
             const redraw = async () => {
               let blocks = [];
-              try { blocks = await api.draftBlocks.list(active.id); } catch {}
+              let answers = [];
+              try { blocks = await api.draftBlocks.list(active.id) || []; } catch {}
+              try { answers = await api.answers.list() || []; } catch {}
+              const run = async fn => { try { await fn(); await redraw(); } catch (error) { say(error.message, true); } };
+              // Positions can tie after a delete, so a move renumbers every block.
+              const move = (from, to) => run(async () => {
+                const order = blocks.slice();
+                order.splice(to, 0, ...order.splice(from, 1));
+                for (const [position, b] of order.entries()) await api.draftBlocks.update(b.id, {position});
+              });
+              const kindSelect = el("select", {"aria-label": "Block kind"},
+                ["greeting", "pitch", "evidence", "close"].map(k => el("option", {value: k}, k)));
+              const textInput = el("input", {type: "text", "aria-label": "Block text", placeholder: "Block text"});
+              const answerSelect = answers.length ? el("select", {"aria-label": "Add from your answers", onchange: () => {
+                const id = Number(answerSelect.value);
+                if (id) run(() => api.draftBlocks.create({draft_id: active.id, kind: kindSelect.value, answer_id: id}));
+              }}, el("option", {value: ""}, "Add from your answers"),
+                answers.map(a => el("option", {value: a.id}, a.question))) : null;
+              let replaceArmed = false;
+              const assemble = el("button", {type: "button", text: "Assemble blocks", onclick: async () => {
+                try {
+                  const r = await api.draftBlocks.assemble(active.id);
+                  if (!r.content) { say("No blocks yet."); return; }
+                  // The draft already holds text, so ask once before writing over it.
+                  if (area.value.trim() && area.value.trim() !== r.content.trim() && !replaceArmed) {
+                    replaceArmed = true;
+                    assemble.textContent = "Replace the draft text?";
+                    return;
+                  }
+                  replaceArmed = false;
+                  assemble.textContent = "Assemble blocks";
+                  area.value = r.content;
+                  syncWC();
+                  await persistEdits();
+                  say("Blocks placed in the draft.");
+                } catch (error) { say(error.message, true); }
+              }});
               host.replaceChildren(
                 el("h4", {text: "Cover-letter blocks"}),
-                ...(blocks || []).map(b => el("div", {class: "draft-block"},
-                  el("b", {text: b.kind}),
-                  el("p", {text: b.text}),
-                  el("button", {type: "button", class: "btn btn-text", text: "Delete block", onclick: async () => {
-                    try { await api.draftBlocks.delete(b.id); redraw(); } catch (error) { say(error.message, true); }
-                  }}))),
+                ...blocks.map((b, i) => {
+                  const text = el("textarea", {rows: 2, "aria-label": "Text of this block"});
+                  text.value = b.text;
+                  text.addEventListener("change", () => {
+                    if (text.value.trim()) run(() => api.draftBlocks.update(b.id, {text: text.value}));
+                  });
+                  return el("div", {class: "draft-block"},
+                    el("b", {text: b.kind}),
+                    text,
+                    el("div", {class: "draft-block-actions"},
+                      el("button", {type: "button", class: "btn btn-text", text: "Move up", disabled: i === 0 ? "disabled" : null, onclick: () => move(i, i - 1)}),
+                      el("button", {type: "button", class: "btn btn-text", text: "Move down", disabled: i === blocks.length - 1 ? "disabled" : null, onclick: () => move(i, i + 1)}),
+                      el("button", {type: "button", class: "btn btn-text", text: "Delete block", onclick: () => run(() => api.draftBlocks.delete(b.id))})));
+                }),
                 el("div", {class: "draft-block-form"},
-                  el("select", {"aria-label": "Block kind", id: "block-kind"},
-                    ["greeting", "pitch", "evidence", "close"].map(k => el("option", {value: k}, k))),
-                  el("input", {type: "text", "aria-label": "Block text", placeholder: "Block text"}),
-                  el("button", {type: "button", text: "Add block", onclick: async () => {
-                    const kind = host.querySelector('[aria-label="Block kind"]').value;
-                    const text = host.querySelector('[aria-label="Block text"]').value;
-                    try { await api.draftBlocks.create({draft_id: active.id, kind, text}); redraw(); }
-                    catch (error) { say(error.message, true); }
-                  }}),
-                  el("button", {type: "button", text: "Assemble blocks", onclick: async () => {
-                    try { const r = await api.draftBlocks.assemble(active.id); say(r.content ? "Assembled cover letter ready." : "No blocks yet."); }
-                    catch (error) { say(error.message, true); }
-                  }})));
+                  kindSelect,
+                  textInput,
+                  el("button", {type: "button", text: "Add block", onclick: () => run(() => api.draftBlocks.create({draft_id: active.id, kind: kindSelect.value, text: textInput.value}))}),
+                  answerSelect,
+                  assemble));
             };
             redraw();
             return host;

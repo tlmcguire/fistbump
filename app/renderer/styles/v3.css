@@ -920,6 +920,9 @@
 :root .v3 .job3-notes-hint { margin-top: 8px; font-size: 12.5px; }
 :root .v3 .job3-reflect-card { padding: 10px 0; border-top: 1.5px dashed var(--rule); font-size: 13.5px; }
 :root .v3 .job3-reflect-card p { margin: 4px 0; overflow-wrap: anywhere; }
+:root .v3 .job3-shared-versions { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; }
+:root .v3 .job3-shared-versions[hidden] { display: none; }
+:root .v3 .job3-shared-versions label { display: flex; align-items: center; gap: 6px; }
 :root .v3 .job3-reflect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 :root .v3 .job3-reflect-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 :root .v3 .job3-reflect-area { min-height: 56px; }

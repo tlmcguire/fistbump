@@ -58,3 +58,44 @@ test('a follow-up delay for a later stage is saved', async ({ window }) => {
   await box.press('Tab');
   await expect.poll(() => window.evaluate(async () => (await window.api.settings.get())['followup.interviewing_days'])).toBe(2);
 });
+
+test('cover-letter blocks are edited, reordered and placed in the draft', async ({ window }) => {
+  const ids = await window.evaluate(async () => {
+    await window.api.resume.putProfile({ full_name: 'Ada Okafor', email: 'ada@example.com', summary: 'Engineer.' });
+    const job = await window.api.jobs.create({ source: 'manual', position_title: 'Backend Engineer', company_name: 'Acme', raw_text: 'Go' });
+    const draft = await window.api.drafts.create(job.id, { kind: 'cover_letter', generate: true, mode: 'rules' });
+    await window.api.draftBlocks.create({ draft_id: draft.id, kind: 'pitch', text: 'I build Go services.' });
+    await window.api.draftBlocks.create({ draft_id: draft.id, kind: 'greeting', text: 'Dear team,' });
+    return { job: job.id, draft: draft.id };
+  });
+  await window.evaluate(id => window.JobPage.open(id), ids.job);
+  await window.getByRole('button', { name: /Tailor/ }).first().click();
+  await window.getByRole('button', { name: 'Cover letter & Q&A' }).click();
+  const blocks = window.locator('.draft-blocks');
+  await blocks.getByRole('button', { name: 'Move up' }).nth(1).click();
+  await expect(blocks.getByLabel('Text of this block').first()).toHaveValue('Dear team,');
+  await blocks.getByLabel('Text of this block').first().fill('Dear Acme team,');
+  await blocks.getByLabel('Text of this block').first().blur();
+  await blocks.getByRole('button', { name: 'Assemble blocks' }).click();
+  await blocks.getByRole('button', { name: 'Replace the draft text?' }).click();
+  await expect.poll(() => window.evaluate(async i => (await window.api.drafts.list(i.job)).find(d => d.id === i.draft).content, ids))
+    .toContain('Dear Acme team,\n\nI build Go services.');
+});
+
+test('a reference records which resume versions were shared and can be edited', async ({ window }) => {
+  const job = await window.evaluate(async () => {
+    await window.api.resume.putProfile({ full_name: 'Ada Okafor', email: 'ada@example.com', summary: 'Engineer.' });
+    await window.api.resumes.create({ version_label: 'Backend v2', from_master: true });
+    const j = await window.api.jobs.create({ source: 'manual', position_title: 'Backend Engineer', company_name: 'Acme' });
+    await window.api.applications.create({ job_id: j.id, status: 'Interviewing' });
+    return j.id;
+  });
+  await window.evaluate(id => window.JobPage.open(id), job);
+  const refs = window.locator('section[aria-labelledby="job3-references-h"]');
+  await refs.getByLabel('Reference name').fill('Rae Lin');
+  await refs.getByRole('button', { name: 'Add reference' }).click();
+  await refs.getByRole('button', { name: 'Edit' }).click();
+  await refs.getByLabel('Backend v2').check();
+  await refs.getByRole('button', { name: 'Save changes' }).click();
+  await expect(refs.locator('.job3-reflect-card')).toContainText('Shared: Backend v2');
+});

@@ -662,24 +662,57 @@
         const name = el("input", {type: "text", "aria-label": "Reference name", placeholder: "Rae Lin"});
         const contact = el("input", {type: "text", "aria-label": "Reference contact", placeholder: "Email or phone"});
         const notes = el("textarea", {class: "job3-notes-area job3-reflect-area", rows: "2", "aria-label": "Reference notes", placeholder: "How you know them"});
+        let versions = [];
+        try { versions = await api().resumes.list() || []; } catch {}
+        if (parts.references !== host || current.app?.id !== app.id) return;
+        let editing = null;
+        const shared = el("fieldset", {class: "job3-shared-versions"});
+        // A version deleted since it was shared keeps its name, so editing does not drop it.
+        const drawShared = chosen => {
+          const labels = [...new Set([...versions.map(v => v.version_label), ...chosen])].filter(Boolean);
+          shared.hidden = !labels.length;
+          fill(shared, el("legend", {text: "Resume versions shared"}),
+            labels.map(label => {
+              const box = el("input", {type: "checkbox", value: label});
+              box.checked = chosen.includes(label);
+              return el("label", {}, box, el("span", {text: label}));
+            }));
+        };
+        drawShared([]);
         const add = el("button", {type: "button", class: "btn btn-primary", text: "Add reference"});
+        const cancel = el("button", {type: "button", class: "btn btn-text", text: "Cancel", hidden: "hidden", onclick: () => redraw()});
         add.addEventListener("click", async () => {
+          const body = {name: name.value, contact: contact.value, notes: notes.value,
+            resume_versions: [...shared.querySelectorAll("input:checked")].map(box => box.value)};
           try {
-            await api().references.create(app.id, {name: name.value, contact: contact.value, notes: notes.value, resume_versions: []});
+            if (editing) await api().references.update(editing, body);
+            else await api().references.create(app.id, body);
             redraw();
           } catch (error) { status.textContent = error.message; }
         });
+        const edit = r => {
+          editing = r.id;
+          name.value = r.name;
+          contact.value = r.contact || "";
+          notes.value = r.notes || "";
+          drawShared(r.resume_versions || []);
+          add.textContent = "Save changes";
+          cancel.hidden = false;
+          name.focus();
+        };
         fill(host,
           el("div", {class: "paper-head"}, el("h2", {id: "job3-references-h", text: "References"}), status),
           (list || []).map(r => el("div", {class: "job3-reflect-card"},
             el("div", {class: "job3-reflect-head"}, el("b", {text: r.name})),
             r.contact ? el("p", {text: r.contact}) : null,
             r.notes ? el("p", {text: r.notes}) : null,
+            r.resume_versions?.length ? el("p", {class: "ink-2", text: `Shared: ${r.resume_versions.join(", ")}`}) : null,
+            el("button", {type: "button", class: "btn btn-text", text: "Edit", onclick: () => edit(r)}),
             el("button", {type: "button", class: "btn btn-text job3-danger", text: "Delete", onclick: async () => {
               try { await api().references.delete(r.id); redraw(); } catch (error) { status.textContent = error.message; }
             }}))),
-          el("div", {class: "job3-reflect-form"}, name, contact, notes,
-            el("div", {class: "job3-reflect-actions"}, add)));
+          el("div", {class: "job3-reflect-form"}, name, contact, notes, shared,
+            el("div", {class: "job3-reflect-actions"}, add, cancel)));
       }
 
       // Item 121: interview scheduling with IANA timezones.

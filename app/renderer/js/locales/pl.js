@@ -1886,4 +1886,11 @@ window.I18n.add("pl", {
   "Interview in 1 day": "Rozmowa za 1 dzień",
   "Interview in {0} days": "Rozmowa za {0} dni",
   "Interview coming up": "Zbliża się rozmowa",
+  "Add from your answers": "Dodaj z odpowiedzi",
+  "Replace the draft text?": "Zastąpić treść szkicu?",
+  "Blocks placed in the draft.": "Bloki wstawiono do szkicu.",
+  "No blocks yet.": "Brak bloków.",
+  "Text of this block": "Treść tego bloku",
+  "Resume versions shared": "Udostępnione wersje CV",
+  "Shared: {0}": "Udostępnione: {0}",
 });

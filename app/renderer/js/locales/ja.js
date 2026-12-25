@@ -1886,4 +1886,11 @@ window.I18n.add("ja", {
   "Interview in 1 day": "面接まであと1日",
   "Interview in {0} days": "面接まであと{0}日",
   "Interview coming up": "面接が近づいています",
+  "Add from your answers": "回答ライブラリから追加",
+  "Replace the draft text?": "下書きの文章を置き換えますか？",
+  "Blocks placed in the draft.": "ブロックを下書きに入れました。",
+  "No blocks yet.": "ブロックはまだありません。",
+  "Text of this block": "このブロックの文章",
+  "Resume versions shared": "共有した履歴書の版",
+  "Shared: {0}": "共有：{0}",
 });

@@ -1680,4 +1680,11 @@ window.I18n.add("fr", {
   "Interview in 1 day": "Entretien dans 1 jour",
   "Interview in {0} days": "Entretien dans {0} jours",
   "Interview coming up": "Un entretien approche",
+  "Add from your answers": "Ajouter depuis vos réponses",
+  "Replace the draft text?": "Remplacer le texte du brouillon ?",
+  "Blocks placed in the draft.": "Blocs placés dans le brouillon.",
+  "No blocks yet.": "Aucun bloc pour l’instant.",
+  "Text of this block": "Texte de ce bloc",
+  "Resume versions shared": "Versions du CV partagées",
+  "Shared: {0}": "Partagé : {0}",
 });
