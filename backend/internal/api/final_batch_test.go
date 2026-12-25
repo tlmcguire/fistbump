@@ -56,7 +56,9 @@ func TestBatchQueueDecide(t *testing.T) {
 func TestBackupSyncCopiesDatabase(t *testing.T) {
 	s := newTestServer(t, &fakeFetcher{})
 	srcDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(srcDir, "fistbump.db"), []byte("sqlite-bytes"), 0o644); err != nil { t.Fatal(err) }
+	if err := os.WriteFile(filepath.Join(srcDir, "fistbump.db"), []byte("sqlite-bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	s.dataDir = srcDir
 	dir := t.TempDir()
 	rec := apiJSON(t, s, http.MethodPost, "/v1/backup/sync", map[string]any{"folder": dir})

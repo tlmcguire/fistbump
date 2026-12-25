@@ -31,7 +31,9 @@ func (s *Store) SeedDemo(ctx context.Context) ([]models.Job, error) {
 }
 
 func (s *Store) ClearDemo(ctx context.Context) (int, error) {
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM applications WHERE job_id IN (SELECT id FROM jobs WHERE external_id LIKE 'demo-%')`); err != nil { return 0, mapErr(err) }
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM applications WHERE job_id IN (SELECT id FROM jobs WHERE external_id LIKE 'demo-%')`); err != nil {
+		return 0, mapErr(err)
+	}
 	res, err := s.db.ExecContext(ctx, `DELETE FROM jobs WHERE external_id LIKE 'demo-%'`)
 	if err != nil {
 		return 0, mapErr(err)
