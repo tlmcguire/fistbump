@@ -1317,11 +1317,49 @@
             }}, "Delete"))),
         el("p", {class: "entry-text", text: cs.content})));
 
+      //layout templates (item 132): a named section order. The content never changes, only the order.
+      const layoutHost = el("div", {class: "resume-layouts"});
+      const drawLayouts = async () => {
+        if (!window.FistBumpAPI?.resumeLayouts) return;
+        let saved = [];
+        try { saved = (await window.FistBumpAPI.resumeLayouts.list() || []).filter(l => !l.builtin); } catch {}
+        const pick = el("select", {"aria-label": "Saved layout"}, el("option", {value: "", text: "Choose a saved layout"}),
+          saved.map(l => el("option", {value: String(l.id), text: l.name})));
+        const chosen = () => saved.find(l => String(l.id) === pick.value);
+        const name = el("input", {type: "text", "aria-label": "Layout name", placeholder: "Layout name"});
+        fill(layoutHost,
+          saved.length ? [pick,
+            el("button", {type: "button", onclick: async () => {
+              const layout = chosen();
+              if (!layout) return pick.focus();
+              if (await saveCustomSettings({"resume.section_order": layout.sections}, `Applied "${layout.name}".`)) {
+                sectionOrder = [...layout.sections];
+                renderCustomSections();
+              }
+            }}, "Apply layout"),
+            el("button", {type: "button", class: "danger", onclick: async () => {
+              const layout = chosen();
+              if (!layout) return pick.focus();
+              try { await window.FistBumpAPI.resumeLayouts.delete(layout.id); drawLayouts(); } catch (error) { say(error.message, true); }
+            }}, "Delete layout")] : null,
+          name,
+          el("button", {type: "button", onclick: async () => {
+            if (!name.value.trim()) return name.focus();
+            try {
+              await window.FistBumpAPI.resumeLayouts.create({name: name.value.trim(), ats_safe: true, sections: sectionOrder});
+              say("Layout saved.");
+              drawLayouts();
+            } catch (error) { say(error.message, true); }
+          }}, "Save order as layout"));
+      };
+      drawLayouts();
+
       fill(customSectionsPanel,
         el("h2", {id: "resume-custom-h", text: "Custom sections & section order"}),
         el("p", {class: "hint", text: "Education follows work experience by default. Reorder sections for your preview, PDF, and DOCX exports."}),
         orderList,
         resetOrder,
+        layoutHost,
         cards,
         el("div", {class: "entry-form"},
           el("div", {class: "form-grid"},

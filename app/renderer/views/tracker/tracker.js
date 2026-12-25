@@ -839,13 +839,24 @@
         fill(batchHost,
           el("div", {class: "paper-head"}, el("h2", {text: "Batch queue"})),
           (items || []).length ? items.map(it => el("div", {class: "tr3-batch-row"},
-            el("span", {text: `${it.kind} for job ${it.job_id} — ${it.status}${it.decision ? " (" + it.decision + ")" : ""}`}),
-            it.status === "queued" ? el("button", {type: "button", text: "Accept", onclick: async () => {
-              try { await api.batchQueue.decide(it.id, {decision: "accept"}); fillBatchQueue(); } catch (error) { say(error.message, true); }
-            }}) : null,
-            it.status === "queued" ? el("button", {type: "button", text: "Reject", onclick: async () => {
-              try { await api.batchQueue.decide(it.id, {decision: "reject"}); fillBatchQueue(); } catch (error) { say(error.message, true); }
-            }}) : null)) : el("p", {class: "ink-2", text: "Nothing queued. Queue fit-checks or drafts from search results."}));
+            el("button", {type: "button", class: "tr3-title", translate: "no", onclick: () => window.JobPage.open(it.job_id)}, it.position_title || "Unknown position"),
+            el("span", {class: "ink-2", text: batchSummary(it)}),
+            it.decision ? el("span", {class: "tag", text: it.decision === "accept" ? "Accepted" : "Rejected"}) : [
+              el("button", {type: "button", text: "Accept", onclick: () => decideBatch(it.id, "accept")}),
+              el("button", {type: "button", text: "Reject", onclick: () => decideBatch(it.id, "reject")}),
+            ])) : el("p", {class: "ink-2", text: "Nothing queued. Select jobs in the Jobs list, then queue fit checks or tailoring."}));
+      };
+      const decideBatch = async (id, decision) => {
+        try { await api.batchQueue.decide(id, {decision}); fillBatchQueue(); } catch (error) { say(error.message, true); }
+      };
+      //what processing an item found, from the JSON the backend stored
+      const batchSummary = it => {
+        let r = {};
+        try { r = JSON.parse(it.result || "{}"); } catch {}
+        if (r.error) return r.error;
+        if (it.kind === "draft") return "Tailoring queued. Review the suggestions on the job.";
+        if (!r.total) return "Fit check: the posting names no required skills.";
+        return `Fit check: ${r.matched} of ${r.total} required skills.` + (r.missing?.length ? ` Missing: ${r.missing.join(", ")}` : "");
       };
       fillBatchQueue();
 

@@ -1,6 +1,8 @@
 package api
 
 import (
+	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"os"
@@ -9,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tlmcguire/fistbump/backend/internal/models"
 	"github.com/tlmcguire/fistbump/backend/internal/pdf"
 )
 
@@ -46,17 +49,58 @@ func (s *Server) batchQueueCreate(w http.ResponseWriter, r *http.Request) error 
 	if len(body.JobIDs) == 0 {
 		return validationError("job_ids", "Give at least one job")
 	}
-	out := []any{}
+	out := []models.BatchQueueItem{}
 	for _, id := range body.JobIDs {
 		if _, err := s.store.GetJob(r.Context(), id); err != nil {
 			continue
 		}
-		if it, err := s.store.QueueBatch(r.Context(), id, body.Kind); err == nil {
-			out = append(out, it)
+		it, err := s.store.QueueBatch(r.Context(), id, body.Kind)
+		if err != nil {
+			return storeError(err, "Batch item")
+		}
+		out = append(out, it)
+	}
+	// Items are worked through in the order they were queued.
+	for i := range out {
+		out[i].Result = s.processBatchItem(r.Context(), out[i])
+		out[i].Status = "done"
+		if err := s.store.FinishBatchItem(r.Context(), out[i].ID, out[i].Result); err != nil {
+			return storeError(err, "Batch item")
 		}
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"items": out})
 	return nil
+}
+
+// processBatchItem runs one queued item and returns its result as JSON for the review list. A fit check
+// is compared here. A draft starts a tailoring round, whose suggestions still wait for approval.
+func (s *Server) processBatchItem(ctx context.Context, it models.BatchQueueItem) string {
+	result := map[string]any{}
+	job, err := s.store.GetJob(ctx, it.JobID)
+	switch {
+	case err != nil:
+		result["error"] = "The job could not be read"
+	case it.Kind == "fit":
+		master, err := s.store.GetMaster(ctx)
+		if err != nil || master.Profile == nil {
+			result["error"] = "Create a profile first"
+			break
+		}
+		a := s.analyze(job, master)
+		result["score"] = a.Score
+		result["matched"] = len(a.Required.Tech.Matched)
+		result["total"] = len(a.Required.Tech.Matched) + len(a.Required.Tech.Likely) + len(a.Required.Tech.Missing)
+		result["missing"] = a.Required.Tech.Missing
+	default:
+		queued, _, err := s.queueRounds(ctx, []int64{it.JobID}, "", "manual")
+		if err != nil {
+			result["error"] = err.Error()
+		} else if len(queued) > 0 {
+			result["revision_id"] = queued[0].ID
+		}
+	}
+	out, _ := json.Marshal(result)
+	return string(out)
 }
 
 func (s *Server) batchQueueList(w http.ResponseWriter, r *http.Request) error {
@@ -185,6 +229,42 @@ func (s *Server) conceptTrackDelete(w http.ResponseWriter, r *http.Request) erro
 	}
 	if err := s.store.DeleteConceptTrack(r.Context(), id); err != nil {
 		return storeError(err, "Track")
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// PUT /v1/tracks/{id}: rename a track or move saved searches into it.
+func (s *Server) conceptTrackUpdate(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Name      string  `json:"name"`
+		SearchIDs []int64 `json:"search_ids"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if strings.TrimSpace(body.Name) == "" {
+		return validationError("name", "Give the track a name")
+	}
+	out, err := s.store.UpdateConceptTrack(r.Context(), id, body.Name, body.SearchIDs)
+	if err != nil {
+		return storeError(err, "Track")
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) resumeLayoutDelete(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	if err := s.store.DeleteResumeLayout(r.Context(), id); err != nil {
+		return storeError(err, "Resume layout")
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil

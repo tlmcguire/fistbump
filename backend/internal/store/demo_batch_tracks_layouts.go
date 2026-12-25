@@ -80,7 +80,9 @@ func (s *Store) QueueBatch(ctx context.Context, jobID int64, kind string) (model
 }
 
 func (s *Store) ListBatchQueue(ctx context.Context) ([]models.BatchQueueItem, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, job_id, kind, status, decision, result, created_at, updated_at FROM batch_queue ORDER BY id`)
+	rows, err := s.db.QueryContext(ctx, `SELECT q.id, q.job_id, q.kind, q.status, q.decision, q.result, q.created_at, q.updated_at,
+		COALESCE(j.position_title, ''), COALESCE(j.company_name, '')
+		FROM batch_queue q JOIN jobs j ON j.id = q.job_id ORDER BY q.id`)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -88,12 +90,18 @@ func (s *Store) ListBatchQueue(ctx context.Context) ([]models.BatchQueueItem, er
 	out := []models.BatchQueueItem{}
 	for rows.Next() {
 		var it models.BatchQueueItem
-		if err := rows.Scan(&it.ID, &it.JobID, &it.Kind, &it.Status, &it.Decision, &it.Result, &it.CreatedAt, &it.UpdatedAt); err != nil {
+		if err := rows.Scan(&it.ID, &it.JobID, &it.Kind, &it.Status, &it.Decision, &it.Result, &it.CreatedAt, &it.UpdatedAt, &it.Position, &it.Company); err != nil {
 			return nil, mapErr(err)
 		}
 		out = append(out, it)
 	}
 	return out, mapErr(rows.Err())
+}
+
+// FinishBatchItem records what processing an item produced. The decision stays open for review.
+func (s *Store) FinishBatchItem(ctx context.Context, id int64, result string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE batch_queue SET status = 'done', result = ?, updated_at = ? WHERE id = ?`, result, now(), id)
+	return mapErr(err)
 }
 
 func (s *Store) DecideBatchItem(ctx context.Context, id int64, decision string) (models.BatchQueueItem, error) {
@@ -157,6 +165,34 @@ func (s *Store) ListConceptTracks(ctx context.Context) ([]models.ConceptTrack, e
 
 func (s *Store) DeleteConceptTrack(ctx context.Context, id int64) error {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM tracks WHERE id = ?`, id)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// UpdateConceptTrack renames a track or changes which saved searches it holds.
+func (s *Store) UpdateConceptTrack(ctx context.Context, id int64, name string, searchIDs []int64) (models.ConceptTrack, error) {
+	if searchIDs == nil {
+		searchIDs = []int64{}
+	}
+	ids, _ := json.Marshal(searchIDs)
+	res, err := s.db.ExecContext(ctx, `UPDATE tracks SET name = ?, search_ids = ?, updated_at = ? WHERE id = ?`, strings.TrimSpace(name), string(ids), now(), id)
+	if err != nil {
+		return models.ConceptTrack{}, mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return models.ConceptTrack{}, ErrNotFound
+	}
+	return s.GetConceptTrack(ctx, id)
+}
+
+// DeleteResumeLayout removes one saved layout.
+func (s *Store) DeleteResumeLayout(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM resume_layouts WHERE id = ?`, id)
 	if err != nil {
 		return mapErr(err)
 	}

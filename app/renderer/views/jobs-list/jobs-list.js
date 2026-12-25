@@ -352,6 +352,7 @@
           ] : [
             move,
             el("button", {type: "button", class: "btn", text: "Queue tailoring", onclick: () => queueTailoring(chosen)}),
+            el("button", {type: "button", class: "btn", text: "Queue fit checks", onclick: () => queueFitChecks(chosen)}),
             el("button", {type: "button", class: "btn", text: "Archive", onclick: () => runBatch(chosen, "archive")}),
             el("button", {type: "button", class: "btn job3-danger", text: "Remove from active", onclick: () => runBatch(chosen, "remove")}),
           ],
@@ -390,19 +391,21 @@
       // Item 16: queue the chosen jobs for tailoring in one go. The backend skips
       // jobs that already have a live round; every suggestion stays pending, so this
       // only pre-runs the generation step — nothing is accepted here.
-      async function queueTailoring(chosen) {
+      //Both go through the batch queue, so the results are reviewed together on the tracker.
+      async function queueBatch(chosen, kind, message) {
         try {
-          const out = await api().revisions.queue({job_ids: chosen.map(e => e.job.id)});
-          const queued = (out?.queued || []).length;
-          const skipped = (out?.skipped || []).length;
-          window.UI.alert(`Queued ${queued} round${queued === 1 ? "" : "s"} for tailoring.` +
-            (skipped ? ` ${skipped} skipped — already running or not found.` : ""));
+          const out = await api().batchQueue.create({job_ids: chosen.map(e => e.job.id), kind});
+          const items = out?.items || [];
+          const failed = items.filter(i => JSON.parse(i.result || "{}").error).length;
+          window.UI.alert(message(items.length - failed) + (failed ? ` ${failed} could not run.` : ""));
         } catch (error) {
           window.UI.alert(error.message);
         }
         picked.clear();
         await refresh();
       }
+      const queueTailoring = chosen => queueBatch(chosen, "draft", n => `Queued ${n} round${n === 1 ? "" : "s"} for tailoring.`);
+      const queueFitChecks = chosen => queueBatch(chosen, "fit", n => `Checked ${n} job${n === 1 ? "" : "s"}. See the batch queue on the tracker.`);
 
       async function runBatch(chosen, action, status) {
         const ids = chosen.map(e => e.job.id);

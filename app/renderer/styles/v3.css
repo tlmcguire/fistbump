@@ -3355,3 +3355,8 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 
 /* A pane inside Intel shares Intel's canvas. Painting its own left a box around the heading. */
 :root .v3 .int3-pane.int3-embedded { background: none; }
+
+/* search tracks, batch queue rows and resume layouts */
+.search-tracks, .resume-layouts, .tr3-batch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.search-tracks input, .resume-layouts input { width: 14rem; }
+.tr3-batch-row > span.ink-2 { flex: 1 1 16rem; }

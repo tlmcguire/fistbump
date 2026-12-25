@@ -92,6 +92,8 @@ type BatchQueueItem struct {
 	Result    string `json:"result"`
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
+	Position  string `json:"position_title"` // of the queued job, filled when listed
+	Company   string `json:"company_name"`
 }
 
 // ConceptTrack groups saved searches under one concept (item 130).

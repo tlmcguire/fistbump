@@ -538,11 +538,13 @@
     conceptTracks: {
       list: () => call('conceptTracks:list'),
       create: (b) => call('conceptTracks:create', b),
+      update: (id, b) => call('conceptTracks:update', id, b),
       delete: (id) => call('conceptTracks:delete', id),
     },
     resumeLayouts: {
       list: () => call('resumeLayouts:list'),
       create: (b) => call('resumeLayouts:create', b),
+      delete: (id) => call('resumeLayouts:delete', id),
     },
     drafts: {
       decide: (id, b) => call('drafts:decide', id, b),
