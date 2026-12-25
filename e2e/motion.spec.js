@@ -35,6 +35,8 @@ test('Full plays the entrance, Gentle fades, and None disables animations', asyn
 });
 
 test('view entrances and language changes animate without the View Transition API', async ({ window }) => {
+  // Home's cards arrive once its data has loaded.
+  await expect(window.locator('#view-home .paper').first()).toBeAttached();
   const animation = await window.evaluate(() => {
     Object.defineProperty(document, 'startViewTransition', {value: undefined});
     window.Prefs.set('reduceMotion', 'off');

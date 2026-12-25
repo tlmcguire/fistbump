@@ -222,7 +222,7 @@ function routeRequest(channel, args) {
     'references:delete': () => ['DELETE', `/v1/references/${a0}`],
     'offers:list': () => ['GET', '/v1/offers'],
     'offers:setDeadline': () => ['PUT', `/v1/offers/${a0}/deadline`, a1],
-    'offers:negotiationSheet': () => ['POST', `/v1/offers/${a0}/negotiation-sheet`, {}],
+    'offers:negotiationSheet': () => ['POST', `/v1/offers/${a0}/negotiation-sheet`, a1 || {}],
     'drafts:decide': () => ['POST', `/v1/drafts/${a0}/decision`, a1],
     'draftBlocks:list': () => ['GET', `/v1/drafts/${a0}/blocks`],
     'draftBlocks:create': () => ['POST', '/v1/drafts/blocks', a0],
@@ -242,9 +242,11 @@ function routeRequest(channel, args) {
     'backup:sync': () => ['POST', '/v1/backup/sync', a0],
     'conceptTracks:list': () => ['GET', '/v1/tracks'],
     'conceptTracks:create': () => ['POST', '/v1/tracks', a0],
+    'conceptTracks:update': () => ['PUT', `/v1/tracks/${a0}`, a1],
     'conceptTracks:delete': () => ['DELETE', `/v1/tracks/${a0}`],
     'resumeLayouts:list': () => ['GET', '/v1/resume/layouts'],
     'resumeLayouts:create': () => ['POST', '/v1/resume/layouts', a0],
+    'resumeLayouts:delete': () => ['DELETE', `/v1/resume/layouts/${a0}`],
     'events:list': () => ['GET', `/v1/events${qs(a0 || {}, ['from', 'to'])}`],
     'events:create': () => ['POST', '/v1/events', a0],
     'events:update': () => ['PUT', `/v1/events/${a0}`, a1],
@@ -370,8 +372,8 @@ const CLIENT_SHIM = `
     demo: group('demo', { seed: 0, clear: 0 }),
     batchQueue: group('batchQueue', { create: 0, list: 0, decide: 0 }),
     backup: group('backup', { sync: 0 }),
-    conceptTracks: group('conceptTracks', { list: 0, create: 0, delete: 0 }),
-    resumeLayouts: group('resumeLayouts', { list: 0, create: 0 }),
+    conceptTracks: group('conceptTracks', { list: 0, create: 0, update: 0, delete: 0 }),
+    resumeLayouts: group('resumeLayouts', { list: 0, create: 0, delete: 0 }),
     companies: group('companies', { overview: 0 }),
     achievements: group('achievements', { list: 0 }),
     linkedin: { preview: async (files) => call('linkedin:preview', { files: files.map(f => ({ name: f.name, data_base64: toB64(f.bytes) })) }), apply: async (files, sections) => call('linkedin:apply', { files: files.map(f => ({ name: f.name, data_base64: toB64(f.bytes) })), sections }) },
@@ -384,7 +386,7 @@ const CLIENT_SHIM = `
     offers: {
       list: () => call('offers:list'),
       setDeadline: (id, deadline) => call('offers:setDeadline', id, { deadline }),
-      negotiationSheet: (id) => call('offers:negotiationSheet', id),
+      negotiationSheet: (id, b) => call('offers:negotiationSheet', id, b),
     },
     calendar: {
       feeds: async () => ({ count: window.__feeds ? 1 : 0 }),
@@ -452,7 +454,8 @@ async function startHarness(dataDir) {
     } catch { /* the harness is shutting down */ }
   })();
 
-  const server = http.createServer(async (req, res) => {
+  let closing = false;
+  const handle = async (req, res) => {
     if (req.method === 'POST' && req.url === '/__rpc') {
       let body = '';
       for await (const chunk of req) body += chunk;
@@ -652,7 +655,12 @@ async function startHarness(dataDir) {
     }
     res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream' });
     fs.createReadStream(full).pipe(res);
-  });
+  };
+  const server = http.createServer((req, res) => handle(req, res).catch((error) => {
+    // A request still in flight when the backend stops fails here; that is not a test failure.
+    if (!closing) console.error('harness request failed:', error);
+    res.destroy();
+  }));
 
   await new Promise((resolve) => server.listen(0, HOST, resolve));
   const url = `http://${HOST}:${server.address().port}/`;
@@ -668,9 +676,11 @@ async function startHarness(dataDir) {
       });
     },
     async close() {
+      closing = true;
       busAbort.abort();
       for (const rec of Object.values(mockProviders)) await new Promise(resolve => rec.srv.close(resolve));
-      await new Promise((resolve) => server.close(resolve));
+      // The page is still open here: drop its connections so an unfinished request cannot hold up teardown.
+      await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
       await stopBackend(child);
     },
   };

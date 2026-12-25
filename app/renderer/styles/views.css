@@ -1063,6 +1063,13 @@ dialog.compare-dialog { width: min(860px, calc(100vw - 48px)); max-height: 88vh;
   color: var(--text);
   box-shadow: 0 1px 2px var(--black-25);
 }
+.draft-blocks { display: flex; flex-direction: column; gap: 8px; }
+.draft-block { display: flex; flex-direction: column; gap: 4px; }
+.draft-block textarea { width: 100%; }
+.draft-block-actions,
+.draft-block-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.draft-block-form input { flex: 1 1 12rem; }
+
 .draft-iterate {
   display: flex;
   flex-direction: column;

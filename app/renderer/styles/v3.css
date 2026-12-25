@@ -920,6 +920,9 @@
 :root .v3 .job3-notes-hint { margin-top: 8px; font-size: 12.5px; }
 :root .v3 .job3-reflect-card { padding: 10px 0; border-top: 1.5px dashed var(--rule); font-size: 13.5px; }
 :root .v3 .job3-reflect-card p { margin: 4px 0; overflow-wrap: anywhere; }
+:root .v3 .job3-shared-versions { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; }
+:root .v3 .job3-shared-versions[hidden] { display: none; }
+:root .v3 .job3-shared-versions label { display: flex; align-items: center; gap: 6px; }
 :root .v3 .job3-reflect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 :root .v3 .job3-reflect-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 :root .v3 .job3-reflect-area { min-height: 56px; }
@@ -3355,3 +3358,10 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 
 /* A pane inside Intel shares Intel's canvas. Painting its own left a box around the heading. */
 :root .v3 .int3-pane.int3-embedded { background: none; }
+
+/* search tracks, batch queue rows and resume layouts */
+.search-tracks, .resume-layouts, .tr3-batch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.search-tracks input, .resume-layouts input { width: 14rem; }
+.tr3-batch-row > span.ink-2 { flex: 1 1 16rem; }
+.tr3-negotiation pre { white-space: pre-wrap; margin: 0 0 8px; }
+.tr3-negotiation-ai label { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }

@@ -1,8 +1,11 @@
 package api
 
 import (
+	"github.com/tlmcguire/fistbump/backend/internal/ai"
+	"github.com/tlmcguire/fistbump/backend/internal/market"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -64,11 +67,21 @@ func (s *Server) offerDeadline(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// POST /v1/offers/{id}/negotiation-sheet
+// POST /v1/offers/{id}/negotiation-sheet {use_ai}
+// The sheet is built from rules. With use_ai, a local or remote model also proposes talking points, returned
+// apart from the script so that the user approves each one before using it.
 func (s *Server) negotiationSheet(w http.ResponseWriter, r *http.Request) error {
 	id, err := pathID(r)
 	if err != nil {
 		return err
+	}
+	var body struct {
+		UseAI bool `json:"use_ai"`
+	}
+	if r.ContentLength != 0 {
+		if err := decodeJSON(w, r, &body); err != nil {
+			return err
+		}
 	}
 	app, err := s.store.GetApplication(r.Context(), id)
 	if err != nil {
@@ -122,12 +135,48 @@ func (s *Server) negotiationSheet(w http.ResponseWriter, r *http.Request) error 
 	if app.OfferDeadline != nil {
 		leverage = append(leverage, "The decision deadline is "+*app.OfferDeadline+". Do not answer before your counter is written.")
 	}
+	ask := "Based on the market for this role, I would like to talk about the base salary. What range do you have in mind?"
+	if counterMin != nil {
+		ask = "Based on the market for this role, I am looking for a base of " + counterMinStr(counterMin, counterMax) + " plus the usual benefits."
+	}
 	script := []string{
 		"Thank you — the role and the team are exactly what I was looking for.",
-		"Based on the market for this role, I am looking for a base of $" + counterMinStr(counterMin, counterMax) + " plus the usual benefits.",
+		ask,
 		"If that base works, I would like to confirm this week. If not, what would it take to get there?",
 	}
+	// The bundled wage snapshot, labeled with its source and vintage.
+	compensation := ""
+	if pack, err := market.Load(); err == nil {
+		where := ""
+		if job.Location != nil {
+			where = *job.Location
+		}
+		text := ""
+		if job.RawText != nil {
+			text = *job.RawText
+		}
+		compensation = market.CompensationLine(pack.Map(job.PositionTitle, text, nil), where)
+	}
+	suggestions, aiError := []string{}, ""
+	if body.UseAI {
+		mode, _ := s.aiMode(r.Context())
+		facts := "Role: " + job.PositionTitle + "\nCounter basis: " + basis + "\nCounter: " + counterMinStr(counterMin, counterMax) + "\nMarket: " + compensation
+		reply, _, err := s.rounds.engines.Chat(s.forTask(r.Context(), "draft"), mode, []ai.Message{
+			{Role: "system", Content: "You suggest salary negotiation talking points. Use only the facts given; invent no numbers, offers or achievements. Return up to 4 short sentences the candidate could say, one per line, no numbering."},
+			{Role: "user", Content: facts},
+		}, 400, false)
+		if err != nil {
+			aiError = "No AI model is ready. Set one up under Settings, AI and models."
+		} else {
+			for _, line := range strings.Split(reply, "\n") {
+				if line = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(line), "-*• ")); line != "" && len(suggestions) < 4 {
+					suggestions = append(suggestions, line)
+				}
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
+		"compensation": compensation, "ai_suggestions": suggestions, "ai_error": aiError,
 		"application_id": app.ID, "company": app.CompanyName, "position": app.PositionTitle,
 		"counter_min": counterMin, "counter_max": counterMax, "basis": basis,
 		"median_other_offers": median, "leverage": leverage, "script": script,
@@ -137,7 +186,7 @@ func (s *Server) negotiationSheet(w http.ResponseWriter, r *http.Request) error 
 
 func counterMinStr(min, max *int64) string {
 	if min == nil {
-		return "10-20% above the posted range"
+		return "not set; ask for their range first"
 	}
 	return formatMoney(*min) + "–" + formatMoney(*max)
 }

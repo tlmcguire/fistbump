@@ -817,10 +817,18 @@
       const fillSheetsImport = () => {
         const status = el("span", {class: "ink-2", role: "status"});
         const data = el("textarea", {"aria-label": "Sheets or Notion export", rows: "4", placeholder: "Company,Position,Status\nAcme,Backend Engineer,Applied"});
+        const preview = el("ul", {class: "int3-rows tr3-sheet-preview"});
+        const rowNote = r => !r.valid ? (r.errors || []).join(", ") : r.duplicate ? "already in your tracker, will be skipped" : "";
         const run = async apply => {
           try {
-            const res = await api.sheets.import({source: "sheets", format: "csv", data: data.value, apply});
+            // A Notion export can be JSON; anything else is read as CSV.
+            const json = /^\s*\ufeff?\s*\[/.test(data.value);
+            const res = await api.sheets.import({source: json ? "notion" : "sheets", format: json ? "json" : "csv", data: data.value, apply});
             status.textContent = apply ? `Imported ${res.imported}, skipped ${res.skipped}.` : `${res.rows.length} rows previewed; ${(res.rows || []).filter(r => !r.valid).length} bad.`;
+            fill(preview, (res.rows || []).map(r => el("li", {},
+              el("span", {text: [r.company, r.position, r.status, r.date_applied].filter(Boolean).join(" · ")}),
+              rowNote(r) ? " — " : null,
+              rowNote(r) ? el("span", {class: "ink-2", text: rowNote(r)}) : null)));
           } catch (error) { status.textContent = error.message; }
         };
         fill(sheetsHost,
@@ -829,7 +837,8 @@
           data,
           el("div", {class: "job3-reflect-actions"},
             el("button", {type: "button", text: "Preview import", onclick: () => run(false)}),
-            el("button", {type: "button", class: "btn btn-primary", text: "Import", onclick: () => run(true)})));
+            el("button", {type: "button", class: "btn btn-primary", text: "Import", onclick: () => run(true)})),
+          preview);
       };
       fillNextInterview();
       fillSheetsImport();
@@ -839,13 +848,24 @@
         fill(batchHost,
           el("div", {class: "paper-head"}, el("h2", {text: "Batch queue"})),
           (items || []).length ? items.map(it => el("div", {class: "tr3-batch-row"},
-            el("span", {text: `${it.kind} for job ${it.job_id} — ${it.status}${it.decision ? " (" + it.decision + ")" : ""}`}),
-            it.status === "queued" ? el("button", {type: "button", text: "Accept", onclick: async () => {
-              try { await api.batchQueue.decide(it.id, {decision: "accept"}); fillBatchQueue(); } catch (error) { say(error.message, true); }
-            }}) : null,
-            it.status === "queued" ? el("button", {type: "button", text: "Reject", onclick: async () => {
-              try { await api.batchQueue.decide(it.id, {decision: "reject"}); fillBatchQueue(); } catch (error) { say(error.message, true); }
-            }}) : null)) : el("p", {class: "ink-2", text: "Nothing queued. Queue fit-checks or drafts from search results."}));
+            el("button", {type: "button", class: "tr3-title", translate: "no", onclick: () => window.JobPage.open(it.job_id)}, it.position_title || "Unknown position"),
+            el("span", {class: "ink-2", text: batchSummary(it)}),
+            it.decision ? el("span", {class: "tag", text: it.decision === "accept" ? "Accepted" : "Rejected"}) : [
+              el("button", {type: "button", text: "Accept", onclick: () => decideBatch(it.id, "accept")}),
+              el("button", {type: "button", text: "Reject", onclick: () => decideBatch(it.id, "reject")}),
+            ])) : el("p", {class: "ink-2", text: "Nothing queued. Select jobs in the Jobs list, then queue fit checks or tailoring."}));
+      };
+      const decideBatch = async (id, decision) => {
+        try { await api.batchQueue.decide(id, {decision}); fillBatchQueue(); } catch (error) { say(error.message, true); }
+      };
+      //what processing an item found, from the JSON the backend stored
+      const batchSummary = it => {
+        let r = {};
+        try { r = JSON.parse(it.result || "{}"); } catch {}
+        if (r.error) return r.error;
+        if (it.kind === "draft") return "Tailoring queued. Review the suggestions on the job.";
+        if (!r.total) return "Fit check: the posting names no required skills.";
+        return `Fit check: ${r.matched} of ${r.total} required skills.` + (r.missing?.length ? ` Missing: ${r.missing.join(", ")}` : "");
       };
       fillBatchQueue();
 
@@ -853,7 +873,7 @@
       const fillOffers = async () => {
         let offers = [];
         try { offers = await api.offers.list(); } catch { offers = []; }
-        const sheetHost = el("pre", {class: "tr3-negotiation", hidden: true});
+        const sheetHost = el("div", {class: "tr3-negotiation", hidden: true});
         const rows = (offers || []).map(offer => {
           const deadline = el("input", {type: "date", "aria-label": `Decision deadline for ${offer.company_name}`});
           deadline.value = offer.offer_deadline || "";
@@ -862,13 +882,27 @@
             catch (error) { say(error.message, true); }
           });
           const sheetBtn = el("button", {type: "button", class: "btn", text: "Negotiation sheet"});
-          sheetBtn.addEventListener("click", async () => {
+          const showSheet = async useAI => {
             try {
-              const sheet = await api.offers.negotiationSheet(offer.id);
+              const sheet = await api.offers.negotiationSheet(offer.id, {use_ai: useAI});
+              const text = `${offer.company_name} — ${offer.position_title}\nCounter: ${sheet.counter_min ? `$${sheet.counter_min}–$${sheet.counter_max}` : "10–20% above the posted range"} (${sheet.basis})` +
+                (sheet.compensation ? `\n${sheet.compensation}` : "") + `\n\n${sheet.script.join("\n")}\n\n${sheet.leverage.join("\n")}`;
+              //model suggestions stay out of the sheet until each one is ticked
+              const approved = el("div", {class: "tr3-negotiation-ai"}, (sheet.ai_suggestions || []).map(line => el("label", {},
+                el("input", {type: "checkbox", "data-line": line}), el("span", {translate: "no", text: line}))));
               sheetHost.hidden = false;
-              sheetHost.textContent = `${offer.company_name} — ${offer.position_title}\nCounter: ${sheet.counter_min ? `$${sheet.counter_min}–$${sheet.counter_max}` : "10–20% above the posted range"} (${sheet.basis})\n\n${sheet.script.join("\n")}\n\n${sheet.leverage.join("\n")}`;
+              fill(sheetHost, el("pre", {text}),
+                sheet.ai_error ? el("p", {class: "ink-2", role: "status", text: sheet.ai_error}) : null,
+                (sheet.ai_suggestions || []).length ? [el("p", {class: "ink-2", text: "AI suggestions. Tick the ones you want to use."}), approved] : null,
+                el("button", {type: "button", class: "btn btn-text", text: "Suggest more with AI", onclick: () => showSheet(true)}),
+                el("button", {type: "button", class: "btn btn-text", text: "Copy sheet", onclick: async () => {
+                  const lines = [...approved.querySelectorAll("input:checked")].map(i => i.dataset.line);
+                  await navigator.clipboard.writeText([text, ...lines].join("\n"));
+                  say("Sheet copied.");
+                }}));
             } catch (error) { say(error.message, true); }
-          });
+          };
+          sheetBtn.addEventListener("click", () => showSheet(false));
           return el("div", {class: "tr3-offer-row"},
             el("b", {text: `${offer.company_name} — ${offer.position_title}`}),
             offer.days_left != null ? el("span", {class: "tag", text: offer.days_left < 0 ? `${-offer.days_left} days past deadline` : offer.days_left === 0 ? "due today" : `${offer.days_left} days left`}) : el("span", {class: "ink-2", text: "no deadline set"}),

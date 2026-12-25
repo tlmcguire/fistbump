@@ -3235,12 +3235,14 @@ window.JobParser = {
         $("saved-searches-section").hidden = savedSearches.length === 0;
         const list = $("saved-searches-list");
         const focused = document.activeElement?.dataset.savedSearchId;
-        const hasMore = savedSearches.length > SAVED_SEARCH_INLINE_LIMIT;
+        window.SearchTracks?.bar($("search-tracks"), savedSearches);
+        const inTrack = window.SearchTracks?.visible(savedSearches) ?? savedSearches;
+        const hasMore = inTrack.length > SAVED_SEARCH_INLINE_LIMIT;
         if (!hasMore) showAllSavedSearches = false;
         savedSearchesMore.hidden = !hasMore;
         savedSearchesMore.setAttribute("aria-expanded", String(showAllSavedSearches));
-        savedSearchesMore.textContent = showAllSavedSearches ? "Show fewer" : `Show all (${savedSearches.length})`;
-        const visible = showAllSavedSearches ? savedSearches : savedSearches.slice(0, SAVED_SEARCH_INLINE_LIMIT);
+        savedSearchesMore.textContent = showAllSavedSearches ? "Show fewer" : `Show all (${inTrack.length})`;
+        const visible = showAllSavedSearches ? inTrack : inTrack.slice(0, SAVED_SEARCH_INLINE_LIMIT);
         list.replaceChildren(...visible.map(entry => {
           const item = el("li");
           const run = el("button", entry.name);
@@ -3279,6 +3281,8 @@ window.JobParser = {
             timer.addEventListener("click", () => window.SearchChecks.open(entry, schedules.get(entry.id), loadSavedSearches));
             item.append(timer);
           }
+          const track = window.SearchTracks?.picker(entry);
+          if (track) item.append(track);
           item.append(remove);
           return item;
         }));
@@ -3291,8 +3295,10 @@ window.JobParser = {
         renderSavedSearches();
       });
 
+      window.SearchTracks?.onChange(renderSavedSearches);
       const loadSavedSearches = async () => {
         if (!window.api?.savedSearches?.list) return;
+        await window.SearchTracks?.load();
         try {
           const [searches, scheduled] = await Promise.all([
             window.FistBumpAPI.savedSearches.list(),

@@ -64,6 +64,18 @@ func TestSheetsImportPreviewAndApply(t *testing.T) {
 	if applied.Imported != 2 || applied.Skipped != 1 {
 		t.Fatalf("apply: %+v", applied)
 	}
+
+	// Importing the same file again adds nothing; a bad date is reported on its row.
+	rec = apiJSON(t, s, http.MethodPost, "/v1/applications/import/sheets", map[string]any{"source": "sheets", "format": "csv", "data": csv, "apply": true})
+	json.Unmarshal(rec.Body.Bytes(), &applied)
+	if applied.Imported != 0 || applied.Skipped != 3 {
+		t.Fatalf("second apply: %+v", applied)
+	}
+	rec = apiJSON(t, s, http.MethodPost, "/v1/applications/import/sheets", map[string]any{"source": "notion", "format": "json",
+		"data": `[{"Company":"Gamma","Position":"Writer","Status":"Applied"},{"Company":"Delta","Position":"Writer","Date":"soon"}]`})
+	if !strings.Contains(rec.Body.String(), `"company":"Gamma"`) || !strings.Contains(rec.Body.String(), "date must be YYYY-MM-DD") {
+		t.Fatalf("notion json: %d %s", rec.Code, rec.Body)
+	}
 }
 
 func TestInterviewScheduling(t *testing.T) {

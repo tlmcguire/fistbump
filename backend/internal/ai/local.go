@@ -92,6 +92,22 @@ func FindLlamaServer() string {
 
 func (l *Local) Name() string { return EngineLocal }
 
+type modelKey struct{}
+
+// WithModel asks the local engine to answer this request with model id (item 117). An empty id, or one
+// that is not installed, leaves the selected model in use.
+func WithModel(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, modelKey{}, id)
+}
+
+// modelFor is the model that should answer a request.
+func (l *Local) modelFor(ctx context.Context) string {
+	if id, _ := ctx.Value(modelKey{}).(string); id != "" && Installed(l.DataDir, id) {
+		return id
+	}
+	return l.SelectedModel()
+}
+
 // SelectedModel is the selected model id, or "".
 func (l *Local) SelectedModel() string {
 	if l.Settings == nil {
@@ -252,14 +268,15 @@ func (l *Local) stopEmbedLocked() {
 // acquire makes sure the server runs the selected model and counts a request in flight, so the
 // idle timer cannot stop it mid-request.
 func (l *Local) acquire(ctx context.Context) (*Remote, error) {
-	modelID := l.SelectedModel()
+	modelID := l.modelFor(ctx)
 	m, ok := FindModel(modelID)
 	if !ok || !Installed(l.DataDir, modelID) {
 		return nil, ErrUnavailable
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.cmd != nil && l.modelID != modelID {
+	// Swapping models would cut off a request still being answered, so this one shares the running model.
+	if l.cmd != nil && l.modelID != modelID && l.inFlight == 0 {
 		l.stopLocked()
 	}
 	if l.cmd == nil {

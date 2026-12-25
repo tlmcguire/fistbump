@@ -2065,7 +2065,7 @@ window.Settings = {
       const writing = list.filter(m => m.role !== "embedding");
       let routing = {};
       try { routing = await window.FistBumpAPI.modelRouting.get(); } catch {}
-      const rows = [["triage", "Search triage"], ["tailor", "Tailoring"], ["draft", "Drafts"]].map(([task, label]) => {
+      const rows = [["triage", "Question suggestions"], ["tailor", "Tailoring"], ["draft", "Drafts"]].map(([task, label]) => {
         const sel = document.createElement("select");
         sel.setAttribute("aria-label", `${label} model`);
         sel.innerHTML = `<option value="">Use the model in use</option>` + writing.map(m =>

@@ -51,6 +51,8 @@ var knownSettings = map[string]settingDef{
 	// Item 51: follow-up cadence. Days after applying before an Applied job with no next step is nudged
 	// (7 reproduces the original behaviour), and whether those nudges also notify.
 	"followup.applied_days":        {kind: kindInt, def: 7, min: 1},
+	"followup.screening_days":      {kind: kindInt, def: 0, min: 0},
+	"followup.interviewing_days":   {kind: kindInt, def: 0, min: 0},
 	"followup.nudge_notifications": {kind: kindString, def: "off", allowed: []string{"off", "on"}},
 	"intelligence.learning":        {kind: kindString, def: "on", allowed: []string{"off", "on"}},
 	"intelligence.tailor":          {kind: kindString, def: "on", allowed: []string{"off", "on"}},

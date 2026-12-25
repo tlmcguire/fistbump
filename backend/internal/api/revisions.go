@@ -285,6 +285,7 @@ func (s *Server) queueRounds(ctx context.Context, jobIDs []int64, mode, source s
 
 // runRound writes the suggestions for one revision. It runs in the background.
 func (s *Server) runRound(ctx context.Context, rev models.Revision, mode, language string) error {
+	ctx = s.forTask(ctx, "tailor")
 	if err := s.store.StartRevision(ctx, rev.ID); err != nil {
 		if errors.Is(err, store.ErrConflict) {
 			return nil // canceled while it waited

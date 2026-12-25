@@ -1199,7 +1199,7 @@ pub fn route_for_channel(
             _ => Err(bad("Invalid deadline")),
         },
         "offers:negotiationSheet" => match as_id(a0) {
-            Some(id) => Ok((Method::POST, format!("/v1/offers/{id}/negotiation-sheet"), Some(json!({})))),
+            Some(id) => Ok((Method::POST, format!("/v1/offers/{id}/negotiation-sheet"), Some(as_object(a1).cloned().unwrap_or_else(|| json!({}).into())))),
             None => Err(bad("Invalid offer id")),
         },
         "draftBlocks:list" => match as_id(a0) {
@@ -1256,6 +1256,10 @@ pub fn route_for_channel(
             Some(body) => Ok((Method::POST, "/v1/tracks".into(), Some(body.clone()))),
             _ => Err(bad("Invalid track")),
         },
+        "conceptTracks:update" => match (as_id(a0), as_object(a1)) {
+            (Some(id), Some(body)) => Ok((Method::PUT, format!("/v1/tracks/{id}"), Some(body.clone()))),
+            _ => Err(bad("Invalid track")),
+        },
         "conceptTracks:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/tracks/{id}"), None)),
             None => Err(bad("Invalid track id")),
@@ -1264,6 +1268,10 @@ pub fn route_for_channel(
         "resumeLayouts:create" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/resume/layouts".into(), Some(body.clone()))),
             _ => Err(bad("Invalid layout")),
+        },
+        "resumeLayouts:delete" => match as_id(a0) {
+            Some(id) => Ok((Method::DELETE, format!("/v1/resume/layouts/{id}"), None)),
+            None => Err(bad("Invalid layout")),
         },
         "drafts:decide" => match (as_id(a0), as_object(a1)) {
             (Some(id), Some(body)) => Ok((Method::POST, format!("/v1/drafts/{id}/decision"), Some(body.clone()))),

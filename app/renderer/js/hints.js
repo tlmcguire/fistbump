@@ -26,14 +26,24 @@ window.Hints = (() => {
     return out;
   };
 
-  //Applications that went out a week or more ago, are still "Applied", and have no next step planned: a nudge to follow up.
-  //`after` is the user's cadence in days (Automations); it defaults to a week. Oldest first. Rejected, archived and already-scheduled ones are left alone.
+  //Applications gone quiet with no next step planned: a nudge to follow up. Each stage has its own delay (item 51).
+  //Applied counts from the day it went out and defaults to a week; Screening and Interviewing count from the last
+  //change and are off (0) until set. Oldest first. Rejected, archived and already-scheduled ones are left alone.
   const FOLLOW_UP_AFTER = 7;
-  const followUps = (apps, now = Date.now(), after = FOLLOW_UP_AFTER) => (apps || [])
-    .filter(a => a.status === "Applied" && !a.archived_at && !a.next_step_date && a.date_applied)
-    .map(a => ({app: a, days: Math.floor((now - Date.parse(`${String(a.date_applied).slice(0, 10)}T12:00:00`)) / DAY)}))
-    .filter(x => x.days >= after)
-    .sort((x, y) => y.days - x.days);
+  const cadence = settings => ({
+    Applied: Number(settings?.["followup.applied_days"]) || FOLLOW_UP_AFTER,
+    Screening: Number(settings?.["followup.screening_days"]) || 0,
+    Interviewing: Number(settings?.["followup.interviewing_days"]) || 0,
+  });
+  const followUps = (apps, now = Date.now(), after = FOLLOW_UP_AFTER) => {
+    const delays = typeof after === "object" ? after : {Applied: after};
+    const since = a => a.status === "Applied" ? a.date_applied : a.updated_at;
+    return (apps || [])
+      .filter(a => delays[a.status] > 0 && !a.archived_at && !a.next_step_date && since(a))
+      .map(a => ({app: a, days: Math.floor((now - Date.parse(`${String(since(a)).slice(0, 10)}T12:00:00`)) / DAY)}))
+      .filter(x => x.days >= delays[x.app.status])
+      .sort((x, y) => y.days - x.days);
+  };
 
   //Searches the resume suggests: the first target position, then the skills used in the most roles. A suggestion only; it is
   //run when picked, so it costs no requests.
@@ -123,5 +133,5 @@ window.Hints = (() => {
     .sort((a, b) => effort(a[0].kind).minutes - effort(b[0].kind).minutes || a[1] - b[1]).map(([item]) => item);
   const totalEffort = items => items.reduce((sum, item) => sum + effort(item.kind).minutes, 0);
 
-  return {effort, effortLabel, byEffort, totalEffort, EFFORT_MINUTES, stale, dedupe, lifecycle, followUps, searchIdeas, changes, recordFit, fitTrend, OLD_AFTER, FOLLOW_UP_AFTER};
+  return {effort, effortLabel, byEffort, totalEffort, EFFORT_MINUTES, stale, dedupe, lifecycle, followUps, cadence, searchIdeas, changes, recordFit, fitTrend, OLD_AFTER, FOLLOW_UP_AFTER};
 })();

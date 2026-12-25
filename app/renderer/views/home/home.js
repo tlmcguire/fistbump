@@ -126,11 +126,29 @@
   async function pipeline(limit = 4, preloadedApps = null, preloadedJobs = null) {
     //Tracker loads on demand, so fall back to this computer's own date, not the UTC one.
     const today = window.Tracker?.localToday?.() || isoDay(new Date());
-    const [apps, jobs] = await Promise.all([
+    // Home's first paint waits on these, so they are asked for together.
+    const [apps, jobs, next, settings] = await Promise.all([
       preloadedApps !== null ? Promise.resolve(preloadedApps) : api().applications.list({}).catch(() => []),
       preloadedJobs !== null ? Promise.resolve(preloadedJobs) : api().jobs.list("").catch(() => []),
+      api().interviews?.next().catch(() => null),
+      window.api?.settings?.get?.().catch(() => null),
     ]);
     const items = [];
+    const named = a => [a.position_title, a.company_name || "Unknown company"].filter(Boolean).join(" at ");
+    const soon = isoDay(addDays(new Date(), 14));
+    for (const a of (apps || []).filter(a => a.status === "Offered" && !a.archived_at && a.offer_deadline && a.offer_deadline <= soon)) {
+      const days = Math.round((new Date(`${a.offer_deadline}T12:00`) - new Date(`${today}T12:00`)) / 86400000);
+      items.push({kind: "due", title: named(a), aside: "Open", onclick: () => window.JobPage.open(a.job_id),
+        detail: days < 0 ? "The offer deadline has passed" : days === 0 ? "Offer decision due today" : days === 1 ? "Offer decision due in 1 day" : `Offer decision due in ${days} days`});
+    }
+    if (next?.interview && next.hours_left >= 0 && next.hours_left <= 14 * 24) {
+      const a = (apps || []).find(x => x.id === next.interview.application_id);
+      if (a) {
+        const days = Math.floor(next.hours_left / 24);
+        items.push({kind: "due", title: named(a), aside: "Open", onclick: () => window.JobPage.open(a.job_id),
+          detail: days === 0 ? `Interview in ${next.hours_left} hours` : days === 1 ? "Interview in 1 day" : `Interview in ${days} days`});
+      }
+    }
     for (const a of (apps || []).filter(a => a.next_step_date && a.next_step_date <= today && !a.archived_at)
       .sort((x, y) => x.next_step_date < y.next_step_date ? -1 : 1)) {
       items.push({
@@ -140,11 +158,11 @@
         aside: "Open", onclick: () => window.JobPage.open(a.job_id),
       });
     }
-    const cadence = Number((await window.api?.settings?.get?.().catch(() => null))?.["followup.applied_days"]) || undefined;
+    const cadence = window.Hints?.cadence(settings);
     for (const {app: a, days} of (window.Hints?.followUps(apps, Date.now(), cadence) || []).slice(0, 2)) {
       if (items.length >= limit) break;
       items.push({kind: "follow", title: [a.position_title, a.company_name || "Unknown company"].filter(Boolean).join(" at "),
-        detail: `Applied ${days} days ago. Time to follow up?`, aside: "Open", onclick: () => window.JobPage.open(a.job_id)});
+        detail: a.status === "Applied" ? `Applied ${days} days ago. Time to follow up?` : `No update in ${days} days. Time to follow up?`, aside: "Open", onclick: () => window.JobPage.open(a.job_id)});
     }
     for (const {app: a, detail} of (window.AppDeadlines?.items(apps, today) || [])) {
       if (items.length >= limit) break;
