@@ -1,17 +1,15 @@
 # Planned Features Roadmap
 This document plans the next wave of Fistbump improvements, aligned with [PRODUCT.md](../PRODUCT.md): **local-first by default**, **human-approved AI edits**, **fast deterministic analysis**, and **zero cloud lock-in**.
 Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the deterministic funnel, never a replacement.
-Current release: v0.10.0. The next wave of ideas — items 44–64 from the December 2026 code-read brainstorm — is planned with phases, build checkboxes, and acceptance criteria in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).
+Current release: v0.11.0. The next wave of ideas — items 44–64 from the December 2026 code-read brainstorm — is planned with phases, build checkboxes, and acceptance criteria in [plans/wave-6-roadmap.md](plans/wave-6-roadmap.md).
 
 **Shipped since this roadmap was drafted** (verified against `main` at v0.9.2): Wave 1 items 1–13 — Lever & Ashby connectors, saved searches, company watchlists, consecutive resume imports, custom resume sections, PDF fit audit, DOCX export, cover-letter/Q&A drafts, CSV export + backup/restore, interview prep sheets, `.ics` export, funnel/skill-gap stats, and side-by-side offer comparison — shipped across v0.6–v0.7; see the release notes. Four Wave 2 items also shipped: **22 local semantic search** (v0.9.1), **27 command palette** (⌘P/⌘K, navigation + plugin commands), **14's saved-search scheduler** (v0.8.0 — interval runs, schedule UI, "N new/updated" indicators, run history, background checks in the tray), and **15's follow-up-due notifications** (v0.5.0 desktop integration — tray, global shortcut, native notifications). Wave 1 (automation core) then shipped the rest of Phase E — items 14, 15, 16, 17, 18 and 40 — plus quick wins 20, 26 and 28, on `feat/wave1-automation-core`. Wave 3 (UX & AI feel) and Wave 4 (tracker CRM) shipped next, on `feat/wave3-ux-ai-feel` and `feat/wave4-tracker-crm`. Wave 5's fill-in items — 24, 25, 31, 32, 38 and 39 — completed the sequence on `feat/wave5-fill-in`. Item numbers are kept stable so plan files and cross-references stay valid; shipped items are dropped from the tables below.
 
-Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration is 048.
+Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration is 059.
 
 ## Merge order
 
-Finishing the planned features: #232 (career and search track routes) merges first, then #233 (the unfinished screens and translations), which is built on it. #233 also contains #231 (folder backup), so merge #231 before #233. None adds a migration. Still open afterwards: item 43 needs checking on real Windows and Linux hardware.
-
-Pre-release audit fixes: #228 (demo seeding) and the visual fixes PR do not depend on each other and can merge in either order. Neither adds a migration.
+Still open: item 43 needs checking on real Windows and Linux hardware.
 
 ## Top priority — next up
 Plan: [plans/65-salary-breakdown-sankey.md](plans/65-salary-breakdown-sankey.md) · tracker slot: [wave overview](plans/wave-overview.md).

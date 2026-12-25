@@ -6,15 +6,13 @@ A local-first job application assistant. It stores a master resume (`.pdf`, `.do
 
 Fistbump uses Tauri v2, a Go backend, and SQLite.
 
-## What’s new in v0.10.0
+## What’s new in v0.11.0
 
-- **Intel page, kept by Pico.** A home for what Fistbump has learned about you: taste and skills with the evidence behind them, a career record once a job lands, and sealed encrypted backups. Pico — the Personal Intel Companion — watches over it.
-- **Resume versions you can compare and edit.** Saved versions diff word by word in a read-only dialog, and Edit brings a saved version back into the import editor without touching the snapshot.
-- **Tracker CRM.** An activity log per application, reply drafts, CSV import, and analytics showing which searches get answered.
-- **Streaming AI and a friendlier setup.** Revisions stream in as they are written, the model advises on choices, a wizard walks first-run setup, and a custom titlebar gives the app a desktop feel.
-- **Bring-your-own provider.** Anthropic, Gemini and OpenAI-compatible providers can be configured in Settings with a connection check per provider; the on-device model stays the default.
-- **Dedupe awareness and company pages.** Near-duplicate listings fold together with a similarity signal, and every company gets its own page.
-- **JSON export/import and webhooks.** One JSON file carries everything for a backup or a move, and webhooks let automations react to new jobs and logged wins.
+- **Search that explains itself.** Operators, “more like this”, commute and hybrid fit, pay and red-flag signals, and search tracks kept separate from career tracks.
+- **A Kanban board for applications.** Stage board, deadlines, interviews, offers, journal and references, with a batch queue for fit checks and tailoring.
+- **A healthier resume.** Health score, bullet bank, saved section layouts, cover-letter blocks, and Markdown and HTML export.
+- **Privacy you can check.** Optional app lock, an outbound request log, storage dashboard, integrity check, and verified folder backups.
+- **More control, more languages.** Rebindable shortcuts, text size, theme scheduling, quiet hours, and Japanese, Portuguese and Polish.
 
 See the [release notes](docs/release-notes.md) for the full list.
 
