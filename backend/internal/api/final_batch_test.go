@@ -32,6 +32,20 @@ func TestDemoSeedAndClear(t *testing.T) {
 	}
 }
 
+// A fresh install has no profile yet, and the button can be pressed twice.
+func TestDemoSeedOnFreshInstall(t *testing.T) {
+	s := newTestServer(t, &fakeFetcher{})
+	for i := 0; i < 2; i++ {
+		if rec := apiJSON(t, s, http.MethodPost, "/v1/demo/seed", nil); rec.Code != http.StatusCreated {
+			t.Fatalf("seed %d: %d %s", i+1, rec.Code, rec.Body)
+		}
+	}
+	rec := apiJSON(t, s, http.MethodPost, "/v1/demo/clear", nil)
+	if !strings.Contains(rec.Body.String(), `"removed":2`) {
+		t.Fatalf("clear: %s", rec.Body)
+	}
+}
+
 func TestBatchQueueDecide(t *testing.T) {
 	s := newTestServer(t, &fakeFetcher{})
 	jobID, _ := mkJobApp(t, s, "Acme", "Backend Engineer")
