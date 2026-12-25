@@ -1,6 +1,6 @@
 # 114. i18n expansion
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 114; ja/pt/pl locales on the de/fr/es infrastructure, word-dictionary translation with English fallback, i18n test covers all six)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal

@@ -1,6 +1,6 @@
 # 117. Per-task model routing
 
-**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Planned
+**Wave:** unsequenced (promoted from the backlog in `planned-features.md`) · **Effort:** M · **Status:** Shipped (item 117; ai.model.triage/tailor/draft settings with fallback, routing selects in Settings)
 **Depends on:** the shipped foundations named in Current state.
 
 ## Goal
