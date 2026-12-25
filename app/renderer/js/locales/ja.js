@@ -1816,4 +1816,12 @@ window.I18n.add("ja", {
   "Reference notes": "Reference notes",
   "Add reference": "Add reference",
   "Negotiation sheet": "Negotiation sheet",
+  "Max commute (miles)": "Max commute (miles)",
+  "Max hybrid days per week": "Max hybrid days per week",
+  "Any commute": "Any commute",
+  "Any hybrid fit": "Any hybrid fit",
+  "Model routing by task": "Model routing by task",
+  "Search triage": "Search triage",
+  "Tailoring": "Tailoring",
+  "Use the model in use": "Use the model in use",
 });
