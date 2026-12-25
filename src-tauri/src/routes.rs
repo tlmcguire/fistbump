@@ -260,8 +260,8 @@ pub fn route_for_channel(
             Some(track) if track > 0 => Ok((Method::GET, format!("/v1/resumes?track={track}"), None)),
             _ => Ok((Method::GET, "/v1/resumes".into(), None)),
         },
-        "conceptTracks:list" => Ok((Method::GET, "/v1/career-tracks".into(), None)),
-        "conceptTracks:create" => match as_object(a0) {
+        "tracks:list" => Ok((Method::GET, "/v1/career-tracks".into(), None)),
+        "tracks:create" => match as_object(a0) {
             Some(b) => Ok((Method::POST, "/v1/career-tracks".into(), Some(b.clone()))),
             None => Err(bad("Name the track")),
         },
@@ -269,7 +269,7 @@ pub fn route_for_channel(
             (Some(id), Some(name)) => Ok((Method::PUT, format!("/v1/career-tracks/{id}"), Some(serde_json::json!({"name": name})))),
             _ => Err(bad("Invalid track")),
         },
-        "conceptTracks:delete" => match as_id(a0) {
+        "tracks:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/career-tracks/{id}"), None)),
             None => Err(bad("Invalid track id")),
         },
@@ -1251,12 +1251,12 @@ pub fn route_for_channel(
             Some(body) => Ok((Method::POST, "/v1/backup/sync".into(), Some(body.clone()))),
             _ => Err(bad("Invalid backup")),
         },
-        "tracks:list" => Ok((Method::GET, "/v1/tracks".into(), None)),
-        "tracks:create" => match as_object(a0) {
+        "conceptTracks:list" => Ok((Method::GET, "/v1/tracks".into(), None)),
+        "conceptTracks:create" => match as_object(a0) {
             Some(body) => Ok((Method::POST, "/v1/tracks".into(), Some(body.clone()))),
             _ => Err(bad("Invalid track")),
         },
-        "tracks:delete" => match as_id(a0) {
+        "conceptTracks:delete" => match as_id(a0) {
             Some(id) => Ok((Method::DELETE, format!("/v1/tracks/{id}"), None)),
             None => Err(bad("Invalid track id")),
         },
@@ -1339,6 +1339,25 @@ mod tests {
         assert!(check_import("resume.png", 100).is_some());
         assert!(check_import("resume.pdf", 0).is_some());
         assert!(check_import("resume.pdf", MAX_IMPORT_BYTES + 1).is_some());
+    }
+
+    // Career tracks (`tracks:`) and search tracks (`conceptTracks:`) are different APIs.
+    #[test]
+    fn keeps_the_two_kinds_of_track_apart() {
+        let name = [json!({ "name": "A" })];
+        for (channel, args, want) in [
+            ("tracks:list", &[][..], "/v1/career-tracks"),
+            ("tracks:create", &name[..], "/v1/career-tracks"),
+            ("tracks:delete", &[json!(3)][..], "/v1/career-tracks/3"),
+            ("conceptTracks:list", &[][..], "/v1/tracks"),
+            ("conceptTracks:create", &name[..], "/v1/tracks"),
+            ("conceptTracks:delete", &[json!(3)][..], "/v1/tracks/3"),
+        ] {
+            let Some(Ok((_, path, _))) = route_for_channel(channel, args) else {
+                panic!("{channel} has no route");
+            };
+            assert_eq!(path, want, "{channel}");
+        }
     }
 
     #[test]
