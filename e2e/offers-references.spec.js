@@ -19,7 +19,14 @@ test('add a reference and set an offer deadline with a negotiation sheet', async
   await window.evaluate(() => window.App.go('tracker'));
   const offers = window.locator('.tr3-offers');
   await expect(offers).toContainText('Acme — Backend Engineer');
-  await offers.getByLabel('Decision deadline for Acme').fill('2026-12-31');
+  // The deadline is computed at runtime. A hardcoded date ages into the past and flips the
+  // countdown — this suite broke in CI exactly that way on 2026-12-31. The renderer and the
+  // backend share one clock, so "today + 5 days" is always "5 days left" wherever it runs.
+  const later = new Date(Date.now() + 5 * 86_400_000);
+  const deadline = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, "0")}-${String(later.getDate()).padStart(2, "0")}`;
+  const deadlineInput = offers.getByLabel('Decision deadline for Acme');
+  await deadlineInput.fill(deadline);
+  await expect(deadlineInput).toHaveValue(deadline);
   await expect(offers).toContainText('days left');
   await offers.getByRole('button', { name: 'Negotiation sheet' }).click();
   await expect(offers.locator('.tr3-negotiation')).toContainText('132000');
