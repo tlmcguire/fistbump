@@ -275,7 +275,42 @@
             }}) : null,
           el("button", {type: "button", class: "btn btn-primary job3-go", text: step.label, onclick: step.run}),
           el("details", {class: "job3-more"}, el("summary", {class: "btn btn-text", text: "More actions"}),
-            el("div", {class: "job3-more-list"}, actions, kitStatus)));
+            el("div", {class: "job3-more-list"}, actions, kitStatus)),
+          app && app.status === "Interviewing" ? prepSection(app) : null);
+      }
+
+      // Round 5: the interview prep pack. The backend built it when the application moved to
+      // Interviewing (and builds one on first read if it missed); this shows it. Deterministic:
+      // the questions come from the posting and the person's own records, never a model.
+      function prepSection(app) {
+        const body = el("div", {class: "job3-prep-body ink-2", role: "status", text: "Open to load the prep pack."});
+        let loaded = false;
+        const details = el("details", {class: "job3-prep"},
+          el("summary", {class: "btn btn-text", text: "Interview prep pack"}), body);
+        details.addEventListener("toggle", async () => {
+          if (!details.open || loaded) return;
+          loaded = true;
+          body.textContent = "Loading…";
+          try {
+            const out = await api().applications.prep(app.id);
+            const prep = out?.prep || {};
+            const questions = prep.questions || [];
+            const kids = [];
+            if (prep.notes) kids.push(el("p", {class: "job3-prep-notes"}, "Your notes: ", prep.notes));
+            if (questions.length) {
+              kids.push(el("ul", {class: "job3-prep-questions"}, questions.map(q => el("li", {text: q}))));
+            } else {
+              kids.push(el("p", {}, "No questions yet — the posting lists none to ask about."));
+            }
+            kids.push(el("p", {class: "job3-prep-meta ink-2",
+              text: `Prepared ${shortDate(String(out?.generated_at || "").slice(0, 10))} · deterministic, from the posting and your records`}));
+            body.replaceChildren(...kids);
+          } catch (error) {
+            loaded = false;
+            body.textContent = error.message;
+          }
+        });
+        return details;
       }
 
       // ---------- Where it stands ----------

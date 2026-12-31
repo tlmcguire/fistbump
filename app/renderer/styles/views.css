@@ -272,19 +272,7 @@ dialog.ask p { color: var(--muted); font-size: 13px; line-height: 1.5; user-sele
 /* Changes are never colour alone: added text is underlined, removed text is struck through */
 .tailor ins, .tailor-main ins { background: var(--green-28); color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; text-decoration-color: var(--good); }
 .tailor del, .tailor-main del { background: var(--red-24); color: inherit; text-decoration: line-through; text-decoration-color: var(--bad); }
-
-/* The bar that stays at the foot of the review */
-.decide-bar {
-  position: sticky; bottom: 0; z-index: 2;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
-  margin: 4px -28px 0; padding: 12px 28px;
-  border-top: 1px solid var(--line-strong);
-  background: var(--bg);
-  box-shadow: 0 -10px 18px -8px rgba(0, 0, 0, 0.60);
-}
-.decide-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .meter { flex: 1 1 120px; height: 6px; border-radius: var(--radius-xs); background: rgb(var(--tint) / 0.12); overflow: hidden; }
-.meter-fill { height: 100%; width: 0; border-radius: var(--radius-xs); background: var(--good); }
 
 /* The job beside the review */
 .tailor-aside { display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 28px; }
@@ -537,10 +525,6 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 /* A tooltip beside a sidebar item points left at it */
 .tip[data-side="right"]::after { left: -5px; top: calc(var(--arrow, 50%) - 5px); border-top: 0; border-right: 0; }
 
-/* Recent searches and versions under a tree item: one tidy line each */
-.tree-leaf { height: 26px; line-height: 26px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; width: 100%; }
-.tree-children { margin: 2px 0 4px 15px; }
-
 /* The dialog that says a new version is out, when Fistbump opens. */
 .update-skip { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; color: var(--muted); font-size: 12px; }
 
@@ -671,10 +655,18 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .result-vote:hover { color: var(--text); background: rgb(var(--tint) / 0.14); }
 .result-vote:focus-visible { outline: var(--focus-ring-width) solid var(--accent); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .result-vote { transition: none; } }
-.result-vote.on {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-  color: var(--accent);
+/* Round 5: the chosen vote is unmistakable — it fills in the sentiment's own colour
+   (green for like, red for dislike) instead of a faint accent outline. Same pattern as the
+   .signal chips: tint mixed with the theme's --paper, plus the theme-matched ink. */
+.result-vote.on[data-polarity="up"] {
+  background: color-mix(in srgb, var(--success) 22%, var(--paper));
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  color: var(--success-ink);
+}
+.result-vote.on[data-polarity="down"] {
+  background: color-mix(in srgb, var(--urgent) 22%, var(--paper));
+  border-color: color-mix(in srgb, var(--urgent) 48%, transparent);
+  color: var(--urgent-ink);
 }
 .result-vote:disabled { opacity: 0.6; cursor: default; }
 .result-vote .icon { width: 14px; height: 14px; }
@@ -715,13 +707,6 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);
   background: rgb(var(--tint) / 0.045);
-}
-.reason-label {
-  color: var(--accent-hover);
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 .reason p { margin: 0; color: var(--text); font-size: 13px; line-height: 1.45; }
 

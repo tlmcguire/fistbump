@@ -84,6 +84,20 @@ func checkPassword(stored, password string) bool {
 	return err == nil && subtle.ConstantTimeCompare(got, want) == 1
 }
 
+// newRecoverySecret returns a fresh 128-bit recovery code, grouped four by four for reading aloud.
+func newRecoverySecret() (string, error) {
+	raw := make([]byte, 16)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	h := hex.EncodeToString(raw)
+	groups := make([]string, 0, 4)
+	for i := 0; i < len(h); i += 8 {
+		groups = append(groups, h[i:i+8])
+	}
+	return strings.Join(groups, "-"), nil
+}
+
 // requireUnlocked answers 423 while the lock is closed. The lock routes and health stay open: the lock screen
 // needs them to ask for the password.
 func (s *Server) requireUnlocked(next http.Handler) http.Handler {
@@ -110,7 +124,7 @@ func validPassword(v string) error {
 	return nil
 }
 
-// verify checks a password against the stored hash with a growing wait after repeated misses.
+// verify checks a password against the stored hash, with the growing wait after repeated misses.
 func (s *Server) verify(ctx context.Context, password string) error {
 	hash, err := s.store.LockHash(ctx)
 	if err != nil {
@@ -119,15 +133,21 @@ func (s *Server) verify(ctx context.Context, password string) error {
 	if hash == "" {
 		return conflict("No password is set")
 	}
+	return s.checkLimited(hash, password, "password")
+}
+
+// checkLimited verifies an input against a stored hash — the password, or the recovery code —
+// with the growing wait after repeated misses. kind names the input in the error message.
+func (s *Server) checkLimited(stored, input, kind string) error {
 	s.lock.mu.Lock()
 	wait := time.Until(s.lock.nextTry)
 	s.lock.mu.Unlock()
 	if wait > 0 {
 		e := &apiError{Status: http.StatusTooManyRequests, Code: "too_many_attempts",
-			Message: fmt.Sprintf("Too many wrong passwords. Try again in %d seconds.", int(wait.Seconds())+1)}
+			Message: fmt.Sprintf("Too many wrong attempts. Try again in %d seconds.", int(wait.Seconds())+1)}
 		return e
 	}
-	if checkPassword(hash, password) {
+	if checkPassword(stored, input) {
 		s.lock.mu.Lock()
 		s.lock.fails = 0
 		s.lock.mu.Unlock()
@@ -140,8 +160,8 @@ func (s *Server) verify(ctx context.Context, password string) error {
 		s.lock.nextTry = time.Now().Add(d)
 	}
 	s.lock.mu.Unlock()
-	return &apiError{Status: http.StatusForbidden, Code: "wrong_password", Message: "That password is not right",
-		Details: map[string]any{"field": "password"}}
+	return &apiError{Status: http.StatusForbidden, Code: "wrong_password", Message: fmt.Sprintf("That %s is not right", kind),
+		Details: map[string]any{"field": kind}}
 }
 
 type lockState struct {
@@ -150,8 +170,18 @@ type lockState struct {
 }
 
 func (s *Server) writeLock(w http.ResponseWriter, status int) {
+	s.writeLockWith(w, status, "")
+}
+
+// writeLockWith answers the lock state, optionally with a recovery code. The code is handed out
+// once — when the lock is turned on, the password changed, or a recovery succeeds — and never stored.
+func (s *Server) writeLockWith(w http.ResponseWriter, status int, recovery string) {
 	enabled, closed := s.lock.state()
-	writeJSON(w, status, lockState{Enabled: enabled, Locked: closed})
+	writeJSON(w, status, struct {
+		Enabled  bool   `json:"enabled"`
+		Locked   bool   `json:"locked"`
+		Recovery string `json:"recovery,omitempty"`
+	}{enabled, closed, recovery})
 }
 
 // GET /v1/lock
@@ -181,10 +211,22 @@ func (s *Server) lockEnable(w http.ResponseWriter, r *http.Request) error {
 	if err := s.store.SetLockHash(r.Context(), hash); err != nil {
 		return storeError(err, "Lock")
 	}
+	// a recovery code is handed out with the password, and never stored in the clear
+	secret, err := newRecoverySecret()
+	if err != nil {
+		return err
+	}
+	recHash, err := hashPassword(secret)
+	if err != nil {
+		return err
+	}
+	if err := s.store.SetLockRecoveryHash(r.Context(), recHash); err != nil {
+		return storeError(err, "Lock")
+	}
 	s.lock.mu.Lock()
 	s.lock.enabled, s.lock.unlocked, s.lock.fails = true, true, 0
 	s.lock.mu.Unlock()
-	s.writeLock(w, http.StatusOK)
+	s.writeLockWith(w, http.StatusOK, secret)
 	return nil
 }
 
@@ -241,8 +283,20 @@ func (s *Server) lockChange(w http.ResponseWriter, r *http.Request) error {
 	if err := s.store.SetLockHash(r.Context(), hash); err != nil {
 		return storeError(err, "Lock")
 	}
+	// the password changed, so the recovery code rotates with it; the old file stops working
+	secret, err := newRecoverySecret()
+	if err != nil {
+		return err
+	}
+	recHash, err := hashPassword(secret)
+	if err != nil {
+		return err
+	}
+	if err := s.store.SetLockRecoveryHash(r.Context(), recHash); err != nil {
+		return storeError(err, "Lock")
+	}
 	s.lock.dropSessions() // a new password ends every session opened with the old one
-	s.writeLock(w, http.StatusOK)
+	s.writeLockWith(w, http.StatusOK, secret)
 	return nil
 }
 
@@ -263,10 +317,67 @@ func (s *Server) lockDisable(w http.ResponseWriter, r *http.Request) error {
 	if err := s.store.SetLockHash(r.Context(), ""); err != nil {
 		return storeError(err, "Lock")
 	}
+	if err := s.store.SetLockRecoveryHash(r.Context(), ""); err != nil {
+		return storeError(err, "Lock")
+	}
 	s.lock.mu.Lock()
 	s.lock.enabled, s.lock.unlocked = false, false
 	s.lock.mu.Unlock()
 	s.lock.dropSessions()
 	s.writeLock(w, http.StatusOK)
+	return nil
+}
+
+// POST /v1/lock/recover {secret, password}: the way back in when the password is forgotten. The
+// recovery code — handed out once when the lock was turned on or the password changed — is checked
+// against its hash; a correct one sets the new password, rotates the code so the saved file stops
+// working, and opens the app.
+func (s *Server) lockRecover(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		Secret   string `json:"secret"`
+		Password string `json:"password"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if _, closed := s.lock.state(); !closed {
+		return conflict("The lock is open. Change the password in Settings instead.")
+	}
+	recHash, err := s.store.LockRecoveryHash(r.Context())
+	if err != nil {
+		return storeError(err, "Lock")
+	}
+	if recHash == "" {
+		return conflict("This lock has no recovery code set.")
+	}
+	if err := s.checkLimited(recHash, strings.TrimSpace(body.Secret), "recovery code"); err != nil {
+		return err
+	}
+	if err := validPassword(body.Password); err != nil {
+		return err
+	}
+	hash, err := hashPassword(body.Password)
+	if err != nil {
+		return err
+	}
+	if err := s.store.SetLockHash(r.Context(), hash); err != nil {
+		return storeError(err, "Lock")
+	}
+	secret, err := newRecoverySecret() // rotate: the saved file stops working after a recovery
+	if err != nil {
+		return err
+	}
+	recHash, err = hashPassword(secret)
+	if err != nil {
+		return err
+	}
+	if err := s.store.SetLockRecoveryHash(r.Context(), recHash); err != nil {
+		return storeError(err, "Lock")
+	}
+	s.lock.mu.Lock()
+	s.lock.unlocked, s.lock.fails = true, 0
+	s.lock.mu.Unlock()
+	s.lock.dropSessions()
+	s.writeLockWith(w, http.StatusOK, secret)
 	return nil
 }

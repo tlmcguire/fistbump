@@ -1317,7 +1317,7 @@
               host.replaceChildren(
                 el("h4", {text: "Cover-letter blocks"}),
                 ...blocks.map((b, i) => {
-                  const text = el("textarea", {rows: 2, "aria-label": "Text of this block"});
+                  const text = el("textarea", {rows: 2, "aria-label": "Text of this block", placeholder: "e.g. Why your skills match the role"});
                   text.value = b.text;
                   text.addEventListener("change", () => {
                     if (text.value.trim()) run(() => api.draftBlocks.update(b.id, {text: text.value}));

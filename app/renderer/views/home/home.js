@@ -399,7 +399,9 @@
   async function gapTip(byStage) {
     const active = ["saved", "tailored", "applied", "interview"].flatMap(k => byStage[k]).map(e => e.job).slice(0, 25);
     if (active.length < 2) return null;
-    const results = await Promise.all(active.map(j => api().jobs.analyze(j.id).catch(() => null)));
+    // One round trip for all of them: the batch endpoint answers per job, unknown ids carry an error.
+    const batch = await api().jobs.analyzeBatch(active.map(j => j.id)).catch(() => null);
+    const results = (batch?.results || []).map(r => r.error ? null : r.result);
     const count = new Map();
     for (const r of results) {
       for (const skill of new Set(r?.required?.tech?.missing || [])) count.set(skill, (count.get(skill) || 0) + 1);

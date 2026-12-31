@@ -160,7 +160,9 @@ window.Automations = (() => {
         ? window.SearchChecks.summary(schedule)
         : "Not scheduled. Choose a frequency to check it automatically.";
       const next = scheduled && !schedule?.paused && schedule.next_run_at ? `Next check ${when(schedule.next_run_at)}` : "";
-      status.textContent = [summary, scheduled && schedule.last_run_at ? `Last check ${when(schedule.last_run_at)}` : "", next]
+      // Round 5: the last check found the app offline, so the search is queued and retries soon.
+      const queued = schedule?.offline_queued_at ? "Queued — it will check again as soon as Fistbump can reach the boards" : "";
+      status.textContent = [summary, scheduled && schedule.last_run_at ? `Last check ${when(schedule.last_run_at)}` : "", next, queued]
         .filter(Boolean).join(" · ");
       const frequency = el("select", {"aria-label": `Search frequency for ${entry.name}`},
         FREQUENCIES.map(([value, text]) => el("option", {value, text})));
@@ -287,9 +289,12 @@ window.Automations = (() => {
     const cadenceNote = el("p", {class: "ink-2", hidden: true, role: "status"});
     const cadence = el("section", {class: "paper auto-section", "aria-labelledby": "automations-cadence-h", id: "automations-cadence"},
       el("h2", {id: "automations-cadence-h", text: "Follow-up cadence"}),
-      el("label", {class: "auto-toggle"}, el("span", {text: "Nudge me to follow up"}), cadenceDays, el("span", {text: "days after I apply"})),
-      el("label", {class: "auto-toggle"}, el("span", {text: "In Screening, nudge after"}), screeningDays, el("span", {text: "quiet days (0 is off)"})),
-      el("label", {class: "auto-toggle"}, el("span", {text: "While Interviewing, nudge after"}), interviewingDays, el("span", {text: "quiet days (0 is off)"})),
+      // The three rows share one grid, so the day inputs line up in a single vertical column
+      // whatever the text lengths (or translations); the labels stay clickable via display:contents.
+      el("div", {class: "auto-cadence"},
+        el("label", {class: "auto-toggle auto-cadence-row"}, el("span", {text: "Nudge me to follow up"}), cadenceDays, el("span", {text: "days after I apply"})),
+        el("label", {class: "auto-toggle auto-cadence-row"}, el("span", {text: "In Screening, nudge after"}), screeningDays, el("span", {text: "quiet days (0 is off)"})),
+        el("label", {class: "auto-toggle auto-cadence-row"}, el("span", {text: "While Interviewing, nudge after"}), interviewingDays, el("span", {text: "quiet days (0 is off)"}))),
       el("label", {class: "auto-toggle"}, nudgeBox,
         el("span", {text: "Also send a notification for these nudges"})),
       el("p", {class: "ink-2", text: "Applies to jobs with no next step. Applied defaults to 7 days; notifications also need the follow-up switch below."}),

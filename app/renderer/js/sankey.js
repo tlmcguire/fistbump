@@ -18,7 +18,7 @@
     }
     return node;
   };
-  const money = n => `${n < 0 ? "-" : ""}$${Math.abs(Math.round(n || 0)).toLocaleString()}`;
+  const money = n => window.LocaleFormat.money(n);
   const share = (amount, gross) => `${Math.round((amount / gross) * 100)}% of gross`;
   const ribbon = (sx, sy, tx, ty, h, cls) => {
     const mx = (sx + tx) / 2;

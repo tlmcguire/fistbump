@@ -974,9 +974,10 @@
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Local backup &amp; restore</span>
-                                        <p>Export your resume, jobs, applications, saved searches, profiles, and settings to JSON. Import can restore your master resume, saved searches, profiles, and selected settings.</p>
+                                        <p>Export your resume, jobs, applications, saved searches, profiles, and settings to a JSON file sealed with a passphrase only you know — the file holds no readable words at rest. Restore asks for the passphrase; an older unencrypted backup still restores, with a note that it was not sealed.</p>
                                     </div>
                                     <div class="setting-actions">
+                                        <input type="password" id="backup-pass" autocomplete="off" placeholder="Passphrase (8 or more characters)" aria-label="Backup passphrase" minlength="8">
                                         <button type="button" id="backup-export">Export backup</button>
                                         <button type="button" id="backup-restore">Restore backup</button>
                                         <input type="file" id="backup-file" accept=".json,application/json" hidden>
@@ -1512,12 +1513,14 @@
         <script src="js/tracks.js" defer></script>
         <script src="js/suggestions.js" defer></script>
         <script src="js/posting-input.js" defer></script>
+        <script src="js/locale-format.js" defer></script>
         <script src="views/job-parser/search-profiles.js" defer></script>
         <script src="js/sortable.js" defer></script>
         <script src="views/job-parser/search-shortlist.js" defer></script>
         <script src="views/job-parser/search-checks.js" defer></script>
         <script src="views/job-parser/search-tracks.js" defer></script>
         <script src="views/job-parser/alert-import.js" defer></script>
+        <script src="views/job-parser/link-shapes.js" defer></script>
         <script src="js/home-layout.js" defer></script>
         <script src="views/home/layout-editor.js" defer></script>
         <script src="views/home/home.js" defer></script>

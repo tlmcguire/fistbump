@@ -18,6 +18,14 @@ func scanExperience(row scanner) (models.Experience, error) {
 	}
 	e.DateNA = dateNA != 0
 	e.Skills = decodeList(skills)
+	// description and impact are documents: opened with the sealing key
+	var openErr error
+	if e.Description, openErr = openTextPtr(e.Description); openErr != nil {
+		return e, openErr
+	}
+	if e.Impact, openErr = openTextPtr(e.Impact); openErr != nil {
+		return e, openErr
+	}
 	return e, nil
 }
 
@@ -67,9 +75,17 @@ func (s *Store) CreateExperience(ctx context.Context, e models.Experience) (mode
 				return mapErr(err)
 			}
 		}
+		desc, err := sealTextPtr(e.Description)
+		if err != nil {
+			return err
+		}
+		impact, err := sealTextPtr(e.Impact)
+		if err != nil {
+			return err
+		}
 		res, err := tx.db.ExecContext(ctx, `INSERT INTO experiences (profile_id, company_name, job_title, start_date, end_date,
   date_na, location, description, impact, skills, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			p.ID, e.CompanyName, e.JobTitle, e.StartDate, e.EndDate, boolInt(e.DateNA), e.Location, e.Description, e.Impact,
+			p.ID, e.CompanyName, e.JobTitle, e.StartDate, e.EndDate, boolInt(e.DateNA), e.Location, desc, impact,
 			encodeList(cleanList(e.Skills)), e.SortOrder)
 		if err != nil {
 			return mapErr(err)
@@ -83,9 +99,17 @@ func (s *Store) CreateExperience(ctx context.Context, e models.Experience) (mode
 
 // UpdateExperience replaces every editable field of experience id.
 func (s *Store) UpdateExperience(ctx context.Context, id int64, e models.Experience) (models.Experience, error) {
+	desc, err := sealTextPtr(e.Description)
+	if err != nil {
+		return e, err
+	}
+	impact, err := sealTextPtr(e.Impact)
+	if err != nil {
+		return e, err
+	}
 	res, err := s.db.ExecContext(ctx, `UPDATE experiences SET company_name = ?, job_title = ?, start_date = ?, end_date = ?,
   date_na = ?, location = ?, description = ?, impact = ?, skills = ?, sort_order = ? WHERE id = ?`,
-		e.CompanyName, e.JobTitle, e.StartDate, e.EndDate, boolInt(e.DateNA), e.Location, e.Description, e.Impact,
+		e.CompanyName, e.JobTitle, e.StartDate, e.EndDate, boolInt(e.DateNA), e.Location, desc, impact,
 		encodeList(cleanList(e.Skills)), e.SortOrder, id)
 	if err != nil {
 		return e, mapErr(err)

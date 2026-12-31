@@ -159,7 +159,7 @@ window.Listing = (() => {
     const pct = Math.abs(m.percent);
     const label = m.direction === "above" ? `${pct}% above market` : m.direction === "below" ? `${pct}% below market` : "At market";
     const tone = m.direction === "above" ? "good" : m.direction === "below" ? "bad" : "warn";
-    const money = n => `$${Math.round(Number(n) || 0).toLocaleString("en-US")}`;
+    const money = n => window.LocaleFormat.money(n);
     const tip = `Estimate, not a quote. Posted midpoint ${money(m.mid)} against a market midpoint of ${money(m.market_mid)} for ${m.role || "this role"} in ${m.area}. Source: ${m.source || "bundled pay data"}, data from ${m.updated_at}.`;
     return make("span", {class: `market-chip market-chip-${tone}`, title: tip, "data-direction": m.direction, "data-percent": String(m.percent)},
       make("span", {class: "market-chip-label", text: label}),

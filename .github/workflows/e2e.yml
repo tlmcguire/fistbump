@@ -16,9 +16,17 @@ concurrency:
 
 jobs:
   e2e:
-    runs-on: ubuntu-22.04
-    # The suite takes about 10 minutes on a good runner; a slow one has passed 15.
+    name: E2E (${{ matrix.os }}, shard ${{ matrix.shard }}/4)
+    runs-on: ${{ matrix.os }}
+    # The whole suite takes about 10 minutes on a good runner and has passed 15 on a slow one.
+    # Sharded four ways, each runner takes a quarter of the 98 specs (--shard splits by file),
+    # so the wall clock is the slowest shard, not the whole suite.
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -34,13 +42,48 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Build the Go backend
         run: npm run build:go
-      - name: Run the end-to-end smoke tests
-        run: npm run test:e2e
+      - name: Run this shard of the end-to-end suite
+        run: npx playwright test --shard=${{ matrix.shard }}/4
       - name: Upload the report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.os }}-shard-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # Round 5: the platform-sensitive specs on Windows. The suite runs the renderer in Chromium
+  # against the real Go backend (no Tauri build), and the backend builds anywhere without cgo,
+  # so this costs one Windows runner and catches what Linux cannot: the shell chrome paths
+  # (item 43), desktop feel, context menus and the smoke flow on win32.
+  e2e-windows:
+    name: E2E (windows-latest, platform specs)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+      - name: Build the Go backend
+        run: npm run build:go
+      - name: Run the Windows-sensitive specs
+        run: npx playwright test smoke.spec.js menustrip.spec.js desktop-feel.spec.js context-menu.spec.js
+      - name: Upload the report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-windows
           path: |
             playwright-report/
             test-results/

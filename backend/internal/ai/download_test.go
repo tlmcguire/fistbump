@@ -234,3 +234,25 @@ func TestTotalRAM(t *testing.T) {
 		t.Errorf("TotalRAM = %d, implausibly small", TotalRAM())
 	}
 }
+
+// The in-memory token from PUT /v1/models/token is sent as a bearer header so gated models
+// download, and dropping it stops the header.
+func TestDownloadTokenHeader(t *testing.T) {
+	var gotAuth string
+	srv := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		w.Write(content())
+	})
+	d, _ := newTestDownloads(t, srv)
+	d.SetToken("  hf_test_token  ")
+	runDownload(t, d, testModel(content()))
+	if gotAuth != "Bearer hf_test_token" {
+		t.Errorf("Authorization = %q, want the trimmed bearer token", gotAuth)
+	}
+	gotAuth = ""
+	d.SetToken("")
+	runDownload(t, d, testModel(content()))
+	if gotAuth != "" {
+		t.Errorf("Authorization = %q after clearing, want none", gotAuth)
+	}
+}

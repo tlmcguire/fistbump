@@ -1,7 +1,8 @@
 # Parser golden corpus & fuzz targets
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** Optimizations
-**Status:** Not promoted · **Item number:** unassigned (135+ on promotion)
+**Status:** Not promoted
+**Branch status:** implemented on `feat/round5-planned-features` (uncommitted) — 6 messy fixtures with goldens (corpus_test.go, -update flag) + FuzzParse/FuzzFindSkills; 73k+570k live execs, no crashers. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan

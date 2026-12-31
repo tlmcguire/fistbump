@@ -44,10 +44,10 @@ window.IntelCareer = (() => {
     const {el, card, run, say, data} = ui;
     const c = data.career;
     const field = (label, input) => el("label", {class: "int3-field"}, el("span", {text: label}), input);
-    const company = el("input", {type: "text", id: "int3-career-company", maxlength: 120, autocomplete: "off", value: c.company || data.landing?.company || ""});
-    const title = el("input", {type: "text", id: "int3-career-title", maxlength: 120, autocomplete: "off", value: c.title || data.landing?.title || ""});
+    const company = el("input", {type: "text", id: "int3-career-company", maxlength: 120, autocomplete: "off", placeholder: "e.g. Acme Corp", value: c.company || data.landing?.company || ""});
+    const title = el("input", {type: "text", id: "int3-career-title", maxlength: 120, autocomplete: "off", placeholder: "e.g. Senior Data Analyst", value: c.title || data.landing?.title || ""});
     const since = el("input", {type: "date", id: "int3-career-since", value: c.since || (c.landed ? "" : today())});
-    const amount = el("input", {type: "number", id: "int3-career-pay", min: "0", step: "1000", inputmode: "numeric", value: c.pay || data.landing?.pay || ""});
+    const amount = el("input", {type: "number", id: "int3-career-pay", min: "0", step: "1000", inputmode: "numeric", placeholder: "e.g. 120000", value: c.pay || data.landing?.pay || ""});
     const review = el("input", {type: "date", id: "int3-career-review", value: c.last_review || ""});
     const watch = el("input", {type: "checkbox", id: "int3-career-watch", checked: c.landed ? c.watch : true});
     const pause = el("input", {type: "checkbox", id: "int3-career-pause", checked: true});

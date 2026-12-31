@@ -569,7 +569,7 @@
           let lastSaved = activeDraft?.content || "";
           let mode = "edit";
 
-          const editor = el("textarea", {class: "prep-editor", rows: 14, "aria-label": "Edit interview prep sheet"});
+          const editor = el("textarea", {class: "prep-editor", rows: 14, "aria-label": "Edit interview prep sheet", placeholder: "Questions to answer, salary range, people to follow up with."});
           editor.value = mdContent;
           const preview = el("div", {class: "prep-preview cost-card", hidden: true});
           const versionsBar = el("div", {class: "draft-versions", role: "group", "aria-label": "Saved prep versions"});

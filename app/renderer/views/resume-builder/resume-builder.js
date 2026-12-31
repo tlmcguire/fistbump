@@ -227,38 +227,38 @@
   }
  
   const PROFILE_FIELDS = [
-    {name: "full_name", label: "Full name"},
-    {name: "email", label: "Email", type: "email"},
-    {name: "phone", label: "Phone", type: "tel"},
-    {name: "home_location", label: "Location", placeholder: "e.g. Charleston, SC"},
+    {name: "full_name", label: "Full name", placeholder: "e.g. Ada Okafor"},
+    {name: "email", label: "Email", type: "email", placeholder: "e.g. ada@example.com"},
+    {name: "phone", label: "Phone", type: "tel", placeholder: "e.g. (555) 0142"},
+    {name: "home_location", label: "Location", placeholder: "e.g. City, State"},
     {name: "links", label: "Links", type: "list", wide: true, placeholder: "e.g. github.com/ada, linkedin.com/in/ada", hint: "Separate links with commas."},
-    {name: "target_positions", label: "Target positions", type: "list", placeholder: "e.g. Data Analyst, Business Analyst"},
+    {name: "target_positions", label: "Target positions", type: "list", placeholder: "e.g. Analyst, Engineer"},
     {name: "preferred_mode", label: "Preferred work mode", type: "select",
       options: [["", "No preference"], ["Remote", "Remote"], ["Hybrid", "Hybrid"], ["On-site", "On-site"]]},
-    {name: "summary", label: "Summary", type: "textarea", wide: true, rows: 4},
+    {name: "summary", label: "Summary", type: "textarea", wide: true, rows: 4, placeholder: "e.g. Analyst with five years of SQL and reporting experience"},
     {name: "skills", label: "General skills", type: "list", wide: true, placeholder: "e.g. sql, excel, python", hint: "Separate skills with commas."},
   ];
  
   const EXPERIENCE_FIELDS = [
-    {name: "job_title", label: "Job title", required: true},
-    {name: "company_name", label: "Company", required: true},
+    {name: "job_title", label: "Job title", required: true, placeholder: "e.g. Data Analyst"},
+    {name: "company_name", label: "Company", required: true, placeholder: "e.g. Acme Corp"},
     {name: "date_na", label: "Date range not applicable", type: "checkbox", wide: true, hint: "Check this for projects, volunteer work, or entries where dates do not apply."},
     {name: "start_date", label: "Start", type: "month"},
     {name: "end_date", label: "End", type: "month", current: {label: "I work here now", when: "start_date"}},
-    {name: "location", label: "Location"},
-    {name: "description", label: "Description", type: "textarea", wide: true, rows: 4},
-    {name: "impact", label: "Impact", type: "textarea", wide: true, rows: 3, hint: "Results you can measure, such as time saved or revenue."},
+    {name: "location", label: "Location", placeholder: "e.g. City, State"},
+    {name: "description", label: "Description", type: "textarea", wide: true, rows: 4, placeholder: "e.g. What you built, owned and shipped"},
+    {name: "impact", label: "Impact", type: "textarea", wide: true, rows: 3, placeholder: "e.g. Cut reporting time by 30%", hint: "Results you can measure, such as time saved or revenue."},
     {name: "skills", label: "Skills used", type: "list", wide: true, placeholder: "e.g. sql, tableau"},
   ];
  
   const EDUCATION_FIELDS = [
-    {name: "institution", label: "Institution", required: true},
+    {name: "institution", label: "Institution", required: true, placeholder: "e.g. State University"},
     {name: "degree_level", label: "Degree", placeholder: "e.g. BS"},
     {name: "discipline", label: "Field of study", placeholder: "e.g. Computer Science"},
     {name: "graduation_date", label: "Graduation", type: "month"},
-    {name: "gpa", label: "GPA", type: "number", step: "0.01", min: "0", max: "5"},
-    {name: "honors", label: "Honors"},
-    {name: "details", label: "Details", type: "textarea", wide: true, rows: 3},
+    {name: "gpa", label: "GPA", type: "number", step: "0.01", min: "0", max: "5", placeholder: "e.g. 3.6"},
+    {name: "honors", label: "Honors", placeholder: "e.g. Magna cum laude"},
+    {name: "details", label: "Details", type: "textarea", wide: true, rows: 3, placeholder: "e.g. Activities, thesis, standout coursework"},
   ];
  
   //Profile fields the form does not show; a profile PUT replaces the row, so they are sent back as they are.

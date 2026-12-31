@@ -21,17 +21,54 @@ window.AppLock = (() => {
     return node;
   };
 
+  //The recovery code is handed out once — when the lock is turned on, the password changed, or a
+  //recovery succeeds — and is the only way back in when the password is forgotten.
+  const saveTxt = (name, content) => {
+    const blob = new Blob([content], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = el("a", {href: url, download: name});
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const recoveryPanel = (secret, after) => {
+    const code = el("pre", {class: "lock-recovery-code", id: "lock-recovery-code", text: secret});
+    const copy = el("button", {type: "button", text: "Copy", onclick: async () => {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      try { await navigator.clipboard.writeText(secret); } catch { /* selected by hand instead */ }
+    }});
+    const save = el("button", {type: "button", text: "Save as .txt", onclick: () => saveTxt("fistbump-recovery-code.txt",
+      `FistBump recovery code\n\n${secret}\n\nKeep this file somewhere safe. It is the only way back in if the password is forgotten.\n`)});
+    const done = el("button", {type: "button", class: "primary", text: "I saved it", onclick: after});
+    return el("div", {class: "lock-recovery", role: "status"},
+      el("h2", {text: "Save your recovery code"}),
+      el("p", {text: "This code is the only way back in if you forget the password. It is shown now and never again. Copy it, or save it as a text file, and keep it somewhere safe."}),
+      code, el("div", {class: "lock-actions"}, copy, save, done));
+  };
+
   //The lock screen covers the window and makes everything behind it inert, so keys and screen readers skip it.
   const show = () => {
     if (screen) return;
-    const app = document.querySelector("main, #app") || document.body.firstElementChild;
+    screen = el("div", {id: "lock-screen", role: "dialog", "aria-modal": "true", "aria-label": "FistBump is locked"});
+    document.body.append(screen);
+    for (const child of document.body.children) if (child !== screen && child.tagName !== "SCRIPT") child.inert = true;
+    drawPassword();
+  };
+
+  const drawPassword = () => {
     const input = el("input", {type: "password", id: "lock-password", autocomplete: "current-password", "aria-label": "Password", required: true});
     const say = el("p", {class: "lock-say", role: "alert"});
     const go = el("button", {type: "submit", class: "primary", text: "Unlock"});
+    const forgot = el("button", {type: "button", class: "link-button", text: "Forgot password?", onclick: drawRecover});
     const form = el("form", {class: "lock-card"},
       el("h1", {text: "FistBump is locked"}),
       el("p", {class: "lock-hint", text: "Enter your password to open your jobs, resumes and notes."}),
-      input, say, go);
+      input, say, go, forgot);
     form.addEventListener("submit", async event => {
       event.preventDefault();
       go.disabled = true;
@@ -45,10 +82,38 @@ window.AppLock = (() => {
         go.disabled = false;
       }
     });
-    screen = el("div", {id: "lock-screen", role: "dialog", "aria-modal": "true", "aria-label": "FistBump is locked"}, form);
-    document.body.append(screen);
-    for (const child of document.body.children) if (child !== screen && child.tagName !== "SCRIPT") child.inert = true;
+    screen.replaceChildren(form);
     input.focus();
+  };
+
+  //The lock screen's other way in: the recovery code you saved, then a new password. The code
+  //rotates on success, so the panel afterwards shows the new one exactly once.
+  const drawRecover = () => {
+    const secret = el("input", {type: "text", id: "lock-secret", autocomplete: "off", spellcheck: false, "aria-label": "Recovery code", required: true});
+    const pw = el("input", {type: "password", id: "lock-recover-new", autocomplete: "new-password", minlength: "6", maxlength: "200", "aria-label": "New password", required: true});
+    const again = el("input", {type: "password", id: "lock-recover-again", autocomplete: "new-password", minlength: "6", maxlength: "200", "aria-label": "Repeat new password", required: true});
+    const say = el("p", {class: "lock-say", role: "alert"});
+    const go = el("button", {type: "submit", class: "primary", text: "Recover and unlock"});
+    const back = el("button", {type: "button", class: "link-button", text: "Back to password", onclick: drawPassword});
+    const form = el("form", {class: "lock-card"},
+      el("h1", {text: "Recover your lock"}),
+      el("p", {class: "lock-hint", text: "Enter the recovery code you saved, then choose a new password."}),
+      secret, pw, again, say, go, back);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      say.textContent = "";
+      if (pw.value !== again.value) { say.textContent = "The two passwords do not match."; return; }
+      go.disabled = true;
+      try {
+        const res = await api().lock.recover(secret.value.trim(), pw.value);
+        screen.replaceChildren(recoveryPanel(res.recovery || "", () => location.reload()));
+      } catch (error) {
+        say.textContent = error.message || "Could not recover.";
+        go.disabled = false;
+      }
+    });
+    screen.replaceChildren(form);
+    secret.focus();
   };
 
   const lockNow = async () => {
@@ -84,15 +149,20 @@ window.AppLock = (() => {
         const set = el("button", {type: "button", class: "primary", text: "Turn on app lock", onclick: async () => {
           if (pw.input.value !== again.input.value) return say("The two passwords do not match.", true);
           try {
-            state = await api().lock.enable(pw.input.value);
-            say("App lock is on. It locks every time FistBump opens. There is no way to recover a forgotten password.");
+            const res = await api().lock.enable(pw.input.value);
+            state = res;
+            say("App lock is on. It locks every time FistBump opens.");
             draw();
+            if (res.recovery) {
+              const panel = recoveryPanel(res.recovery, () => panel.remove());
+              host.prepend(panel);
+            }
           } catch (error) { say(error.message, true); }
         }});
         host.replaceChildren(
           el("div", {class: "setting"}, el("div", {class: "setting-text"},
             el("span", {class: "setting-label", text: "Password protection"}),
-            el("p", {text: "Ask for a password when FistBump opens. It keeps other people at your computer out of the app; it does not encrypt your data file. Choose one you will remember: it cannot be recovered."}))),
+            el("p", {text: "Ask for a password when FistBump opens — a privacy gate, not a vault: the data file stays unencrypted. Your saved recovery code is the only way back in if you forget the password."}))),
           el("div", {class: "lock-fields"}, pw.row, again.row, set), status);
         return;
       }
@@ -107,8 +177,15 @@ window.AppLock = (() => {
         catch (error) { say(error.message, true); }
       });
       const change = el("button", {type: "button", text: "Change password", onclick: async () => {
-        try { await api().lock.change(cur.input.value, next.input.value); cur.input.value = next.input.value = ""; say("Password changed."); }
-        catch (error) { say(error.message, true); }
+        try {
+          const res = await api().lock.change(cur.input.value, next.input.value);
+          cur.input.value = next.input.value = "";
+          say("Password changed. The old recovery code no longer works.");
+          if (res.recovery) {
+            const panel = recoveryPanel(res.recovery, () => panel.remove());
+            host.prepend(panel);
+          }
+        } catch (error) { say(error.message, true); }
       }});
       //Turning the lock off has its own field, so it is clear the password is asked for again.
       const off = field("Enter your password again", "lock-off", "current-password");

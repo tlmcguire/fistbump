@@ -1,0 +1,6 @@
+Data Engineer (m/f/d)
+Kubernetes platform team at Beta Cloud — remote
+Requirements:
+- SQL, Python
+- “ownership” of pipelines
+- care with invisible characters

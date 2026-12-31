@@ -1,0 +1,14 @@
+{
+  "inferred": {
+    "company_name": "Acme Robotics",
+    "position_title": "Data Engineer",
+    "location": "",
+    "work_mode": ""
+  },
+  "req_tech_skills": [
+    "terraform"
+  ],
+  "requirements": [
+    "Terraform"
+  ]
+}

@@ -890,7 +890,7 @@ window.I18n.add("ja", {
   "education": "学歴",
   "to": "〜",
   "Present": "現在",
-  "e.g. Charleston, SC": "例：Charleston, SC",
+  "e.g. City, State": "例：都市、都道府県",
   "e.g. github.com/ada, linkedin.com/in/ada": "例：github.com/ada、linkedin.com/in/ada",
   "e.g. Data Analyst, Business Analyst": "例：データアナリスト、ビジネスアナリスト",
   "e.g. sql, excel, python": "例：sql、excel、python",

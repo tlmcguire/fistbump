@@ -1,7 +1,8 @@
 # CSS split & dead-rule audit
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** Optimizations
-**Status:** Not promoted · **Item number:** unassigned (135+ on promotion)
+**Status:** Not promoted
+**Branch status:** implemented on `feat/round5-planned-features` (uncommitted) — scripts/css-audit.js (canary-verified detector, prefix heuristic, --prune); pruned 17 dead rules (3 KB), re-audit 0 dead; split not needed — audit shows no dead weight. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan

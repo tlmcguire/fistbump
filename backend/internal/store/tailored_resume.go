@@ -14,13 +14,31 @@ const tailoredCols = `id, job_id, revision_id, base_resume_id, content, COALESCE
 func scanTailored(row scanner) (models.TailoredResume, error) {
 	var t models.TailoredResume
 	err := row.Scan(&t.ID, &t.JobID, &t.RevisionID, &t.BaseResumeID, &t.Content, &t.BaseContent, &t.CreatedAt)
-	return t, mapErr(err)
+	if err != nil {
+		return t, mapErr(err)
+	}
+	// both texts are documents: opened with the sealing key
+	if t.Content, err = openText(t.Content); err != nil {
+		return t, err
+	}
+	if t.BaseContent, err = openText(t.BaseContent); err != nil {
+		return t, err
+	}
+	return t, nil
 }
 
 // CreateTailored saves a tailored resume. ErrConflict means a referenced job, revision or resume is missing.
 func (s *Store) CreateTailored(ctx context.Context, t models.TailoredResume) (models.TailoredResume, error) {
+	content, err := sealText(t.Content)
+	if err != nil {
+		return models.TailoredResume{}, err
+	}
+	base, err := sealText(t.BaseContent)
+	if err != nil {
+		return models.TailoredResume{}, err
+	}
 	res, err := s.db.ExecContext(ctx, `INSERT INTO tailored_resumes (job_id, revision_id, base_resume_id, content, base_content, created_at)
-  VALUES (?, ?, ?, ?, ?, ?)`, t.JobID, t.RevisionID, t.BaseResumeID, t.Content, t.BaseContent, now())
+  VALUES (?, ?, ?, ?, ?, ?)`, t.JobID, t.RevisionID, t.BaseResumeID, content, base, now())
 	if err != nil {
 		return models.TailoredResume{}, mapErr(err)
 	}
@@ -36,7 +54,11 @@ func (s *Store) GetTailored(ctx context.Context, id int64) (models.TailoredResum
 // UpdateTailoredContent replaces a tailored resume's text with the user's own edit. The base text
 // stays as it was, so the changes view still compares against the resume it started from.
 func (s *Store) UpdateTailoredContent(ctx context.Context, id int64, content string) (models.TailoredResume, error) {
-	res, err := s.db.ExecContext(ctx, `UPDATE tailored_resumes SET content = ? WHERE id = ?`, content, id)
+	sealed, err := sealText(content)
+	if err != nil {
+		return models.TailoredResume{}, err
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE tailored_resumes SET content = ? WHERE id = ?`, sealed, id)
 	if err != nil {
 		return models.TailoredResume{}, mapErr(err)
 	}
@@ -105,19 +127,14 @@ func (s *Store) LibraryTailored(ctx context.Context, search string, trackID int6
   LEFT JOIN applications a ON a.job_id = j.id
   LEFT JOIN resumes br ON br.id = t.base_resume_id
   WHERE (? = 0 OR COALESCE(br.track_id, 1) = ?)`
-	args := []any{trackID, trackID}
-	if search = strings.TrimSpace(search); search != "" {
-		query += ` AND (j.position_title LIKE ? ESCAPE '\' OR j.company_name LIKE ? ESCAPE '\' OR t.content LIKE ? ESCAPE '\')`
-		p := likePattern(search)
-		args = append(args, p, p, p)
-	}
 	query += ` ORDER BY t.id DESC LIMIT 500`
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	rows, err := s.db.QueryContext(ctx, query, trackID, trackID)
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	defer rows.Close()
 	out := []models.TailoredEntry{}
+	needle := strings.ToLower(strings.TrimSpace(search))
 	for rows.Next() {
 		var e models.TailoredEntry
 		var content string
@@ -126,14 +143,23 @@ func (s *Store) LibraryTailored(ctx context.Context, search string, trackID int6
 		if err := rows.Scan(&e.ID, &e.JobID, &e.PositionTitle, &e.CompanyName, &e.CreatedAt, &content, &appID, &status, &e.Trashed, &e.Archived); err != nil {
 			return nil, mapErr(err)
 		}
+		opened, err := openText(content)
+		if err != nil {
+			return nil, err
+		}
+		if needle != "" && !(strings.Contains(strings.ToLower(e.PositionTitle), needle) ||
+			strings.Contains(strings.ToLower(e.CompanyName), needle) ||
+			strings.Contains(strings.ToLower(opened), needle)) {
+			continue
+		}
 		if appID.Valid {
 			e.ApplicationID = &appID.Int64
 		}
 		if status.Valid {
 			e.Status = &status.String
 		}
-		e.Words = len(strings.Fields(content))
-		e.Excerpt = excerptOf(content)
+		e.Words = len(strings.Fields(opened))
+		e.Excerpt = excerptOf(opened)
 		out = append(out, e)
 	}
 	return out, mapErr(rows.Err())

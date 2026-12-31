@@ -149,7 +149,9 @@ test('Open a link page is removed and combined with the search bar', () => {
   const jp = read('views/job-parser/job-parser.js');
   assert.ok(!jp.includes('tab-link'), 'job-parser.js should not reference tab-link');
   assert.ok(jp.includes('looksLikeJobLink'), 'job-parser.js should detect pasted job links in search');
-  assert.ok(jp.includes('jobs.lever.co') && jp.includes('jobs.ashbyhq.com'), 'job-parser.js should recognize Lever and Ashby links');
+  // The link recognition lives in link-shapes.js (round 5 module diet); the view destructures it.
+  const ls = read('views/job-parser/link-shapes.js');
+  assert.ok(ls.includes('jobs.lever.co') && ls.includes('jobs.ashbyhq.com'), 'link-shapes.js should recognize Lever and Ashby links');
   assert.ok(html.includes('id="pin-search"'), 'index.html should include Pin search button');
   assert.ok(html.includes('id="watchlist-input"'), 'index.html should include Company Watchlist input');
 });
@@ -318,7 +320,9 @@ test('Skills & benefits colors, ATS result toggle, and external listing submissi
 
   const jp = read('views/job-parser/job-parser.js');
   assert.ok(jp.includes('source: true') && jp.includes('show.source ? sourceLabel(result)'), 'job-parser.js should toggle ATS source display under search results');
-  assert.ok(jp.includes('openPasteWithLink') && jp.includes('linkedin.com') && jp.includes('isDirectATSLink'), 'job-parser.js should route LinkedIn/external links to paste with URL prefilled');
+  assert.ok(jp.includes('openPasteWithLink') && jp.includes('isDirectATSLink'), 'job-parser.js should route external links to paste with URL prefilled');
+  // The known-board names moved to link-shapes.js (round 5 module diet).
+  assert.ok(read('views/job-parser/link-shapes.js').includes('linkedin.com'), 'link-shapes.js should name LinkedIn among the known boards');
 
   const jobPage = read('views/job/job.js');
   assert.ok(jobPage.includes('BENEFITS') && jobPage.includes('decent: "warn"'), 'job.js should display color-coded benefits and yellow warn tags');

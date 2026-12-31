@@ -14,6 +14,7 @@ window.Settings = {
 
     const clipperCode = $("job-clipper-code");
     clipperCode.value = "javascript:(()=>{const u=new URL(location.href);if(!/^https?:$/.test(u.protocol))return;u.hash='';location.href='fistbump://open?url='+encodeURIComponent(u.href);})()";
+    clipperCode.title = clipperCode.value; //the field is one narrow line; the hover says the whole address
     $("job-clipper-copy").addEventListener("click", async () => {
       const status = $("job-clipper-status");
       try {
@@ -1419,7 +1420,22 @@ window.Settings = {
     });
 
     // ---------- Local JSON backup & restore ----------
+    //The backup file is sealed the way Intel's is: PBKDF2-SHA-256 over the chosen passphrase,
+    //AES-256-GCM over the bundle, so the file holds no readable words at rest. A lost passphrase
+    //is gone; an older unencrypted backup still restores, with a note saying so.
+    const BACKUP_ROUNDS = 600_000;
+    const toB64 = bytes => { const v = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); let s = ""; for (const x of v) s += String.fromCharCode(x); return btoa(s); };
+    const fromB64 = s => { const bin = atob(s); const v = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) v[i] = bin.charCodeAt(i); return v; };
+    const backupKey = (pass, salt) => crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"])
+      .then(base => crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: BACKUP_ROUNDS, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]));
+
     $("backup-export")?.addEventListener("click", async () => {
+      const pass = $("backup-pass") ? $("backup-pass").value : "";
+      if (pass.length < 8) {
+        storageStatus("Choose a backup passphrase of at least 8 characters first.");
+        $("backup-pass")?.focus();
+        return;
+      }
       storageStatus("Creating local backup\u2026");
       try {
         const fb = window.FistBumpAPI;
@@ -1443,15 +1459,23 @@ window.Settings = {
           search_profiles: searchProfiles,
           settings,
         };
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await backupKey(pass, salt);
+        const sealed = await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(bundle)));
         const stamp = new Date().toISOString().slice(0, 10);
-        const blob = new Blob([JSON.stringify(bundle, null, 2)], {type: "application/json;charset=utf-8"});
+        const blob = new Blob([JSON.stringify({
+          schema: "fistbump-backup-v2",
+          kdf: {name: "PBKDF2", hash: "SHA-256", rounds: BACKUP_ROUNDS},
+          salt: toB64(salt), iv: toB64(iv), data: toB64(sealed),
+        }, null, 2)], {type: "application/json;charset=utf-8"});
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
         a.download = `Fistbump-Backup-${stamp}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        storageStatus(`Backup exported (${jobs.length} jobs, ${apps.length} applications).`);
+        storageStatus(`Encrypted backup exported (${jobs.length} jobs, ${apps.length} applications).`);
       } catch (err) {
         storageStatus(err.message);
       }
@@ -1465,7 +1489,16 @@ window.Settings = {
       storageStatus("Restoring backup\u2026");
       try {
         const text = await file.text();
-        const data = JSON.parse(text);
+        let data = JSON.parse(text);
+        let legacy = false;
+        if (data && data.schema === "fistbump-backup-v2") {
+          const pass = $("backup-pass") ? $("backup-pass").value : "";
+          if (!pass) throw new Error("Enter the backup passphrase first.");
+          const key = await backupKey(pass, fromB64(data.salt));
+          const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(data.iv)}, key, fromB64(data.data))
+            .catch(() => { throw new Error("That is not a backup, or the passphrase is wrong."); });
+          data = JSON.parse(new TextDecoder().decode(plain));
+        }
         if (!data || data.schema !== "fistbump-backup-v1") {
           throw new Error("That file is not a valid Fistbump backup.");
         }
@@ -1510,7 +1543,9 @@ window.Settings = {
         showWatchlist();
         showAliases();
         window.dispatchEvent(new CustomEvent("fistbump:storage-cleaned", {detail: {clearListing: false, invalidateMatches: true}}));
-        storageStatus("Backup restored (resume profile, custom sections, watchlist, saved searches, and search profiles).");
+        storageStatus(legacy
+          ? "Backup restored (resume profile, custom sections, watchlist, saved searches, and search profiles). This file was not sealed — an older, unencrypted format."
+          : "Backup restored (resume profile, custom sections, watchlist, saved searches, and search profiles).");
       } catch (err) {
         storageStatus(err.message || "Could not restore backup.");
       }

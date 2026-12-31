@@ -131,7 +131,6 @@ input:not([type="checkbox"]):not(.switch):focus-visible, select:focus-visible, t
 .tailor-card:hover, .settings-card:hover { border-color: var(--line-strong); }
 .tailor-card { padding: 16px 18px; }
 .tailor-card.current { background: var(--panel-hover); box-shadow: var(--lit), var(--lift-2); }
-.decide-bar { bottom: 14px; margin: 4px 0 14px; padding: 12px 18px; border-radius: var(--radius-note); box-shadow: var(--lit), var(--lift-2); }
 .tracker-table-wrap { padding: 2px 6px 6px; }
 .tracker-table thead th { background: var(--panel); }
 .writing { padding: 16px 18px; }

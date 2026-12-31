@@ -33,7 +33,7 @@ window.AgentSettings = {
           const action = row.action.replace(" /v1/agent/", " ").replace("{id}", row.target_id ? `#${row.target_id}` : "").replaceAll("/", " · ");
           return el("li", {class: "approval-row"}, el("div", {}, el("strong", {text: row.connection_name}),
             el("p", {text: action})), el("div", {}, el("strong", {text: row.outcome}),
-            el("p", {text: new Date(row.occurred_at).toLocaleString()})));
+            el("p", {text: new Date(row.occurred_at).toLocaleString(window.I18n?.locale?.() || undefined)})));
         }));
       } catch (error) {
         status.textContent = error.message;

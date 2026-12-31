@@ -87,6 +87,25 @@ window.Intelligence = (() => {
         say(error.message);
       }
     };
+    // "I have this" — the resume is what counts as "have" everywhere else, so the skill goes there.
+    const claimSkill = async name => {
+      const current = await api().request(() => window.api.resume.get());
+      const profile = current?.profile || {};
+      const skills = [...(profile.skills || [])];
+      if (!skills.some(s => String(s).trim().toLowerCase() === name.toLowerCase())) skills.push(name);
+      await api().request(() => window.api.resume.putProfile({...profile, skills}));
+    };
+    // Undo a claim: back to where it was — off the profile's skills, or untracked and red again.
+    const unclaimSkill = async name => {
+      const current = await api().request(() => window.api.resume.get());
+      const profile = current?.profile || {};
+      const skills = (profile.skills || []).filter(s => String(s).trim().toLowerCase() !== name.toLowerCase());
+      await api().request(() => window.api.resume.putProfile({...profile, skills}));
+    };
+    const untrackSkill = async name => {
+      const tracked = (data?.tracked || []).find(t => String(t.name).trim().toLowerCase() === name.toLowerCase());
+      if (tracked) await api().request(() => window.api.intelligence.deleteSkill(tracked.id));
+    };
     const card = (title, hint, ...body) => el("section", {class: "paper int3-card"},
       el("header", {class: "int3-card-head"}, el("h2", {text: title}), hint ? el("p", {class: "ink-2", text: hint}) : null), ...body);
     const empty = text => el("p", {class: "ink-2 int3-empty", text});
@@ -135,13 +154,24 @@ window.Intelligence = (() => {
         points.map((p, i) => i % 3 === 0 ? svg("text", {class: "int3-axis", x: x(i), y: H - 6, "text-anchor": "middle"}, shortDay(p.start)) : null));
     };
 
+    // Round 5: red gap chips are clickable. The chip opens a two-choice menu — "I have this" puts
+    // the skill on the resume (what counts as "have"), "I am working on this" tracks it as Learning.
+    const tagMenu = row => {
+      const menu = el("span", {class: "int3-tag-menu", role: "menu", hidden: true},
+        row.menu.map(item => el("button", {type: "button", class: "btn int3-tag-choice", role: "menuitem", title: item.title || item.label,
+          onclick: async () => { menu.hidden = true; await run(item.call); }}, item.label)));
+      const chip = el("button", {type: "button", class: `int3-tag ${row.tone || ""}`.trim(), "aria-haspopup": "menu", "aria-expanded": "false",
+        "aria-label": row.menuLabel || row.tag,
+        onclick: () => { menu.hidden = !menu.hidden; chip.setAttribute("aria-expanded", String(!menu.hidden)); }}, row.tag);
+      return el("span", {class: "int3-tag-cell"}, chip, menu);
+    };
     const bars = (rows, {fill: fillClass = "", total = 0} = {}) => {
       const max = Math.max(1, ...rows.map(r => r.value));
       return el("ul", {class: "int3-bars"}, rows.map(row => el("li", {class: `int3-bar-row ${row.tone || ""}`.trim()},
         el("span", {class: "int3-bar-label", title: row.label}, row.label),
         el("span", {class: "int3-bar-track"}, sized(el("span", {class: `int3-bar-fill ${fillClass}`.trim()}), "width", `${Math.max(3, (row.value / max) * 100)}%`)),
         el("span", {class: "int3-bar-num num"}, row.display ?? String(row.value)),
-        row.tag ? el("span", {class: `int3-tag ${row.tone || ""}`.trim(), text: row.tag}) : null)));
+        row.tag ? (row.menu ? tagMenu(row) : el("span", {class: `int3-tag ${row.tone || ""}`.trim(), text: row.tag})) : null)));
     };
 
     // ---------- Overview ----------
@@ -196,18 +226,32 @@ window.Intelligence = (() => {
       const s = data.stats;
       const funnelRows = s.funnel.map((f, i) => ({label: f.label, value: f.count,
         display: i && s.funnel[i - 1].count ? `${f.count} · ${percent(f.count / s.funnel[i - 1].count)}` : String(f.count)}));
-      const skillRows = s.skills.map(k => ({label: k.name, value: k.jobs, display: `${k.jobs} ${k.jobs === 1 ? "job" : "jobs"}`,
-        tone: k.have ? "have" : k.learning ? "learning" : "gap", tag: k.have ? "You have it" : k.learning ? STATUS_LABEL[k.learning] : "Gap"}));
+      const skillRows = s.skills.map(k => {
+        // Every chip opens a menu: resolve a red gap, or undo a claim back to where it was.
+        const menu = k.have ? [{label: "Remove from resume", title: "Takes the skill off your resume, back to a gap", call: () => unclaimSkill(k.name)}]
+          : k.learning ? [{label: "Undo", title: "Stops tracking it, back to a gap", call: () => untrackSkill(k.name)}]
+          : [{label: "I have this", title: "Adds it to your resume, so matches count it", call: () => claimSkill(k.name)},
+             {label: "I am working on this", title: "Tracks it as Learning under Skills", call: () => window.api.intelligence.putSkill({name: k.name, status: "learning"})}];
+        return {label: k.name, value: k.jobs, display: `${k.jobs} ${k.jobs === 1 ? "job" : "jobs"}`,
+          tone: k.have ? "have" : k.learning ? "learning" : "gap", tag: k.have ? "You have it" : k.learning ? STATUS_LABEL[k.learning] : "Gap",
+          menuLabel: k.have || k.learning ? `Change the status of ${k.name}` : `Resolve the gap for ${k.name}`, menu};
+      });
       const modeTotal = s.work_modes.reduce((n, m) => n + m.count, 0);
       const checks = s.schedules
         ? `${s.schedules} scheduled ${s.schedules === 1 ? "search" : "searches"} · ${s.checks} ${s.checks === 1 ? "check" : "checks"} run · ${s.check_finds} new ${s.check_finds === 1 ? "posting" : "postings"} found`
         : "No scheduled searches yet.";
       const d = data.digest, h = data.health;
+      const digestStats = [];
       const digest = d.new_jobs || d.applied || d.wins ? card("This week", `Since ${shortDay(d.since)}`,
         el("div", {class: "int3-digest", id: "int3-digest"},
-          [[d.new_jobs, "new jobs"], [d.new_likely, "look like your type"], [d.applied, "applied"], [d.wins, "wins logged"]].map(([n, label]) =>
-            el("div", {}, el("b", {class: "num", text: String(n)}), el("span", {class: "ink-2", text: label})))),
+          [[d.new_jobs, "new job", "new jobs"], [d.new_likely, "looks like your type", "look like your type"], [d.applied, "applied", "applied"], [d.wins, "win logged", "wins logged"]].map(([n, one, many], i) => {
+            const b = el("b", {class: "num", text: String(n)});
+            digestStats.push([b, n, `int3-digest:${i}`]);
+            return el("div", {}, b, el("span", {class: "ink-2", text: n === 1 ? one : many}));
+          })),
         d.top_job_id ? el("button", {type: "button", class: "btn", onclick: () => window.JobPage?.open(d.top_job_id)}, `Best new one: ${d.top_title} at ${d.top_company} (${d.top_score})`) : null) : null;
+      //the four counts rise to their value once; a later redraw stays still unless a count moved
+      for (const [b, n, key] of digestStats) window.UI?.stat?.(b, n, key);
       const trend = s.pay_trend.filter(p => p.median > 0);
       const healthRows = rows => rows.filter(r => r.applied).map(r => ({label: r.name, value: Math.round(r.rate * 100), display: `${r.replied} of ${r.applied} · ${percent(r.rate)}`}));
       const sourceRows = healthRows(h.sources), familyRows = healthRows(h.families);

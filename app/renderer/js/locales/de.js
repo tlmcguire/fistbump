@@ -660,7 +660,7 @@ window.I18n.add("de", {
   "education": "Ausbildung",
   "to": "bis",
   "Present": "heute",
-  "e.g. Charleston, SC": "z. B. Charleston, SC",
+  "e.g. City, State": "z. B. Stadt, Bundesland",
   "e.g. github.com/ada, linkedin.com/in/ada": "z. B. github.com/ada, linkedin.com/in/ada",
   "e.g. Data Analyst, Business Analyst": "z. B. Datenanalyst, Business-Analyst",
   "e.g. sql, excel, python": "z. B. SQL, Excel, Python",

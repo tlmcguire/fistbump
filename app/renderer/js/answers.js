@@ -14,7 +14,7 @@ window.Answers = (() => {
     return node;
   };
   const splitTags = text => text.split(",").map(t => t.trim()).filter(Boolean);
-  const when = iso => { try { return new Date(iso).toLocaleDateString(undefined, {dateStyle: "medium"}); } catch { return ""; } };
+  const when = iso => { try { return new Date(iso).toLocaleDateString(window.I18n?.locale?.() || undefined, {dateStyle: "medium"}); } catch { return ""; } };
 
   const mount = host => {
     const status = el("p", {class: "setting-status", role: "status"});

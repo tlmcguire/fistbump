@@ -137,14 +137,14 @@ window.FistBumpAPI = {
   ]);
 
   //handles job management in phase 4
-  window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "disable"]);
+  window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "recover", "disable"]);
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
   //item 88: find which ATS a company uses; it only reads, the person confirms before anything is added
   window.FistBumpAPI.discoverBoard = body => window.FistBumpAPI.request(() => window.api.connectors.discover(body));
   //item 69: the log of requests that left this computer
   window.FistBumpAPI.outbound = wrap("outbound", ["list", "clear"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
-  window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
+  window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeBatch", "analyzeText",
     "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare", "moreLike"]);
 
   window.FistBumpAPI.confirmJobDeletion = async ids => {
@@ -177,6 +177,10 @@ window.FistBumpAPI = {
   window.FistBumpAPI.sheets = wrap("sheets", ["import"]);
   window.FistBumpAPI.interviews = wrap("interviews", ["create", "list", "next"]);
   window.FistBumpAPI.optimizer = wrap("optimizer", ["suggest"]);
+  // Round 5: instant search over the person's own saved jobs and applications (local FTS5).
+  // Deliberately its own name: FistBumpAPI.search is the semantic board search (the opt-in
+  // downloaded model), and a wrap namespace under that name broke Find and the Home prewarm.
+  window.FistBumpAPI.localSearch = (q, limit) => window.FistBumpAPI.request(() => window.api.search.local(q, limit));
   window.FistBumpAPI.demo = wrap("demo", ["seed", "clear"]);
   window.FistBumpAPI.batchQueue = wrap("batchQueue", ["create", "list", "decide"]);
   window.FistBumpAPI.backup = wrap("backup", ["sync"]);
@@ -201,7 +205,7 @@ window.FistBumpAPI = {
 
   //phase 7: the application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "goal", "create", "get", "update", "delete",
-    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "exportKit", "events", "journey", "importCSV", "emailSuggestion", "emailStage"]);
+    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "exportKit", "prep", "events", "journey", "importCSV", "emailSuggestion", "emailStage"]);
   //moving an application to Applied or Offered is a milestone; a cue plays if sound cues are on
   for (const name of ["create", "update"]) {
     const plain = window.FistBumpAPI.applications[name];

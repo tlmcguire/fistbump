@@ -41,7 +41,14 @@
 
       const prefs = Object.assign({stage: "all", remote: false, pay: false, fit: false, rule: false, view: "list"}, readPrefs());
       let query = "";
+      // Round 5: full-text instant search over everything this computer holds (local FTS5,
+      // GET /v1/search/local). While it has text, the list shows matches instead of the groups.
+      let searchQ = "";
+      let searchResults = null; // {jobs, applications} in search mode; null shows the normal list
+      let searchTimer = 0;
+      let searchSeq = 0;
       let page = 0;
+      let drawn = false; //the first paint of the list arrives in order; later redraws do not replay it
       let entries = [];      //[{job, app, stage, pending, closed, fit}]
       const picked = new Set();
       let seq = 0;
@@ -179,9 +186,13 @@
         }, s.label, window.UI.stat(el("span", {class: "num", text: String(counts[s.key])}), counts[s.key], `jobs:tab:${s.key}`, "", true))));
         const quick = (key, label) => el("button", {type: "button", class: "jl3-quick", "aria-pressed": String(prefs[key]),
           onclick: () => { prefs[key] = !prefs[key]; page = 0; picked.clear(); writePrefs(prefs); draw(); }}, label);
-        const filter = el("input", {type: "search", class: "jl3-filter", placeholder: "Filter by company or title", "aria-label": "Filter by company or title", value: query});
+        // Round 5: the two search bars merged into one. The text filters the list by company or
+        // title right away and, debounced, drives the full-text search over every posting and
+        // application saved on this computer. A stale full-text answer is dropped by its sequence.
+        const filter = el("input", {type: "search", class: "jl3-filter", placeholder: "Filter by company, title, or full text", "aria-label": "Filter by company, title, or full text across your postings and applications", value: query});
         filter.addEventListener("input", () => {
           query = filter.value;
+          searchQ = filter.value;
           page = 0;
           picked.clear();
           const at = filter.selectionStart;
@@ -189,10 +200,46 @@
           const again = scroll.querySelector(".jl3-filter");
           again.focus();
           again.setSelectionRange(at, at);
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(async () => {
+            const mine = ++searchSeq;
+            const q = searchQ.trim();
+            if (!q) {
+              searchResults = null;
+              draw();
+              return;
+            }
+            const out = await api().localSearch(q).catch(() => null);
+            if (mine !== searchSeq) return;
+            searchResults = out ? {jobs: out.jobs || [], applications: out.applications || []} : {jobs: [], applications: []};
+            draw();
+            const kept = scroll.querySelector(".jl3-filter");
+            if (kept) {
+              kept.focus();
+              kept.setSelectionRange(at, at);
+            }
+          }, 200);
         });
 
         const groups = [];
-        if (!entries.length) {
+        if (searchResults) {
+          const hit = (title, company, meta, open) => el("div", {class: "jl3-hit"},
+            el("button", {type: "button", class: "jl3-hit-open", onclick: open, "aria-label": `${title} at ${company}`},
+              el("b", {text: title || "(untitled)"}), " · ", el("span", {class: "ink-2", text: company || ""}),
+              meta ? el("span", {class: "ink-2 jl3-hit-meta", text: meta}) : null));
+          const jobRows = searchResults.jobs.map(h => hit(h.position_title, h.company_name,
+            (h.created_at || "").slice(0, 10) ? shortDate(h.created_at.slice(0, 10)) : "", () => window.JobPage.open(h.job_id)));
+          const appRows = searchResults.applications.map(h => hit(h.position_title, h.company_name,
+            [h.status, (h.date_applied || "").slice(0, 10) ? shortDate(h.date_applied.slice(0, 10)) : ""].filter(Boolean).join(" · "),
+            () => window.JobPage.open(h.job_id)));
+          const total = jobRows.length + appRows.length;
+          groups.push(el("p", {class: "jl3-sum"},
+            el("b", {text: total ? `${total} match${total === 1 ? "" : "es"}` : "No matches"}),
+            ` for “${searchQ.trim()}” across your postings and applications`));
+          if (jobRows.length) groups.push(el("div", {class: "jl3-group"}, el("div", {class: "jl3-group-head"}, el("h2", {text: "Jobs"})), jobRows));
+          if (appRows.length) groups.push(el("div", {class: "jl3-group"}, el("div", {class: "jl3-group-head"}, el("h2", {text: "Applications"})), appRows));
+          if (!total) groups.push(el("p", {class: "jl3-none ink-2", text: "Nothing in your postings or applications matches. Try a shorter phrase."}));
+        } else if (!entries.length) {
           groups.push(el("div", {class: "jl3-empty"},
             window.UI.pico("33-empty-tracker.png", "jl3-empty-pico"),
             el("b", {text: "No jobs yet"}),
@@ -241,6 +288,11 @@
             el("div", {class: "jl3-foot ruled-top"},
               el("span", {class: "ink-2", text: "Archived jobs, the Trash and jobs that did not move forward are under Closed."}),
               el("span", {}, el("a", {href: "#/tracker", class: "link-solo", text: "Tracker table, export and offer comparison"}))))));
+        //First paint: the groups and their rows arrive in order, the way the other lists do.
+        if (!drawn) {
+          drawn = true;
+          for (const g of scroll.querySelectorAll(".jl3-group")) window.UI?.stagger?.(g, 18, 10);
+        }
       }
 
       // ---------- Board: one column per stage, moved with buttons, never by dragging ----------
@@ -269,7 +321,7 @@
         return el("article", {class: "jl3-card", "data-job": job.id, "data-url": job.apply_url || job.listing_url || ""},
           el("button", {type: "button", class: "jl3-card-open", onclick: () => window.JobPage.open(job.id), "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
-            el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
+            el("span", {class: "jl3-main"}, el("b", {translate: "no", title: job.position_title || "Untitled job", text: job.position_title || "Untitled job"}),
               window.CompanyDrawer?.companyName(job.company_name, {class: "ink-2"}) || el("span", {class: "ink-2", translate: "no", text: job.company_name || ""}),
               job.saved_by_rule ? el("span", {class: "jl3-badge", text: "Saved automatically"}) : null),
             el("span", {class: "jl3-fit num", "data-fit": job.id, text: fitText(e)})),
@@ -317,7 +369,7 @@
           check,
           el("button", {type: "button", class: "jl3-open", onclick: open, "aria-label": `${job.position_title} at ${job.company_name}`},
             el("span", {class: e.stage === "interview" ? "tile tile-mark" : "tile", "aria-hidden": "true", text: (job.company_name || job.position_title || "?").trim().charAt(0).toUpperCase()}),
-            el("span", {class: "jl3-main"}, el("b", {translate: "no", text: job.position_title || "Untitled job"}),
+            el("span", {class: "jl3-main"}, el("b", {translate: "no", title: job.position_title || "Untitled job", text: job.position_title || "Untitled job"}),
               el("span", {class: "ink-2", translate: "no"},
                 window.CompanyDrawer?.companyName(job.company_name),
                 (() => {

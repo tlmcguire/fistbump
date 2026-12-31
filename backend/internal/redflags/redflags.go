@@ -152,6 +152,98 @@ next:
 // freeMail finds a contact address at a free mail provider.
 var freeMail = regexp.MustCompile(`(?i)\b[a-z0-9._%+-]+@(?:gmail|googlemail|yahoo|ymail|hotmail|outlook|live|aol|icloud|me|mail|gmx|proton|protonmail|yandex|zoho)\.(?:com|net|de|me|ru|co\.uk|fr|es|it)\b`)
 
+// urlRe finds http(s) links in the posting text.
+var urlRe = regexp.MustCompile("(?i)\\bhttps?://[^\\s<>\"'\\x60)\\]]+")
+
+// linkShorteners hide where a link really goes. An application link through one is a scam sign.
+var linkShorteners = map[string]bool{
+	"bit.ly": true, "tinyurl.com": true, "t.co": true, "goo.gl": true, "is.gd": true,
+	"ow.ly": true, "buff.ly": true, "rebrand.ly": true, "shorturl.at": true, "rb.gy": true,
+	"cutt.ly": true, "tiny.cc": true, "tri.be": true, "spr.ly": true, "lnkd.in": true,
+	"dlvr.it": true, "ift.tt": true, "amzn.to": true, "geni.us": true, "short.io": true,
+}
+
+// freeMailLinkHosts are free webmail domains. An application link hosted there is not a career
+// site; the same exception as the email check applies when the posting's own listing lives at a
+// mail provider (freeMailExpected).
+var freeMailLinkHosts = map[string]bool{
+	"gmail.com": true, "googlemail.com": true, "yahoo.com": true, "ymail.com": true,
+	"hotmail.com": true, "outlook.com": true, "live.com": true, "aol.com": true,
+	"icloud.com": true, "me.com": true, "mail.com": true, "gmx.com": true, "gmx.net": true,
+	"gmx.de": true, "proton.me": true, "protonmail.com": true, "yandex.com": true, "zoho.com": true,
+}
+
+// checkLinks reads the links in a posting for the link-domain sanity chip: an application link
+// through a shortener, one hosted at free webmail, or a domain that dresses up as the company's.
+// Deterministic and offline — every check is a string comparison against the text and the
+// posting's own links. A lookalike needs a multi-word company name to compare against: one word
+// matches too many legitimate domains ("acme.com" for a company called "Acme"), and a domain that
+// merely ends with the company name is the ordinary careers.acme.com shape, not a dressing.
+func checkLinks(p Posting, text string, add func(code, kind, label, quote string)) {
+	own := map[string]bool{}
+	for _, link := range []string{p.ListingURL, p.ApplyURL} {
+		if h := linkHost(link); h != "" {
+			own[h] = true
+		}
+	}
+	companyFlat := nonAlnum.ReplaceAllString(strings.ToLower(p.CompanyName), "")
+	words := len(strings.Fields(strings.ToLower(p.CompanyName)))
+	lookalikeOK := words >= 2 && len(companyFlat) >= 8
+	mailExpected := freeMailExpected(p)
+
+	check := func(raw string) {
+		host := linkHost(raw)
+		if host == "" {
+			return
+		}
+		if own[host] {
+			return // the posting's own board or apply site is the company's
+		}
+		if linkShorteners[host] {
+			add("link_shortener", KindScam, "A link hides where it goes behind a shortener", raw)
+			return
+		}
+		if freeMailLinkHosts[host] && !mailExpected {
+			add("free_mail_link", KindScam, "An application link points at free webmail", raw)
+			return
+		}
+		if !lookalikeOK {
+			return
+		}
+		// Compare the domain without its last label (the TLD), flattened: a dressing embeds the
+		// company name plus more ("acmerobotics-jobs.com"), while the company's own domain or an
+		// ordinary subdomain of it does not.
+		base := host
+		if i := strings.LastIndex(base, "."); i > 0 {
+			base = base[:i]
+		}
+		flat := nonAlnum.ReplaceAllString(base, "")
+		if flat == companyFlat || strings.HasSuffix(flat, companyFlat) {
+			return
+		}
+		if strings.Contains(flat, companyFlat) {
+			add("lookalike_link", KindScam, "A link domain dresses up as the company's", raw)
+		}
+	}
+	if u, err := url.Parse(p.ApplyURL); err == nil && u.Host != "" {
+		check(p.ApplyURL)
+	}
+	for _, m := range urlRe.FindAllString(text, 12) {
+		check(m)
+	}
+}
+
+// linkHost returns the lowercased hostname without a leading www, or "" when it cannot be read.
+func linkHost(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	host = strings.TrimPrefix(host, "www.")
+	return strings.TrimSuffix(host, ".")
+}
+
 // Check returns the flags a posting raises, scams first, each once.
 func Check(p Posting) []Flag {
 	text := p.Text
@@ -195,6 +287,7 @@ func Check(p Posting) []Flag {
 	if loc := otherDomain(p, text); loc != nil {
 		add("domain_mismatch", KindScam, "Contact address does not match the company", text[loc[0]:loc[1]])
 	}
+	checkLinks(p, text, add)
 	// An AI gig that will not say who it is for cannot be checked (item 102).
 	if seen["ai_training"] && unnamed.MatchString(strings.TrimSpace(p.CompanyName)) {
 		add("unnamed_employer", KindScam, "AI gig from an employer it does not name", p.CompanyName+" "+p.Title)

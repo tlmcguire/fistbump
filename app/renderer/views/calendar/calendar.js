@@ -5,6 +5,8 @@
 //    blocks, and a plan that runs into one, or into another plan, says so before and after it is saved.
 //  - Any plan can be added to Apple Calendar or Outlook (an .ics file), Google Calendar or Outlook.com, and every
 //    plan can be exported at once.
+//  - In the week, pressing and dragging down a day column picks the exact start and end of a new plan;
+//    a plain click plans the hour it landed on.
 // Times are the computer's local time; the backend keeps them with their offset.
 window.CalendarView = (() => {
   const api = () => window.FistBumpAPI;
@@ -79,7 +81,8 @@ window.CalendarView = (() => {
   };
 
   // ---------- the plan form ----------
-  //prefill: {date, hour, minute, job_id, kind} for a new plan, or a saved plan to change
+  //prefill: {date, hour, minute, end, job_id, kind} for a new plan — end is a Date or a time string
+  //for when it should finish, e.g. the range picked by dragging on the week — or a saved plan to change
   async function openPlan(prefill = {}, {plans = [], onSaved} = {}) {
     const {el} = window.DomHelpers;
     document.querySelector("dialog.plan-dialog")?.remove();
@@ -90,7 +93,9 @@ window.CalendarView = (() => {
       else { d.setHours(d.getHours() + 1, 0, 0, 0); }
       return d;
     })();
-    const end = saved ? new Date(saved.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
+    const end = saved ? new Date(saved.ends_at)
+      : prefill.end ? new Date(prefill.end)
+      : new Date(start.getTime() + 60 * 60 * 1000);
     const originalDuration = end - start;
     let kind = saved?.kind || prefill.kind || "interview";
 
@@ -300,6 +305,78 @@ window.CalendarView = (() => {
     const followChip = a => el("button", {type: "button", class: "cal3-follow", onclick: () => window.JobPage.open(a.job_id)},
       el("span", {translate: "no", text: `${a.status === "Interviewing" ? "Interview step" : "Follow up"}: ${a.company_name || a.position_title || "a job"}`}));
 
+    // ---------- picking a time range by dragging ----------
+    // Pressing and dragging down a day column selects a start and an end, snapping to quarter
+    // hours; letting go opens the plan form with both times filled in. A plain click still plans
+    // the hour it landed on, and the chips on top of the column keep their own clicks. The drag
+    // is for mouse and pen: touch keeps scrolling the week and tapping a slot.
+    const SNAP_MIN = 15;
+    let dragSuppressed = false; //a finished drag swallows the click the browser fires right after it
+    const snapMin = m => Math.round(m / SNAP_MIN) * SNAP_MIN;
+    const clampMin = m => Math.min(Math.max(m, 0), (HOURS[1] - HOURS[0]) * 60);
+    const atMin = (day, m) => { const d = new Date(day); d.setHours(HOURS[0] + Math.floor(m / 60), m % 60, 0, 0); return d; };
+
+    const attachDrag = (col, day, rowH) => {
+      let drag = null;
+      //the sheet can carry a scale transform, so the on-screen row height is measured from the
+      //column's rect — the same space clientY lives in — while the overlay is placed in layout px
+      const minutesAt = e => {
+        const rect = col.getBoundingClientRect();
+        return clampMin((e.clientY - rect.top) / (rect.height / (HOURS[1] - HOURS[0])) * 60);
+      };
+      const clear = () => { drag.overlay?.remove(); col.classList.remove("dragging"); drag = null; };
+      col.addEventListener("pointerdown", e => {
+        dragSuppressed = false;
+        if (e.button !== 0 || !e.isPrimary || (e.pointerType !== "mouse" && e.pointerType !== "pen")) return;
+        if (e.target.closest(".cal3-plan, .cal3-follow")) return; //chips keep their own clicks
+        //No capture yet: a press that never becomes a drag must leave the slot's click alone.
+        drag = {id: e.pointerId, anchor: snapMin(minutesAt(e)), a: 0, b: 0, moved: false, overlay: null};
+      });
+      col.addEventListener("pointermove", e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const now = snapMin(minutesAt(e));
+        //still inside the quarter hour it pressed on: a click, not a drag — no selection yet
+        if (!drag.moved && now === drag.anchor) return;
+        const a = Math.min(drag.anchor, now);
+        const b = Math.max(drag.anchor, now);
+        if (!drag.moved) {
+          drag.moved = true;
+          try {
+            col.setPointerCapture(e.pointerId); //from here on the whole gesture stays with this column
+          } catch {
+            clear();
+            return;
+          }
+          col.classList.add("dragging");
+          const label = el("span", {class: "cal3-drag-time num", text: ""});
+          drag.overlay = el("div", {class: "cal3-drag", "aria-hidden": "true"}, label);
+          drag.label = label;
+          col.append(drag.overlay);
+        }
+        drag.a = a;
+        drag.b = b;
+        drag.overlay.style.setProperty("top", `${a / 60 * rowH}px`);
+        drag.overlay.style.setProperty("height", `${(b - a) / 60 * rowH}px`);
+        drag.label.textContent = `${time(atMin(day, a))} – ${time(atMin(day, b))}`;
+      });
+      col.addEventListener("pointerup", e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const {moved, a, b} = drag;
+        clear();
+        if (!moved) return; //a plain click: the slot's own handler opens the form for that hour
+        dragSuppressed = true;
+        setTimeout(() => { dragSuppressed = false; }, 0);
+        const start = atMin(day, a);
+        openPlan({date: isoDay(day), hour: start.getHours(), minute: start.getMinutes(), end: atMin(day, b)}, {plans, onSaved: load});
+      });
+      col.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) clear(); });
+      col.addEventListener("lostpointercapture", e => { if (drag && e.pointerId === drag.id) clear(); });
+      //the click a finished drag leaves behind must not also open the slot's hour
+      col.addEventListener("click", e => {
+        if (dragSuppressed) { e.stopPropagation(); e.preventDefault(); dragSuppressed = false; }
+      }, true);
+    };
+
     function drawWeek() {
       const {from} = range();
       const days = [...Array(7)].map((_, i) => addDays(from, i));
@@ -322,6 +399,7 @@ window.CalendarView = (() => {
           col.append(el("button", {type: "button", class: "cal3-slot", "aria-label": `Plan something ${fmt(d, {weekday: "long", month: "long", day: "numeric"})} at ${time(new Date(2000, 0, 1, h))}`,
             onclick: () => openPlan({date: isoDay(d), hour: h}, {plans, onSaved: load})}));
         }
+        attachDrag(col, d, rowH);
         const place = (s, e) => {
           const totalHeight = (HOURS[1] - HOURS[0]) * rowH;
           const position = time => ((time.getHours() - HOURS[0]) * 60 + time.getMinutes()) / 60 * rowH;

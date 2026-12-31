@@ -116,6 +116,8 @@
     // only nudges the next run of a relevance search; it is never sent to a provider.
     search: {
       feedback: (vote) => call('search:feedback', vote),
+      // Round 5: instant search over the person's own saved jobs and applications (local FTS5).
+      local: (q, limit) => call('search:local', { q, limit }),
     },
 
     resume: {
@@ -150,6 +152,7 @@
       unlock: (password) => call('lock:unlock', password),
       lock: () => call('lock:lock'),
       change: (current, password) => call('lock:change', current, password),
+      recover: (secret, password) => call('lock:recover', secret, password),
       disable: (password) => call('lock:disable', password),
     },
     resumes: {
@@ -399,6 +402,7 @@
       batch: (body) => call('jobs:batch', body),
       compare: (body) => call('jobs:compare', body),
       analyze: (id) => call('jobs:analyze', id),
+      analyzeBatch: (ids) => call('jobs:analyzeBatch', ids),
       analyzeText: (t) => call('jobs:analyzeText', t),
       archive: (id, opts) => call('jobs:archive', id, opts),
       unarchive: (id) => call('jobs:unarchive', id),
@@ -437,6 +441,8 @@
       submittedPacket: id => call('applications:submittedPacket', id),
       recordPacket: (id, archive) => call('applications:recordPacket', id, {archive}),
       exportKit: id => call('applications:exportKit', id),
+      // Round 5: the deterministic interview prep pack, built when the stage moved to Interviewing.
+      prep: id => call('applications:prep', id),
       list: (filters) => call('applications:list', filters),
       stats: () => call('applications:stats'),
       goal: () => call('applications:goal'),

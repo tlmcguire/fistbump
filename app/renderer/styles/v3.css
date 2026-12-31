@@ -555,6 +555,11 @@
 .auto-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .auto-toggle input { flex: none; }
 .auto-toggle .auto-number { width: 64px; height: 32px; padding: 0 8px; text-align: center; }
+/* Round 5: the follow-up cadence rows share one grid, so the three day inputs line up in a
+   single vertical column whatever the text lengths (or translations), and the boxes stay small. */
+:root .v3 .auto-cadence { display: grid; grid-template-columns: auto 52px minmax(0, 1fr); align-items: center; gap: 10px 8px; margin: 2px 0 10px; }
+:root .v3 .auto-cadence .auto-cadence-row { display: contents; }
+:root .v3 .auto-cadence .auto-number { width: 52px; height: 26px; padding: 0 4px; font-size: 13px; }
 .auto-schedule-row .auto-schedule-controls { display: flex; align-items: center; gap: 8px; flex: none; }
 .auto-schedule-row select, .auto-schedule-row button { font: inherit; }
 :root .v3 .auto-rule { margin-top: 8px; }
@@ -737,7 +742,10 @@
 }
 :root .v3 .home3-row:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 :root .v3 .home3-row b { font-weight: 650; }
-:root .v3 .home3-row > span > span.ink-2 { display: block; font-size: 13px; }
+/* The meta line inherits white-space: nowrap from the button rule in base.css, so it must
+   truncate itself here (same pattern as .jl3-main > span) or a long company/location/pay line
+   overflows the row. The full location stays on the row's title tooltip. */
+:root .v3 .home3-row > span > span.ink-2 { display: block; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .v3 .home3-match { grid-template-columns: 38px minmax(0, 1fr) auto; }
 :root .v3 .home3-match .tag { margin-left: 8px; vertical-align: 1px; font-size: 11.5px; padding: 1px 7px; }
 :root .v3 .home3-pc { font: 780 18px var(--theme-font-display, var(--display)); }
@@ -1131,10 +1139,23 @@
 :root .v3 .jl3-quick[aria-pressed="true"] { border-style: solid; border-color: var(--mark); color: var(--on-canvas); }
 /* The badge on jobs a saved-search auto-save rule intake (item 17). */
 :root .v3 .jl3-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--mark) 65%, transparent); color: var(--on-canvas-2); font-size: 11.5px; font-weight: 650; white-space: nowrap; }
-:root .v3 .jl3-search { display: flex; align-items: center; gap: 8px; height: 36px; min-width: 220px; padding: 0 12px; border-radius: var(--radius-tile); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); color: var(--on-canvas-2); }
+:root .v3 .jl3-search { display: flex; align-items: center; gap: 8px; height: 36px; min-width: 220px; padding: 0 12px; border-radius: var(--radius-tile); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); color: var(--on-canvas-2); transition: background-color 140ms ease, box-shadow 140ms ease; }
+:root .v3 .jl3-search:focus-within { background: color-mix(in srgb, var(--on-canvas) 13%, transparent); box-shadow: inset 0 0 0 2px var(--mark); }
 :root .v3 .jl3-search .icon { width: 15px; height: 15px; flex: none; }
 :root .v3 .jl3-filter { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--on-canvas); font-size: 13.5px; outline: none; box-shadow: none; }
 :root .v3 .jl3-filter::placeholder { color: color-mix(in oklab, var(--on-canvas) 74%, var(--canvas)); }
+/* Round 5: the full-text search row and its result hits. */
+
+:root .v3 .jl3-hit { border-bottom: 1px solid color-mix(in oklab, var(--on-canvas) 10%, transparent); }
+:root .v3 .jl3-hit-open { display: block; width: 100%; text-align: left; padding: 10px 12px; background: transparent; border: 0; border-radius: 0; color: var(--on-canvas); font: inherit; cursor: pointer; }
+:root .v3 .jl3-hit-open:hover { background: color-mix(in oklab, var(--on-canvas) 5%, transparent); }
+:root .v3 .jl3-hit-meta { margin-left: 8px; font-size: 12px; }
+/* Round 5: the interview prep pack on the job page. */
+:root .v3 .job3-prep { margin-top: 8px; }
+:root .v3 .job3-prep-body { padding: 4px 12px 10px; font-size: 13.5px; }
+:root .v3 .job3-prep-questions { margin: 6px 0; padding-left: 20px; }
+:root .v3 .job3-prep-questions li { margin-bottom: 4px; }
+:root .v3 .job3-prep-meta { font-size: 12px; }
 
 :root .v3 .jl3-list { padding: 6px 22px 14px; }
 :root .v3 .jl3-group-head { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 6px 6px; }
@@ -1145,6 +1166,13 @@
 :root .v3 .jl3-bulk .btn { min-height: 30px; padding: 5px 10px; font-size: 13px; }
 :root .v3 .jl3-move { height: 30px; padding: 0 8px; border-radius: var(--radius-segment); border: 0; background: var(--paper-2); color: var(--ink); font: 650 13px system-ui, sans-serif; }
 :root .v3 .jl3-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: center; padding: 0 6px; border-top: 1.5px dashed var(--rule); }
+/* Every list row answers the pointer the same quiet way: a soft tint that eases in, never a jump. */
+:root .v3 .jl3-row, :root .v3 .lib3-row, :root .v3 .tr3-table tbody tr { transition: background-color 120ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  :root .v3 .jl3-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  :root .v3 .lib3-row:hover { background: color-mix(in srgb, var(--ink) 5%, var(--paper)); }
+  :root .v3 .tr3-table tbody tr:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+}
 :root .v3 .jl3-row.picked { background: color-mix(in srgb, var(--mark) 14%, transparent); }
 :root .v3 .jl3-open {
   display: grid;
@@ -1814,7 +1842,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.tr3 .jl3-tools { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 :root .v3.tr3 .jl3-tools .jl3-view { flex: none; }
 :root .v3.tr3 .jl3-tools .tr3-stages { flex: 1 1 calc(100% - 230px); }
-:root .v3.tr3 .jl3-tools .jl3-search { flex: 1 1 220px; max-width: 300px; min-width: 200px; }
+:root .v3.tr3 .jl3-tools .jl3-search { flex: 1 1 220px; max-width: 300px; min-width: 250px; }
 :root .v3.tr3 .jl3-tools .jl3-search input { min-width: 0; width: 100%; }
 .tr3 > .jl3-scroll > .jl3-grid > .resume-status:empty { display: none; }
 
@@ -2086,6 +2114,10 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.find3 .results-pane.paper,
 :root .v3.find3 .detail-pane.paper { padding: 0; border: 0; overflow-y: auto; scrollbar-gutter: auto; }
 :root .v3.find3 .results-pane .results-head { padding: 14px 18px 8px; }
+/* Round 5: the toolbar wraps instead of overflowing sideways; the optimizer note takes the
+   slack on its line and reads as a quiet secondary line, never a squeezed column. */
+:root .v3 .results-head { flex-wrap: wrap; }
+:root .v3 .optimizer-out { flex: 1 1 240px; min-width: 0; font-size: 12.5px; color: var(--ink-2); }
 :root .v3.find3 #result-counts { color: var(--ink-2); font-weight: 600; }
 /* Item 78: the offline banner is a calm note, never an alarm: neutral surface, no red, a quiet button. */
 :root .v3 .offline-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 12px; border-radius: var(--radius-control); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: color-mix(in srgb, var(--ink) 5%, var(--paper)); color: var(--ink); font-size: 14px; }
@@ -2562,6 +2594,10 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .cal3-clash-tag { margin-top: 2px; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--paper); color: var(--urgent-ink) !important; font-weight: 700; }
 :root .v3 .cal3-now { position: absolute; left: 0; right: 0; z-index: 3; height: 2px; background: var(--urgent); pointer-events: none; }
 :root .v3 .cal3-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--urgent); }
+:root .v3 .cal3-col.dragging { cursor: ns-resize; }
+:root .v3 .cal3-drag { position: absolute; left: 2px; right: 2px; z-index: 3; display: flex; align-items: flex-start; padding: 2px 6px; border-radius: var(--radius-tag); background: color-mix(in srgb, var(--mark) 24%, transparent); outline: 1.5px solid var(--mark-deep); outline-offset: -1.5px; pointer-events: none; transform-origin: 50% 0; animation: cal3-drag-in 120ms ease-out both; }
+@keyframes cal3-drag-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+:root .v3 .cal3-drag-time { font-size: 11px; font-weight: 650; color: var(--ink); }
 
 /* Month */
 :root .v3 .cal3-month-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 12px 0 6px; border-bottom: 1.5px dashed var(--rule); }
@@ -3190,7 +3226,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root[data-text-size="larger"] .bottombar { gap: 2px; }
 :root[data-text-size="larger"] .bottombar .bar-item { padding: 0 10px; }
 /* item 73: pay-vs-market chip, on the job page and in the Find detail pane */
-:root .v3 .market-chip { display: inline-flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; cursor: help; }
+:root .v3 .market-chip { display: inline-flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; cursor: help; align-self: flex-start; } /* the cost stacks are column flexes; without this the default stretch widens the pill to the full column */
 :root .v3 .market-chip-est { font-size: 11px; font-weight: 400; color: var(--ink-2); }
 :root .v3 .market-chip-good { background: color-mix(in srgb, var(--success) 18%, var(--paper)); border-color: color-mix(in srgb, var(--success) 48%, transparent); color: var(--success-ink); }
 :root .v3 .market-chip-warn { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn-ink); }
@@ -3336,6 +3372,16 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 .lock-fields { display: grid; gap: 10px; max-width: 360px; padding: 4px 0; }
 .lock-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
 .lock-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Round 5: the recovery code panel — shown once, when the lock is turned on, the password changed,
+   or a recovery succeeds. Same panel on the lock screen and in Settings. */
+.lock-recovery { display: grid; gap: 10px; }
+.lock-recovery p { margin: 0; font-size: 13.5px; opacity: 0.85; }
+.lock-recovery h2 { margin: 0; font-size: 17px; }
+.lock-recovery-code { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 8%, transparent);
+  font: 600 15px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.05em; word-break: break-all; user-select: all; }
+#lock-screen .lock-recovery { width: min(420px, 100%); padding: 28px; border-radius: 14px;
+  background: var(--paper, #fff8ea); color: var(--ink, #151a4a); }
+#lock-screen .lock-recovery h2 { font-size: 20px; }
 /* Backup restore drill (item 60) */
 :root .v3 .drill-result:empty { display: none; }
 :root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }

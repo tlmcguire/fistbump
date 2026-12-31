@@ -111,9 +111,9 @@ window.Wizard = (() => {
         body.append(el("h2", {}, "What are you looking for?"),
           el("p", {}, "These shape the matches on Home and your first search."),
           el("div", {class: "wizard-form"},
-            field("Your name", "full_name", {autofocus: true}),
-            field("Target positions", "target_positions", {placeholder: "e.g. Data Analyst, Business Analyst"}),
-            field("Location", "home_location", {placeholder: "e.g. Charleston, SC"}),
+            field("Your name", "full_name", {autofocus: true, placeholder: "e.g. Ada Okafor"}),
+            field("Target positions", "target_positions", {placeholder: "e.g. Analyst, Engineer"}),
+            field("Location", "home_location", {placeholder: "e.g. City, State"}),
             el("label", {class: "wizard-field"}, el("span", {}, "Work mode"), mode)));
         actions.append(back, button("Skip", () => go(3)), button("Save and continue", async () => { await saveGoals(); go(3); }, "primary"));
       } else {
