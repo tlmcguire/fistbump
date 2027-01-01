@@ -57,9 +57,23 @@ function startBackend(dataDir) {
 async function stopBackend(child) {
   if (!child || child.exitCode !== null) return;
   await new Promise((resolve) => {
-    const timer = setTimeout(() => { try { child.kill(); } catch {} resolve(); }, 5000);
-    child.once('exit', () => { clearTimeout(timer); resolve(); });
-    try { child.stdin.end(); } catch { resolve(); }
+    let settled = false;
+    let timer, killTimer;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(killTimer);
+      resolve();
+    };
+    timer = setTimeout(() => {
+      try { child.kill(); } catch { done(); return; }
+      // On Windows kill() is asynchronous; wait for the exit event so the database file is released.
+      killTimer = setTimeout(done, 5000);
+    }, 5000);
+    child.once('exit', done);
+    try { child.stdin.end(); } catch { /* wait for the exit event or the kill timer */ }
+    if (child.exitCode !== null) done();
   });
 }
 

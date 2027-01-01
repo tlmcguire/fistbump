@@ -34,8 +34,11 @@ test('backup exports sealed, refuses a wrong passphrase, and restores with the r
   await window.locator('#backup-file').setInputFiles(path);
   await expect(window.locator('#storage-status')).toContainText('or the passphrase is wrong');
 
-  //the right one restores
+  //the right one restores (after confirming the merge)
   await window.locator('#backup-pass').fill('correct horse battery');
   await window.locator('#backup-file').setInputFiles(path);
+  const confirm = window.locator('dialog.ask[open]');
+  await expect(confirm).toContainText('Restore this backup?');
+  await confirm.locator('.ask-actions button.primary').click();
   await expect(window.locator('#storage-status')).toContainText('Backup restored');
 });

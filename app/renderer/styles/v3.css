@@ -459,14 +459,14 @@
 
 .omnibox {
   flex: 1 1 320px;
-  max-width: 420px;
+  max-width: 470px;
   min-width: 0;
   margin: 0 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 36px;
-  padding: 0 10px 0 14px;
+  padding: 0 8px 0 12px;
   border-radius: var(--radius-pill);
   background: var(--bar-fill);
   color: var(--muted);

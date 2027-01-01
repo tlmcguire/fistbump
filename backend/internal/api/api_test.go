@@ -81,8 +81,16 @@ func newTestServer(t *testing.T, f jobFetcher) *Server {
 	if err != nil {
 		t.Fatalf("db.Open: %v", err)
 	}
-	t.Cleanup(func() { conn.Close() })
-	return New(Config{DB: conn, Greenhouse: f, Token: testToken, Version: "test"})
+	base, cancel := context.WithCancel(context.Background())
+	s := New(Config{DB: conn, Greenhouse: f, Token: testToken, Version: "test", BaseContext: base})
+	// Stop the webhook worker before closing the database: on Windows a background query still
+	// holding a connection makes the temp folder cleanup fail with a sharing violation.
+	t.Cleanup(func() {
+		cancel()
+		<-s.webhook.done
+		conn.Close()
+	})
+	return s
 }
 
 // do sends a request through the whole handler chain. An empty auth sends no Authorization header.

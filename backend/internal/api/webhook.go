@@ -82,6 +82,7 @@ type webhookDispatcher struct {
 	base      context.Context
 	getConfig func(context.Context) (webhookConfig, error)
 	record    func(context.Context, string)
+	done      chan struct{}
 }
 
 func newWebhookDispatcher(base context.Context, getConfig func(context.Context) (webhookConfig, error), record func(context.Context, string)) *webhookDispatcher {
@@ -91,6 +92,7 @@ func newWebhookDispatcher(base context.Context, getConfig func(context.Context) 
 		base:      base,
 		getConfig: getConfig,
 		record:    record,
+		done:      make(chan struct{}),
 	}
 }
 
@@ -108,6 +110,7 @@ func (d *webhookDispatcher) dispatch(name string, data json.RawMessage) {
 // start runs the worker until the base context is canceled.
 func (d *webhookDispatcher) start() {
 	go func() {
+		defer close(d.done)
 		for {
 			select {
 			case <-d.base.Done():

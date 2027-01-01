@@ -239,10 +239,22 @@
   //The full search page: Find with its filters, the keywords box ready to type in.
   function openFind() {
     window.App.openTab("tab-find");
-    setTimeout(() => {
+    const focus = () => {
       const keywords = $("search-keywords");
-      if (keywords) { keywords.focus(); keywords.select(); }
-    }, 0);
+      if (!keywords || keywords.getClientRects().length === 0) return false;
+      keywords.focus();
+      keywords.select();
+      return true;
+    };
+    if (focus()) return;
+    //A first visit to Jobs loads its scripts and picks the Find tab before the field is on screen;
+    //keep trying briefly so the shortcut and the narrow-window search button still land in it.
+    const started = performance.now();
+    const retry = () => {
+      if (focus()) return;
+      if (performance.now() - started < 4000) requestAnimationFrame(retry);
+    };
+    requestAnimationFrame(retry);
   }
   $("nav-search").addEventListener("click", openFind);
 
