@@ -1,4 +1,4 @@
-// Job-vs-job compare (item 83): two or three saved jobs in one table, a column per job. Facts come from
+// Job-vs-job compare: two or three saved jobs in one table, a column per job. Facts come from
 // POST /v1/jobs/compare (deterministic, no model). Per row the better value is marked, never a winner overall.
 window.JobCompare = (() => {
   const make = (tag, attrs, ...kids) => window.UI.make(tag, attrs, ...kids);

@@ -39,7 +39,7 @@
     return items;
   }
 
-  // ---------- routing (item 81) ----------
+  // ---------- routing ----------
   //Every notification travels through the router: right away, held for the daily digest, or dropped, as the
   //person's rules say. With no rules saved every kind is immediate, as before.
   const QUIET_KINDS = {"follow-up-due": "due", interview: "interview", "new-matches": "matches", "model-download": "download", "agent-approvals": "approvals"};
@@ -73,7 +73,7 @@
   };
   const saveNotified = v => { try { localStorage.setItem(NOTIFIED_KEY, JSON.stringify(v)); } catch {} };
 
-  // ---------- quiet hours and the digest (item 57) ----------
+  // ---------- quiet hours and the digest ----------
   //Every automatic notification goes through deliver(): inside quiet hours a non-urgent one is queued, and the
   //queue goes out as one digest when the window ends. The Settings test button bypasses this on purpose.
   const QUEUE_KEY = "fistbump.digest-queue";
@@ -163,7 +163,7 @@
     return syncing;
   }
 
-  // ---------- push notification kinds (item 15) ----------
+  // ---------- push notification kinds ----------
   //Two kinds ride on signals the app already has: the event bus says when a scheduled
   //search finished with new roles, and the Settings download poller says when a model
   //download completes. Each is off until its setting is on, and each fires at most once
@@ -193,7 +193,7 @@
     return true;
   }
 
-  //A finished scheduled-search run with new roles (item 14's bus). The run's own
+  //A finished scheduled-search run with new roles. The run's own
   //timestamp is the dedupe key, so the same run is only ever said once.
   window.addEventListener("fistbump:events", async event => {
     const detail = event.detail || {};
@@ -208,7 +208,7 @@
       key, "new-matches");
   });
 
-  //A weekly review was written (item 97). The event carries only the week label; one notice per week.
+  //A weekly review was written. The event carries only the week label; one notice per week.
   window.addEventListener("fistbump:events", async event => {
     const detail = event.detail || {};
     if (detail.name !== "weekly_digest") return;

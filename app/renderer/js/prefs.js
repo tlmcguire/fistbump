@@ -26,15 +26,15 @@ window.Prefs = (() => {
     menuBarItem: false,      // a menu-bar (tray) item that shows what is due
     notifyAgentApprovals: false, // generic notifications for pending agent proposals
     notifyDue: false,        // notifications for follow-ups due and interviews coming up
-    notifyStalled: false,    // one notice when applications stop moving (item 105)
+    notifyStalled: false,    // one notice when applications stop moving
     stalledDays: 21,         // days without a change before an application counts as stalled
-    notifyNewMatches: false, // OS notification when a scheduled search finds new roles (item 15)
-    notifyWeeklyDigest: false, // OS notification when a weekly review has been written (item 97)
-    notifyDownloadFinished: false, // OS notification when a model download completes (item 15)
-    trackerView: "table",    // the Tracker shows a table | board (item 75)
-    trackerGroup: "none",    // the Tracker table is flat (none) or grouped by role family (role), item 118
-    agendaSort: "priority",  // the Home agenda: priority (most urgent first) | effort (shortest first), item 58
-    quietHours: false,       // hold non-urgent notifications inside a daily window and send one digest after it (item 57)
+    notifyNewMatches: false, // OS notification when a scheduled search finds new roles
+    notifyWeeklyDigest: false, // OS notification when a weekly review has been written
+    notifyDownloadFinished: false, // OS notification when a model download completes
+    trackerView: "table",    // the Tracker shows a table | board
+    trackerGroup: "none",    // the Tracker table is flat (none) or grouped by role family (role)
+    agendaSort: "priority",  // the Home agenda: priority (most urgent first) | effort (shortest first)
+    quietHours: false,       // hold non-urgent notifications inside a daily window and send one digest after it
     quietStart: "22:00",     // HH:MM the quiet window starts
     quietEnd: "07:00",       // HH:MM it ends; a window may cross midnight
     quietUrgent: "interview", // kinds that ignore quiet hours, comma-separated (interview, due, matches, download, approvals)
@@ -48,10 +48,11 @@ window.Prefs = (() => {
     language: "system",      // system | en | es | fr | de
     textSize: "default",     // small | default | large | larger
     reduceMotion: desktopOs() ? "off" : "system",  // system | on (no motion) | gentle (short fades only) | off (full motion)
-    picoChat: "standard",    // how much Pico speaks: quiet | standard | lively (item 134)
-    shortcuts: {},           // keyboard shortcuts the person changed, by action (js/keymap.js, item 133)
+    picoChat: "standard",    // how much Pico speaks: quiet | standard | lively
+    shortcuts: {},           // keyboard shortcuts the person changed, by action (js/keymap.js)
     soundCues: false,        // soft tones for milestones; off unless turned on
     soundCuesFine: false,    // also a quieter tick for small actions (accept, reject, copy, save); off unless turned on
+    glass: true,             // floating surfaces (menus, dialogs, toasts) in translucent glass; off = solid
     highContrast: false,
     underlineLinks: false,
     pageSize: 20,            // 20 | 30 | 50 results a page
@@ -61,6 +62,7 @@ window.Prefs = (() => {
     resumePages: 1,          // the length the resume should fit, in pages: 1, 2, or a custom number up to 10
     notifyUpdates: true,     // look for a new version when Fistbump opens, and say so
     homeLayout: {order: [], hidden: [], pinned: []}, // Home cards: ids in the person's order, the hidden ones and the pinned ones; empty is the default layout (js/home-layout.js)
+    homeWidgets: [],       // optional Home widgets enabled from Settings → Home layout
     onboarded: false,        // the first-run setup has been finished or left (js/wizard.js)
     skippedUpdate: "",       // a version the user chose not to hear about again
   };
@@ -105,9 +107,25 @@ window.Prefs = (() => {
 
   //Prefs whose value is not one of a short list: each reduces what was saved to a valid value, or undefined to refuse it.
   const idList = v => Array.isArray(v) ? [...new Set(v.filter(id => typeof id === "string" && id && id.length <= 64))].slice(0, 60) : [];
+  const HOME_SCALES = [0.75, 0.875, 1, 1.125, 1.25];
+  const scaleMap = v => {
+    const out = {};
+    if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+    for (const [id, scale] of Object.entries(v).slice(0, 60)) {
+      if (typeof id === "string" && id && id.length <= 64 && typeof scale === "number"
+        && HOME_SCALES.includes(scale) && scale !== 1) out[id] = scale;
+    }
+    return out;
+  };
   const CLEAN = {
-    homeLayout: v => v && typeof v === "object" && !Array.isArray(v)
-      ? {order: idList(v.order), hidden: idList(v.hidden), pinned: idList(v.pinned)} : undefined,
+    homeLayout: v => {
+      if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+      const out = {order: idList(v.order), hidden: idList(v.hidden), pinned: idList(v.pinned)};
+      const scales = scaleMap(v.scales);
+      if (Object.keys(scales).length) out.scales = scales;
+      return out;
+    },
+    homeWidgets: v => Array.isArray(v) ? idList(v) : undefined,
   };
 
   let values = {...DEFAULTS};
@@ -144,6 +162,11 @@ window.Prefs = (() => {
   //applies the preferences that change how the whole page looks
   const apply = () => {
     const root = document.documentElement;
+    //The platform class carries layout (the traffic-light padding on macOS, window buttons elsewhere),
+    //so it belongs on the page before first paint, not when app.js arrives and shoves the bar sideways.
+    //This is the same UA guess the bridge falls back to; app.js replaces it with the bridge's own word.
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+    root.classList.add?.(`platform-${/Mac/.test(ua) ? "darwin" : /Win/.test(ua) ? "win32" : /Linux/.test(ua) ? "linux" : "web"}`);
     //Windows and Linux report "reduce" whenever the OS animation switch is off (VMs, remote desktop, power saver,
     //many GTK setups), so there "Match system" keeps short fades instead of cutting all motion. macOS is reliable.
     const osReduce = !!systemMotion?.matches;
@@ -168,6 +191,7 @@ window.Prefs = (() => {
       if (values.paper && values.paper !== "cream") root.dataset.paper = values.paper;
       else delete root.dataset.paper;
     }
+    root.classList.toggle("no-glass", values.glass === false);
     root.classList.toggle("high-contrast", values.highContrast);
     root.classList.toggle("underline-links", values.underlineLinks);
     root.classList.toggle("bar-top", values.barPosition === "top");

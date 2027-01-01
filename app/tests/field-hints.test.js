@@ -38,3 +38,8 @@ test('the email hint looks like an address', () => {
   const email = fieldList('PROFILE_FIELDS').find(f => f.name === 'email');
   assert.ok(email.placeholder.includes('@'), 'the email placeholder should be an example address');
 });
+test('the phone hint contains a complete ten-digit example', () => {
+  const phone = fieldList('PROFILE_FIELDS').find(f => f.name === 'phone');
+  const digits = phone.placeholder.replace(/\D/g, '');
+  assert.equal(digits.length, 10, 'the phone placeholder should contain a complete ten-digit example');
+});

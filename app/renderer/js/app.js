@@ -1,4 +1,6 @@
 // Mark the platform on the page so the styles can follow its conventions, then start the router
+//prefs.js already guessed the platform before first paint (so the bar does not jump); the bridge's word wins here.
+document.documentElement.classList.remove?.("platform-darwin", "platform-win32", "platform-linux", "platform-web");
 document.documentElement.classList.add(`platform-${window.api?.platform || "web"}`);
 document.documentElement.classList.toggle("typed-css", typeof window.CSS?.registerProperty === "function");
 
@@ -11,7 +13,6 @@ for (const type of ["dragover", "drop"]) {
 window.addEventListener("blur", () => document.documentElement.classList.add("window-inactive"));
 window.addEventListener("focus", () => document.documentElement.classList.remove("window-inactive"));
 
-// Everything below new in phase 3
 // Hash routes. Each view is mounted the first time it is shown and is only hidden after that, so
 // unsaved edits, an open import, results and scroll positions are still there when you come back.
 // The Jobs view (from phases 1 and 2) is written into index.html and binds to it once.
@@ -45,7 +46,7 @@ const VIEWS = {
     scripts: ["js/pdf-preview.js", "views/resume-builder/resume-builder.js", "js/worddiff.js", "js/review-keys.js", "js/stream-speech.js", "views/diff-view/diff-view.js"],
   },
 
-  //phase 7: the application tracker, loaded again each time it is shown
+  // The application tracker, loaded again each time it is shown
   tracker: {
     container: "view-tracker",
     mount: container => window.Tracker.mount(container),
@@ -185,28 +186,75 @@ const routeName = () => {
 };
 //Shows a view. Returns a promise that resolves when the view is mounted and ready (immediately when
 //it already is), so callers that act after a mount — re-passing a tab click — can wait for it.
+//The pages in the bar; a route change glides the new page in over the old one (see show()).
+let routeTransition;
+let routeGen = 0;
+
 function show(name) {
   if (current === name) {
     if (name === "job") mounted.get(name)?.(); //another job opened over this one
     return mounted.has(name) ? Promise.resolve() : mountWhenReady(name);
   }
   document.querySelector(".pdf-preview.expanded")?.collapse?.();
+  //Every swap supersedes any transition still waiting to run its update, so an older glide can
+  //never land on top of a newer plain change.
+  const first = !current;
+  //The view being glided to counts as arrived from now on: a same-name call while a glide is in
+  //flight is the early return above, and a stale swap can never resurrect the view we left.
+  current = name;
+  const gen = ++routeGen;
   const view = VIEWS[name];
   const container = document.getElementById(view.container);
-  for (const [key, v] of Object.entries(VIEWS)) {
-    const container = document.getElementById(v.container);
-    if (key !== name && !container.hidden) window.ViewState.hide(container);
-  }
-  window.ViewState.show(container);
+  const swap = (animated, gen = -1) => {
+    if (animated && gen !== routeGen) return; //superseded: a newer navigation owns the screen now
+    for (const [key, v] of Object.entries(VIEWS)) {
+      const c = document.getElementById(v.container);
+      if (key !== name && !c.hidden) window.ViewState.hide(c);
+    }
+    window.ViewState.show(container);
+    app.dataset.route = name;
+    markCurrent();
+    //Animate the new content in place, so navigation and focus are immediate in every webview.
+    //When a view transition carries the arrival, the container does not play it twice.
+    if (!view.selfAnimated && !animated) {
+      if (container.classList.contains("v3")) window.UI.play(container, "arriving", 1250);
+      else window.UI.play(container, "view-enter", 280);
+    }
+  };
   const ready = mounted.has(name) ? (mounted.get(name)?.(), Promise.resolve()) : mountWhenReady(name);
-  app.dataset.route = name;
-  markCurrent();
-  current = name;
-  //Animate the new content in place, so navigation and focus are immediate in every webview.
-  if (!view.selfAnimated) {
-    if (container.classList.contains("v3")) window.UI.play(container, "arriving", 1250);
-    else window.UI.play(container, "view-enter", 280);
+  //The page glides: the old picture fades out while the new one settles in with the app's own
+  //arrival ease, over a bar that holds still. A slide was tried and read as jarring; the settle
+  //matches the in-place entrances, so a page change feels like the app coming to rest.
+  //Reduced motion takes the plain swap, like everything else.
+  if (!first && !routeTransition && window.UI.motion() && !document.hidden && document.startViewTransition) {
+    //A navigation that arrives while one glide is still in flight takes the screen plainly: skipping
+    //the older transition would discard its update and log a console error, and waiting would drop
+    //the click. The generation makes the older update a no-op instead.
+    const rootEl = document.documentElement;
+    const nav = document.querySelector(".bottombar-nav");
+    rootEl.dataset.vt = "route";
+    //Capture the marker at its final position, then let its own view-transition group morph it.
+    //The live marker turns transparent in the same update, before the first transition frame, so
+    //it never paints beside the moving snapshot while its box still bounds the new capture.
+    nav?.classList.add("nav-still");
+    const t = document.startViewTransition(() => {
+      swap(true, gen);
+      nav?.classList.add("nav-capture-done");
+    });
+    routeTransition = t;
+    //A skipped transition rejects its ready promise; unhandled, it is a page error.
+    t.ready?.catch?.(() => {});
+    const finish = () => {
+      if (routeTransition !== t) return; //a newer transition took over; it owns the cleanup
+      routeTransition = null;
+      //A language or theme transition started meanwhile owns the attribute now.
+      if (rootEl.dataset.vt === "route") delete rootEl.dataset.vt;
+      nav?.classList.remove("nav-still", "nav-capture-done");
+    };
+    t.finished.then(finish, finish);
+    return ready;
   }
+  swap(false);
   return ready;
 }
 
@@ -219,14 +267,66 @@ function markCurrent() {
   app.classList.toggle("settings-open", settingsOpen);
   //Find is the Search page; Paste and the other job places count as Jobs
   const finding = name === "jobs" && !settingsOpen && document.getElementById("tab-find").getAttribute("aria-selected") === "true";
-  const marks = [["nav-home", name === "home"], ["nav-jobs", JOBS_AREA.has(name) && !settingsOpen && !finding], ["nav-search", finding], ["nav-resume", name === "resume"], ["nav-calendar", name === "calendar"],
+  const marks = [["nav-home", name === "home"], ["nav-jobs", JOBS_AREA.has(name) && !settingsOpen && !finding], ["nav-search", finding], ["nav-search-compact", finding], ["nav-resume", name === "resume"], ["nav-calendar", name === "calendar"],
     ["nav-tracker", name === "tracker"], ["nav-intelligence", name === "intelligence"], ["nav-tailor", name === "tailor"], ["nav-list", name === "list"]];
   for (const [id, on] of marks) {
     const item = document.getElementById(id);
     if (on) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
+  navMarker();
 }
+
+//The active place in the bar is one item-sized pill that slides between items instead of popping from one to the
+//next. It is placed from the live rects, so it follows every bar layout, top edge or bottom.
+function navMarker() {
+  const nav = document.querySelector(".bottombar-nav");
+  if (!nav) return;
+  let marker = nav.querySelector(":scope > .nav-marker");
+  if (!marker) {
+    marker = document.createElement("span");
+    marker.className = "nav-marker nav-marker-init";
+    marker.setAttribute("aria-hidden", "true");
+    nav.append(marker);
+    requestAnimationFrame(() => marker.classList.remove("nav-marker-init"));
+  }
+  const active = nav.querySelector('.bar-item[aria-current="page"]');
+  document.documentElement.classList.toggle("nav-marker-none", !active);
+  if (!active) { marker.style.opacity = "0"; return; }
+  //On narrow windows the nav scrolls instead of pushing the toolbar controls off-screen. Keep the
+  //current destination visible without scrolling the page itself; reduced motion takes the jump.
+  if (nav.scrollWidth > nav.clientWidth && nav.clientWidth) {
+    const left = active.offsetLeft;
+    const right = left + active.offsetWidth;
+    const visibleLeft = nav.scrollLeft;
+    const visibleRight = visibleLeft + nav.clientWidth;
+    const target = left < visibleLeft ? left : right > visibleRight ? right - nav.clientWidth : null;
+    if (target !== null) {
+      const behavior = window.UI?.fullMotion?.() && document.documentElement.dataset.vt !== "route" ? "smooth" : "auto";
+      if (typeof nav.scrollTo === "function") nav.scrollTo({left: Math.max(0, target), behavior});
+      else nav.scrollLeft = Math.max(0, target);
+    }
+  }
+  marker.style.opacity = "1";
+  //Measure from the live rects so the pill lands on the item's exact subpixel edges instead of
+  //rounding to offsetLeft/offsetWidth and snapping by half a pixel at the end of every slide.
+  const navRect = nav.getBoundingClientRect();
+  const activeRect = active.getBoundingClientRect();
+  const width = active.offsetWidth;
+  const height = active.offsetHeight;
+  const x = activeRect.left - navRect.left + nav.scrollLeft;
+  const geometry = `${x}:${width}:${height}`;
+  if (marker._navGeometry !== geometry) {
+    marker.style.width = `${width}px`;
+    marker.style.height = `${height}px`;
+    marker.style.transform = `translateX(${x}px)`;
+    marker._navGeometry = geometry;
+  }
+}
+//A late font or a resized window can move the items under the pill; the pill follows.
+window.addEventListener("resize", () => requestAnimationFrame(navMarker));
+window.I18n?.onChange?.(() => requestAnimationFrame(navMarker));
+document.fonts?.ready?.then(() => navMarker());
 
 // Every launch starts on Home; it shows new users how to begin.
 const defaultRoute = () => "home";
@@ -289,6 +389,10 @@ document.getElementById("tab-settings").addEventListener("click", () => {
   if (!settingsAddress()) window.App.openSettings("appearance");
 });
 //Jobs is the Jobs list. Find and Paste open from the omnibox; Tracker and Tailor from the list and the Job page.
+document.getElementById("nav-search-compact")?.addEventListener("click", () => {
+  if (window.Omnibox?.openFind) window.Omnibox.openFind();
+  else document.getElementById("nav-search")?.click();
+});
 document.getElementById("nav-jobs").addEventListener("click", () => { location.hash = "#/list"; });
 document.getElementById("nav-home").addEventListener("click", () => { location.hash = "#/home"; });
 document.getElementById("nav-resume").addEventListener("click", () => { location.hash = "#/resume"; });
@@ -325,7 +429,7 @@ window.App = {
   ensureSettings,
 };
 
-// Item 64: an agent's committed change arrives on the event bus as `data-changed` with the kinds of
+// an agent's committed change arrives on the event bus as `data-changed` with the kinds of
 // data it touched. The view on screen is drawn again when it shows that data; other views are drawn
 // again when next shown anyway. A redraw waits while a dialog is open or the person is typing in the
 // view, so nothing they are doing is replaced under them.
@@ -418,6 +522,9 @@ document.addEventListener("keydown", event => {
 window.AgentApprovals.mount(window.api);
 window.Commands.mount();
 route();
+//Plugin widgets are data, not scripts. Load their bounded definitions once at startup; the command
+//palette refreshes the same list when a plugin is installed, enabled or removed.
+Promise.resolve(window.PluginSettings?.loadWidgets?.()).catch(() => {});
 
 //The last search that worked is read again once the app is idle, so its answer is fresh when the person gets to Find jobs.
 setTimeout(() => window.SearchState?.prewarm(query => window.FistBumpAPI.search(query),

@@ -59,13 +59,15 @@
       key.textContent = el.dataset.shortcut;
       tip.append(" ", key);
     }
-    open();
     tip.classList.remove("in");
-    place(el);
-    void tip.offsetWidth;
-    tip.classList.add("in");
-    el.setAttribute("aria-describedby", tip.id);
     target = el;
+    el.setAttribute("aria-describedby", tip.id);
+    requestAnimationFrame(() => {
+      if (!tip.isConnected || target !== el) return;
+      open();
+      place(el);
+      tip.classList.add("in");
+    });
   };
 
   const hide = () => {
@@ -84,8 +86,15 @@
 
   const owner = node => node?.closest?.("[title], [data-tip], [data-tip-title]");
 
+  // After a press the pointer is still over the control, and the mouseover that follows the
+  // press (or a focusin) would re-arm the tip at once, so it haunted the page the click opened.
+  // A pressed control stays quiet until the pointer genuinely leaves it, like a native tip.
+  // A route change under a still pointer synthesizes a mouseout/mouseover pair at the press
+  // point, so leaving is judged by distance from that point, not by those events alone.
+  let pressed = null;
+
   const arm = (el, wait) => {
-    if (el === target) return;
+    if (el === target || el === pressed?.el) return;
     hide();
     clearTimeout(timer);
     if (!textOf(el)) return;
@@ -100,14 +109,21 @@
   });
   document.addEventListener("mouseout", event => {
     const el = owner(event.target);
-    if (el && !el.contains(event.relatedTarget)) hide();
+    if (el && !el.contains(event.relatedTarget)) {
+      if (el === pressed?.el && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 4) pressed = null;
+      hide();
+    }
   });
   document.addEventListener("focusin", event => {
     const el = owner(event.target);
     if (el && event.target.matches(":focus-visible")) arm(el, 200);
   });
   document.addEventListener("focusout", hide);
-  document.addEventListener("pointerdown", hide, true);
+  document.addEventListener("pointerdown", event => {
+    const el = owner(event.target);
+    pressed = el ? { el, x: event.clientX, y: event.clientY } : null;
+    hide();
+  }, true);
   document.addEventListener("keydown", event => { if (event.key === "Escape" && target) hide(); });
   window.addEventListener("scroll", hide, true);
   window.addEventListener("blur", hide);

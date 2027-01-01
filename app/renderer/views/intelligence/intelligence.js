@@ -46,6 +46,7 @@ window.Intelligence = (() => {
     let loadSeq = 0;
     let automationsMounted = false;
     let automationsRedraw = null;
+    let drawn = false; //first paint arrives in order; later redraws do not replay it
 
     const ink = name => {
       const svgEl = svg("svg", {class: `ink ink-${name}`, "aria-hidden": "true", preserveAspectRatio: "none"}, svg("use", {href: `#ink-${name}`}));
@@ -154,7 +155,7 @@ window.Intelligence = (() => {
         points.map((p, i) => i % 3 === 0 ? svg("text", {class: "int3-axis", x: x(i), y: H - 6, "text-anchor": "middle"}, shortDay(p.start)) : null));
     };
 
-    // Round 5: red gap chips are clickable. The chip opens a two-choice menu — "I have this" puts
+    // red gap chips are clickable. The chip opens a two-choice menu — "I have this" puts
     // the skill on the resume (what counts as "have"), "I am working on this" tracks it as Learning.
     const tagMenu = row => {
       const menu = el("span", {class: "int3-tag-menu", role: "menu", hidden: true},
@@ -175,9 +176,11 @@ window.Intelligence = (() => {
     };
 
     // ---------- Overview ----------
-    const kpi = (label, value, sub) => el("div", {class: "paper int3-kpi"},
-      el("span", {class: "int3-kpi-label", text: label}), el("b", {class: "int3-kpi-num num", text: value}),
-      sub ? (typeof sub === "string" ? el("span", {class: "ink-2 int3-kpi-sub", text: sub}) : sub) : null);
+    const kpi = (label, value, sub, count) => { const num = el("b", {class: "int3-kpi-num num", text: value});
+      if (count) window.UI?.stat?.(num, count[0], count[1], count[2] || "");
+      return el("div", {class: "paper int3-kpi"},
+      el("span", {class: "int3-kpi-label", text: label}), num,
+      sub ? (typeof sub === "string" ? el("span", {class: "ink-2 int3-kpi-sub", text: sub}) : sub) : null); };
 
     const matchRow = m => {
       const like = el("button", {type: "button", class: "btn int3-opinion", "aria-pressed": String(m.opinion === 1), title: "Teach Fistbump you want more like this",
@@ -207,7 +210,7 @@ window.Intelligence = (() => {
         why);
     };
 
-    //item 106: missing skills by the month each tracked job was saved; hidden until there is something to show
+    // missing skills by the month each tracked job was saved; hidden until there is something to show
     function trendCard() {
       const host = el("div", {class: "int3-trend"});
       window.api.applications?.stats?.().then(stats => {
@@ -260,10 +263,10 @@ window.Intelligence = (() => {
         leverage,
         digest,
         el("div", {class: "int3-kpis"},
-          kpi("Saved jobs", String(s.jobs)),
-          kpi("Applied", String(s.applied)),
-          kpi("Heard back", s.applied ? percent(s.response_rate) : "–", s.applied ? `${s.interviews} interviewing or beyond · ${s.rejected} closed` : "Apply to see this"),
-          kpi("Offers", String(s.offers)),
+          kpi("Saved jobs", String(s.jobs), null, [s.jobs, "intel:kpi-jobs"]),
+          kpi("Applied", String(s.applied), null, [s.applied, "intel:kpi-applied"]),
+          kpi("Heard back", s.applied ? percent(s.response_rate) : "–", s.applied ? `${s.interviews} interviewing or beyond · ${s.rejected} closed` : "Apply to see this", s.applied ? [Math.round(s.response_rate * 100), "intel:kpi-rate", "%"] : null),
+          kpi("Offers", String(s.offers), null, [s.offers, "intel:kpi-offers"]),
           kpi("Median pay", s.median_pay ? money(s.median_pay) : "–", s.median_pay ? "across saved jobs that list pay"
             : el("button", {type: "button", class: "btn int3-kpi-cta", text: "Add pay to a job",
               onclick: async () => {
@@ -495,12 +498,23 @@ window.Intelligence = (() => {
       if (tab === "automations") drawAutomations();
       note.remove();
       if (tab !== "automations") panes[tab].prepend(note);
+      //Slide the pill to the newly selected tab. The MutationObserver may batch this, so call it directly.
+      requestAnimationFrame(() => {
+        const tabs = container.querySelector(".jl3-stages");
+        if (tabs) window.UI?.segMarker?.(tabs);
+      });
     }
 
     function draw() {
       drawSummary();
       if (data) { drawOverview(); drawTaste(); fill(panes.career, ...window.IntelCareer.draw(ui)); }
       select(tab);
+      //First paint: the cards and rows in the visible pane arrive in order.
+      if (!drawn && data) {
+        drawn = true;
+        const pane = panes[tab];
+        if (pane) window.UI?.stagger?.(pane, 40, 8);
+      }
     }
 
     async function load() {

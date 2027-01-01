@@ -122,7 +122,7 @@ window.Listing = (() => {
       make("ul", {class: "cost-source-list"}, items));
   };
 
-  //Item 89: the pay-range law behind a posting's place, as a chip, a gentle note when the posting lists no pay,
+  // the pay-range law behind a posting's place, as a chip, a gentle note when the posting lists no pay,
   //and the law's details opening in place. Static reference data from the cost analysis (c.pay_transparency);
   //information, not legal advice. Null when no law applies or the place is not known.
   const payTransparency = (c, safeURL = url => url) => {
@@ -166,7 +166,7 @@ window.Listing = (() => {
       make("span", {class: "market-chip-est", text: "estimate"}));
   };
 
-  //Item 66: scam and "AI training" gig signs the core found in a posting. Each names its reason and quotes the
+  // scam and "AI training" gig signs the core found in a posting. Each names its reason and quotes the
   //words that raised it; nothing is hidden. A chip for a result row, a note for the job page.
   const scam = flags => (flags || []).some(f => f.kind === "scam");
   const gig = flags => (flags || []).some(f => f.kind === "gig");

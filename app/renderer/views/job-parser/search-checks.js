@@ -25,7 +25,7 @@ window.SearchChecks = {
       } catch {}
     }
     const chips = [];
-    //Item 24: this posting also turned up in other saved searches.
+    // this posting also turned up in other saved searches.
     if (posting.seen_in_searches) {
       const chip = el("span", {class: "check-seen", text: `seen in ${posting.seen_in_searches} search${posting.seen_in_searches === 1 ? "" : "es"}`});
       const bits = [];
@@ -35,7 +35,7 @@ window.SearchChecks = {
       if (bits.length) chip.title = bits.join(" · ");
       chips.push(chip);
     }
-    //Item 68: posting lifecycle signals.
+    // posting lifecycle signals.
     for (const signal of window.Hints?.lifecycle(posting.lifecycle) || []) {
       chips.push(el("span", {class: `check-lifecycle check-lifecycle-${signal.kind}`, text: signal.text, title: signal.detail}));
     }
@@ -52,7 +52,7 @@ window.SearchChecks = {
         .map(([value, text]) => el("option", {value, text})));
     frequency.value = String(schedule?.interval_hours || 0);
     const summary = el("p", {role: "status", text: schedule ? this.summary(schedule) : ""});
-    const offlineBanner = el("div", {hidden: true}); //item 78
+    const offlineBanner = el("div", {hidden: true});
     const resultList = el("div");
     const save = el("button", {type: "button", class: "primary"}, "Save schedule");
     const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
@@ -64,7 +64,7 @@ window.SearchChecks = {
     const shortlist = api.shortlist ? window.SearchShortlist.build(entry.id, Boolean(schedule)) : null;
     let poll;
     let savePending = false;
-    // Push updates (item 14): with the bus present, a finished run for this
+    // Push updates: with the bus present, a finished run for this
     // search reloads the dialog instead of polling every three seconds.
     const onRunEvent = event => {
       const detail = event.detail || {};
@@ -105,7 +105,7 @@ window.SearchChecks = {
           new Date(run.finished_at).toLocaleString(),
           run.error || `${run.new_count} new · ${run.changed_count} updated`,
           run.shortlisted_count ? `${run.shortlisted_count} shortlisted` : "",
-          // Item 17: what the search's auto-save rule intake on this check.
+          // what the search's auto-save rule intake on this check.
           run.saved_count ? `${run.saved_count} saved automatically` : "",
           run.partial ? "Partial coverage" : "",
         ].filter(Boolean).join(" · ")})));
@@ -134,7 +134,7 @@ window.SearchChecks = {
           latest_changed: result?.changed_since_last_check, latest_partial: result?.partial,
         });
         resultList.replaceChildren();
-        //item 78: the last check could not reach its sources, so what is listed below is the last completed check
+        // the last check could not reach its sources, so what is listed below is the last completed check
         window.OfflineBanner.mount(offlineBanner, {offline: /appear to be offline/i.test(run.last_error || ""), postings: result?.postings}, {
           from: "the last completed check", onRetry: () => runNow.click(),
           emptyText: "You appear to be offline. There is no completed check to show yet. Try again when you are back online.",

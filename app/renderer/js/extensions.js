@@ -5,6 +5,7 @@
 //   Fistbump.commands.add({id, label, words, go})   a command in the palette and the search box
 //   Fistbump.menu.add("help", {id, label, accel, run})   an item at the end of a menu in the Windows/Linux strip
 //   Fistbump.contextMenu.add({id, label, when(target), run(target)})   an item in the right-click menu
+//   Fistbump.widgets.add({id, label, build(context)})                 an optional Home widget (trusted in-app code)
 // Each add returns a function that removes the item again. Every registry change fires `fistbump:extensions`.
 window.Fistbump = (() => {
   const KEY = "fistbump.tokens";
@@ -77,6 +78,15 @@ window.Fistbump = (() => {
     contextMenu: {
       add(item) { const off = contextReg.add(item); changed("contextMenu"); return () => { off(); changed("contextMenu"); }; },
       forTarget: target => contextReg.all().filter(i => { try { return !i.when || i.when(target); } catch { return false; } }),
+    },
+    widgets: {
+      add(widget) {
+        if (!window.HomeWidgets?.add) throw new Error("Home widgets are not available in this build");
+        const off = window.HomeWidgets.add(widget);
+        changed("widgets");
+        return () => { off(); changed("widgets"); };
+      },
+      all: () => (window.HomeWidgets?.list?.() || []).filter(widget => widget.source === "extension"),
     },
   };
 })();

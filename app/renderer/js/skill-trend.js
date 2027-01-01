@@ -1,4 +1,4 @@
-// Item 106: rows for the intelligence page's skill-gap trend: the skills missing most often, month by month.
+// rows for the intelligence page's skill-gap trend: the skills missing most often, month by month.
 window.SkillTrend = (() => {
   const rows = (trend, limit = 5) => {
     const months = (trend || []).map(m => m.month);

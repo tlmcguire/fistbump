@@ -88,6 +88,7 @@ window.MenuStrip = (() => {
 
   function open(i, focusFirst) {
     if (openAt === i) return;
+    const r = buttons[i].getBoundingClientRect();
     const had = panel;
     if (had) { had.remove(); panel = null; } else returnFocus = document.activeElement?.closest?.(".menustrip") ? returnFocus : document.activeElement;
     buttons.forEach((b, n) => b.setAttribute("aria-expanded", String(n === i)));
@@ -111,12 +112,15 @@ window.MenuStrip = (() => {
       b.addEventListener("mousemove", () => { if (document.activeElement !== b) b.focus(); });
       panel.appendChild(b);
     }
-    const r = buttons[i].getBoundingClientRect();
+    //Append hidden, measure once, then place. A deferred rAF clamp would let the opening animation
+    //start at the unclamped spot and hop sideways a frame later near the right edge.
+    panel.style.visibility = "hidden";
     panel.style.left = `${Math.max(4, r.left)}px`;
     panel.style.top = `${r.bottom}px`;
     document.body.appendChild(panel);
     const w = panel.getBoundingClientRect().width;
     if (r.left + w > innerWidth - 4) panel.style.left = `${Math.max(4, innerWidth - w - 4)}px`;
+    panel.style.visibility = "";
     if (focusFirst) focusItem(0);
   }
 

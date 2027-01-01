@@ -16,6 +16,8 @@ test('toolbar keys are raised, then pushed in under a press', async ({ window })
   await window.evaluate(() => window.App.openTab('tab-find'));
   await window.evaluate(() => window.App.ensure('jobs'));
   const key = window.locator('#search-form').getByRole('button', { name: 'Filters' });
+  //the toolbar settles before a press reads its shadow
+  await window.waitForTimeout(500);
   const rest = await key.evaluate(el => getComputedStyle(el).boxShadow);
   expect(rest).toContain('inset');
   const box = await key.boundingBox();
@@ -31,6 +33,8 @@ test('a board card rises on hover, and stays put with reduced motion', async ({ 
   await window.evaluate(async () => { await window.api.jobs.create({ source: 'pasted', position_title: 'Analyst', company_name: 'Acme', raw_text: 'Role\n\nRequirements:\n- SQL' }); });
   await window.reload();
   await window.evaluate(() => window.App.go('list'));
+  //the board settles before a forced click on the segment radio can land
+  await window.waitForTimeout(600);
   await window.getByRole('radio', { name: 'Board' }).check({ force: true });
   const card = window.locator('.jl3-card').first();
   await card.waitFor();

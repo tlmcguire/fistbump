@@ -1,9 +1,10 @@
 # Building a Fistbump plugin
 
-A plugin adds commands to Fistbump's command palette (**Ctrl/⌘ P**). It is a single JSON file. It contains no code, so installing one cannot run anything, read your files or reach the network. Each command does one of two things the app already knows how to do:
+A plugin adds commands to Fistbump's command palette (**Ctrl/⌘ P**) and can add optional, declarative widgets to Home. It is a single JSON file. It contains no code, so installing one cannot run anything, read your files or reach the network. Each command does one of two things the app already knows how to do:
 
 - **Go to a view.** A shortcut to Home, Find, Saved jobs, Tracker, Calendar, the resume Library or the agent inbox.
 - **Load a search preset.** Fill the Find form with filters. The person still presses Search.
+- **Add a Home widget.** Provide bounded links, a note, or static statistics. The person chooses whether to add it in **Settings → Home layout**.
 
 Two working examples live in [`plugins-example/`](../plugins-example/README.md), with a blank `template/`. You can build, test and submit a plugin from this page alone.
 
@@ -16,7 +17,7 @@ Two working examples live in [`plugins-example/`](../plugins-example/README.md),
    ```
    The checker applies the same rules as the importer and names every problem.
 3. In Fistbump, open **Settings → Plugins → Import plugin JSON** and choose the file. It appears under **Installed** as **Local import**.
-4. Press **Ctrl/⌘ P** and type a command's label or one of its keywords.
+4. Press **Ctrl/⌘ P** and type a command's label or one of its keywords. For a widget, open **Settings → Home layout → Home widgets** and choose **Add**.
 5. Change the file and import it again. Re-importing the same `id` needs a higher `version`; remove the old copy first to reuse a version while you iterate.
 6. When it works, [submit it to the catalog](#publishing).
 
@@ -34,6 +35,10 @@ Two working examples live in [`plugins-example/`](../plugins-example/README.md),
   "min_app_version": "0.8.0",
   "commands": [
     {"id": "tracker", "label": "Check the application tracker", "keywords": ["standup"], "view": "tracker"}
+  ],
+  "widgets": [
+    {"id": "daily-links", "label": "Daily links", "type": "links",
+     "items": [{"label": "Open the tracker", "view": "tracker"}]}
   ]
 }
 ```
@@ -50,7 +55,8 @@ Two working examples live in [`plugins-example/`](../plugins-example/README.md),
 | `min_app_version` | yes for the catalog | The oldest Fistbump release it works with. |
 | `max_app_version` | no | The newest release it works with. Must not be below the minimum. |
 | `image` | no | `previews/<name>.png`, `.jpg`, `.webp` or `.svg` in the catalog repository. Up to 128 KiB, about 16:9. |
-| `commands` | yes | One to twelve commands. |
+| `commands` | no | Zero to twelve commands; if present, it needs at least one. |
+| `widgets` | no | Zero to twelve Home widgets; if present, it needs at least one. A manifest needs at least one command or widget. |
 
 The whole file must stay under 16 KiB. Unknown fields are rejected.
 
@@ -65,6 +71,26 @@ The whole file must stay under 16 KiB. Unknown fields are rejected.
 | `preset` | one of | A search preset, below. |
 
 A command has exactly one of `view` or `preset`.
+
+### Home widgets
+
+A widget is an optional card on Home. It is not enabled merely by installing a plugin: the person adds
+it from **Settings → Home layout → Home widgets**, then can drag, hide, pin, or resize it like any other card.
+Widget ids are unique within the plugin. The optional `after` field names a card id for its default position.
+
+| Field | Required | Rule |
+| --- | --- | --- |
+| `id` | yes | Same format as the plugin `id`, unique within the plugin. |
+| `label` | yes | 1 to 80 characters. |
+| `description` | no | Up to 160 characters shown beside the widget heading. |
+| `type` | yes | `links`, `note`, or `stats`. |
+| `after` | no | A card id for the default position; otherwise the widget goes at the end. |
+| `text` | for `note` | 1 to 500 characters of plain text. |
+| `items` | for `links` and `stats` | One to six bounded items. |
+
+A `links` item has a `label` and a `view` (`home`, `find`, `list`, `tracker`, `calendar`, `library`, or
+`approvals`). A `stats` item has a `label` and a string `value`. Widgets never execute code, fetch a URL,
+or read application data; `stats` values are the plugin author's static text, not a live data feed.
 
 ### Search presets
 
@@ -96,9 +122,9 @@ If you need something more, build it in the app: see [the in-app extension surfa
 
 ## How installs, updates and removal behave
 
-- A **catalog** plugin is installed at an exact version. A new version is offered as an update; installed plugins stay put until the person chooses Update. Their enabled or disabled setting carries over.
+- A **catalog** plugin is installed at an exact version. A new version is offered as an update; installed plugins stay put until the person chooses Update. Their enabled or disabled setting carries over. Disabling a plugin also removes its Home widgets; enabling it makes them available to add again.
 - A **local import** is marked as such and was not reviewed. A local import cannot silently replace a catalog plugin with the same `id`, and the reverse is refused too.
-- A plugin can be disabled (its commands leave the palette) or removed (the manifest is deleted) from **Settings → Plugins → Installed**. Both take effect at once.
+- A plugin can be disabled (its commands leave the palette and its widgets are removed) or removed (the manifest is deleted) from **Settings → Plugins → Installed**. Both take effect at once.
 - A plugin whose `min_app_version` or `max_app_version` excludes the running release will not install.
 
 ## Publishing
@@ -111,7 +137,7 @@ A merge approves that exact manifest. Bump `version` for every later change.
 
 ## The in-app extension surface
 
-Contributors to Fistbump itself, and anyone customizing a build, can reach a small registry at `window.Fistbump` ([`app/renderer/js/extensions.js`](../app/renderer/js/extensions.js)). Catalog plugins do not use it, and nothing loads third-party scripts into the app, so this is not a way to ship a plugin.
+Contributors to Fistbump itself, and anyone customizing a build, can reach a small registry at `window.Fistbump` ([`app/renderer/js/extensions.js`](../app/renderer/js/extensions.js)). Catalog plugins do not use it, and nothing loads third-party scripts into the app, so this is not a way to ship a plugin. The widget registry is in-app only too; catalog plugins use the declarative widget format above.
 
 Every `add` returns a function that removes the item. Each change fires a `fistbump:extensions` event on `window`.
 
@@ -137,8 +163,21 @@ Fistbump.contextMenu.add({
   when: target => !!target.closest("[data-job]"),
   run: target => navigator.clipboard.writeText(target.closest("[data-job]").textContent.trim()),
 });
+
+// A trusted Home widget. `build` receives {state, refresh} and returns an element.
+// Home adds the card id and widget class; the person can still arrange and resize it.
+const offWidget = Fistbump.widgets.add({
+  id: "ext:custom-note", label: "Custom note",
+  build: () => {
+    const section = document.createElement("section");
+    section.className = "paper";
+    section.textContent = "A custom Home widget";
+    return section;
+  },
+});
+offWidget();                                     // removes it and cleans up its layout entry
 ```
 
-Token names must look like `--name` (lowercase letters, digits, hyphens, up to 48 characters) and values are limited to 120 characters. Names are listed in `app/renderer/styles/tokens.css`. An item needs a string `id`; adding the same `id` again replaces it.
+Token names must look like `--name` (lowercase letters, digits, hyphens, up to 48 characters) and values are limited to 120 characters. Names are listed in `app/renderer/styles/tokens.css`. An item needs a string `id`; adding the same `id` again replaces it. A Home widget id uses lowercase words joined by hyphens, and its `build` callback is required.
 
 To try these, open the app's developer console and paste a snippet. They last until you remove them or reload.

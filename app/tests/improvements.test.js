@@ -72,6 +72,11 @@ test('posting text uses headings and lists and preserves literal markup as text'
   assert.equal(target.children[2].textContent, 'Essential Criteria');
   assert.deepStrictEqual(target.children[3].children.map(item => item.textContent), ['SQL', 'Python']);
   assert.equal(target.children[6].start, 2);
+
+  // Pasted listings may omit the space after a dash bullet.
+  sandbox.window.PostingText.render(target, 'Requirements:\n-SQL\n–Python\n—Go', 'h4');
+  assert.deepStrictEqual(target.children.map(node => node.localName), ['h4', 'ul']);
+  assert.deepStrictEqual(target.children[1].children.map(item => item.textContent), ['SQL', 'Python', 'Go']);
 });
 
 test('Prefs accepts all 5 PDF styles and ignores invalid values', () => {

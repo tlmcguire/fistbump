@@ -32,6 +32,7 @@ window.Wizard = (() => {
     const actions = el("div", {class: "ask-actions wizard-actions"});
     dialog.append(el("button", {type: "button", class: "dialog-close", "aria-label": "Close setup", onclick: done}, window.UI.icon("x")), body, dots, actions);
 
+    let drawnOnce = false;
     const go = n => { state.step = Math.max(0, Math.min(STEPS.length - 1, n)); draw(); };
     const button = (label, onclick, cls = "") => el("button", {type: "button", class: cls || null, onclick}, label);
     const field = (label, key, attrs = {}) => {
@@ -124,6 +125,9 @@ window.Wizard = (() => {
         actions.append(back, button(query ? "Search now" : "Open search", firstSearch, "primary"));
       }
       (body.querySelector("input, select, [role='button']") || actions.querySelector(".primary"))?.focus?.({preventScroll: true});
+      //Steps arrive, they do not cut: the first draw rides the dialog's own entrance, later ones rise.
+      if (drawnOnce) window.UI?.play?.(body, "enter", 320);
+      drawnOnce = true;
     }
     dots.replaceChildren(...STEPS.map(() => el("li")));
     document.body.append(dialog);

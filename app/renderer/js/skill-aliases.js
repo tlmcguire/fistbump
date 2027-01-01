@@ -1,4 +1,4 @@
-// Item 47: the person's own skill aliases, as pure helpers the Settings view uses and the unit
+// the person's own skill aliases, as pure helpers the Settings view uses and the unit
 // tests can load on their own. An alias is a word a posting uses that means a skill the resume
 // already shows ("our CMS" for Contentful), so a posting that says the alias closes the gap.
 // The backend merges these into the skill dictionary (built-in spellings win a collision); these

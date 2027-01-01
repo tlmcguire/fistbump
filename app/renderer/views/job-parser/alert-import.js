@@ -32,7 +32,7 @@ window.AlertImport = (() => {
       else if (rows.length) status.textContent = `${rows.length} recognized ${rows.length === 1 ? "link" : "links"}.`;
     }
 
-    //Item 48: a recruiter reply proposes a stage move. Reading is local and changes nothing; the move
+    // a recruiter reply proposes a stage move. Reading is local and changes nothing; the move
     //happens only on the button, and the matched phrases are shown first.
     const SIGNAL_TEXT = {interview: "an interview invitation", offer: "an offer", rejection: "a rejection", update: "a status update",
       mixed: "mixed signals", unclear: "nothing it could classify"};

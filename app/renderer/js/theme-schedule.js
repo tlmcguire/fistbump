@@ -1,4 +1,4 @@
-// Theme schedule (item 71): which part of the day it is, for the day theme and the night theme, and when that
+// Theme schedule: which part of the day it is, for the day theme and the night theme, and when that
 // changes next. Pure time arithmetic on local wall-clock times ("HH:MM"), so it is tested without a page.
 // Loaded before prefs.js, which uses it to pick the theme at first paint and to switch at the boundary.
 (root => {

@@ -26,7 +26,7 @@ window.Hints = (() => {
     return out;
   };
 
-  //Applications gone quiet with no next step planned: a nudge to follow up. Each stage has its own delay (item 51).
+  //Applications gone quiet with no next step planned: a nudge to follow up. Each stage has its own delay.
   //Applied counts from the day it went out and defaults to a week; Screening and Interviewing count from the last
   //change and are off (0) until set. Oldest first. Rejected, archived and already-scheduled ones are left alone.
   const FOLLOW_UP_AFTER = 7;
@@ -103,7 +103,7 @@ window.Hints = (() => {
     return `${last.p > first.p ? "up" : "down"} from ${first.p}% (${when})`;
   };
 
-  //Item 68: posting lifecycle signals the backend worked out from what searches returned. One {kind, text, detail} per
+  // posting lifecycle signals the backend worked out from what searches returned. One {kind, text, detail} per
   //signal, in the backend's order; [] when the posting has none. Dates are shown as the day only.
   const day = stamp => String(stamp || "").slice(0, 10);
   const lifecycle = life => (life?.signals || []).map(kind => {
@@ -114,7 +114,7 @@ window.Hints = (() => {
     return null;
   }).filter(Boolean);
 
-  // ---------- agenda effort (item 58) ----------
+  // ---------- agenda effort ----------
   //How long each kind of agenda item usually takes, by its type alone (no model, no guessing from the text):
   //a follow-up is a short note, a due next step is a quick action plus the note, reviewing suggestions is a
   //sitting, and tailoring a whole resume is the long one.

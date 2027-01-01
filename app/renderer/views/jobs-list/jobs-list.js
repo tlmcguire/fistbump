@@ -9,6 +9,7 @@
     {key: "applied", label: "Applied"}, {key: "interview", label: "Interview"}, {key: "offer", label: "Offer"},
     {key: "closed", label: "Closed"},
   ];
+  const VIEW_OPTIONS = [["list", "List"], ["board", "Board"]];
   const STAGE_LABEL = {saved: "Saved", tailored: "Tailored", applied: "Applied", interview: "Interview", offer: "Offer", closed: "Closed"};
   const APP_STAGE = {Applied: "applied", Interviewing: "interview", Offered: "offer"};
   const MOVE_TO = [["Saved", "Saved"], ["Applied", "Applied"], ["Interviewing", "Interview"], ["Offered", "Offer"], ["Rejected", "Not moving forward"]];
@@ -41,7 +42,7 @@
 
       const prefs = Object.assign({stage: "all", remote: false, pay: false, fit: false, rule: false, view: "list"}, readPrefs());
       let query = "";
-      // Round 5: full-text instant search over everything this computer holds (local FTS5,
+      // full-text instant search over everything this computer holds (local FTS5,
       // GET /v1/search/local). While it has text, the list shows matches instead of the groups.
       let searchQ = "";
       let searchResults = null; // {jobs, applications} in search mode; null shows the normal list
@@ -52,6 +53,10 @@
       let entries = [];      //[{job, app, stage, pending, closed, fit}]
       const picked = new Set();
       let seq = 0;
+      //These controls and their sliding markers survive redraws; rebuilding them would make the
+      //selection pill appear at its destination instead of travelling there.
+      let stageTabsNode = null;
+      let viewSwitchNode = null;
 
       async function loadJobs(scope = {}) {
         const batchSize = 50;
@@ -158,6 +163,43 @@
       }
 
       // ---------- Drawing ----------
+      //The tab strip is chrome, not list content. Keep its buttons and marker alive so a selection
+      //change can transition from the old pill geometry to the new one.
+      const stageTabsFor = counts => {
+        if (!stageTabsNode) {
+          stageTabsNode = el("div", {class: "jl3-stages", role: "tablist", "aria-label": "Stage"},
+            STAGES.map(s => el("button", {
+              type: "button", role: "tab", "aria-selected": String(prefs.stage === s.key),
+              onclick: () => {
+                prefs.stage = s.key; page = 0; picked.clear(); writePrefs(prefs); draw();
+                requestAnimationFrame(() => window.UI?.segMarker?.(stageTabsNode));
+              },
+            }, s.label, el("span", {class: "num"}))));
+        }
+        Array.from(stageTabsNode.querySelectorAll(":scope > button")).forEach((button, i) => {
+          const s = STAGES[i];
+          button.setAttribute("aria-selected", String(prefs.stage === s.key));
+          window.UI.stat(button.querySelector(".num"), counts[s.key], `jobs:tab:${s.key}`, "", true);
+        });
+        return stageTabsNode;
+      };
+      const viewSwitchFor = () => {
+        if (!viewSwitchNode) {
+          viewSwitchNode = el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "View"},
+            VIEW_OPTIONS.map(([v, label]) => el("button", {
+              type: "button", role: "radio", "aria-checked": String(prefs.view === v),
+              onclick: () => {
+                prefs.view = v; picked.clear(); writePrefs(prefs); draw();
+                requestAnimationFrame(() => window.UI?.segMarker?.(viewSwitchNode));
+              },
+            }, label)));
+        }
+        Array.from(viewSwitchNode.querySelectorAll(":scope > button")).forEach((button, i) => {
+          button.setAttribute("aria-checked", String(prefs.view === VIEW_OPTIONS[i][0]));
+        });
+        return viewSwitchNode;
+      };
+
       function draw() {
         const open = entries.filter(e => !e.closed);
         const counts = Object.fromEntries(STAGES.map(s => [s.key, s.key === "all" ? open.length : entries.filter(e => e.stage === s.key).length]));
@@ -176,17 +218,14 @@
 
         const summary = el("p", {class: "jl3-sum"}, el("b", {text: open.length === 1 ? "1 active" : `${open.length} active`}),
           //each part is its own text, so each one matches its translation
-          " · ", el("span", {text: needCount === 1 ? "1 needs you today" : `${needCount} need you today`}),
+          " · ", el("span", {text: needCount === 1 ? "1 thing needs you today" : `${needCount} need you today`}),
           " · ", el("span", {text: interviews === 1 ? "1 interview" : `${interviews} interviews`}),
           " · ", el("span", {text: sent === 1 ? "1 application this month" : `${sent} applications this month`}));
 
-        const stageTabs = el("div", {class: "jl3-stages", role: "tablist", "aria-label": "Stage"}, STAGES.map(s => el("button", {
-          type: "button", role: "tab", "aria-selected": String(prefs.stage === s.key),
-          onclick: () => { prefs.stage = s.key; page = 0; picked.clear(); writePrefs(prefs); draw(); },
-        }, s.label, window.UI.stat(el("span", {class: "num", text: String(counts[s.key])}), counts[s.key], `jobs:tab:${s.key}`, "", true))));
+        const stageTabs = stageTabsFor(counts);
         const quick = (key, label) => el("button", {type: "button", class: "jl3-quick", "aria-pressed": String(prefs[key]),
           onclick: () => { prefs[key] = !prefs[key]; page = 0; picked.clear(); writePrefs(prefs); draw(); }}, label);
-        // Round 5: the two search bars merged into one. The text filters the list by company or
+        // the two search bars merged into one. The text filters the list by company or
         // title right away and, debounced, drives the full-text search over every posting and
         // application saved on this computer. A stale full-text answer is dropped by its sequence.
         const filter = el("input", {type: "search", class: "jl3-filter", placeholder: "Filter by company, title, or full text", "aria-label": "Filter by company, title, or full text across your postings and applications", value: query});
@@ -252,9 +291,7 @@
           if (rest.length) groups.push(group(needs.length && prefs.stage !== "closed" ? "Everything else" : STAGES.find(s => s.key === prefs.stage).label, "", rest));
         }
 
-        const viewSwitch = el("div", {class: "jl3-view", role: "radiogroup", "aria-label": "View"}, [["list", "List"], ["board", "Board"]].map(([v, label]) =>
-          el("button", {type: "button", role: "radio", "aria-checked": String(prefs.view === v),
-            onclick: () => { prefs.view = v; picked.clear(); writePrefs(prefs); draw(); }}, label)));
+        const viewSwitch = viewSwitchFor();
         const board = prefs.view === "board";
         const pageButton = (label, step, disabled) => el("button", {type: "button", class: "btn btn-text", "data-step": step, text: label, disabled,
           onclick: () => {
@@ -291,7 +328,8 @@
         //First paint: the groups and their rows arrive in order, the way the other lists do.
         if (!drawn) {
           drawn = true;
-          for (const g of scroll.querySelectorAll(".jl3-group")) window.UI?.stagger?.(g, 18, 10);
+          if (board) window.UI?.stagger?.(scroll.querySelector(".jl3-board"), 30, 8);
+          else for (const g of scroll.querySelectorAll(".jl3-group")) window.UI?.stagger?.(g, 18, 10);
         }
       }
 
@@ -440,7 +478,7 @@
 
       const jobs = n => n === 1 ? "1 job" : `${n} jobs`;
 
-      // Item 16: queue the chosen jobs for tailoring in one go. The backend skips
+      // queue the chosen jobs for tailoring in one go. The backend skips
       // jobs that already have a live round; every suggestion stays pending, so this
       // only pre-runs the generation step — nothing is accepted here.
       //Both go through the batch queue, so the results are reviewed together on the tracker.

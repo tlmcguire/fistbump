@@ -2,11 +2,16 @@ const { test, expect } = require('./fixtures');
 
 // The calendar sheet settles in with a short scale animation; drag targets are measured from
 // the live geometry, so the test waits for the sheet to stop moving before it points at anything.
+// It also waits for the route's view transition to be over: while one is in flight the platform
+// keeps the page underneath out of hit-testing entirely — a press lands on nothing, with or without
+// pointer-events on the transition's pseudos (verified on about:blank, no app CSS involved).
+// data-vt clears the moment the transition finishes, and the page is hit-testable again in that
+// same frame, so waiting for it is waiting for the page to accept a press.
 const openWeek = async window => {
   await window.evaluate(() => window.App.go('calendar'));
   await window.waitForFunction(() => {
     const sheet = document.querySelector('.cal3-sheet');
-    return sheet && getComputedStyle(sheet).transform === 'none';
+    return sheet && getComputedStyle(sheet).transform === 'none' && !document.documentElement.dataset.vt;
   });
 };
 

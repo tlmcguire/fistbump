@@ -26,7 +26,7 @@
 
 :root .v3 .int3-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 :root .v3 .int3-kpi { display: flex; flex-direction: column; gap: 2px; padding: 16px 20px; }
-:root .v3 .int3-kpi-label { color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+:root .v3 .int3-kpi-label { color: var(--ink-2); font-size: 12.5px; font-weight: 650; letter-spacing: 0; }
 :root .v3 .int3-kpi-num { font: 800 36px/1.1 var(--theme-font-display, var(--display)); letter-spacing: -0.02em; }
 :root .v3 .int3-kpi-sub { font-size: 12.5px; }
 
@@ -35,7 +35,7 @@
 :root .v3 .int3-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 :root .v3 .int3-card-head h2 { margin: 0; font-size: 17px; font-weight: 720; }
 :root .v3 .int3-card-head p { margin: 2px 0 0; font-size: 13px; }
-:root .v3 .int3-card h3 { margin: 0 0 6px; color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+:root .v3 .int3-card h3 { margin: 0 0 6px; color: var(--ink-2); font-size: 13px; font-weight: 650; letter-spacing: 0; }
 :root .v3 .int3-empty { margin: 0; padding: 14px 0; font-size: 14px; }
 
 /* charts */
@@ -62,10 +62,10 @@
 :root .v3 .int3-tag.have { background: color-mix(in srgb, var(--success) 20%, var(--paper)); color: var(--success-ink); }
 :root .v3 .int3-tag.learning { background: color-mix(in srgb, var(--mark) 26%, var(--paper)); color: var(--mark-ink); }
 :root .v3 .int3-tag.gap { background: color-mix(in srgb, var(--urgent) 14%, var(--paper)); color: var(--urgent-ink); }
-/* Round 5: gap chips are buttons that open a small menu. Neutralise the base.css button rules so
+/* gap chips are buttons that open a small menu. Neutralise the base.css button rules so
    the chip keeps its pill look, and anchor the menu to the chip's cell. */
 :root .v3 .int3-tag-cell { position: relative; display: inline-flex; }
-:root .v3 button.int3-tag { height: auto; border: 0; cursor: pointer; }
+:root .v3 button.int3-tag { height: auto; border: 0; min-height: 24px; cursor: pointer; }
 :root .v3 button.int3-tag:hover { filter: brightness(1.08); }
 :root .v3 .int3-tag-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; display: flex; flex-direction: column; gap: 4px; min-width: 190px; padding: 6px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-tile); box-shadow: var(--shadow-paper); }
 :root .v3 .int3-tag-menu[hidden] { display: none; }
@@ -105,8 +105,8 @@
 /* taste and skills */
 :root .v3 .int3-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 :root .v3 .int3-affinities { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 22px; margin: 0; padding: 0; list-style: none; }
-:root .v3 .int3-affinities li { display: grid; grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar"; gap: 1px 10px; align-items: center; }
-:root .v3 .int3-kind { grid-area: kind; color: var(--ink-2); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+:root .v3 .int3-affinities li { display: grid; grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar" "why ign"; gap: 1px 10px; align-items: center; }
+:root .v3 .int3-kind { grid-area: kind; color: var(--ink-2); font-size: 12px; font-weight: 650; letter-spacing: 0; }
 :root .v3 .int3-affinities b { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; font-size: 14px; }
 :root .v3 .int3-affinities .int3-bar-track { grid-area: bar; height: 8px; }
 :root .v3 .int3-bar-fill.pos { background: var(--success); }
@@ -156,7 +156,6 @@
 :root .v3 .int3-explain { min-height: 32px; padding: 0 8px; font-size: 13px; }
 
 /* a learned trait shows what it rests on, and can be ignored */
-:root .v3 .int3-affinities li { grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar" "why ign"; }
 :root .v3 .int3-evidence { grid-area: why; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 :root .v3 .int3-ignore { grid-area: ign; justify-self: end; min-height: 24px; padding: 0 4px; font-size: 12px; }
 

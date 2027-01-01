@@ -1,4 +1,4 @@
-// Locale-aware formatting (round 5): digits read the way the reader's language reads them, and
+// Locale-aware formatting: digits read the way the reader's language reads them, and
 // the currency symbol comes from the money itself, so a posting paying in EUR stays EUR. The
 // compact "$120k" format stays as it is — unit tests pin it and "k" reads everywhere.
 // Falls back to en-US and "$" when the webview has no Intl data for the locale or currency.

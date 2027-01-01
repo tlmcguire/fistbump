@@ -1,4 +1,4 @@
-// Item 113: bullets with no number get placeholder phrases to fill in. Nothing is invented: every figure is
+// bullets with no number get placeholder phrases to fill in. Nothing is invented: every figure is
 // typed by the user, and a bullet cannot be saved while a [placeholder] is still in it.
 window.Quantify = (() => {
   const NUMBER = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|dozens?|hundreds?|thousands?|millions?|half|doubled|tripled)\b/i;

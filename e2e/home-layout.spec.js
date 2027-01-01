@@ -1,122 +1,96 @@
 const { test, expect } = require('./fixtures');
 
-// Item 86: the customizable Home layout. Edit layout lists the cards with Move up, Move down, Pin and Hide, all
-// operable from the keyboard and announced; the layout is one pref that survives a reload; Reset restores the
-// default order; a card the saved layout has never seen shows up at its default place.
-
-const DEFAULT = ['Greeting and next step', 'Pico', "Today's agenda", 'Search activity', 'Weekly goal', 'Next 7 days', 'Your jobs', 'New matches'];
-const gridIds = window => window.evaluate(() =>
-  [...document.querySelectorAll('.home3-grid > section')].map(s => s.className.match(/home3-(hero|scene|agenda|activity|goal|week|pipe|matches)\b/)?.[1]));
+// Item 86, the iOS way: hold any card on Home for a moment and the whole grid shakes; drag to
+// reorder, hide a card with its badge, click the background or press Escape to finish. The layout is
+// one pref that survives a reload, and a keyboard person enters with the same control Tab finds.
 
 const openHome = async window => {
   await window.evaluate(async () => {
-    await window.api.resume.putProfile({ full_name: 'Ada Test', email: 'ada@example.com', summary: 'Analyst.' });
+    await window.api.resume.putProfile({ full_name: 'Ada Test', email: '<PII type="EMAIL" id="201"/>', summary: 'Analyst.' });
   });
   await window.reload();
   await window.evaluate(() => window.App.go('home'));
   await window.locator('.home3-week').waitFor();
 };
-const rowNames = window => window.locator('.home3-layout-list .home3-layout-name b').allInnerTexts();
-
-test('hide, reorder by keyboard, reload keeps it, reset restores the default', async ({ window }) => {
-  await openHome(window);
-  // nothing changes until the person edits: the default order is today's layout (search activity is empty, so hidden)
-  expect(await gridIds(window)).toEqual(['hero', 'scene', 'agenda', 'activity', 'goal', 'week', 'pipe', 'matches']);
-  await expect(window.locator('.home3-layout')).toHaveCount(0);
-
-  await window.locator('#home-layout-edit').click();
-  await expect(window.getByRole('heading', { name: 'Edit Home layout' })).toBeFocused();
-  expect(await rowNames(window)).toEqual(DEFAULT);
-  await expect(window.locator('#home-layout-reset')).toBeDisabled();
-
-  // reorder with the keyboard alone: Move down on "Next 7 days", announced with its new place
-  const down = window.getByRole('button', { name: 'Move down, Next 7 days' });
-  await down.focus();
+const visibleIds = window => window.evaluate(() =>
+  [...document.querySelectorAll('.home3-grid > section')].filter(s => s.getClientRects().length).map(s => s.dataset.card));
+const jiggleOn = window => window.waitForFunction(() => document.querySelector('.home3-grid')?.classList.contains('jiggling'));
+const jiggleOff = window => window.waitForFunction(() => !document.querySelector('.home3-grid')?.classList.contains('jiggling'));
+const enter = async window => {
+  //the entry control is visually hidden (a keyboard and screen-reader control), so it is entered by
+  //focus and Enter rather than a pointer click
+  await window.locator('#home-jiggle-entry').evaluate(el => el.focus());
   await window.keyboard.press('Enter');
-  await expect(window.locator('.home3-layout [role=status], .home3-layout-host [role=status]').first()).toContainText('Moved Next 7 days to position 7 of 8');
-  expect(await gridIds(window)).toEqual(['hero', 'scene', 'agenda', 'activity', 'goal', 'pipe', 'week', 'matches']);
-  // focus stays on the same control after the move
-  await expect(window.getByRole('button', { name: 'Move down, Next 7 days' })).toBeFocused();
-  await window.keyboard.press('Enter');
-  await expect(window.locator('.home3-layout-host [role=status]')).toContainText('Moved Next 7 days to position 8 of 8');
-  // at the end the button is inactive and the focus moves to Move up
-  await expect(window.getByRole('button', { name: 'Move up, Next 7 days' })).toBeFocused();
+};
 
-  // pin puts a card on top
-  await window.getByRole('button', { name: 'Pin to top, New matches' }).click();
-  await expect(window.locator('.home3-layout-host [role=status]')).toContainText('Pinned New matches to the top');
-  expect(await gridIds(window)).toEqual(['matches', 'hero', 'scene', 'agenda', 'activity', 'goal', 'pipe', 'week']);
-
-  // hide, then restore from the hidden list
-  await window.getByRole('button', { name: 'Hide, Your jobs' }).click();
-  await expect(window.locator('.home3-layout-host [role=status]')).toContainText('Hid Your jobs');
-  expect(await gridIds(window)).toEqual(['matches', 'hero', 'scene', 'agenda', 'activity', 'goal', 'week']);
-  await expect(window.locator('.home3-layout-hidden')).toContainText('Your jobs');
-  // the greeting holds the page's heading, so it cannot be hidden
-  await expect(window.getByRole('button', { name: 'Hide, Greeting and next step' })).toHaveCount(0);
-
-  // reload keeps the layout, and the saved pref is one object
-  await window.reload();
-  await window.evaluate(() => window.App.go('home'));
-  await window.locator('.home3-week').waitFor();
-  expect(await gridIds(window)).toEqual(['matches', 'hero', 'scene', 'agenda', 'activity', 'goal', 'week']);
-  const pref = await window.evaluate(() => JSON.parse(localStorage.getItem('fistbump.prefs')).homeLayout);
-  expect(pref.hidden).toEqual(['pipe']);
-  expect(pref.pinned).toEqual(['matches']);
-
-  await window.locator('#home-layout-edit').click();
-  await window.getByRole('button', { name: 'Restore, Your jobs' }).click();
-  expect(await gridIds(window)).toEqual(['matches', 'hero', 'scene', 'agenda', 'activity', 'goal', 'pipe', 'week']);
-
-  // reset restores the default order and empties the pref
-  await window.locator('#home-layout-reset').click();
-  expect(await gridIds(window)).toEqual(['hero', 'scene', 'agenda', 'activity', 'goal', 'week', 'pipe', 'matches']);
-  expect(await window.evaluate(() => JSON.parse(localStorage.getItem('fistbump.prefs')).homeLayout))
-    .toEqual({ order: [], hidden: [], pinned: [] });
-  await expect(window.locator('#home-layout-done')).toBeFocused();
-  await window.keyboard.press('Escape');
-  await expect(window.locator('.home3-layout')).toHaveCount(0);
-  await expect(window.locator('#home-layout-edit')).toBeFocused();
-});
-
-test('dragging a card by its grip reorders it', async ({ window }) => {
-  await openHome(window);
-  await window.locator('#home-layout-edit').click();
-  const grip = window.locator('.home3-layout-row[data-card="matches"] .home3-layout-grip');
-  const target = await window.locator('.home3-layout-row[data-card="week"]').boundingBox();
-  const from = await grip.boundingBox();
-  await window.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+//hold a card for the length of a long-press, then let go
+const holdCard = async (window, id) => {
+  await window.locator(`.home3-grid > [data-card="${id}"]`).scrollIntoViewIfNeeded();
+  const box = await window.locator(`.home3-grid > [data-card="${id}"]`).boundingBox();
+  await window.mouse.move(box.x + box.width / 2, box.y + 24);
   await window.mouse.down();
-  await window.mouse.move(from.x + 4, target.y + 2, { steps: 6 });
+  await window.waitForTimeout(650);
   await window.mouse.up();
-  expect(await gridIds(window)).toEqual(['hero', 'scene', 'agenda', 'activity', 'goal', 'matches', 'week', 'pipe']);
-});
+};
 
-test('a card the saved layout has never seen appears at its default place, and unknown ids are ignored', async ({ window }) => {
+test('a hold makes the grid jiggle, a drag reorders it, and clicking away finishes', async ({ window }) => {
   await openHome(window);
-  // a layout saved before "Next 7 days" and "Your jobs" existed, with a card this version does not know
-  await window.evaluate(() => {
-    const prefs = JSON.parse(localStorage.getItem('fistbump.prefs') || '{}');
-    prefs.homeLayout = { order: ['matches', 'removed-card', 'hero', 'scene', 'activity'], hidden: ['removed-card'], pinned: [] };
-    localStorage.setItem('fistbump.prefs', JSON.stringify(prefs));
-  });
+  const before = await visibleIds(window);
+  await holdCard(window, 'matches');
+  await jiggleOn(window);
+  await expect(window.locator('.home3-jiggle-done')).toBeVisible();
+  await expect(window.locator('[role="status"]').filter({ hasText: /Rearranging Home/ }).first()).toBeVisible();
+  //drag with the grid jiggling reorders it, and says where the card landed
+  await window.locator('.home3-grid > [data-card="matches"]').scrollIntoViewIfNeeded();
+  const a = await window.locator('.home3-grid > [data-card="matches"]').boundingBox();
+  await window.mouse.move(a.x + a.width / 2, a.y + 24);
+  await window.mouse.down();
+  await window.mouse.move(a.x + a.width / 2, 80, { steps: 10 });
+  await window.mouse.up();
+  const order = await visibleIds(window);
+  expect(order).not.toEqual(before);
+  expect(order.indexOf('matches')).toBeLessThan(order.indexOf('pipe'));
+  await expect(window.locator('[role="status"]').filter({ hasText: /Moved New matches/ }).first()).toBeVisible();
+  //clicking the background ends the shake
+  await window.mouse.click(10, 700);
+  await jiggleOff(window);
+  await expect(window.locator('.home3-jiggle-done')).toBeHidden();
+  //and the layout is one pref, kept across a reload
   await window.reload();
   await window.evaluate(() => window.App.go('home'));
-  await window.locator('.home3-week').waitFor();
-  const ids = await gridIds(window);
-  expect(ids.sort()).toEqual(['activity', 'agenda', 'goal', 'hero', 'matches', 'pipe', 'scene', 'week']);
-  expect(ids.length).toBe(new Set(ids).size);
-  // a card registered after the layout was saved is drawn at its default place and is listed in the editor
-  await window.evaluate(() => {
-    window.HomeLayout.register({ id: 'extra', label: 'Extra card', after: 'week', build: () => {
-      const s = document.createElement('section');
-      s.className = 'paper home3-extra';
-      s.textContent = 'Extra';
-      return s;
-    } });
-    return window.Home.refresh();
-  });
-  await expect(window.locator('.home3-extra')).toHaveCount(1);
-  await window.locator('#home-layout-edit').click();
-  expect(await rowNames(window)).toContain('Extra card');
+  expect(await visibleIds(window)).toEqual(order);
+});
+
+test('the Done pill and Escape end the shake; Alt+arrow moves the focused card', async ({ window }) => {
+  await openHome(window);
+  await enter(window);
+  await jiggleOn(window);
+  //the keyboard enters the grid: the first card holds the focus
+  await expect(window.locator('.home3-grid > [data-card="hero"]')).toBeFocused();
+  await window.keyboard.press('Alt+ArrowDown');
+  await expect(window.locator('[role="status"]').filter({ hasText: /Moved/ }).first()).toBeVisible();
+  const order = await visibleIds(window);
+  expect(order.indexOf('hero')).toBeGreaterThan(order.indexOf('scene'));
+  await window.keyboard.press('Escape');
+  await jiggleOff(window);
+  await enter(window);
+  await jiggleOn(window);
+  await window.locator('.home3-jiggle-done').click();
+  await jiggleOff(window);
+});
+
+test('a hidden card leaves Home and comes back from Settings', async ({ window }) => {
+  await openHome(window);
+  await enter(window);
+  await jiggleOn(window);
+  //the greeting holds the page's heading, so it carries no hide badge
+  await expect(window.locator('.home3-grid > [data-card="hero"] .home3-badge.hide')).toHaveCount(0);
+  await window.locator('.home3-grid > [data-card="pipe"] .home3-badge.hide').click();
+  await expect(window.locator('.home3-grid > [data-card="pipe"]')).toHaveCount(0);
+  await expect(window.locator('[role="status"]').filter({ hasText: /Hid Your jobs/ }).first()).toBeVisible();
+  await window.evaluate(() => { location.hash = '#/jobs/settings/layout'; });
+  await window.locator('#layout-hidden button', { hasText: 'Your jobs' }).click();
+  await window.evaluate(() => window.App.go('home'));
+  await expect(window.locator('.home3-grid > [data-card="pipe"]')).toBeVisible();
+  await expect(window.locator('#layout-hidden')).toBeHidden();
 });

@@ -19,7 +19,7 @@
       const {el, fill, exportFile, savedNote} = window.ResumeBuilder;
       const {icon, pico, ask, confirmFirst, motion, play, stagger, countTo} = window.UI;
       const api = window.FistBumpAPI;
-      //Item 80: what a screen reader is told. Sentences go through I18n.t, once per event (never per token or tick).
+      // what a screen reader is told. Sentences go through I18n.t, once per event (never per token or tick).
       const T = (text, ...args) => window.I18n ? window.I18n.t(text, ...args) : text.replace(/\{(\d)\}/g, (_, n) => args[n] ?? "");
       const TR = text => window.I18n ? window.I18n.translate(text) : text;
       const speak = (text, assertive = false) => window.UI.announce(text, {assertive});
@@ -82,7 +82,7 @@
       let reqStats = null;    //{have, total, missing:Set} for required technical skills, for the fit meter
       let cards = [];         //the cards on screen, for the keyboard
       let current = 0;
-      //The shortcuts popover (item 28): ? opens it, ? or Esc closes it. The rows
+      //The shortcuts popover: ? opens it, ? or Esc closes it. The rows
       //live in review-keys.js so the help and the keys never drift apart.
       let helpOpen = false;
       let helpReturn = null; //where focus goes back to when the list closes
@@ -861,7 +861,7 @@
         };
 
         const EMAIL_KINDS = ["thank_you", "follow_up", "withdrawal"];
-        //Streaming (item 30): while an AI draft is written, its text so far shows under the status line, marked as a preview.
+        //Streaming: while an AI draft is written, its text so far shows under the status line, marked as a preview.
         //The saved draft is the finished reply the request returns; this is removed when it arrives.
         const livePreview = (kind, statusEl) => {
           if (!statusEl?.parentNode) return () => {};
@@ -1272,7 +1272,7 @@
               iterateInput,
               el("button", {type: "button", onclick: () => runIterate(iterateInput.value)}, "Iterate")));
 
-          // Item 119: structured cover-letter blocks (greeting/pitch/evidence/close).
+          // structured cover-letter blocks (greeting/pitch/evidence/close).
           const blocksSection = group.kind === "cover_letter" ? (() => {
             const host = el("div", {class: "draft-blocks"});
             const redraw = async () => {
@@ -1480,7 +1480,7 @@
         if (!busy && (rev.status !== "done" || !rev.suggestions?.length)) play(stage, "enter", 220);
       };
 
-      //Item 96, the bullet bank (js/bullet-bank.js): the panel ranks saved bullets for this job, and Insert adds one as a
+      // the bullet bank (js/bullet-bank.js): the panel ranks saved bullets for this job, and Insert adds one as a
       //pending suggestion of this round, so it is reviewed like the rest. After an insert the round is read again.
       const bankPanel = rev => window.BulletBank?.panel({jobId, revision: rev, experiences: masterData?.experiences || [], onInserted: async () => {
         const r = await attempt(() => api.revisions.get(rev.id));
@@ -1503,7 +1503,7 @@
           el("div", {class: "skeletons", id: "tailor-skeletons", "aria-hidden": "true"}, [0, 1, 2].map(() => el("div", {class: "skeleton"}))));
       };
 
-      //Streaming (item 30): while a model writes, the part it is on shows as a draft that fills in. It is only a preview.
+      //Streaming: while a model writes, the part it is on shows as a draft that fills in. It is only a preview.
       //The text has not been checked yet, so it has no Accept, Reject or Edit; the suggestions appear, with their
       //controls, when the round finishes and the checked result replaces this. The rules engine never sends chunks, so
       //its wait stays the skeletons: nothing here pretends to stream what is instant.
@@ -1835,7 +1835,7 @@
           //Real DOM focus, so screen readers follow the review; the scroll brings
           //the card into view (preventScroll keeps focus from doing it first).
           cards[current]?.node.focus?.({preventScroll: true});
-          cards[current]?.node.scrollIntoView({block: "nearest", behavior: motion() ? "smooth" : "auto"});
+          cards[current]?.node.scrollIntoView({block: "nearest", behavior: window.UI?.fullMotion?.() ? "smooth" : "auto"});
         }
       };
 

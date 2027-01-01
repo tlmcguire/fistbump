@@ -40,17 +40,19 @@
 .language-enter .main:not([hidden]) { animation: fade-in 220ms ease-out both; }
 
 /* A page as it is shown: soft rise and fade onto the desk */
-.view-enter > :not(.toolbar) { animation: arrive-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.view-enter > :not(.toolbar) { animation: arrive-up 220ms var(--ease-settle) both; }
 /* A panel, stage or note as it is filled */
-.enter { animation: arrive-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.enter { animation: arrive-up 200ms var(--ease-settle) both; }
 /* A list, one child after another (the script sets --i on each and caps it) */
-.stagger > * { animation: arrive-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--i, 0ms); }
-.tailor-aside.in > * { animation: arrive-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.cards > .draft-card { animation: card-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger > * { animation: arrive-up 220ms var(--ease-settle) both; animation-delay: var(--i, 0ms); }
+/* Search results gently settle into the list in reading order. The stagger script supplies --i and
+   owns the class lifetime; other staggered lists keep arrive-up. */
+.tailor-aside.in > * { animation: arrive-up 220ms var(--ease-settle) both; }
+.cards > .draft-card { animation: card-in 240ms var(--ease-settle) both; }
 .cards > .draft-card:nth-child(2) { animation-delay: 35ms; }
 .cards > .draft-card:nth-child(3) { animation-delay: 70ms; }
 .cards > .draft-card:nth-child(n+4) { animation-delay: 100ms; }
-.likely-questions:not([hidden]), .tracker-bulk:not([hidden]) { animation: card-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.likely-questions:not([hidden]) { animation: card-in 200ms var(--ease-settle) both; }
 #history:not([hidden]) { animation: menu-in 200ms var(--ease-overshoot) both; transform-origin: top right; }
 
 /* ---------- Search filters: a drawer that opens under the search bar ---------- */
@@ -96,15 +98,6 @@
 #filters:not([hidden]) > :nth-child(7) { animation-delay: 60ms; }
 #filters:not([hidden]) > :nth-child(n+8) { animation-delay: 70ms; }
 #filters-toggle[aria-expanded="true"] { background: var(--control-hover); }
-.tree-group.folded .tree-body {
-  height: 0;
-  opacity: 0;
-  transition-duration: 160ms, 120ms, 160ms;
-}
-@starting-style {
-  .tree-group:not(.folded) .tree-body { height: 0; opacity: 0; }
-}
-.tree-head .chevron { transition: transform 200ms var(--ease-out); }
 
 /* ---------- The language changes: the interface re-sets itself in the new words ---------- */
 
@@ -121,6 +114,52 @@ html[data-vt="language"]::view-transition-new(root) {
 html[data-vt="theme"]::view-transition-old(root) { animation: fade-out 600ms ease both; }
 html[data-vt="theme"]::view-transition-new(root) { animation: fade-in 600ms ease both; }
 
+/* ---------- A page changes: the bar holds still while the page settles into place ---------- */
+
+/* The transition is a picture, not a cage: while a snapshot crossfades, the live page underneath
+   stays clickable — a tap during the settle is a tap the user meant, on the page they can see.
+   (Pseudo-element arguments must be names, not `*` — one invalid selector would drop the rule.) */
+html[data-vt]::view-transition,
+html[data-vt]::view-transition-group(root),
+html[data-vt]::view-transition-group(navbar),
+html[data-vt]::view-transition-group(navmarker),
+html[data-vt]::view-transition-group(windowstrip),
+html[data-vt]::view-transition-old(root),
+html[data-vt]::view-transition-new(root),
+html[data-vt]::view-transition-old(navbar),
+html[data-vt]::view-transition-new(navbar),
+html[data-vt]::view-transition-old(navmarker),
+html[data-vt]::view-transition-new(navmarker),
+html[data-vt]::view-transition-old(windowstrip),
+html[data-vt]::view-transition-new(windowstrip) { pointer-events: none; }
+
+/* Naming the bar keeps it out of the root snapshot, so its group stays put while the content changes
+   (the name and its still group are set with the language transitions in v3.css). The old page just
+   fades; the new one arrives with the same settle the in-place entrances use — a slide read as
+   jarring, a settle reads as the app coming to rest. show() in app.js drives this. */
+html[data-vt="route"]::view-transition-group(root) { animation-duration: 280ms; }
+html[data-vt="route"]::view-transition-old(root) { animation: route-out 180ms ease both; }
+html[data-vt="route"]::view-transition-new(root) { animation: route-in 280ms var(--ease-settle) both; }
+@keyframes route-out { to { opacity: 0; } }
+@keyframes route-in { from { opacity: 0; transform: translateY(8px); } }
+/* The marker has its own named snapshot, so its old and new bounds can interpolate instead of
+   being flattened into the bar's crossfade. Keep the same duration and settle as the live pill. */
+html[data-vt="route"]::view-transition-group(navmarker) {
+  z-index: 1;
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-settle);
+}
+/* Draw the pill as CSS on the animating image pair instead of scaling the old bitmap: the
+   snapshot would stretch the rounded corners as the width changes, then pop back when the live
+   pill takes over. The pair's box resizes with the group, so the radius stays true on every frame. */
+html[data-vt="route"]:not(.nav-marker-none)::view-transition-image-pair(navmarker) {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  border-radius: var(--radius-tile);
+}
+html[data-vt="route"]::view-transition-old(navmarker),
+html[data-vt="route"]::view-transition-new(navmarker) { animation: none; opacity: 0; }
+html.motion-gentle[data-vt="route"]::view-transition-group(navmarker) { animation: none; }
+
 /* ---------- Segmented controls: the pill slides to the chosen option ---------- */
 
 .tabs, .tracker-scopes, .draft-mode-toggle, .draft-versions, .segmented { position: relative; isolation: isolate; }
@@ -136,9 +175,11 @@ html[data-vt="theme"]::view-transition-new(root) { animation: fade-in 600ms ease
   border-radius: var(--radius-sm);
   background: var(--raised);
   box-shadow: var(--lit, inset 0 1px 0 rgb(var(--tint) / 0.08)), 0 1px 3px var(--black-28);
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 260ms var(--ease-settle), width 260ms var(--ease-settle);
 }
 .pill-still::before { transition: none !important; }
+/* During a window drag the pills and the nav marker snap to their tabs instead of trailing them. */
+body.resizing .has-pill::before, body.resizing .seg-marker, body.resizing .bottombar .nav-marker { transition: none !important; }
 :is(.tabs, .tracker-scopes, .draft-mode-toggle, .draft-versions, .segmented).has-pill :is([aria-selected="true"], [aria-pressed="true"]) { background: transparent; box-shadow: none; }
 
 /* ---------- Pico ---------- */
@@ -148,21 +189,13 @@ html[data-vt="theme"]::view-transition-new(root) { animation: fade-in 600ms ease
   60%  { opacity: 1; transform: scale(1.03); }
   100% { opacity: 1; transform: none; }
 }
-@keyframes settle {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-3px); }
-}
 /* Pico fades in cleanly without bobbing */
-.stage-empty .mascot, .tracker-empty .mascot, .aside-empty .mascot, .exported .mascot, .pdf-state .mascot {
+.stage-empty .mascot, .aside-empty .mascot, .exported .mascot, .pdf-state .mascot {
   animation: fade-in 200ms ease-out both;
 }
 
 /* ---------- Waiting ---------- */
 
-@keyframes shimmer {
-  from { background-position: 160% 0; }
-  to   { background-position: -60% 0; }
-}
 @keyframes shimmer-slide {
   from { transform: translateX(-100%); }
   to   { transform: translateX(100%); }
@@ -180,6 +213,110 @@ html[data-vt="theme"]::view-transition-new(root) { animation: fade-in 600ms ease
 .skeleton:nth-child(2) { animation-delay: 60ms; }
 .skeleton:nth-child(3) { animation-delay: 120ms; }
 
+/* A working button carries the same light sweep as the skeleton placeholders while it waits.
+   Only ever on aria-busy buttons (search, exports, preview), never at rest. */
+button[aria-busy="true"] { position: relative; overflow: hidden; }
+button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.18) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: shimmer-slide 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.motion-gentle button[aria-busy="true"]::after { display: none; }
+@media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::after { display: none; } }
+
+/* ---------- Search loading: skeleton result rows ---------- */
+
+/* Skeleton rows that preview the result list layout while boards are being read.
+   Each row mirrors a real result: a logo tile on the left, title and meta lines on the right.
+   Uses its own class instead of .skeleton to avoid the views.css .skeleton defaults
+   (height: 96px, border, etc.) leaking in. */
+.loading-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.skeleton-result {
+  display: flex;
+  gap: 11px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  animation: arrive 300ms var(--ease-out) both;
+}
+.skeleton-result:last-child { border-bottom: none; }
+.skeleton-result:nth-child(2) { animation-delay: 80ms; }
+.skeleton-result:nth-child(3) { animation-delay: 160ms; }
+.sk-block {
+  position: relative;
+  overflow: hidden;
+  background: rgb(var(--tint) / 0.06);
+  border-radius: var(--radius-xs);
+}
+.sk-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(var(--tint) / 0.08) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: shimmer-slide 1.4s ease-in-out infinite;
+}
+.skeleton-result .sk-logo {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-tag);
+}
+.skeleton-result .sk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+}
+.skeleton-result .sk-title {
+  width: 60%;
+  height: 14px;
+}
+.skeleton-result .sk-meta {
+  width: 40%;
+  height: 11px;
+}
+
+/* Search results arrive as a quiet stack of cards: a short lift and fade, staggered only for the
+   first few rows. The old 3D card tumble read as a toy and forced perspective repaints on every row;
+   this keeps the same rhythm without the theatre. */
+@keyframes card-feed-in {
+  0%   { opacity: 0; transform: translateY(9px) scale(0.988); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes card-feed-out {
+  0%   { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.994); }
+}
+
+#result-list.stagger > .result,
+#result-list.stagger > li {
+  animation: card-feed-in 240ms var(--ease-settle) both;
+  animation-delay: var(--i, 0ms);
+}
+
+/* A card leaving the list lifts out faster than it arrived. */
+#result-list > .result.row-leaving,
+#result-list > li.row-leaving {
+  animation: card-feed-out 160ms ease-out both;
+  pointer-events: none;
+}
+
 /* ---------- Deciding ---------- */
 
 /* A card highlights cleanly when decided without scaling text */
@@ -191,39 +328,26 @@ html[data-vt="theme"]::view-transition-new(root) { animation: fade-in 600ms ease
 .tailor-card.decided { animation: decided 420ms var(--ease-out); }
 .tailor-card.decided[data-state="rejected"] { animation: none; }
 
-/* The check draws itself */
-@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-.decided .state-chip[data-state="accepted"] svg path,
-.decided .state-chip[data-state="rejected"] svg path {
-  stroke-dasharray: 24;
-  animation: draw 380ms var(--ease-out) 60ms both;
-}
-.decided .state-chip { animation: pop 380ms var(--ease-out) both; }
-
 .tailor-card { transition: border-color 200ms ease, background-color 200ms ease, opacity 200ms ease; }
-
-/* When everything is decided the Build button gets one ring of attention */
-@keyframes ready {
-  0%   { box-shadow: 0 0 0 0 var(--gold-55); }
-  100% { box-shadow: 0 0 0 14px var(--gold-0); }
-}
-button.ready { animation: ready 900ms var(--ease-out) 1; }
 
 /* Static conic-gradient ring avoids 60fps custom-property repaints in WebKit */
 .score-ring { animation: none; }
 
 /* ---------- The tracker ---------- */
 
-@keyframes flash {
-  0%, 100% { background-color: transparent; }
-  30%      { background-color: var(--periwinkle-20); }
+.badge.pop { animation: pop 380ms var(--ease-out); }
+.tracker-scope, .tabs button, .draft-mode-btn, .draft-version-chip, .segmented button, .tailor-round { transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
+
+/* ---------- Pagination: the clicked page lights up at once and breathes while it loads ---------- */
+
+/* 1.12x plus an expanding gold ring: at button size a 4% scale alone is a pixel nobody sees. */
+@keyframes page-pending {
+  from { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--mark) 45%, transparent); }
+  to { transform: scale(1.12); box-shadow: 0 0 0 5px color-mix(in srgb, var(--mark) 0%, transparent); }
 }
-.tracker-table tr.flash td { animation: flash 900ms ease; }
-.stage-select.pop, .badge.pop { animation: pop 380ms var(--ease-out); }
-.stage-chip, .tracker-scope, .tabs button, .draft-mode-btn, .draft-version-chip, .segmented button, .tailor-round { transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
-.stage-dot { transition: transform 200ms var(--ease-out); }
-.stage-chip[aria-pressed="true"] .stage-dot { transform: scale(1.35); }
-.due-strip:not([hidden]) { animation: arrive 300ms var(--ease-out) both; }
+.pager button.page-pending { animation: page-pending 540ms ease-in-out infinite alternate; }
+@keyframes page-pending-fade { from { opacity: 1; } to { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .pager button.page-pending { animation: none; } }
 
 /* ---------- The PDF ---------- */
 
@@ -251,8 +375,8 @@ dialog.ask[open] { animation: dialog-in 260ms var(--ease-overshoot) both; }
   from { opacity: 0.4; transform: translateX(36px); }
   to   { opacity: 1; transform: none; }
 }
-dialog.company-drawer[open] { animation: drawer-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-dialog.ask[open]::backdrop { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fade-in 220ms ease both; }
+dialog.company-drawer[open] { animation: drawer-slide-in 220ms var(--ease-settle) both; }
+dialog.ask[open]::backdrop { backdrop-filter: blur(10px) saturate(135%); -webkit-backdrop-filter: blur(10px) saturate(135%); animation: fade-in 220ms ease both; }
 dialog.ask.closing { animation: dialog-out 130ms cubic-bezier(0.4, 0, 1, 1) both; }
 dialog.ask.closing::backdrop { animation: fade-out 130ms ease both; }
 .dialog-close { transition: background-color 140ms ease, color 140ms ease, transform 200ms var(--ease-settle); }
@@ -270,24 +394,18 @@ dialog.ask.closing::backdrop { animation: fade-out 130ms ease both; }
 
 /* ---------- Controls & tactile surfaces ---------- */
 
-button, .button { transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease, box-shadow 200ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), filter 120ms ease; }
+button, .button { transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease, box-shadow var(--dur-base) ease, transform var(--dur-fast) var(--ease-settle), filter 120ms ease; }
 @media (hover: hover) and (pointer: fine) {
   button.primary:hover:not(:disabled), .button.primary:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 var(--white-35), 0 6px 12px -4px var(--black-45); }
 }
 button:active:not(:disabled), .button:active { transform: scale(0.98); }
-.home-row { transition: background-color 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
-.home-row svg { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms ease; }
-@media (hover: hover) and (pointer: fine) { .home-row:hover:not(:disabled) svg { transform: translateX(3px); } }
-.tracker-table tbody tr { transition: background-color 140ms ease; }
-.tracker-row-actions { transition: opacity 160ms ease; }
-.nav-item .icon { transition: transform 200ms var(--ease-out), color 140ms ease; }
 
 /* ---------- Icons: each one acts out what it stands for, once ---------- */
 
-/* A control plays its icon's gesture when the pointer arrives or the keyboard focuses it (ui.js sets data-ico
-   for a second, so a gesture always finishes even if the pointer leaves at once), and when a tab or sidebar
-   item becomes the chosen one. Nothing loops. Under .reduce-motion base.css turns animation off, and ui.js
-   does not set data-ico.
+/* A control plays its icon's gesture on a press or keyboard focus (ui.js sets data-ico for a second, so a
+   gesture always finishes even if focus moves at once), a search field's icon scans when the field takes
+   focus, and a tab or sidebar item plays when it becomes the chosen one. Nothing loops, and ui.js skips
+   these under Reduce motion and Gentle.
 
    Two layers move. The whole icon (the svg) does what the icon does: the wand casts, the bookmark drops.
    Parts inside the icon's <symbol> move on their own: the sliders' knobs slide, the clock's hand sweeps, a
@@ -295,7 +413,9 @@ button:active:not(:disabled), .button:active { transform: scale(0.98); }
    them, so the playing control names each part's animation in a variable, and a part with no name plays none. */
 
 
-:is(button, a, [role="tab"], .nav-item):is([data-ico], :not(.nav-item)[aria-selected="true"], :not(.nav-item)[aria-current="page"]) {
+:is(button, a, [role="tab"], [role="option"], [role="menuitem"], summary, [data-ico]):is([data-ico], [aria-selected="true"], [aria-current="page"]) {
+  --ico-gripdot: ico-gripdot;
+  --ico-lid: ico-lid;
   --ico-knob-a: ico-knob-a;
   --ico-knob-b: ico-knob-b;
   --ico-twinkle: ico-twinkle;
@@ -308,7 +428,8 @@ button:active:not(:disabled), .button:active { transform: scale(0.98); }
   --ico-track-a: ico-track-a;
   --ico-track-b: ico-track-b;
 }
-:is(button, a, [role="tab"], .nav-item):is([data-ico], :not(.nav-item)[aria-selected="true"], :not(.nav-item)[aria-current="page"]) svg.icon {
+:is(button, a, [role="tab"], [role="option"], [role="menuitem"], summary, [data-ico]):is([data-ico], [aria-selected="true"], [aria-current="page"]) svg.icon,
+svg.icon[data-ico] {
   animation: var(--ico, none);
 }
 svg.icon { transform-origin: 50% 50%; }
@@ -319,12 +440,63 @@ svg.icon:has(> use[href="#i-home"])     { --ico: ico-hop 560ms var(--ease-out); 
 svg.icon:has(> use[href="#i-search"])   { --ico: ico-scan 760ms ease-in-out; }
 svg.icon:has(> use[href="#i-bookmark"]) { --ico: ico-settle 620ms var(--ease-out); transform-origin: 50% 100%; }
 svg.icon:has(> use[href="#i-pencil"])   { --ico: ico-scribble 620ms var(--ease-out); }
-svg.icon:has(> use[href="#i-x"])        { --ico: ico-quarter 420ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-x"])        { --ico: ico-quarter 420ms var(--ease-settle) both; }
 svg.icon:has(> use[href="#i-shield"])   { --ico: ico-pulse 520ms var(--ease-out); }
 svg.icon:has(> use[href="#i-cloud"])    { --ico: ico-drift 900ms ease-in-out; }
 svg.icon:has(> use[href="#i-expand"])   { --ico: ico-grow 460ms var(--ease-settle); }
 svg.icon:has(> use[href="#i-collapse"]) { --ico: ico-shrink 460ms var(--ease-settle); }
 svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-calendar"]) { --ico: ico-page 620ms var(--ease-settle); transform-origin: 50% 65%; }
+svg.icon:has(> use[href="#i-inbox"])    { --ico: ico-receive 560ms var(--ease-settle); transform-origin: 50% 80%; }
+svg.icon:has(> use[href="#i-archive"])  { --ico: ico-store 560ms var(--ease-settle); transform-origin: 50% 80%; }
+svg.icon:has(> use[href="#i-trash"])    { --ico: ico-toss 560ms var(--ease-settle); transform-origin: 50% 85%; }
+svg.icon:has(> use[href="#i-chevron"])  { --ico: ico-nudge 460ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-thumbs-up"]) { --ico: ico-lift 540ms var(--ease-settle); transform-origin: 35% 60%; }
+svg.icon:has(> use[href="#i-thumbs-down"]) { --ico: ico-drop 540ms var(--ease-settle); transform-origin: 35% 40%; }
+svg.icon:has(> use[href="#i-grip"])     { --ico: ico-tighten 520ms var(--ease-settle); }
+/* The rest carry their gesture in their parts (sliders slide, a hand sweeps, rows write
+   themselves); the whole icon only settles, so the two layers never fight. */
+svg.icon:has(> use[href="#i-link"])     { --ico: ico-settle-small 520ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-file"])     { --ico: ico-file-drop 520ms var(--ease-settle); transform-origin: 50% 100%; }
+svg.icon:has(> use[href="#i-settings"]) { --ico: ico-settle-small 560ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-paste"])    { --ico: ico-file-drop 520ms var(--ease-settle); transform-origin: 50% 100%; }
+svg.icon:has(> use[href="#i-person"])   { --ico: ico-rise 520ms var(--ease-settle); transform-origin: 50% 100%; }
+svg.icon:has(> use[href="#i-external"]) { --ico: ico-reach 520ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-clock"])    { --ico: ico-settle-small 560ms var(--ease-settle); }
+svg.icon:has(> use[href="#i-list"])     { --ico: ico-settle-small 520ms var(--ease-settle); }
+
+/* Hover answers with one quick acknowledgement (below), and the full acted-out gesture still
+   waits for a press, keyboard focus or selection, so sweeping across a toolbar does not turn
+   it into a cartoon. The playing, warm and busy rules below all outrank this one. */
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a, [role="tab"], [role="option"], [role="menuitem"], [role="button"], summary):hover svg.icon { animation: ico-ack 260ms var(--ease-out); }
+  /* Where the pointer is choosing (menus, tabs, the bar, draggable rows), hovering plays the
+     icon's full gesture: that is the moment the user is deciding what the icon does. */
+  .menustrip-panel button:hover svg.icon,
+  :is([role="tab"], .bar-icon):hover svg.icon,
+  .sortlist-row:hover svg.icon, .tr3-card:hover svg.icon, .lib3-row:hover svg.icon { animation: var(--ico, none); }
+  :is([role="tab"][aria-selected="true"], .bar-icon[aria-current="page"]):hover svg.icon { animation: var(--ico, none), ico-warm 760ms var(--ease-out); }
+}
+@keyframes ico-ack { 0% { transform: none; } 40% { transform: scale(1.18); } 100% { transform: none; } }
+
+/* A disclosure's chevron turns to face where the content went, instead of snapping. This is
+   state, so it stays (instantly) under Gentle and Reduce motion below. */
+svg.icon:has(> use[href="#i-chevron"]) { transition: transform 220ms var(--ease-settle); }
+:is([aria-expanded="true"], details[open] > summary) svg.icon:has(> use[href="#i-chevron"]) { transform: rotate(180deg); }
+
+/* The chosen tab's icon warms to Pico's gold as it plays, the way the search icon catches the
+   light when its field takes focus. One shot, colour only, so it layers over the gesture. */
+:is(button, a, [role="tab"], [role="option"]):is([aria-selected="true"], [aria-current="page"]) svg.icon {
+  animation: var(--ico, none), ico-warm 760ms var(--ease-out);
+}
+@keyframes ico-warm { 35% { color: var(--accent); } }
+/* A working control's icon shimmers gold while it waits, then rests when the work lands.
+   Sixteen pixels of colour and opacity: no layout, no paint beyond the icon itself. */
+[aria-busy="true"] svg.icon { animation: ico-busy 1.4s ease-in-out infinite; }
+@keyframes ico-busy {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; color: var(--accent); }
+}
 
 @keyframes ico-cast     { 0% { transform: none; } 30% { transform: rotate(-16deg); } 60% { transform: rotate(9deg); } 100% { transform: none; } }
 @keyframes ico-hop      { 0% { transform: none; } 15% { transform: scale(1.08, 0.88); } 45% { transform: translateY(-3px) scale(0.96, 1.06); } 75% { transform: scale(1.05, 0.94); } 100% { transform: none; } }
@@ -337,6 +509,18 @@ svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-settle
 @keyframes ico-grow     { 0% { transform: none; } 45% { transform: scale(1.18); } 100% { transform: none; } }
 @keyframes ico-shrink   { 0% { transform: none; } 45% { transform: scale(0.82); } 100% { transform: none; } }
 @keyframes ico-pop      { 0% { transform: none; } 35% { transform: scale(0.86); } 100% { transform: none; } }
+@keyframes ico-page     { 0% { transform: none; } 28% { transform: translateY(-2px) rotate(-5deg); } 62% { transform: translateY(0.5px) rotate(2deg); } 82% { transform: rotate(-1deg); } 100% { transform: none; } }
+@keyframes ico-receive  { 0% { transform: none; } 38% { transform: translateY(2px) scale(0.96, 0.94); } 72% { transform: translateY(-1px) scale(1.02, 1.03); } 100% { transform: none; } }
+@keyframes ico-store    { 0% { transform: none; } 40% { transform: translateY(-2px) scale(0.97, 0.92); } 72% { transform: translateY(0.5px) scale(1.01, 1.02); } 100% { transform: none; } }
+@keyframes ico-toss     { 0% { transform: none; } 26% { transform: rotate(-7deg) translateY(-1px); } 58% { transform: rotate(4deg); } 80% { transform: rotate(-1.5deg); } 100% { transform: none; } }
+@keyframes ico-nudge    { 0% { transform: none; } 40% { transform: translateY(2.5px); } 75% { transform: translateY(-1px); } 100% { transform: none; } }
+@keyframes ico-lift     { 0% { transform: none; } 35% { transform: translateY(-2px) rotate(-7deg) scale(1.08); } 68% { transform: translateY(0.5px) rotate(2deg); } 100% { transform: none; } }
+@keyframes ico-drop     { 0% { transform: none; } 35% { transform: translateY(2px) rotate(7deg) scale(1.06); } 68% { transform: translateY(-0.5px) rotate(-2deg); } 100% { transform: none; } }
+@keyframes ico-tighten  { 0% { transform: none; } 40% { transform: scale(0.9); } 75% { transform: scale(1.04); } 100% { transform: none; } }
+@keyframes ico-settle-small { 0% { transform: none; } 40% { transform: scale(1.05, 0.95); } 75% { transform: scale(0.99, 1.01); } 100% { transform: none; } }
+@keyframes ico-file-drop { 0% { transform: none; } 35% { transform: translateY(2px) scale(1.04, 0.92); } 70% { transform: translateY(-0.5px) scale(0.99, 1.02); } 100% { transform: none; } }
+@keyframes ico-rise { 0% { transform: none; } 40% { transform: translateY(-1.5px); } 75% { transform: translateY(0.5px); } 100% { transform: none; } }
+@keyframes ico-reach { 0% { transform: none; } 40% { transform: translate(1.5px, -1.5px) scale(1.06); } 100% { transform: none; } }
 
 /* Parts. The class names are on the paths in index.html's symbols. */
 /* The knobs slide and each track's gap slides with its knob, so the line never shows a hole. */
@@ -361,6 +545,17 @@ svg.icon:has(> use[href="#i-check"])    { --ico: ico-pop 520ms var(--ease-settle
 #i-list .tick.a { animation-delay: 0ms; }   #i-list .row.a { animation-delay: 120ms; }
 #i-list .tick.b { animation-delay: 180ms; } #i-list .row.b { animation-delay: 300ms; }
 #i-list .tick.c { animation-delay: 360ms; } #i-list .row.c { animation-delay: 480ms; }
+/* The grip's dots tighten one after another, top to bottom, as the whole icon does. */
+#i-grip circle { transform-box: fill-box; transform-origin: center; animation: var(--ico-gripdot, none) 420ms var(--ease-settle) both; }
+#i-grip circle:nth-child(2) { animation-delay: 35ms; }
+#i-grip circle:nth-child(3) { animation-delay: 70ms; }
+#i-grip circle:nth-child(4) { animation-delay: 105ms; }
+#i-grip circle:nth-child(5) { animation-delay: 140ms; }
+#i-grip circle:nth-child(6) { animation-delay: 175ms; }
+@keyframes ico-gripdot { 0% { transform: none; } 40% { transform: scale(0.5); } 100% { transform: none; } }
+/* The archive lid lifts a touch before the box settles back under it. */
+#i-archive rect { transform-box: fill-box; transform-origin: 50% 100%; animation: var(--ico-lid, none) 520ms var(--ease-settle) both; }
+@keyframes ico-lid { 0% { transform: none; } 35% { transform: translateY(-1.6px); } 70% { transform: translateY(0.4px); } 100% { transform: none; } }
 
 @keyframes ico-knob-a  { 0% { transform: none; } 45% { transform: translateX(-5px); } 100% { transform: none; } }
 @keyframes ico-track-a { 0% { d: path("M4 7h9.5M18.5 7H20"); } 45% { d: path("M4 7h4.5M13.5 7H20"); } 100% { d: path("M4 7h9.5M18.5 7H20"); } }
@@ -391,10 +586,6 @@ input.switch { transition: background-color 180ms ease, box-shadow 180ms ease; }
 input.switch::after { transition: transform 260ms var(--ease-overshoot), width 160ms var(--ease-out); }
 input.switch:active:not(:disabled)::after { width: 23px; }
 input.switch:checked:active:not(:disabled)::after { transform: translateX(11px); }
-
-/* Sidebar rows and list rows ease their highlight in and out */
-.nav-item, .tree-head, .tree-leaf { transition: background-color 140ms ease, color 140ms ease; }
-.nav-item:active:not(:disabled), .tree-leaf:active:not(:disabled) { transform: scale(0.985); }
 .result { transition: background-color 140ms ease; }
 /* Board cards lift and press in v3.css ("Tactility: lift and press"), where reduced motion is handled in one place. */
 a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140ms ease; }
@@ -404,7 +595,11 @@ a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140m
 [role="alert"]:not(:empty) { animation: arrive-up 200ms var(--ease-out) both; }
 
 /* Disclosure content fades in as a section opens */
-:is(.show-group, .cost-sources, .import-notice details, .result-errors)[open] > :not(summary) { animation: arrive 200ms var(--ease-out) both; }
+:is(.show-group, .cost-sources, .import-notice details, .result-errors, .setting-stack details)[open] > :not(summary) { animation: arrive 200ms var(--ease-out) both; }
+
+/* The omnibox suggestions settle up into place under the bar, the way the history sheet settles down */
+.omnibox-panel:not([hidden]) { animation: omnibox-in 180ms var(--ease-out) both; }
+@keyframes omnibox-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 
 /* A busy control dims smoothly */
 [aria-busy="true"] { transition: opacity 200ms ease; }
@@ -417,7 +612,6 @@ a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140m
 .motion-gentle .tailor-aside.in > *,
 .motion-gentle .cards > .draft-card,
 .motion-gentle .likely-questions:not([hidden]),
-.motion-gentle .tracker-bulk:not([hidden]),
 .motion-gentle #history:not([hidden]),
 .motion-gentle #filters:not([hidden]) > *,
 .motion-gentle .tip.in,
@@ -425,23 +619,46 @@ a { transition: color 140ms ease, text-decoration-color 140ms ease, opacity 140m
 .motion-gentle .pdf-preview.expanded,
 .motion-gentle .setting-status:not(:empty),
 .motion-gentle .import-notice,
+.motion-gentle .omnibox-panel:not([hidden]),
+.motion-gentle .skeleton-result,
+.motion-gentle .sk-block::after,
 .motion-gentle [role="alert"]:not(:empty) { animation-name: fade-in !important; animation-duration: 180ms !important; }
+.motion-gentle .sk-block::after { animation: none !important; }
 .motion-gentle dialog.ask.closing { animation-name: fade-out !important; animation-duration: 100ms !important; }
-.motion-gentle #filters, .motion-gentle .tree-body, .motion-gentle .tree-head .chevron,
-.motion-gentle .has-pill::before { transition: none; }
-.motion-gentle button:hover, .motion-gentle button:active, .motion-gentle .dialog-close:hover, .motion-gentle .home-row:hover svg,
-.motion-gentle .nav-item:active, .motion-gentle .tree-leaf:active, .motion-gentle .jl3-card:hover,
+.motion-gentle #result-list.stagger > * { animation-name: fade-in !important; animation-duration: 180ms !important; animation-delay: 0ms !important; }
+.motion-gentle #result-list > .result.row-leaving { animation-name: fade-out !important; animation-duration: 160ms !important; }
+.motion-gentle #filters,
+.motion-gentle .has-pill::before, .motion-gentle .seg-marker { transition: none; }
+.motion-gentle button:hover, .motion-gentle button:active, .motion-gentle .dialog-close:hover,
+.motion-gentle .jl3-card:hover,
 .motion-gentle input:active { transform: none !important; }
 .motion-gentle svg.icon, .motion-gentle svg.icon * { animation: none !important; }
-.motion-gentle .stage-select.pop, .motion-gentle .badge.pop, .motion-gentle .decided .state-chip { animation-name: fade-in; animation-duration: 200ms; }
+.motion-gentle .badge.pop { animation-name: fade-in; animation-duration: 200ms; }
 .motion-gentle input.switch::after { transition-timing-function: ease; }
+.motion-gentle svg.icon:has(> use[href="#i-chevron"]) { transition: none; }
 
 html.motion-gentle[data-vt="language"]::view-transition-old(root) { animation: fade-out 120ms ease both; }
 html.motion-gentle[data-vt="language"]::view-transition-new(root) { animation: fade-in 160ms ease both; }
 html.motion-gentle[data-vt="theme"]::view-transition-old(root) { animation: fade-out 160ms ease both; }
 html.motion-gentle[data-vt="theme"]::view-transition-new(root) { animation: fade-in 160ms ease both; }
+html.motion-gentle[data-vt="route"]::view-transition-old(root) { animation: fade-out 140ms ease both; }
+html.motion-gentle[data-vt="route"]::view-transition-new(root) { animation: fade-in 200ms ease both; }
+html.motion-gentle .bottombar .nav-marker { transition: opacity 180ms ease; }
+/* The shake is travel; gentle keeps the badges, the cursor and the drag, minus the shake. */
+.motion-gentle .home3-grid.jiggling > * { animation: none !important; }
+/* The category settle is travel too; gentle fades the new groups instead. */
+.motion-gentle #settings-pane.cat-enter .settings > .settings-group:not(.st3-search-hidden) { animation-name: fade-in !important; animation-duration: 180ms !important; animation-delay: 0ms !important; }
 
-.reduce-motion button:hover, .reduce-motion button:active, .reduce-motion .dialog-close:hover, .reduce-motion .home-row:hover svg { transform: none !important; }
+/* Infinite/looping animations: under Gentle, stop them entirely rather than letting them loop. */
+.motion-gentle .spinner,
+.motion-gentle .results-pane.page-loading::before,
+.motion-gentle .tr3-skel,
+.motion-gentle .skeleton::after,
+.motion-gentle .result-fresh.busy::before { animation: none !important; }
+.motion-gentle .skeleton::after { display: none !important; }
+.motion-gentle .tr3-skel { background: var(--paper-2) !important; }
+
+.reduce-motion button:hover, .reduce-motion button:active, .reduce-motion .dialog-close:hover { transform: none !important; }
 
 /* ---------- Answers to a save, and first-time notes ---------- */
 /* A ring where the click landed, at once; then the note lifts away from the same spot. Under Reduce motion base.css turns animation off, and ui.js skips the ring. */
@@ -491,3 +708,31 @@ html.motion-gentle[data-vt="theme"]::view-transition-new(root) { animation: fade
 .search-check-row.arrived { animation: arrival-glow 1600ms var(--ease-out) both; }
 :root.reduce-motion .search-check-row.arrived { animation: none; }
 @media (prefers-reduced-motion: reduce) { .search-check-row.arrived { animation: none; } }
+
+/* OS-level reduced motion: the card feed becomes a simple fade. */
+@media (prefers-reduced-motion: reduce) {
+  #result-list.stagger > .result,
+  #result-list.stagger > li { animation: fade-in 180ms ease both !important; animation-delay: 0ms !important; }
+  #result-list > .result.row-leaving,
+  #result-list > li.row-leaving { animation: fade-out 160ms ease both !important; }
+}
+
+/* OS-level reduced motion: stop infinite/looping animations entirely. */
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a, [role="tab"], [role="option"], [role="menuitem"], [role="button"], summary):hover svg.icon,
+  .menustrip-panel button:hover svg.icon, :is([role="tab"], .bar-icon):hover svg.icon,
+  .sortlist-row:hover svg.icon, .tr3-card:hover svg.icon, .lib3-row:hover svg.icon { animation: none; }
+  svg.icon:has(> use[href="#i-chevron"]) { transition: none; }
+  [aria-busy="true"] svg.icon { animation: none; }
+  .spinner,
+  .results-pane.page-loading::before,
+  .tr3-skel,
+  .skeleton::after,
+  .result-fresh.busy::before { animation: none !important; }
+  .skeleton::after { display: none !important; }
+  .tr3-skel { background: var(--paper-2) !important; }
+}
+
+/* Gentle keeps the wait visible as a fade (after the OS-reduce block above, so it still applies
+   when Gentle came from the OS setting; the app's own Reduce Motion still kills it in base.css). */
+.motion-gentle .pager button.page-pending { animation: page-pending-fade 620ms ease-in-out infinite alternate; }

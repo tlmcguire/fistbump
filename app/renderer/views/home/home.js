@@ -107,18 +107,6 @@
     return gaps;
   }
 
-  //"Done: Name · Contact details · 2 jobs". Each part is its own phrase, so it translates on its own.
-  function resumeDone(master) {
-    const p = master.profile;
-    const done = [];
-    if (p.full_name) done.push("Name");
-    if (p.email || p.phone) done.push("Contact details");
-    if (p.summary) done.push("Summary");
-    if (master.experiences.length) done.push(master.experiences.length === 1 ? "1 job" : `${master.experiences.length} jobs`);
-    if (master.education.length) done.push(master.education.length === 1 ? "1 school" : `${master.education.length} schools`);
-    return done.length ? `Done: ${done.join(" \u00b7 ")}` : "";
-  }
-
   // ---------- What needs you ----------
 
   //Steps due or overdue, suggestions still to decide, and saved jobs with no tailored resume yet: the work in
@@ -239,7 +227,7 @@
       .slice(0, MATCH_SHOWN);
     items.rateLimited = Boolean(data.rate_limited); //Greenhouse skipped some boards or descriptions
     items.nothingCached = !data.boards_searched; //no search has listed any board yet
-    items.offline = window.OfflineBanner.isOffline(data); //item 78: sources unreachable, or the browser says so
+    items.offline = window.OfflineBanner.isOffline(data); // sources unreachable, or the browser says so
     items.boardsCached = data.boards_cached || 0;
     return items;
   }
@@ -417,7 +405,7 @@
 
   const openSavedJob = id => window.JobPage.open(id);
 
-  // ---------- The cards, for the layout (item 86) ----------
+  // ---------- The cards, for the layout ----------
 
   //Each card Home draws has a stable id. The default order is today's layout, so nothing moves until the person
   //edits it. A card added elsewhere registers itself the same way (see js/home-layout.js) and Home draws it.
@@ -434,8 +422,13 @@
     add({id: "matches", label: "New matches"});
   }
   registerCards();
+  //Enabled optional widgets are restored here, after their default-position anchors exist.
+  window.HomeWidgets?.restore?.();
 
   // ---------- The view ----------
+
+  //Home's grid redraw, for Settings (suggested layouts and Reset) while Home is not the visible view.
+  let homeRedraw = null;
 
   function mount(container) {
     container.classList.add("v3", "home3");
@@ -471,10 +464,191 @@
     }
 
     let parts = {};
-    const editor = window.HomeLayoutEditor?.create({
-      cards: () => window.HomeLayout.list().filter(c => parts[c.id]),
-      changed: () => placeCards(lastState),
+    // ---------- Jiggle mode: hold a card and the whole grid offers to move ----------
+    //No menu to open: hold any card for a moment and every card shakes, ready to be dragged
+    //anywhere; clicking the background, pressing Escape or the Done pill ends it. Hidden cards come
+    //back from Settings, and a keyboard person enters with the same control Tab finds first.
+    let jiggling = false;
+    const L = () => window.HomeLayout;
+    const labelOf = id => L().get(id)?.label || id;
+    const skillLabel = value => window.UI?.skillLabel?.(value) || value;
+    const knownIds = () => L().list().filter(c => parts[c.id]).map(c => c.id);
+    const currentLayout = () => L().resolve(window.Prefs.get("homeLayout"), knownIds());
+    const saveLayout = layout => {
+      const saved = L().normalize(window.Prefs.get("homeLayout"));
+      const present = new Set(L().list().map(c => c.id));
+      const next = L().toPref(layout, L().list().map(c => c.id));
+      if (next.order.length) {
+        next.order.push(...saved.order.filter(id => !present.has(id)));
+        next.hidden.push(...saved.hidden.filter(id => !present.has(id)));
+        next.pinned.push(...saved.pinned.filter(id => !present.has(id)));
+      }
+      const unknownScales = Object.fromEntries(Object.entries(saved.scales || {}).filter(([id]) => !present.has(id)));
+      if (Object.keys(unknownScales).length) next.scales = {...(next.scales || {}), ...unknownScales};
+      window.Prefs.set("homeLayout", next);
+    };
+    const jiggleDone = el("button", {type: "button", class: "home3-jiggle-done", hidden: true, onclick: () => setJiggle(false, jiggleEntry)}, "Done");
+    const jiggleEntry = el("button", {type: "button", id: "home-jiggle-entry", class: "visually-hidden", onclick: () => setJiggle(true)}, "Rearrange Home cards");
+    const setJiggle = (on, returnFocusTo = null) => {
+      if (jiggling === on) return;
+      if (on && !lastState?.master?.profile) return; //the first-run screen has no layout to move
+      jiggling = on;
+      grid.classList.toggle("jiggling", on);
+      jiggleDone.hidden = !on;
+      for (const card of [...grid.children]) {
+        if (!card.dataset.card) continue;
+        if (on) card.setAttribute("tabindex", "0");
+        else card.removeAttribute("tabindex");
+        drawBadges(card);
+      }
+      if (on) {
+        window.UI?.announce?.("Rearranging Home. Drag a card to a highlighted drop zone, resize it with the + and − badges, or move the focused card with Alt and the arrow keys. Click away or press Escape to finish.");
+        grid.querySelector("[data-card]")?.focus({preventScroll: true});
+      } else if (returnFocusTo) returnFocusTo.focus({preventScroll: true});
+    };
+    //While jiggling, each card carries the two iOS-style badges: hide, and pin to top.
+    const drawBadges = card => {
+      if (!card.dataset.card) return;
+      const id = card.dataset.card;
+      const layout = currentLayout();
+      const make = (cls, glyph, label, pressed, act) => {
+        let b = card.querySelector(`:scope > .home3-badge.${cls}`);
+        if (!jiggling) { b?.remove(); return; }
+        if (!b) {
+          b = el("button", {type: "button", class: `home3-badge ${cls}`, onclick: event => { event.stopPropagation(); act(); }});
+          card.prepend(b);
+        }
+        b.replaceChildren(glyph);
+        b.setAttribute("aria-label", label);
+        b.title = label;
+        if (pressed !== null) b.setAttribute("aria-pressed", String(pressed));
+      };
+      const pinned = layout.pinned.includes(id);
+      if (L().get(id)?.hide !== false) {
+        make("hide", ink("x"), `Hide ${labelOf(id)}`, null, () => {
+          saveLayout(L().setHidden(currentLayout(), id, true));
+          window.UI?.announce?.(`Hid ${labelOf(id)}. Restore it from Settings, in Home layout.`);
+          placeCards(lastState);
+          ;(card.nextElementSibling?.matches?.("[data-card]") ? card.nextElementSibling
+            : grid.querySelector("[data-card]") || jiggleDone)?.focus({preventScroll: true});
+        });
+      }
+      make("pin", ink("bookmark"), `${pinned ? "Unpin" : "Pin to top"}, ${labelOf(id)}`, pinned, () => {
+        const on = !pinned;
+        saveLayout(L().setPinned(currentLayout(), id, on));
+        window.UI?.announce?.(on ? `Pinned ${labelOf(id)} to the top.` : `Unpinned ${labelOf(id)}.`);
+        placeCards(lastState);
+      });
+      const scale = L().scaleOf(layout, id);
+      const changeScale = delta => {
+        const next = L().scaleBy(layout, id, delta);
+        if (next === layout) return;
+        saveLayout(next);
+        const percent = Math.round(L().scaleOf(next, id) * 100);
+        window.UI?.announce?.(`${labelOf(id)} is now ${percent}% size.`);
+        placeCards(lastState);
+      };
+      make("scale-down", el("span", {"aria-hidden": "true", text: "−"}), `Make ${labelOf(id)} smaller`, null, () => changeScale(-1));
+      make("scale-up", el("span", {"aria-hidden": "true", text: "+"}), `Make ${labelOf(id)} larger`, null, () => changeScale(1));
+      const down = card.querySelector(":scope > .home3-badge.scale-down");
+      const up = card.querySelector(":scope > .home3-badge.scale-up");
+      if (down) { down.disabled = scale <= L().SCALE_STEPS[0]; down.dataset.scale = String(scale); }
+      if (up) { up.disabled = scale >= L().SCALE_STEPS[L().SCALE_STEPS.length - 1]; up.dataset.scale = String(scale); }
+      //Keep the established keyboard order stable when the resize badges were added: pin, hide,
+      //then smaller/larger. Absolute positioning means this DOM order does not change the visuals.
+      for (const cls of ["scale-up", "scale-down", "hide", "pin"]) {
+        const badge = card.querySelector(`:scope > .home3-badge.${cls}`);
+        if (badge) card.prepend(badge);
+      }
+    };
+    const drawBadgesAll = () => { for (const card of [...grid.children]) drawBadges(card); };
+    window.HomeDrag?.attach(grid, {
+      canDrag: () => jiggling,
+      onDrop: (ids, id) => {
+        const current = currentLayout();
+        const visible = new Set(ids);
+        const queue = [...ids];
+        //Keep every non-dragged slot (content cards with no data, user-hidden cards) where it was;
+        //only the visible cards trade places. Appending hidden ids instead would move them on every drop.
+        const order = current.order.map(cardId => visible.has(cardId) ? queue.shift() : cardId).filter(Boolean);
+        saveLayout({...current, order: [...order, ...queue]});
+        if (id) window.UI?.announce?.(`Moved ${labelOf(id)} to position ${ids.indexOf(id) + 1} of ${ids.length}.`);
+        drawBadgesAll();
+      },
+      onCancel: () => placeCards(lastState),
     });
+    //Hold a card for a moment and the grid shakes; the same held pointer then becomes the drag,
+    //so nothing is ever dropped and picked up again.
+    let holdTimer = 0;
+    grid.addEventListener("pointerdown", event => {
+      if (jiggling || event.button !== 0) return;
+      //Buttons, links and fields inside a card own their press; holding one must not shake the grid.
+      if (event.target.closest?.("button, a, input, select, textarea, summary, label, [role='button']")) return;
+      let card = event.target;
+      while (card && card.parentElement !== grid) card = card.parentElement;
+      if (!card?.dataset.card) return;
+      //Clear any pending hold from a previous pointerdown so two quick presses don't both fire.
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+      const start = {x: event.clientX, y: event.clientY};
+      const clear = () => {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+        window.removeEventListener("pointermove", onHoldMove);
+        window.removeEventListener("pointerup", clear);
+        window.removeEventListener("pointercancel", clear);
+      };
+      const onHoldMove = e => { if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) clear(); };
+      //Capture fresh coordinates at fire time, not the stale pointerdown event from 450ms ago.
+      holdTimer = setTimeout(() => {
+        clear();
+        setJiggle(true);
+        const fresh = {clientX: start.x, clientY: start.y, target: card, button: 0};
+        window.HomeDrag?.begin?.(fresh);
+      }, 450);
+      window.addEventListener("pointermove", onHoldMove);
+      window.addEventListener("pointerup", clear);
+      window.addEventListener("pointercancel", clear);
+    });
+    //Clicking the background ends the jiggle, the way it does on a phone.
+    document.addEventListener("pointerdown", event => {
+      if (!jiggling) return;
+      if (event.target.closest?.(".home3-grid > *, .home3-jiggle-done")) return;
+      setJiggle(false);
+    }, true);
+    //Leaving Home ends the mode too: a grid that shakes on the way back in is a surprise, not a feature.
+    window.addEventListener("hashchange", () => setJiggle(false));
+    //Escape ends it; Alt+arrow moves or resizes the focused card for anyone not using a pointer.
+    document.addEventListener("keydown", event => {
+      if (!jiggling) return;
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setJiggle(false, jiggleEntry);
+        return;
+      }
+      const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+      if (!event.altKey || !arrows.includes(event.key)) return;
+      const card = event.target.closest?.("[data-card]");
+      if (!card) return;
+      event.preventDefault();
+      const id = card.dataset.card;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        const layout = currentLayout();
+        const resized = L().scaleBy(layout, id, event.key === "ArrowLeft" ? -1 : 1);
+        if (resized === layout) return;
+        saveLayout(resized);
+        window.UI?.announce?.(`${labelOf(id)} is now ${Math.round(L().scaleOf(resized, id) * 100)}% size.`);
+        placeCards(lastState);
+        return;
+      }
+      const layout = currentLayout();
+      const moved = L().move(layout, id, event.key === "ArrowUp" ? -1 : 1);
+      if (moved === layout) return;
+      saveLayout(moved);
+      window.UI?.announce?.(`Moved ${labelOf(id)} to position ${moved.order.indexOf(id) + 1} of ${moved.order.length}.`);
+      window.HomeDrag?.flip(grid, () => placeCards(lastState), 240);
+    });
+    homeRedraw = () => placeCards(lastState);
     let lastState = null;
 
     let checksRequest = 0;
@@ -483,7 +657,7 @@
     let checksError = "";
     let totals = null;
 
-    // Item 26: the trailing seven days of stored run rows. The weekly totals
+    // the trailing seven days of stored run rows. The weekly totals
     // line matches the runs table exactly — no estimation, no re-scoring.
     const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
     const weekTotals = histories => {
@@ -560,7 +734,7 @@
             || (b.last_run_at || "").localeCompare(a.last_run_at || ""))
           .map(run => [byId.get(run.search_id), run]);
         checksError = "";
-        // Item 26: weekly totals over the scheduled searches' stored run history.
+        // weekly totals over the scheduled searches' stored run history.
         totals = scheduled.length && searches.history ? weekTotals(await Promise.all(
           scheduled.map(([entry]) => api().request(() => searches.history(entry.id)).catch(() => [])))) : null;
         if (current !== checksRequest) return;
@@ -575,15 +749,15 @@
     function render(state) {
       const p = state.master.profile;
       parts = {
-        hero: el("section", {class: "home3-hero", "aria-labelledby": "home-greeting"}),
-        scene: el("section", {class: "home3-scene", "aria-label": "Pico"}),
+        hero: el("section", {class: "home3-hero", "data-card": "hero", "aria-labelledby": "home-greeting"}),
+        scene: el("section", {class: "home3-scene", "data-card": "scene", "aria-label": "Pico"}),
         adjacentHost: el("div", {id: "adjacent-nudge-host", hidden: true}),
-        agenda: el("section", {class: "paper home3-agenda", "aria-labelledby": "home-agenda-h"}),
-        activity: el("section", {class: "paper home3-activity", "aria-labelledby": "home-activity-h", hidden: true}),
-        goal: el("section", {class: "paper home3-goal", "aria-labelledby": "home-goal-h", hidden: true}),
-        week: el("section", {class: "paper home3-week", "aria-labelledby": "home-week-h"}),
-        pipe: el("section", {class: "home3-pipe", "aria-labelledby": "home-pipe-h"}),
-        matches: el("section", {class: "paper home3-matches", "aria-labelledby": "home-matches-h"}),
+        agenda: el("section", {class: "paper home3-agenda", "data-card": "agenda", "aria-labelledby": "home-agenda-h"}),
+        activity: el("section", {class: "paper home3-activity", "data-card": "activity", "aria-labelledby": "home-activity-h", hidden: true}),
+        goal: el("section", {class: "paper home3-goal", "data-card": "goal", "aria-labelledby": "home-goal-h", hidden: true}),
+        week: el("section", {class: "paper home3-week", "data-card": "week", "aria-labelledby": "home-week-h"}),
+        pipe: el("section", {class: "home3-pipe", "data-card": "pipe", "aria-labelledby": "home-pipe-h"}),
+        matches: el("section", {class: "paper home3-matches", "data-card": "matches", "aria-labelledby": "home-matches-h"}),
       };
       for (const c of window.HomeLayout?.list() || []) {
         if (c.build && !parts[c.id]) {
@@ -591,7 +765,7 @@
         }
       }
       lastState = state;
-      scroll.replaceChildren(...(p && editor ? [editor.node, grid] : [grid]));
+      scroll.replaceChildren(jiggleEntry, jiggleDone, grid);
       placeCards(state);
       fillHero(state);
       fillScene(state);
@@ -613,12 +787,28 @@
       if (!state) return;
       if (!state.master.profile) {
         grid.replaceChildren(parts.hero, parts.scene, parts.activity, howItWorks());
+        for (const card of grid.querySelectorAll("[data-card]")) {
+          card.style.setProperty("--home-card-scale", "1");
+          card.dataset.scale = "1";
+        }
         return;
+      }
+      //A widget can be added by Settings or the in-app SDK after the first render. Build only the
+      //missing card here; a layout-only redraw should not reload every other Home panel.
+      for (const c of window.HomeLayout.list()) {
+        if (!c.build || parts[c.id]) continue;
+        try { parts[c.id] = c.build({state, refresh}); } catch { /* one broken card does not stop Home */ }
       }
       const layout = window.HomeLayout.resolve(window.Prefs.get("homeLayout"), window.HomeLayout.list().filter(c => parts[c.id]).map(c => c.id));
       const locked = id => window.HomeLayout.get(id)?.hide === false;
-      grid.replaceChildren(...layout.order.filter(id => !layout.hidden.includes(id) || locked(id)).map(id => parts[id]));
-      editor?.refresh();
+      const cards = layout.order.filter(id => !layout.hidden.includes(id) || locked(id)).map(id => parts[id]);
+      grid.replaceChildren(...cards);
+      for (const card of cards) {
+        const scale = window.HomeLayout.scaleOf(layout, card.dataset.card);
+        card.style.setProperty("--home-card-scale", String(scale));
+        card.dataset.scale = String(scale);
+      }
+      drawBadgesAll();
     }
 
     // ----- The journey: where you are between a blank profile and an interview -----
@@ -687,7 +877,8 @@
       const sub = el("p", {class: "home3-sub"}, el("span", {translate: "no", text: today}));
       const add = (...nodes) => sub.append(" · ", ...nodes);
       if (away) add(away.text);
-      else if (waiting) add(el("b", {text: waiting === 1 ? "1 thing" : `${waiting} things`}), " need you today");
+      else if (waiting === 1) add(el("b", {text: "1 thing needs you today"}));
+      else if (waiting) add(el("b", {text: `${waiting} things`}), " need you today");
       else add("Nothing is due today");
       if (gaps.length) {
         add("resume: ", el("a", {href: "#", text: gaps[0].title,
@@ -755,7 +946,7 @@
       if (state.tip) {
         const {skill, n, of} = state.tip;
         bubble = el("div", {class: "bubble tail-right"},
-          el("h2", {class: "display-m"}, el("span", {translate: "no", text: skill.charAt(0).toUpperCase() + skill.slice(1)}), ` shows up in ${n} of your ${of} jobs.`),
+          el("h2", {class: "display-m"}, el("span", {translate: "no", text: skillLabel(skill)}), ` shows up in ${n} of your ${of} jobs.`),
           el("p", {text: n === 2 ? "Used it? Add it to your resume and your fit goes up on both." : `Used it? Add it to your resume and your fit goes up on all ${n}.`}),
           el("div", {class: "home3-bubble-acts"},
             el("button", {type: "button", class: "btn btn-primary", text: "Add to resume", onclick: () => openResume({add: "experience"})}),
@@ -783,7 +974,7 @@
       if (animate && bubble) window.UI?.play?.(bubble, "enter", 320);
     }
 
-    // ----- Weekly goal and streak (item 76): opt-in, local, the backend does the counting -----
+    // ----- Weekly goal and streak: opt-in, local, the backend does the counting -----
     const GOAL_PROMPT_KEY = "fistbump.goalPromptDismissed";
     let goalSeq = 0;
     async function loadGoal() {
@@ -865,7 +1056,7 @@
             : el("p", {class: "ink-2", text: "No applications in this window yet."})));
     }
 
-    // ----- Today's agenda with effort (item 58) -----
+    // ----- Today's agenda with effort -----
     //Every item that needs you, each with how long it usually takes (from its type), and a switch between the
     //urgent-first order and the shortest-first order so the day can be planned around the time there is.
     async function loadAdjacent() {
@@ -1011,7 +1202,7 @@
           : items.nothingCached ? "Run a search and matches show up here. Home reuses what that search loaded, so it never adds load on the job boards."
           : items.rateLimited ? "Job boards are limiting requests right now. Try again in a minute or two."
           : `No strong matches for ${matchScope(p)} right now.`;
-        //item 78: say so when these are saved results and the connection is down; Try again asks again
+        // say so when these are saved results and the connection is down; Try again asks again
         const banner = el("div", {class: "home3-offline"});
         const offline = window.OfflineBanner.mount(banner, {offline: items.offline, boards_cached: items.boardsCached}, {
           shown: items.length, onRetry: () => renderMatches(p, true),
@@ -1069,7 +1260,7 @@
 
     window.addEventListener("fistbump:approvals", renderActivity);
     window.addEventListener("fistbump:search-schedule", loadChecks);
-    // Push updates (item 14): a finished run or a resync refreshes the activity
+    // Push updates: a finished run or a resync refreshes the activity
     // section as it happens, so the interval is only a fallback where the bus
     // is absent (test harnesses, mocks).
     window.addEventListener("fistbump:events", event => {
@@ -1083,5 +1274,5 @@
     return refresh;
   }
 
-  window.Home = {mount, recentSearches, openResume, resumeGaps, invalidate: invalidateMatches};
+  window.Home = {mount, recentSearches, openResume, resumeGaps, invalidate: invalidateMatches, redraw: () => homeRedraw?.()};
 })();

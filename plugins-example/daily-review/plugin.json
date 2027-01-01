@@ -12,5 +12,17 @@
     {"id": "tracker", "label": "Check the application tracker", "keywords": ["standup", "pipeline"], "view": "tracker"},
     {"id": "calendar", "label": "See what is coming up", "keywords": ["interviews", "deadlines"], "view": "calendar"},
     {"id": "library", "label": "Open my resume library", "keywords": ["tailored", "versions"], "view": "library"}
+  ],
+  "widgets": [
+    {
+      "id": "morning-shortcuts",
+      "label": "Morning shortcuts",
+      "description": "A small Home widget for the daily review.",
+      "type": "links",
+      "items": [
+        {"label": "Open the tracker", "view": "tracker"},
+        {"label": "See the calendar", "view": "calendar"}
+      ]
+    }
   ]
 }

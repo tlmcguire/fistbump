@@ -1,9 +1,9 @@
-// The Automations page (item 40): one control room for everything that runs
+// The Automations page: one control room for everything that runs
 // without the user — scheduled searches, auto-save rules, the auto-tailor
 // queue, and notifications. The page hosts what already exists (the schedule
-// API, the auto-save rules of item 17, the auto-tailor queue of item 16 and the
+// API, the auto-save rules, the auto-tailor queue and the
 // notification prefs) and duplicates none of their logic. Push updates ride the
-// event bus (item 14) when it is present; without it the page still refreshes on
+// event bus when it is present; without it the page still refreshes on
 // mount and on user action.
 window.Automations = (() => {
   const api = () => window.FistBumpAPI;
@@ -25,7 +25,7 @@ window.Automations = (() => {
     }
   };
 
-  // The auto-save rule a saved search carries (item 17), with safe defaults.
+  // The auto-save rule a saved search carries, with safe defaults.
   const ruleOf = entry => {
     try {
       const rule = JSON.parse(entry?.rules_json || "{}");
@@ -111,7 +111,7 @@ window.Automations = (() => {
       if (!window.api?.eventsBus?.available) setTimeout(load, 1500);
     };
 
-    // ---------- run history (item 26) ----------
+    // ---------- run history ----------
     //The runs table already stores every scheduled check; this strip reads it.
     //Rows rebuild on each load, so each strip's body registers here and is
     //filled asynchronously after the rows land.
@@ -160,7 +160,7 @@ window.Automations = (() => {
         ? window.SearchChecks.summary(schedule)
         : "Not scheduled. Choose a frequency to check it automatically.";
       const next = scheduled && !schedule?.paused && schedule.next_run_at ? `Next check ${when(schedule.next_run_at)}` : "";
-      // Round 5: the last check found the app offline, so the search is queued and retries soon.
+      // the last check found the app offline, so the search is queued and retries soon.
       const queued = schedule?.offline_queued_at ? "Queued — it will check again as soon as Fistbump can reach the boards" : "";
       status.textContent = [summary, scheduled && schedule.last_run_at ? `Last check ${when(schedule.last_run_at)}` : "", next, queued]
         .filter(Boolean).join(" · ");
@@ -222,7 +222,7 @@ window.Automations = (() => {
         el("div", {class: "ask-actions"}, save), note);
     };
 
-    // The rule editor (item 17): turn intake on, set the fit floor and the gap ceiling.
+    // The rule editor: turn intake on, set the fit floor and the gap ceiling.
     // Saving writes the rule; the rows above reload so the rules section agrees.
     const ruleEditor = entry => {
       const rule = ruleOf(entry);
@@ -266,7 +266,7 @@ window.Automations = (() => {
     const downloadBox = el("input", {type: "checkbox", id: "automations-notify-download"});
     downloadBox.checked = Boolean(window.Prefs?.get("notifyDownloadFinished"));
     downloadBox.addEventListener("change", () => window.Prefs?.set("notifyDownloadFinished", downloadBox.checked));
-    // follow-up cadence (item 51): when an applied job with no next step is nudged
+    // follow-up cadence: when an applied job with no next step is nudged
     const cadenceDays = el("input", {type: "number", id: "automations-cadence-days", min: "1", max: "90", step: "1", value: "7", class: "auto-number", "aria-label": "Days after applying before a follow-up nudge"});
     cadenceDays.addEventListener("change", () => {
       const days = Math.max(1, Math.min(90, Math.floor(Number(cadenceDays.value)) || 7));
@@ -309,7 +309,7 @@ window.Automations = (() => {
         el("span", {text: "Model downloads finishing"})),
       el("p", {class: "ink-2", text: "Each kind is off until you turn it on. Nothing leaves this computer."}));
 
-    // ---------- auto-save rules (item 17) ----------
+    // ---------- auto-save rules ----------
     //The rule editor lives on each scheduled-search row above; this section is the
     //summary: which searches intake on their own, their thresholds, and when they
     //last intake.
@@ -318,7 +318,7 @@ window.Automations = (() => {
       el("h2", {id: "automations-rules-h", text: "Auto-save rules"}),
       el("p", {class: "ink-2", text: "A rule turns a scheduled check into silent intake: new postings with fit at or above the threshold save themselves, badged “Saved automatically” in your jobs. You still decide what to tailor or track."}),
       rulesList);
-    // ---------- auto-tailor queue (item 16) ----------
+    // ---------- auto-tailor queue ----------
     //The settings drive the scheduler hook: with the queue on, jobs a rule intake
     //above the fit threshold queue themselves for tailoring, labeled "auto". The
     //list below is the tray: recent auto rounds over the intake jobs, with the
@@ -349,7 +349,7 @@ window.Automations = (() => {
       setSetting("automation.auto_tailor_min_fit", Number(tailorFit.value), tailorNote);
     });
 
-    // ---------- webhook / script hooks (item 39) ----------
+    // ---------- webhook / script hooks ----------
     //A local webhook receives one small JSON object per whitelisted event:
     //{event, at, data} with ids only — never resume text or pay figures. Loopback
     //addresses need nothing; a remote address needs the explicit acknowledgement.
@@ -411,6 +411,8 @@ window.Automations = (() => {
         el("h1", {id: "automations-heading", text: "Automations"}),
         el("p", {class: "ink-2", text: "Everything here runs on its own. Fistbump tells you when something needs attention; you decide what happens next."})),
       schedulesSection, rules, tailor, cadence, notifications, webhook);
+    //First paint: the sections arrive in order, the way the other views do.
+    window.UI?.stagger?.(container, 50, 6);
 
     const loadSettings = async () => {
       try {
@@ -473,7 +475,7 @@ window.Automations = (() => {
       fillHistory(entries, current);
     }
 
-    // The queue tray (item 16): recent auto rounds over the jobs a rule intake,
+    // The queue tray: recent auto rounds over the jobs a rule intake,
     // newest first, with the engine that ran and a way into the review.
     //Rounds seen so far, so a round that arrives while the page is open lands with a soft highlight. The first draw
     //highlights nothing: everything there was already waiting.
@@ -516,7 +518,7 @@ window.Automations = (() => {
     };
 
     // The rules summary: which searches intake on their own, their thresholds, and
-    // when they last intake (the newest run that saved something, item 17).
+    // when they last intake (the newest run that saved something).
     const renderRules = async (entries, current) => {
       const active = entries.filter(entry => ruleOf(entry).autoSave);
       if (!active.length) {
@@ -544,7 +546,7 @@ window.Automations = (() => {
         })));
     };
 
-    // Push updates (item 14): a finished run or a resync refreshes the rows as
+    // Push updates: a finished run or a resync refreshes the rows as
     // they happen. Without the bus the page refreshes on mount and on action.
     window.addEventListener("fistbump:events", event => {
       const name = event.detail?.name;

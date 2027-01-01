@@ -1,4 +1,4 @@
-//item 95: why applications stop. The picker that offers (never forces) a reason when an application is
+// why applications stop. The picker that offers (never forces) a reason when an application is
 //moved to Rejected, the chip that reopens it later, and the "Why applications stop" analytics block.
 //The tracker calls into this file through a few hooks; everything here is plain DOM with textContent.
 (() => {

@@ -38,7 +38,7 @@
   const platform = detectPlatform();
   const isMac = platform === 'darwin';
 
-  // Backend event bus (item 14). The Tauri host keeps one server-sent-events
+  // Backend event bus. The Tauri host keeps one server-sent-events
   // stream open to the backend (src-tauri/src/backend.rs) and re-broadcasts
   // every frame as a `backend:event` IPC event; this shared listener
   // re-dispatches it as a `fistbump:events` CustomEvent, so views get push
@@ -66,7 +66,7 @@
   window.api = {
     platform,
 
-    // The event bus marker (item 14): views check this to decide between push
+    // The event bus marker: views check this to decide between push
     // updates and their polling fallback. Only the real bridge sets it. Named
     // eventsBus because `events` is the calendar-events namespace.
     eventsBus: {available: true},
@@ -112,11 +112,11 @@
       import: (postings) => call('connectors:import', postings),
     },
 
-    // Item 45: relevance feedback on search results. The vote is stored on this computer and
+    // relevance feedback on search results. The vote is stored on this computer and
     // only nudges the next run of a relevance search; it is never sent to a provider.
     search: {
       feedback: (vote) => call('search:feedback', vote),
-      // Round 5: instant search over the person's own saved jobs and applications (local FTS5).
+      // instant search over the person's own saved jobs and applications (local FTS5).
       local: (q, limit) => call('search:local', { q, limit }),
     },
 
@@ -263,7 +263,7 @@
       testWebhook: () => call('automation:testWebhook'),
     },
 
-    //item 97: the weekly review
+    // the weekly review
     digest: {
       list: () => call('digest:list'),
       get: (week, options) => call('digest:get', week, options),
@@ -278,12 +278,12 @@
       backupDrill: (body) => call('backup:drill', body),
     },
 
-    // Item 69: "What left my machine".
+    // "What left my machine".
     outbound: {
       list: () => call('outbound:list'),
       clear: () => call('outbound:clear'),
     },
-    // Item 70: the database integrity check and guided repair.
+    // the database integrity check and guided repair.
     integrity: {
       status: () => call('integrity:status'),
       check: (body) => call('integrity:check', body),
@@ -441,7 +441,7 @@
       submittedPacket: id => call('applications:submittedPacket', id),
       recordPacket: (id, archive) => call('applications:recordPacket', id, {archive}),
       exportKit: id => call('applications:exportKit', id),
-      // Round 5: the deterministic interview prep pack, built when the stage moved to Interviewing.
+      // the deterministic interview prep pack, built when the stage moved to Interviewing.
       prep: id => call('applications:prep', id),
       list: (filters) => call('applications:list', filters),
       stats: () => call('applications:stats'),
@@ -560,7 +560,7 @@
       delete: (jobId, did) => call('drafts:delete', jobId, did),
     },
 
-    //item 91: LinkedIn data export. files are [{name, bytes}]; the zip is read by the backend, in memory.
+    // LinkedIn data export. files are [{name, bytes}]; the zip is read by the backend, in memory.
     linkedin: {
       preview: (files) => call('linkedin:preview', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)}))}),
       apply: (files, sections) => call('linkedin:apply', {files: files.map(f => ({name: f.name, data_base64: bytesToBase64(f.bytes)})), sections}),
@@ -662,10 +662,16 @@
       };
       addItem('Open in Browser', () => call('app:open-releases', href));
       addItem('Copy Link', () => navigator.clipboard?.writeText?.(href).catch(() => {}));
+      const cx = event.clientX, cy = event.clientY;
+      menu.style.left = `${cx}px`;
+      menu.style.top = `${cy}px`;
       document.body.appendChild(menu);
-      const rect = menu.getBoundingClientRect();
-      menu.style.left = `${Math.min(event.clientX, window.innerWidth - rect.width - 8)}px`;
-      menu.style.top = `${Math.min(event.clientY, window.innerHeight - rect.height - 8)}px`;
+      requestAnimationFrame(() => {
+        if (!menu.isConnected) return;
+        const rect = menu.getBoundingClientRect();
+        menu.style.left = `${Math.min(cx, window.innerWidth - rect.width - 8)}px`;
+        menu.style.top = `${Math.min(cy, window.innerHeight - rect.height - 8)}px`;
+      });
       ctxMenu = menu;
       return;
     }

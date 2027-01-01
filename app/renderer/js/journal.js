@@ -1,4 +1,4 @@
-// Item 129: interview journal outcomes, shared by the job page.
+// interview journal outcomes, shared by the job page.
 window.Journal = {
   outcomes: [
     ["advanced", "Advanced"],

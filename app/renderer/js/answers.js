@@ -1,4 +1,4 @@
-// Saved answers (item 54): reusable answers to common application questions. Editing the wording saves a new
+// Saved answers: reusable answers to common application questions. Editing the wording saves a new
 // version and keeps the old ones. A Q&A draft whose question matches a saved answer starts from that answer.
 window.Answers = (() => {
   const api = () => window.FistBumpAPI;

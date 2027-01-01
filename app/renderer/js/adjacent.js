@@ -1,4 +1,4 @@
-// Item 42: adjacent-demand nudges. One line, evidence inline, default-off.
+// adjacent-demand nudges. One line, evidence inline, default-off.
 window.Adjacent = (() => {
   const enabled = () => localStorage.getItem("adjacent.enabled") === "1";
   async function load() {

@@ -1,4 +1,4 @@
-// Quiet hours and the digest (item 57): pure rules, no DOM, so they can be tested alone.
+// Quiet hours and the digest: pure rules, no DOM, so they can be tested alone.
 // A notification is "urgent" when its kind is on the always-urgent list; urgent ones ignore quiet hours.
 // Everything else that would fire inside the window is queued, and sent as one digest when the window ends.
 window.Quiet = (() => {

@@ -1,4 +1,4 @@
-// Item 96: the master bullet bank. Strong resume bullets saved once, with the skills they show, and reused when
+// the master bullet bank. Strong resume bullets saved once, with the skills they show, and reused when
 // tailoring. Three pieces live here so the Tailor and Resume views stay small:
 //   manager()            the Bullet bank section of the Resume view: browse, filter, add, edit, delete
 //   fromSuggestion(s)    "Save to bullet bank" on an accepted or edited suggestion in the Tailor review

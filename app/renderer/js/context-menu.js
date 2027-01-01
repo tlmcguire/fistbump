@@ -45,12 +45,18 @@ window.ContextMenu = (() => {
       b.addEventListener("mousemove", () => { if (!b.disabled && document.activeElement !== b) b.focus(); });
       panel.appendChild(b);
     }
+    //Measure before the first paint: hiding it for this single layout read avoids a visible jump
+    //from the raw click point to the clamped edge on the next frame.
+    panel.style.visibility = "hidden";
     document.body.appendChild(panel);
-    menuLayer = window.Keyboard?.stack.push(() => close());
-    const r = panel.getBoundingClientRect();
-    panel.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 6))}px`;
-    panel.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 6))}px`;
+    const box = panel.getBoundingClientRect();
+    const left = Math.max(4, Math.min(x, innerWidth - box.width - 6));
+    const top = Math.max(4, Math.min(y, innerHeight - box.height - 6));
     panel.style.transformOrigin = `${x > innerWidth / 2 ? "right" : "left"} ${y > innerHeight / 2 ? "bottom" : "top"}`;
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.style.visibility = "";
+    menuLayer = window.Keyboard?.stack.push(() => close());
     return panel;
   }
 

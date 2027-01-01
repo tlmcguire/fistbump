@@ -33,6 +33,30 @@ test('placeholders fit their inputs at a normal window', async ({ window }) => {
   }
 });
 
+test('an empty tailored library has one clear next step', async ({ window }) => {
+  await window.evaluate(() => { location.hash = '#/library'; });
+  await expect(window.locator('.lib3-none')).toBeVisible();
+  await expect(window.locator('#view-library')).toHaveClass(/lib3-empty-library/);
+  await expect(window.locator('.lib3-preview')).toBeHidden();
+  await expect(window.locator('.lib3-none')).toContainText('Go to your jobs');
+});
+
+test('standalone table and switch controls meet the 24px target floor', async ({ window }) => {
+  await window.evaluate(async () => {
+    await window.api.resume.putProfile({ full_name: 'Ada Test', email: 'ada@example.com' });
+    const job = await window.api.jobs.create({ source: 'manual', position_title: 'Designer', company_name: 'Acme' });
+    await window.api.applications.create({ job_id: job.id, status: 'Applied' });
+  });
+  await window.evaluate(() => window.App.go('tracker'));
+  const sort = window.locator('.tr3-table .sort-button').first();
+  await expect(sort).toBeVisible();
+  expect((await sort.boundingBox()).height).toBeGreaterThanOrEqual(24);
+  await window.evaluate(() => window.App.openSettings('appearance'));
+  const toggle = window.locator('#pref-high-contrast');
+  await expect(toggle).toBeVisible();
+  expect((await toggle.boundingBox()).height).toBeGreaterThanOrEqual(24);
+});
+
 test('the intel digest counts in the singular when there is one', async ({ window }) => {
   await window.evaluate(async () => {
     await window.api.jobs.create({ source: 'pasted', position_title: 'Data Engineer', company_name: 'Acme Robotics', location: 'Remote', work_mode: 'Remote', raw_text: 'Role\n\n- SQL' });

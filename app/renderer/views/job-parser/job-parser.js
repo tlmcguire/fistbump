@@ -8,7 +8,7 @@ window.JobParser = {
       const tabs = {find: $("tab-find"), paste: $("tab-paste"), saved: $("tab-saved"), settings: $("tab-settings")};
       const forms = {find: searchForm, paste: $("paste-title"), saved: $("saved-form"), settings: $("settings-title")};
 
-      // The link helpers live in link-shapes.js (round 5 module diet); the call sites are unchanged.
+      // The link helpers live in link-shapes.js ; the call sites are unchanged.
       const { isDirectATSLink, looksLikeJobLink, normalizeJobLink, siteNameFromURL } = window.JobLinkShapes;
       const syncSearchButton = () => {
         const val = $("search-keywords").value;
@@ -103,7 +103,7 @@ window.JobParser = {
         showDetail("detail-empty");
       };
 
-      const setSearchBusy = busy => { searchButton.disabled = busy; window.JobParser.searching = busy; };
+      const setSearchBusy = busy => { searchButton.disabled = busy; searchButton.setAttribute("aria-busy", String(busy)); window.JobParser.searching = busy; };
 
       //The listing each of Find jobs and Open a link had open, and how far each tab's panes were
       //scrolled, so switching back shows them as they were.
@@ -234,7 +234,7 @@ window.JobParser = {
         if (id) displayPosting({...open, id}, fromResults);
       };
 
-      //Item 82: the saved job a result row stands for, from this session's saves or the backend's match on key or link
+      // the saved job a result row stands for, from this session's saves or the backend's match on key or link
       const savedJobIdFor = key => savedByListing.get(key) || results?.postings?.find(r => keyOf(r) === key)?.saved_job_id || 0;
       //the "Saved" tag opens the job it stands for
       const linkSavedChip = (chip, id) => {
@@ -251,7 +251,7 @@ window.JobParser = {
         chip.addEventListener("click", open);
         chip.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") open(event); });
       };
-      //Item 82: "N hidden · Show them" beside the count, when hide_saved or hide_seen left postings out
+      // "N hidden · Show them" beside the count, when hide_saved or hide_seen left postings out
       const renderHiddenNote = data => {
         const saved = data.hidden_saved || 0;
         const seen = data.hidden_seen || 0;
@@ -798,7 +798,7 @@ window.JobParser = {
           (searchedQuery.skills_scope === "any" ? " Naming any one of them was enough." : "");
         return pill("skills", all ? "high" : "mid", "", all ? "All skills named" : `${named} of ${total} skills`, tip);
       };
-      //Item 44: why this result matched the search, as chips from the backend's deterministic
+      // why this result matched the search, as chips from the backend's deterministic
       //match facts — the title words, the required skills the text names, the queried place and
       //pay in the queried range. The same fields the search already computed, so the chips never
       //contradict the ranking. No model call and nothing leaves the machine. The skills chip is
@@ -861,7 +861,7 @@ window.JobParser = {
         return line;
       };
 
-      //Item 45: the quiet relevance vote. "More like this" tells Fistbump to lean toward this
+      // the quiet relevance vote. "More like this" tells Fistbump to lean toward this
       //kind of listing, "Fewer like this" to lean away; pressing the same one again undoes the
       //vote. Votes live on this computer and are applied to the next run of the relevance
       //search — they never hide a listing, only move it. Only search results carry a vote key.
@@ -1036,7 +1036,7 @@ window.JobParser = {
             fresh.className = "result-state result-new";
             body.append(fresh);
           }
-          //Item 24: cross-search dedupe awareness — other saved searches have seen this posting.
+          // cross-search dedupe awareness — other saved searches have seen this posting.
           if (result.seen_in_searches) {
             const seen = el("small", `Seen in ${result.seen_in_searches} search${result.seen_in_searches === 1 ? "" : "es"}`);
             seen.className = "result-state result-seen";
@@ -1047,7 +1047,7 @@ window.JobParser = {
             if (bits.length) seen.title = bits.join(" · ");
             body.append(seen);
           }
-          //Item 68: what the posting has been doing over time — reposted, live a long time, requirements changed, gone.
+          // what the posting has been doing over time — reposted, live a long time, requirements changed, gone.
           for (const signal of window.Hints?.lifecycle(result.lifecycle) || []) {
             const chip = el("small", signal.text);
             chip.className = `result-state result-lifecycle result-lifecycle-${signal.kind}`;
@@ -1071,7 +1071,7 @@ window.JobParser = {
           });
 
           body.append(signalLine(result));
-          //Item 45: the relevance vote, only on search results (they are the only ones with a vote key).
+          // the relevance vote, only on search results (they are the only ones with a vote key).
           const votes = voteControl(result);
           if (votes) body.append(votes);
           const gaps = show.missing ? gapLine(result.fit) : null;
@@ -1102,7 +1102,7 @@ window.JobParser = {
             extras.append(link);
           }
           if (extras.children.length) body.append(extras);
-          // Item 104: similar saved jobs for this posting, deterministic and local.
+          // similar saved jobs for this posting, deterministic and local.
           const moreHost = document.createElement("div");
           const moreBtn = el("button", "More like this");
           moreBtn.type = "button"; moreBtn.className = "result-link";
@@ -1481,7 +1481,7 @@ window.JobParser = {
         renderHiddenNote(data);
         const {note, empty} = describeSearch(data, searchedQuery);
         const titleNote = data.expanded_titles?.length ? `Related titles searched: ${data.expanded_titles.join(", ")}.` : "";
-        const offline = window.OfflineBanner.mount($("result-offline"), data, {onRetry: () => searchRetry?.()}); //item 78
+        const offline = window.OfflineBanner.mount($("result-offline"), data, {onRetry: () => searchRetry?.()});
         $("result-note").hidden = !note && !titleNote;
         $("result-note").textContent = [note, titleNote].filter(Boolean).join(" ");
         const filtered = activePinnedSeen && $("result-new-only").checked;
@@ -1504,8 +1504,12 @@ window.JobParser = {
         renderActiveFilters(searchedQuery);
         fitAvailable = searchedQuery.use_resume !== false && data.postings.some(result => result.fit);
         if (rows) {
-          $("result-list").replaceChildren(...resultNodes(visible, dismissals));
-          if (animate) window.UI.stagger($("result-list"), 22, 10);
+          const list = $("result-list");
+          //A background refresh or filter update must not inherit an entrance still playing on
+          //the previous rows; otherwise every replacement row starts together at delay zero.
+          if (!animate) list.classList.remove("stagger");
+          list.replaceChildren(...resultNodes(visible, dismissals));
+          if (animate) window.UI.stagger(list, 22, 10);
           markSelected();
           markSavedRows();
           markSeenRows();
@@ -1652,21 +1656,34 @@ window.JobParser = {
       };
 
       //Paints what was kept for this search, then lets runSearch(query, {background: true}) check it.
-      const showCached = (query, cached) => {
+      //Shows the loading skeletons briefly first so the entrance animation reads even when the
+      //cached answer is instant — the wait is what makes the card-feed animation satisfying.
+      const showCached = async (query, cached) => {
+        const mine = ++searchSeq;
+        pageSeq++; //a newer search or page owns the pane as soon as this wait begins
+        $("results-pane").classList.remove("page-loading");
         dropFresh();
         newKeys = new Set();
         main.classList.remove("has-detail");
         searchedQuery = query;
+        setSearchBusy(true);
+        showLoading("Showing your recent results…", false);
+        await new Promise(resolve => setTimeout(resolve, 520));
+        if (mine !== searchSeq) return false; //a newer search owns the pane while the skeleton waits
         results = cached.data;
         pages = new Map([[1, cached.data]]);
         currentPage = 1;
         $("result-sort").value = query.sort || "relevance";
+        setSearchBusy(false);
+        //Reveal the pane before starting the row animations. WebKit can skip CSS animations whose
+        //class is added inside a hidden subtree, even when the subtree becomes visible in the same task.
+        showState("state-results");
         renderResults(cached.data);
 
-        showState("state-results");
         listPane.scrollTop = 0;
         setChecked(cached.at);
         showFresh(`Showing results from ${window.SearchState.age(cached.at)}. Checking for new listings…`, {busy: true});
+        return true;
       };
 
       //With few matches, the one filter that, taken off, would bring back the most. Each filter is tried on the
@@ -1699,9 +1716,12 @@ window.JobParser = {
       };
 
       //A search asked before shows its kept answer now, and the boards are asked again behind it.
-      const startSearch = query => {
+      const startSearch = async query => {
         const kept = window.SearchState.get(query);
-        if (kept) showCached(query, kept);
+        if (kept) {
+          const shown = await showCached(query, kept);
+          if (!shown) return; //a newer search superseded the cached wait
+        }
         return runSearch(query, {background: Boolean(kept)});
       };
 
@@ -1709,11 +1729,14 @@ window.JobParser = {
         q.title_expression || q.remote_country || q.sponsorship || q.max_required_years != null);
 
       //main function to run the search. In the background it only refreshes what is already on screen.
+      const MIN_LOADING_MS = 450; //keep the loading state visible long enough for the skeleton and entrance animations to read
       const runSearch = async (query, {background = false} = {}) => {
         searchRetry = () => runSearch(query);
         const previous = {pages, currentPage, results, searchedQuery};
         const mine = ++searchSeq;
         pageSeq++; //a page of the old search must not land on this one
+        $("results-pane").classList.remove("page-loading");
+        const loadingStartedAt = Date.now();
         if (!background) {
           dropFresh();
           main.classList.remove("has-detail"); //a narrow window goes back to the list
@@ -1775,9 +1798,17 @@ window.JobParser = {
           currentPage = 1;
           results = data;
           $("result-sort").value = query.sort || "relevance";
+          //Keep the loading state visible long enough for the skeleton and entrance animations to read,
+          //even when the backend answers from cache in a few milliseconds.
+          const elapsed = Date.now() - loadingStartedAt;
+          if (elapsed < MIN_LOADING_MS) {
+            await new Promise(resolve => setTimeout(resolve, MIN_LOADING_MS - elapsed));
+            if (mine !== searchSeq) return; //a newer search owns the page while we waited
+          }
+          //The rows must be visible when the stagger class is added; otherwise WebKit can skip it.
+          showState("state-results");
           renderResults(data);
           syncPinnedSeen(data);
-          showState("state-results");
           $("results-pane").scrollTop = 0;
           return data;
         } catch (error) {
@@ -1826,6 +1857,7 @@ window.JobParser = {
       const renderPager = () => {
         const total = pageCount();
         const pager = $("pager");
+        pager.removeAttribute("aria-busy");
         pager.hidden = total < 2;
         if (total < 2) return;
 
@@ -1834,7 +1866,7 @@ window.JobParser = {
           node.type = "button";
           node.disabled = disabled;
           if (current) node.setAttribute("aria-current", "page");
-          node.addEventListener("click", () => goToPage(page));
+          node.addEventListener("click", event => goToPage(page, event.currentTarget));
           return node;
         };
         pager.replaceChildren(
@@ -1846,17 +1878,31 @@ window.JobParser = {
       };
 
       //shows a page of results, asking the backend only if the page is not kept yet
-      const goToPage = async page => {
+      const PAGE_FEEDBACK_MS = 180;
+      const goToPage = async (page, clickedEl) => {
         if (page < 1 || page > pageCount()) return;
         const mine = ++pageSeq;
         searchRetry = () => goToPage(page);
         dropFresh();
+        const loadingStartedAt = Date.now();
         let data = pages.get(page);
+        let failed = false;
 
-        if (!data) {
-          setSearchBusy(true);
-          $("pager").querySelectorAll("button").forEach(node => { node.disabled = true; });
-          try {
+        //Every page click gets immediate feedback, including a kept page or a backend that answers
+        //in the same frame. The clicked page lights up at once (the progress bar sits at the top of
+        //the pane, out of sight from the pager at the bottom), then breathes until its rows land.
+        //The old rows stay put meanwhile; renderPager redraws the true state when they do.
+        const pager = $("pager");
+        pager.setAttribute("aria-busy", "true");
+        const pendingButton = [...pager.querySelectorAll("button")].find(node => node.textContent === String(page)) || clickedEl;
+        pager.querySelectorAll("[aria-current]").forEach(node => node.removeAttribute("aria-current"));
+        pendingButton?.setAttribute("aria-current", "page");
+        pendingButton?.classList.add("page-pending");
+        setSearchBusy(true);
+        $("pager").querySelectorAll("button").forEach(node => { node.disabled = true; });
+        $("results-pane").classList.add("page-loading");
+        try {
+          if (!data) {
             const {include_community, ...backendQuery} = searchedQuery;
             if (!searchedQuery.source && include_community && serverCommunityFilters(searchedQuery)) {
               backendQuery.source = "discovery";
@@ -1868,28 +1914,40 @@ window.JobParser = {
             }
             data = await window.FistBumpAPI.search({...backendQuery, offset: (page - 1) * pageSize()});
             if (["discovery", "community"].includes(backendQuery.source)) data = normalizeDiscoveryResults(data);
-          } catch (error) {
-            if (mine !== pageSeq) return;
-            if (error.message === "Search canceled") renderPager(); //re-enable the page buttons
-            else showError(error);
-            return;
-          } finally {
-            if (mine === pageSeq) setSearchBusy(false); //a newer search keeps the button locked
           }
           if (mine !== pageSeq) return;
+          //A short, bounded beat makes cached and very fast pages perceptible without making a
+          //real network wait any longer. It is the same feedback budget used for routine state changes.
+          const remaining = PAGE_FEEDBACK_MS - (Date.now() - loadingStartedAt);
+          if (remaining > 0) {
+            await new Promise(resolve => setTimeout(resolve, remaining));
+            if (mine !== pageSeq) return;
+          }
           pages.set(page, data);
+          //a posting is on one page only, since the backend's order is fixed; drop a repeat if the data moved between requests
+          const shown = new Set();
+          for (const [number, other] of pages) {
+            if (number < page) other.postings.forEach(p => shown.add(discoveryKey(p)));
+          }
+          currentPage = page;
+          results = {...data, postings: data.postings.filter(p => !shown.has(discoveryKey(p)))};
+          //Reveal before adding the stagger class so WebKit does not skip the entrance animation.
+          showState("state-results");
+          renderResults(results, {animate: true});
+          syncPinnedSeen(results);
+          $("results-pane").scrollTop = 0;
+        } catch (error) {
+          if (mine !== pageSeq) return;
+          failed = true;
+          if (error.message === "Search canceled") renderPager(); //re-enable the page buttons
+          else showError(error);
+        } finally {
+          if (mine === pageSeq) {
+            setSearchBusy(false); //a newer search keeps the button locked
+            $("results-pane").classList.remove("page-loading");
+            if (failed) renderPager(); //put the highlight back where the results still are
+          }
         }
-        //a posting is on one page only, since the backend's order is fixed; drop a repeat if the data moved between requests
-        const shown = new Set();
-        for (const [number, other] of pages) {
-          if (number < page) other.postings.forEach(p => shown.add(discoveryKey(p)));
-        }
-        currentPage = page;
-        results = {...data, postings: data.postings.filter(p => !shown.has(discoveryKey(p)))};
-        renderResults(results, {animate: false});
-        syncPinnedSeen(results);
-        showState("state-results");
-        $("results-pane").scrollTop = 0;
       };
 
       //rest of script is state handling and button events
@@ -1911,7 +1969,7 @@ window.JobParser = {
           return;
         }
 
-        //operators typed in the search box move into the filters that do that work (item 131)
+        //operators typed in the search box move into the filters that do that work
         const read = window.SearchOperators.parse(rawKeywords, [...$("search-source").options].map(o => o.value).filter(Boolean));
         const note = $("search-operators-note");
         note.hidden = !read;
@@ -1993,7 +2051,7 @@ window.JobParser = {
         const searchFields = readFields();
         const pinned = findSavedSearch(searchFields);
         activePinnedId = pinned?.id ?? null;
-        if (query.hide_seen && pinned) query.search_id = pinned.id; //item 82: a saved search's own results never count as seen
+        if (query.hide_seen && pinned) query.search_id = pinned.id; // a saved search's own results never count as seen
         activePinnedSeen = pinned ? new Set(pinned.seen_keys || []) : null;
         activePinnedVersions = new Set((pinned?.seen_keys || []).filter(key => key.includes("::facts::")).map(key => key.split("::facts::")[0]));
         $("result-new-only").checked = false;
@@ -2484,7 +2542,7 @@ window.JobParser = {
             analysis: a, master, key: window.Fit.keyFor(data),
             //the glance at the top and the result row follow each correction
             onChange: adj => {
-              window.Listing.fillRequirements(reqs(), adj, {onMore: () => box.scrollIntoView({block: "start", behavior: window.UI.motion() ? "smooth" : "auto"})});
+              window.Listing.fillRequirements(reqs(), adj, {onMore: () => box.scrollIntoView({block: "start", behavior: window.UI.fullMotion() ? "smooth" : "auto"})});
               refreshFitPill(data, adj);
             },
           });
@@ -2553,7 +2611,7 @@ window.JobParser = {
             const taxes = el("p", {class: "cost-meta", text: `Yearly taxes: about ${money(l.federal)} federal, ${money(l.state)} state and local, and ${money(l.payroll)} Social Security and Medicare. Rent is about ${l.rent_share}% of gross pay.`});
             numericCards.push(card(`Can you live well in ${c.location.label}?`, "life", l.verdict, l.headline, table, taxes));
           }
-          //item 65: the numbers above can be swapped for a diagram drawn from the very
+          // the numbers above can be swapped for a diagram drawn from the very
           //same lifestyle figures, so the two views can never disagree
           if (numericCards.length) {
             const flow = window.Sankey?.costFlow(c.lifestyle);

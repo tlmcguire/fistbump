@@ -1,4 +1,4 @@
-// Item 65: the salary-breakdown Sankey, shared by the tracker's offer-comparison dialog
+// the salary-breakdown Sankey, shared by the tracker's offer-comparison dialog
 // and the Find tab's pay toggle. Dependency-free inline SVG:
 // static by construction (reduced motion honored), theme tokens only, accessible labels
 // and a table fallback in the dialog. The figures are deterministic estimates, not quotes.
@@ -191,7 +191,7 @@
       breakdownTable(offers));
   };
 
-  // Item 65: the monthly pay flow, drawn from the cost analysis's own lifestyle figures
+  // the monthly pay flow, drawn from the cost analysis's own lifestyle figures
   // so the diagram reflects the section's tables exactly. Pay per month splits into taxes
   // and take-home; take-home splits into living costs and what is left over. Same
   // aesthetic as the compare dialog: S-ribbons, square caps exactly as wide as their

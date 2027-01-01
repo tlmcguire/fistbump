@@ -35,6 +35,8 @@ test('the Settings switch for small actions is wired to its preference', async (
   await window.evaluate(() => window.App.openSettings('appearance'));
   const sw = window.locator('#pref-sound-cues-fine');
   await expect(sw).not.toBeChecked();
+  //the pane settles before a forced click on the visually-hidden switch can land
+  await window.waitForTimeout(500);
   await sw.check({ force: true });
   expect(await window.evaluate(() => window.Prefs.get('soundCuesFine'))).toBe(true);
 });

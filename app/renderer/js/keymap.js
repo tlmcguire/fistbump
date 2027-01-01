@@ -1,4 +1,4 @@
-// Rebindable keyboard shortcuts (item 133). A combination is "mod+shift+k", where mod is Cmd or Ctrl. Only the
+// Rebindable keyboard shortcuts. A combination is "mod+shift+k", where mod is Cmd or Ctrl. Only the
 // person's changes are saved (Prefs "shortcuts"); an action without one keeps its default. Keys that belong to the
 // native menu or to text editing cannot be taken.
 window.Keymap = (() => {

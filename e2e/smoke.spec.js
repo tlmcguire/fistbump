@@ -392,6 +392,8 @@ test('resume sections reorder by dragging, by the arrows, and by Alt+arrow keys'
   await window.locator('#nav-resume').click();
   const labels = window.locator('.sortlist-label');
   await expect(labels).toHaveText(['Summary', 'Experience', 'Education', 'Skills', 'Custom sections']);
+  //the rows settle into place before a hand or a key reaches for them
+  await window.waitForTimeout(600);
 
   const rows = window.locator('.sortlist-row');
   await rows.nth(3).scrollIntoViewIfNeeded();

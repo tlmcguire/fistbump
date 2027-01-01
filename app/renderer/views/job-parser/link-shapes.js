@@ -1,4 +1,4 @@
-// Job link shapes (round 5 module diet): the pure link helpers the Find tab needs — which links
+// Job link shapes — the pure link helpers the Find tab needs — which links
 // are direct-fetch ATS links, what a pasted link normalizes to, and the site name a listing URL
 // belongs to. Extracted from job-parser.js (3,516 lines) as the first per-panel split; the view
 // destructures these at the top of mount, so its call sites did not change. Loaded before

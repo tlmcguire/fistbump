@@ -1,4 +1,4 @@
-// Item 91: import the person's own LinkedIn data export. One dialog, opened from the Tracker's toolbar
+// import the person's own LinkedIn data export. One dialog, opened from the Tracker's toolbar
 // and the Resume view. The chosen zip (or CSV files) goes to the local backend, which reads it in
 // memory and answers with a preview; only the sections the person ticks are written, and only
 // after they confirm. Nothing leaves this computer. See docs/plans/91-linkedin-export-import.md.

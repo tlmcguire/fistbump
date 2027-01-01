@@ -16,6 +16,7 @@
     "test": "node --test app/tests/*.test.js",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test:e2e": "playwright test",
+    "audit:css": "node scripts/css-audit.js",
     "dist": "npm run build:go && npm run fetch:llama && npm run stage:resources && tauri build",
     "dist:mac": "npm run build:go -- --platform darwin && npm run fetch:llama -- --platform darwin && npm run stage:resources -- --platform darwin && tauri build",
     "dist:win": "npm run build:go -- --platform win32 && npm run fetch:llama -- --platform win32 && npm run stage:resources -- --platform win32 && tauri build",

@@ -229,7 +229,7 @@
   const PROFILE_FIELDS = [
     {name: "full_name", label: "Full name", placeholder: "e.g. Ada Okafor"},
     {name: "email", label: "Email", type: "email", placeholder: "e.g. ada@example.com"},
-    {name: "phone", label: "Phone", type: "tel", placeholder: "e.g. (555) 0142"},
+    {name: "phone", label: "Phone", type: "tel", placeholder: "e.g. (555) 014-2042"},
     {name: "home_location", label: "Location", placeholder: "e.g. City, State"},
     {name: "links", label: "Links", type: "list", wide: true, placeholder: "e.g. github.com/ada, linkedin.com/in/ada", hint: "Separate links with commas."},
     {name: "target_positions", label: "Target positions", type: "list", placeholder: "e.g. Analyst, Engineer"},
@@ -374,7 +374,7 @@
     const educationSection = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-edu-h"});
     const customSectionsPanel = el("section", {class: "resume-section paper paper-adapt", "aria-labelledby": "resume-custom-h"});
     const importSection = el("section", {class: "resume-section import-review paper paper-adapt", "aria-labelledby": "resume-import-h", hidden: true});
-    const bankSection = window.BulletBank?.manager(); //item 96: the master bullet bank
+    const bankSection = window.BulletBank?.manager(); // the master bullet bank
     const editor = el("div", {class: "pane resume-editor"}, importSection, profileSection, experienceSection, educationSection, customSectionsPanel, bankSection);
  
     const previewText = el("div", {class: "resume-doc"});
@@ -548,7 +548,7 @@
         !p ? el("p", {class: "ink-2 rs3-note", text: "Start with your name and how to reach you, or import a resume you already have."}) : null);
     };
 
-    const side = el("div", {class: "pane resume-side"},
+    const side = el("div", {class: "pane resume-side", hidden: true},
       readySection,
       el("section", {class: "resume-section paper paper-adapt"},
         el("div", {class: "section-head preview-head"}, el("h2", {text: "Preview"}), el("div", {class: "pdf-controls"}, styleSelect, exportButton, exportDocxButton, exportMdButton, exportHtmlButton)),
@@ -575,12 +575,16 @@
     // --- Preview ---
  
     const refreshPreview = () => attempt(async () => {
+      //The side column joins the page once its cards have their first content (see the note at `content`):
+      //revealing it filled, during the route's own entrance, instead of letting each card shove the next down.
+      const fills = [refreshHealth(), drawReady()];
+      const revealSide = () => { if (!disposed) side.hidden = false; };
+      Promise.allSettled(fills).then(revealSide);
+      setTimeout(revealSide, 1000);
       const {markdown} = await api().resume.preview();
       if (disposed) return;
       fill(previewText, markdown.trim() ? readable(markdown) : el("p", {class: "hint", text: "Your resume appears here once you save your profile."}));
       refreshAudit();
-      refreshHealth();
-      drawReady();
       if (previewKind === "pdf") pdf.load(); //the PDF follows the text
     });
  
@@ -588,29 +592,35 @@
 
     exportButton.addEventListener("click", async () => {
       exportButton.disabled = true;
+      exportButton.setAttribute("aria-busy", "true");
       exportNote.replaceChildren();
       const result = await attempt(() => exportFile(format => api().resume.export(format, styleSelect.value)));
       if (disposed) return;
       exportButton.disabled = false;
+      exportButton.setAttribute("aria-busy", "false");
       if (result?.saved) exportNote.replaceChildren(savedNote(result.path));
     });
 
     exportDocxButton.addEventListener("click", async () => {
       exportDocxButton.disabled = true;
+      exportDocxButton.setAttribute("aria-busy", "true");
       exportNote.replaceChildren();
       const result = await attempt(() => api().resume.export("docx", styleSelect.value));
       if (disposed) return;
       exportDocxButton.disabled = false;
+      exportDocxButton.setAttribute("aria-busy", "false");
       if (result?.saved) exportNote.replaceChildren(savedNote(result.path));
     });
 
     for (const [button, format] of [[exportMdButton, "md"], [exportHtmlButton, "html"]]) {
       button.addEventListener("click", async () => {
         button.disabled = true;
+        button.setAttribute("aria-busy", "true");
         exportNote.replaceChildren();
         const result = await attempt(() => api().resume.export(format, styleSelect.value));
         if (disposed) return;
         button.disabled = false;
+        button.setAttribute("aria-busy", "false");
         if (result?.saved) exportNote.replaceChildren(savedNote(result.path));
       });
     }
@@ -938,7 +948,7 @@
       runImport(() => api().resume.importData(`${v.version_label}.md`, bytes), `version "${v.version_label}"`);
     }
 
-    // Item 31: compare two saved versions with the Tailor's word-level diff. Read-only —
+    // compare two saved versions with the Tailor's word-level diff. Read-only —
     // this never edits anything, and only saved versions can be compared, never the
     // unsaved text in the editor.
     function openCompare(v) {
@@ -1191,7 +1201,7 @@
 
     importButton.addEventListener("click", () => runImport(() => api().resume.importFile(), null));
 
-    //Item 91: positions, education and skills from a LinkedIn data export, previewed in a dialog first.
+    // positions, education and skills from a LinkedIn data export, previewed in a dialog first.
     linkedinButton.addEventListener("click", () => window.LinkedInImport.open({onDone: async () => {
       const fresh = await attempt(() => api().resume.get());
       if (!fresh || disposed) return;
@@ -1317,7 +1327,7 @@
             }}, "Delete"))),
         el("p", {class: "entry-text", text: cs.content})));
 
-      //layout templates (item 132): a named section order. The content never changes, only the order.
+      //layout templates: a named section order. The content never changes, only the order.
       const layoutHost = el("div", {class: "resume-layouts"});
       const drawLayouts = async () => {
         if (!window.FistBumpAPI?.resumeLayouts) return;

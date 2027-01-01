@@ -11,7 +11,10 @@
 //   node scripts/css-audit.js --prune  delete every rule whose tokens are all dead (the report
 //                                      runs first; pruning is the deliberate act the report is for)
 //
-// Exit code is always 0: the audit reports, it does not gate.
+// The dead-rule report never gates (exit 0). A second phase is a hard gate: no rule may paint a
+// yellow/gold background (--mark, --accent, --warn, --due, --gold) and set light text (--white,
+// --paper, #fff, white) on it — that pairing reads as washed out and is always a bug. The script
+// exits 2 when one is found, so CI and `npm run audit:css` fail on a light-on-gold regression.
 const fs = require('fs');
 const path = require('path');
 
@@ -88,6 +91,23 @@ function tokenUsed(name, usage) {
   return false;
 }
 
+// The contrast gate. A yellow/gold surface must always carry dark ink — the design system pairs
+// every gold token with --mark-ink / --accent-ink / --warn-ink / --ink, and the one mode that
+// inverts paper and ink (":root.darker") re-pins its gold surfaces back to a dark pair. These two
+// sets name the backgrounds and the text colors that must never meet in one rule. The check is
+// deliberately conservative: it only flags a rule that sets both properties itself, so an
+// inherited text color is never second-guessed.
+const YELLOW_BG = /var\(--mark\)|var\(--accent\)|var\(--accent-hover\)|var\(--warn\)|var\(--due\)|var\(--gold/;
+const LIGHT_TEXT = /var\(--white\)|var\(--paper\)|#fff\b|#ffffff\b|\bwhite\b/i;
+
+// The value of one declaration in a rule body, or '' when the rule does not set it. Matches a
+// declaration that opens the body or follows a ';', reading up to the next ';'.
+function declOf(body, name) {
+  const m = new RegExp('(?:^|;)\\s*' + name + '\\s*:([^;]+)').exec(body);
+  return m ? m[1].trim() : '';
+}
+
+const contrast = [];
 const report = { files: [], deadTokens: new Set(), deadRules: 0, deadBytes: 0, totalRules: 0 };
 const prune = process.argv.includes('--prune');
 for (const file of fs.readdirSync(stylesDir).filter(name => name.endsWith('.css')).sort()) {
@@ -96,6 +116,19 @@ for (const file of fs.readdirSync(stylesDir).filter(name => name.endsWith('.css'
   const dead = [];
   for (const rule of rulesOf(css)) {
     report.totalRules++;
+    // Contrast gate: checked on every rule, including element and pseudo selectors, because a
+    // light-on-gold pairing is a bug wherever it appears.
+    const bg = declOf(rule.body, 'background') || declOf(rule.body, 'background-color');
+    const col = declOf(rule.body, 'color');
+    if (bg && col && YELLOW_BG.test(bg) && LIGHT_TEXT.test(col)) {
+      contrast.push({
+        file,
+        line: css.slice(0, rule.start).split('\n').length,
+        selector: rule.selector.replace(/\s+/g, ' ').trim().slice(0, 90),
+        background: bg,
+        color: col,
+      });
+    }
     const tokens = tokensOf(rule.selector);
     if (!tokens.length) continue; // element or universal selectors are always kept
     const unused = tokens.filter(token => !tokenUsed(token.slice(1), usage));
@@ -119,7 +152,7 @@ for (const file of fs.readdirSync(stylesDir).filter(name => name.endsWith('.css'
 }
 
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ ...report, deadTokens: [...report.deadTokens].sort() }, null, 2));
+  console.log(JSON.stringify({ ...report, deadTokens: [...report.deadTokens].sort(), contrast }, null, 2));
 } else {
   for (const entry of report.files) {
     console.log(`${entry.file}: ${Math.round(entry.bytes / 1024)} KB, ${entry.rules} rules, ${entry.dead} dead`);
@@ -128,4 +161,17 @@ if (process.argv.includes('--json')) {
     }
   }
   console.log(`\ntotal: ${report.totalRules} rules, ${report.deadRules} dead (${Math.round(report.deadBytes / 1024)} KB), ${report.deadTokens.size} dead tokens`);
+  if (contrast.length) {
+    console.log(`\ncontrast: ${contrast.length} light-on-gold violation(s):`);
+    for (const v of contrast) {
+      console.log(`  ${v.file}:${v.line}  ${v.selector}`);
+      console.log(`     background: ${v.background}`);
+      console.log(`     color:      ${v.color}`);
+    }
+  } else {
+    console.log('\ncontrast: no light-on-gold violations');
+  }
 }
+
+// The gate: any light-on-gold rule fails the audit. The dead-rule report above never gates.
+if (contrast.length) process.exit(2);

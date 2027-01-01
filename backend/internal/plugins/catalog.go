@@ -42,7 +42,24 @@ type Manifest struct {
 	Image       string    `json:"image,omitempty"`
 	MinApp      string    `json:"min_app_version,omitempty"`
 	MaxApp      string    `json:"max_app_version,omitempty"`
-	Commands    []Command `json:"commands"`
+	Commands    []Command `json:"commands,omitempty"`
+	Widgets     []Widget  `json:"widgets,omitempty"`
+}
+
+type Widget struct {
+	ID          string       `json:"id"`
+	Label       string       `json:"label"`
+	Description string       `json:"description,omitempty"`
+	Type        string       `json:"type"`
+	After       string       `json:"after,omitempty"`
+	Text        string       `json:"text,omitempty"`
+	Items       []WidgetItem `json:"items,omitempty"`
+}
+
+type WidgetItem struct {
+	Label string `json:"label"`
+	View  string `json:"view,omitempty"`
+	Value string `json:"value,omitempty"`
 }
 
 type Command struct {
@@ -156,8 +173,11 @@ func Validate(m Manifest) error {
 	if c, ok := cmp(m.MinApp, m.MaxApp); ok && c > 0 {
 		return fmt.Errorf("the minimum Fistbump version is above the maximum")
 	}
-	if len(m.Commands) < 1 || len(m.Commands) > 12 {
-		return fmt.Errorf("provide between one and twelve commands")
+	if len(m.Commands) > 12 || len(m.Widgets) > 12 || (m.Commands != nil && len(m.Commands) == 0) || (m.Widgets != nil && len(m.Widgets) == 0) {
+		return fmt.Errorf("provide between one and twelve commands or Home widgets")
+	}
+	if len(m.Commands) == 0 && len(m.Widgets) == 0 {
+		return fmt.Errorf("provide at least one command or Home widget")
 	}
 	seen := map[string]bool{}
 	for _, command := range m.Commands {
@@ -178,6 +198,38 @@ func Validate(m Manifest) error {
 			default:
 				return fmt.Errorf("command %s uses an unsupported view", command.ID)
 			}
+		}
+	}
+	seenWidgets := map[string]bool{}
+	for _, widget := range m.Widgets {
+		if len(widget.ID) > 64 || !slug.MatchString(widget.ID) || seenWidgets[widget.ID] || !bounded(widget.Label, 80) || len(widget.Description) > 160 ||
+			(widget.After != "" && (len(widget.After) > 64 || !slug.MatchString(widget.After))) {
+			return fmt.Errorf("each Home widget needs a unique ID, a short label, and a valid position")
+		}
+		seenWidgets[widget.ID] = true
+		switch widget.Type {
+		case "note":
+			if !bounded(widget.Text, 500) || len(widget.Items) != 0 {
+				return fmt.Errorf("note widget %s needs plain text and no items", widget.ID)
+			}
+		case "links", "stats":
+			if len(widget.Items) < 1 || len(widget.Items) > 6 || widget.Text != "" {
+				return fmt.Errorf("widget %s needs between one and six items", widget.ID)
+			}
+			for _, item := range widget.Items {
+				if !bounded(item.Label, 80) || len(item.Value) > 80 {
+					return fmt.Errorf("widget %s has an invalid item", widget.ID)
+				}
+				if widget.Type == "links" {
+					if item.Value != "" || !validPluginView(item.View) {
+						return fmt.Errorf("link widget %s items need a supported view", widget.ID)
+					}
+				} else if item.View != "" {
+					return fmt.Errorf("stat widget %s items cannot have a view", widget.ID)
+				}
+			}
+		default:
+			return fmt.Errorf("widget %s uses an unsupported type", widget.ID)
 		}
 	}
 	return nil
@@ -201,6 +253,15 @@ func validatePreset(p Preset) error {
 
 func bounded(value string, size int) bool {
 	return strings.TrimSpace(value) != "" && len(value) <= size
+}
+
+func validPluginView(view string) bool {
+	switch view {
+	case "home", "find", "list", "tracker", "calendar", "library", "approvals":
+		return true
+	default:
+		return false
+	}
 }
 
 func validTerms(values []string) bool {

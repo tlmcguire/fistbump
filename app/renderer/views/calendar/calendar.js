@@ -225,6 +225,16 @@ window.CalendarView = (() => {
     let plans = [];
     let followUps = [];
     let loadSeq = 0;
+    //A press owns the grid until it lifts: a redraw mid-press would replace the very column the
+    //gesture lives on, so one that lands during a press waits for the release and then runs.
+    let pressActive = false;
+    let redrawPending = false;
+    let drawn = false; //first paint arrives in order; later redraws do not replay it
+    const releasePress = () => {
+      if (!pressActive) return;
+      pressActive = false;
+      if (redrawPending) { redrawPending = false; draw(); }
+    };
 
     const ink = name => {
       const ns = "http://www.w3.org/2000/svg";
@@ -331,6 +341,7 @@ window.CalendarView = (() => {
         if (e.target.closest(".cal3-plan, .cal3-follow")) return; //chips keep their own clicks
         //No capture yet: a press that never becomes a drag must leave the slot's click alone.
         drag = {id: e.pointerId, anchor: snapMin(minutesAt(e)), a: 0, b: 0, moved: false, overlay: null};
+        pressActive = true; //a redraw arriving now waits for this press to lift
       });
       col.addEventListener("pointermove", e => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -370,7 +381,7 @@ window.CalendarView = (() => {
         openPlan({date: isoDay(day), hour: start.getHours(), minute: start.getMinutes(), end: atMin(day, b)}, {plans, onSaved: load});
       });
       col.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) clear(); });
-      col.addEventListener("lostpointercapture", e => { if (drag && e.pointerId === drag.id) clear(); });
+      col.addEventListener("lostpointercapture", e => { if (drag && e.pointerId === drag.id) { clear(); releasePress(); } });
       //the click a finished drag leaves behind must not also open the slot's hour
       col.addEventListener("click", e => {
         if (dragSuppressed) { e.stopPropagation(); e.preventDefault(); dragSuppressed = false; }
@@ -463,7 +474,10 @@ window.CalendarView = (() => {
       const header = el("div", {class: "cal3-week-header"}, head, allDay);
       const box = el("div", {class: "cal3-week cal3-scrollbox"}, header, body);
       fill(sheet, box);
-      box.style.scrollPaddingBlockStart = `${header.offsetHeight}px`;
+      requestAnimationFrame(() => {
+        if (!box.isConnected) return;
+        box.style.scrollPaddingBlockStart = `${header.offsetHeight}px`;
+      });
       //open at the first plan of the week, or at 8 am, so the morning is never scrolled past
       const first = Math.min(8, ...plans.filter(p => new Date(p.starts_at) >= from).map(p => new Date(p.starts_at).getHours()));
       box.scrollTop = Math.max(0, (first - HOURS[0]) * rowH - 8);
@@ -503,7 +517,7 @@ window.CalendarView = (() => {
         : el("button", {type: "button", class: "tr3-tool", title: "Show your own calendar's busy times here, so plans never overlap", onclick: () => {
           window.App.go("jobs");
           window.App.openTab("tab-settings");
-          setTimeout(() => document.getElementById("set-calendar")?.scrollIntoView({block: "start", behavior: "smooth"}), 120);
+          setTimeout(() => document.getElementById("set-calendar")?.scrollIntoView({block: "start", behavior: window.UI?.fullMotion?.() ? "smooth" : "auto"}), 120);
         }}, "Check against your calendar"));
     }
 
@@ -522,7 +536,14 @@ window.CalendarView = (() => {
         clashing ? [" · ", el("span", {class: "cal3-sum-clash", text: clashing === 1 ? "1 plan overlaps something" : `${clashing} plans overlap something`})] : null,
       ].flat().filter(Boolean));
       drawSync();
+      if (pressActive) { redrawPending = true; return; } //the grid belongs to the press until it lifts
       mode() === "month" ? drawMonth() : drawWeek();
+      //First paint: the plan chips and day columns arrive in order, the way the other lists do.
+      if (!drawn) {
+        drawn = true;
+        const grid = container.querySelector(".cal3-week-body, .cal3-month-grid");
+        if (grid) window.UI?.stagger?.(grid, 30, 10);
+      }
     }
 
     async function load() {
@@ -540,6 +561,9 @@ window.CalendarView = (() => {
       if (pending) { const p = pending; pending = null; openPlan(p, {plans, onSaved: load}); }
     }
     window.addEventListener("fistbump:events", () => { if (!container.hidden) load(); });
+    //A release anywhere ends the press, even one that slid off the column without capture.
+    document.addEventListener("pointerup", releasePress);
+    document.addEventListener("pointercancel", releasePress);
     window.I18n?.onChange?.(() => load()); //weekdays, months and times follow the language
     window.addEventListener("fistbump:applications", () => { if (!container.hidden) load(); });
     load();

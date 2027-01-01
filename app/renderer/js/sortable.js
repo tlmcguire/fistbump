@@ -121,15 +121,15 @@ window.Sortable = (() => {
         const onMove = e => {
           lastY = e.clientY;
           if (!dragging && Math.abs(lastY - startY) < 4) return; //a click, not a drag
-          if (!dragging) {
+          const firstMove = !dragging;
+          if (firstMove) {
             dragging = true;
             rowAnimations.get(node)?.cancel();
-            node.classList.add("dragging");
-            root.classList.add("sorting");
           }
           const offset = lastY - startY + (node._shift || 0);
           node.style.transform = `translateY(${offset}px)`;
-          //where the dragged row's middle now sits among the other rows
+          //Measure first: a transform write does not invalidate layout, so these reads
+          //do not force a reflow — even on the first move, before the lift classes land.
           const rect = node.getBoundingClientRect();
           const mid = rect.top + rect.height / 2;
           const others = [...root.children].filter(n => n !== node);
@@ -139,8 +139,14 @@ window.Sortable = (() => {
           });
           if (index === -1) index = others.length;
           const current = [...root.children].indexOf(node);
+          if (firstMove) {
+            //The lift styling invalidates layout (position: relative), so it lands
+            //after every read in this handler.
+            node.classList.add("dragging");
+            root.classList.add("sorting");
+          }
           if (index !== current) {
-            const beforeTop = node.getBoundingClientRect().top - offset;
+            const beforeTop = rect.top - offset; //rect was measured with this same transform
             slide(() => root.insertBefore(node, others[index] || null));
             //keep the row under the pointer after it changed place in the list
             const afterTop = node.getBoundingClientRect().top - offset;

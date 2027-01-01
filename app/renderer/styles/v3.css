@@ -47,7 +47,7 @@
   --shadow-press: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 5px 10px -6px rgb(0 0 0 / calc(0.55 * var(--shadow-a)));
   --key-raised: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 rgb(0 0 0 / calc(0.32 * var(--shadow-a)));
   --key-pressed: inset 0 2px 5px rgb(0 0 0 / calc(0.42 * var(--shadow-a)));
-  --ease-settle: cubic-bezier(0.2, 0.9, 0.2, 1);
+  /* --ease-settle is defined once in tokens.css; do not redefine it here. */
   /* Display sizes scale with the window between a floor and a ceiling, instead of jumping at breakpoints. */
   --type-greet: clamp(34px, 2.2vw + 18px, 48px);
   --type-page: clamp(32px, 1.8vw + 18px, 44px);
@@ -199,10 +199,9 @@
   color: var(--paper);
   box-shadow: var(--shadow-control);
 }
-:root .v3 .btn-primary:hover:not(:disabled) { background: var(--ink); color: var(--paper); transform: scale(1.03); }
+:root .v3 .btn-primary:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
 :root .v3 .btn-mark,
 :root .v3 .btn-mark:hover:not(:disabled) { background: var(--mark); color: var(--on-mark); }
-:root .v3 .btn-mark:hover:not(:disabled) { transform: scale(1.03); }
 :root .v3 .btn:disabled {
   background: color-mix(in srgb, var(--on-canvas) 12%, transparent);
   color: var(--on-canvas-2);
@@ -332,8 +331,8 @@
 
 /* ==================== Motion ==================== */
 
-  :root:not(.reduce-motion) .v3 .enter { animation: v3-enter 420ms var(--ease-settle) both; }
-@keyframes v3-enter { from { opacity: 0; transform: translateY(8px); } }
+/* .enter uses the motion.css arrive-up 200ms definition everywhere; do not override it here.
+   JS callers clean up the class at 200-500ms depending on context. */
 :root.reduce-motion .v3 *,
 :root.reduce-motion .v3 *::before,
 :root.reduce-motion .v3 *::after { animation: none !important; transition: none !important; }
@@ -378,9 +377,15 @@
   user-select: none;
 }
 .bottombar .wordmark { height: 24px; width: auto; margin-right: 14px; -webkit-user-drag: none; }
-.bottombar-nav { display: flex; gap: 2px; }
+.bottombar-nav {
+  display: flex; gap: 2px; position: relative; isolation: isolate;
+  min-width: 0; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.bottombar-nav::-webkit-scrollbar { display: none; }
 :root .bottombar .bar-item {
   position: relative;
+  z-index: 1;
   height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-tile);
@@ -391,17 +396,28 @@
 }
 :root .bottombar .bar-item:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
 :root .bottombar .bar-item[aria-current="page"] { color: var(--text); }
-:root .bottombar .bar-item[aria-current="page"]::after {
-  content: "";
+/* The active mark is one item-sized pill that slides between the bar items (navMarker in app.js),
+   matching the Jobs and Intel tab indicator without changing the bar's restrained material. */
+:root .bottombar .nav-marker {
   position: absolute;
-  left: 50%;
-  bottom: 3px;
+  top: 0;
+  left: 0;
+  z-index: 0;
   width: 6px;
   height: 6px;
-  margin-left: -3px;
-  border-radius: 50%;
-  background: var(--mark);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  pointer-events: none;
+  transition: transform 240ms var(--ease-settle), width 240ms var(--ease-settle), height 240ms var(--ease-settle), opacity 180ms ease;
 }
+:root .bottombar .bar-item[aria-current="page"],
+:root .bottombar .bar-item[aria-current="page"]:hover:not(:disabled) { background: transparent; }
+:root .bottombar .nav-marker.nav-marker-init { transition: none; }
+/* Route capture morphs the pill's named snapshot group, drawn as CSS on its image pair. The live
+   copy is frozen at the destination and made transparent in the same update, so it never paints
+   beside the moving snapshot while its box still bounds the new capture. */
+:root .bottombar-nav.nav-still .nav-marker { transition: none; }
+:root .bottombar-nav.nav-capture-done .nav-marker { background: transparent; }
 
 .omnibox {
   flex: 1;
@@ -438,6 +454,10 @@
 .omnibox input::-webkit-search-cancel-button { display: none; }
 .omnibox kbd {
   flex: none;
+  /* Reserved before omnibox.js writes the shortcut label, so the bar does not jump when it lands. */
+  min-width: 48px;
+  min-height: 18px;
+  text-align: center;
   font: 600 11px system-ui, sans-serif;
   padding: 1px 6px;
   border-radius: var(--radius-xs);
@@ -446,6 +466,10 @@
 }
 
 .bottombar-end { display: flex; align-items: center; flex: none; gap: 14px; }
+/* The approvals button holds its place invisibly until the agent queue mounts, instead of
+   appearing at ~100ms and shoving the omnibox narrower. */
+#nav-approvals.is-empty { visibility: hidden; }
+.compact-search { display: none; }
 :root .bottombar .bar-icon {
   position: relative;
   width: 40px;
@@ -457,7 +481,7 @@
 }
 :root .bottombar .bar-icon .icon { width: 20px; height: 20px; }
 :root .bottombar .bar-icon:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
-:root .bottombar .bar-icon[aria-selected="true"] { color: var(--mark); background: color-mix(in srgb, var(--text) 8%, transparent); }
+:root .bottombar .bar-icon[aria-selected="true"], :root .bottombar .bar-icon[aria-current="page"] { color: var(--mark); background: color-mix(in srgb, var(--text) 8%, transparent); }
 .bottombar .bar-icon .dot { position: absolute; top: 7px; right: 7px; margin: 0; }
 
 .bottombar .approval-count {
@@ -468,7 +492,7 @@
   padding: 1px 3px;
   border-radius: var(--radius-tag);
   background: var(--mark);
-  color: var(--c-172136);
+  color: var(--on-mark);
   font-size: var(--fs-micro);
   text-align: center;
 }
@@ -511,9 +535,6 @@
 .command-options button small { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .command-options button.highlight { background: color-mix(in srgb, var(--mark) 30%, var(--paper)); color: var(--ink); }
 .search-shortlist { margin-top: 14px; }
-.shortlist-options { min-width: 0; margin: 8px 0; padding: 10px; border: 1px solid var(--rule); border-radius: var(--radius-tag); }
-.shortlist-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 8px; margin-block: 10px; }
-.shortlist-filters label { display: grid; gap: 4px; min-width: 0; }
 .search-profiles { width: min(560px, calc(100vw - 36px)); }
 .search-profiles > label { display: grid; gap: 4px; margin-top: 12px; }
 .search-profiles .setting-actions { margin-top: 8px; flex-wrap: wrap; }
@@ -542,7 +563,7 @@
 .approval-row div, .search-check-row div { min-width: 0; overflow-wrap: anywhere; }
 .approval-row button, .search-check-row button { flex: none; }
 
-/* ==================== Automations (item 40) ==================== */
+/* ==================== Automations ==================== */
 
 .auto-header { margin: 0 0 14px; }
 .auto-header h1 { font-size: 22px; font-weight: 760; margin: 0 0 4px; }
@@ -555,7 +576,7 @@
 .auto-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .auto-toggle input { flex: none; }
 .auto-toggle .auto-number { width: 64px; height: 32px; padding: 0 8px; text-align: center; }
-/* Round 5: the follow-up cadence rows share one grid, so the three day inputs line up in a
+/* the follow-up cadence rows share one grid, so the three day inputs line up in a
    single vertical column whatever the text lengths (or translations), and the boxes stay small. */
 :root .v3 .auto-cadence { display: grid; grid-template-columns: auto 52px minmax(0, 1fr); align-items: center; gap: 10px 8px; margin: 2px 0 10px; }
 :root .v3 .auto-cadence .auto-cadence-row { display: contents; }
@@ -587,6 +608,14 @@
   :root .bottombar .bar-item { padding: 0 10px; }
   .omnibox kbd { display: none; }
 }
+@media (max-width: 700px) {
+  /*Keep the search input usable instead of collapsing it to a zero-width icon. */
+  .omnibox { min-width: 120px; }
+}
+@media (max-width: 520px) {
+  .omnibox { display: none; }
+  .compact-search { display: inline-flex; }
+}
 
 /* ==================== Home ==================== */
 
@@ -612,7 +641,119 @@
   max-width: 1500px;
   margin: 0 auto;
   padding: 18px var(--page-gutter) 28px;
+  position: relative;
 }
+/* While jiggling, Home's cards can be moved by hand: the body of a card is the drag handle,
+   the dragged card lifts, and the others settle around it (HomeDrag plays the settle). */
+:root .v3 .home3-grid.jiggling > * { cursor: grab; touch-action: none; }
+:root .v3 .home3-grid > *.dragging { cursor: grabbing; position: relative; z-index: 5; opacity: 0.97; box-shadow: 0 14px 34px var(--black-28); border-radius: var(--radius-lg); animation: none; }
+body.layout-dragging { user-select: none; }
+body.layout-dragging * { cursor: grabbing !important; }
+/* The shake: rotate and translate are their own properties here, so a FLIP travel on `transform`
+   still composes with it and a dragged card simply stops shaking. */
+/* The shake announces itself, then holds still: a finite count of iterations, so what the grid
+   looks like at rest is also what it looks like ready — and nothing moves under a reaching hand.
+   Kept subtle: a gentle rotation with a hint of vertical drift, on the settle curve, so the
+   motion reads as a breath rather than a vibration. */
+:root .v3 .home3-grid.jiggling > * { animation: jiggle 220ms var(--ease-settle) 4 alternate; }
+/* The card under the pointer stops shaking: what you are reaching for holds still. */
+:root .v3 .home3-grid.jiggling > *:hover { animation-play-state: paused; }
+:root .v3 .home3-grid.jiggling > :nth-child(2n) { animation-delay: -80ms; }
+:root .v3 .home3-grid.jiggling > :nth-child(3n) { animation-delay: -40ms; }
+@keyframes jiggle {
+  from { rotate: -0.22deg; translate: 0 -0.3px; }
+  to   { rotate: 0.22deg; translate: 0 0.3px; }
+}
+/* The two badges each card carries while jiggling, in the iOS delete-badge shape. */
+:root .v3 .home3-badge {
+  position: absolute; top: -8px; width: 24px; height: 24px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: var(--paper); color: var(--ink);
+  box-shadow: 0 2px 8px var(--black-28), inset 0 0 0 1px var(--rule);
+}
+:root .v3 .home3-badge svg { width: 12px; height: 12px; }
+:root .v3 .home3-badge.hide { left: -8px; color: rgb(176 0 32); }
+:root .v3 .home3-badge.pin { left: 20px; }
+:root .v3 .home3-badge.pin[aria-pressed="true"] { background: var(--mark); color: var(--on-mark); }
+:root .v3 .home3-grid > * { position: relative; }
+/* A card's saved size is independent of transform, so FLIP travel and the gentle edit wobble compose
+   with it. The dragged card is held at 100% until it lands. */
+:root .v3 .home3-grid > [data-card] { scale: var(--home-card-scale, 1); transform-origin: center center; }
+:root .v3 .home3-grid > [data-card].dragging { scale: 1; }
+:root .v3 .home3-badge.scale-down { right: 20px; }
+:root .v3 .home3-badge.scale-up { right: -8px; }
+:root .v3 .home3-badge.scale-down:disabled, :root .v3 .home3-badge.scale-up:disabled { opacity: 0.35; cursor: default; }
+/* The destination is an overlay, not a grid child: it never becomes a card or changes the saved order. */
+:root .v3 .home3-grid > .home3-drop-zone {
+  position: absolute; z-index: 4; display: block; pointer-events: none;
+  border: 2px dashed var(--mark); border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--mark) 10%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mark) 14%, transparent);
+}
+:root .v3 .home3-grid > .home3-drop-zone[hidden] { display: none; }
+:root .v3 .home3-drop-zone > span {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 4px 8px; border-radius: 999px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 2px 8px var(--black-28); font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+/* Optional widgets use the same card surface and grid as the original Home panels. */
+:root .v3 .home3-widget { grid-column: span 6; min-width: 0; padding: 18px 22px; }
+:root .v3 .home3-widget .paper-head { align-items: start; gap: 12px; }
+:root .v3 .home3-widget .paper-head h2 { margin: 0; font-size: var(--type-card); }
+:root .v3 .home3-widget .paper-head .aside { max-width: 24ch; text-align: right; }
+:root .v3 .home3-widget-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+:root .v3 .home3-widget-actions .btn { min-height: 36px; }
+:root .v3 .home3-widget-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 16px 0 0; }
+:root .v3 .home3-widget-stats dt { color: var(--ink-2); font-size: 12px; }
+:root .v3 .home3-widget-stats dd { margin: 2px 0 0; font: 760 24px/1.1 var(--theme-font-display, var(--display)); }
+:root .v3 .home3-widget-footer { margin-top: 12px; }
+:root .v3 .home3-widget-next-title { margin: 14px 0 4px; font-weight: 700; font-size: 16px; }
+:root .v3 .home3-widget-next .btn, :root .v3 .home3-widget-next .link-button { margin-top: 10px; }
+:root .v3 .home3-widget-note-input {
+  box-sizing: border-box; width: 100%; min-height: 96px; margin-top: 14px; padding: 10px 12px;
+  resize: vertical; border: 1px solid var(--rule); border-radius: var(--radius-tile);
+  background: var(--paper-2); color: var(--ink); font: inherit; line-height: 1.45;
+}
+:root .v3 .home3-widget-note-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+:root .v3 .home3-widget-note-text { margin: 14px 0 0; white-space: pre-wrap; }
+@media (max-width: 900px) {
+  :root .v3 .home3-widget { grid-column: 1 / -1; }
+}
+/* Keyboard entry: hidden from the eye until Tab reaches it, then it becomes a real control so
+   the person can see where focus went. */
+#home-jiggle-entry:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin: 0 0 8px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 650 13px system-ui, sans-serif;
+  box-shadow: 0 6px 18px var(--black-22);
+}
+/* The pill that ends the shake, floating over the grid the way Done floats over a phone. */
+:root .v3 .home3-jiggle-done {
+  position: sticky; top: 10px; z-index: 6; align-self: center; justify-self: center;
+  display: block; width: fit-content; margin: 0 auto 8px; padding: 6px 22px;
+  border: 0; border-radius: 999px; background: var(--mark); color: var(--on-mark);
+  font-weight: 700; font-size: 13px; box-shadow: 0 4px 14px var(--black-28);
+}
+/* The suggested arrangements in Settings: one chip each, the one in use marked. */
+:root .v3 .layout-presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 4px 6px; }
+:root .v3 .layout-preset[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--mark); }
+/* A category switch settles the new groups in as one arrival, a beat apart, the way a pane changes
+   on a phone. Reduced motion takes the switch instantly, like everything else. */
+:root .v3 #settings-pane.cat-enter .settings > .settings-group:not(.st3-search-hidden) { animation: arrive-up 260ms var(--ease-settle) both; }
+:root .v3 #settings-pane.cat-enter .settings > .settings-group:nth-of-type(2):not(.st3-search-hidden) { animation-delay: 50ms; }
+:root .v3 #settings-pane.cat-enter .settings > .settings-group:nth-of-type(3):not(.st3-search-hidden) { animation-delay: 100ms; }
 
 :root .v3 .home3-activity { grid-column: 1 / -1; padding: 16px 24px; }
 :root .v3 .home3-activity h2 { margin: 0 0 6px; font-size: var(--type-card); }
@@ -714,7 +855,7 @@
 :root .v3 .home3-stage > b { font: 800 20px/1 var(--theme-font-display, var(--display)); }
 :root .v3 .home3-stack { display: flex; flex-direction: column-reverse; gap: 5px; }
 :root .v3 .home3-stack button.tile { cursor: pointer; transition: transform 120ms var(--ease-settle); }
-:root .v3 .home3-stack button.tile:hover:not(:disabled) { transform: scale(1.08); background: var(--ink); color: var(--paper); }
+:root .v3 .home3-stack button.tile:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
 :root .v3 .home3-stack button.tile-mark:hover:not(:disabled) { background: var(--mark); color: var(--on-mark); }
 :root .v3 .home3-stack .tile-slot .ink { width: 18px; height: 18px; color: var(--mark-ink); }
 :root .v3 .home3-more { background: var(--paper-2); color: var(--ink); font-size: 13px; }
@@ -747,7 +888,7 @@
    overflows the row. The full location stays on the row's title tooltip. */
 :root .v3 .home3-row > span > span.ink-2 { display: block; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .v3 .home3-match { grid-template-columns: 38px minmax(0, 1fr) auto; }
-:root .v3 .home3-match .tag { margin-left: 8px; vertical-align: 1px; font-size: 11.5px; padding: 1px 7px; }
+:root .v3 .home3-match .tag { margin-left: 0; vertical-align: 1px; font-size: 11.5px; padding: 1px 7px; }
 :root .v3 .home3-pc { font: 780 18px var(--theme-font-display, var(--display)); }
 :root .v3 .home3-empty { font-size: 14px; padding: 6px 0; }
 :root .v3 .home3-note { font-size: 13px; margin-top: 10px; }
@@ -766,29 +907,7 @@
   :root .v3 .home3-day { flex-basis: 33%; }
 }
 
-/* Edit layout (item 86): a quiet bar above the cards, and a panel listing them with move, pin and hide. */
-:root .v3 .home3-layout-host { max-width: 1500px; margin: 0 auto; padding: 10px var(--page-gutter) 0; }
-:root .v3 .home3-layout-bar { display: flex; justify-content: flex-end; }
-:root .v3 .home3-layout-bar .btn-text { color: var(--on-canvas-2, var(--on-canvas)); font-size: 13px; }
-:root .v3 .home3-layout { padding: 14px 20px 16px; }
-:root .v3 .home3-layout .paper-head { padding: 0; }
-:root .v3 .home3-layout-note { margin: 4px 0 10px; font-size: 13px; }
-:root .v3 .home3-layout-list, :root .v3 .home3-layout-hidden { list-style: none; margin: 0; padding: 0; border-top: 1.5px dashed var(--rule); }
-:root .v3 .home3-layout-row {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 6px 4px; border-bottom: 1.5px dashed var(--rule); background: var(--paper); color: var(--ink);
-}
-:root .v3 .home3-layout-row.pinned { border-left: 3px solid var(--mark); }
-:root .v3 .home3-layout-row.dragging { position: relative; z-index: 2; box-shadow: var(--shadow-control); cursor: grabbing; }
-:root .v3 .home3-layout-grip { cursor: grab; color: var(--ink-2); letter-spacing: -2px; padding: 4px 6px; user-select: none; touch-action: none; }
-:root .v3 .home3-layout-name { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: 8px; }
-:root .v3 .home3-layout-acts { display: flex; flex-wrap: wrap; gap: 2px; }
-:root .v3 .home3-layout-act { min-height: 32px; padding: 4px 8px; font-size: 13px; }
-:root .v3 .home3-layout-act:disabled { opacity: .4; }
-:root .v3 .home3-layout-sub { margin: 14px 0 4px; font-size: 14px; }
-:root .v3 .home3-layout-none { margin: 2px 0 0; font-size: 13px; }
-:root .v3 .home3-layout-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
-/* No animation here: a dragged row follows the pointer directly, and every other change is instant, so reduced motion needs no override. */
+/* Edit layout: a quiet bar above the cards, and a panel listing them with move, pin and hide. */
 
 /* First run: how Fistbump works, three steps across one panel. */
 :root .v3 .home3-how { grid-column: 1 / -1; }
@@ -844,7 +963,7 @@
 /* Where this job stands: five stops on one line, done in ink, now in gold. */
 :root .v3 .job3-path { grid-column: 1 / -1; padding-bottom: 20px; }
 :root .v3 .job3-stage-change { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
-:root .v3 .job3-stage-select { height: 32px; border-radius: var(--radius-segment); border: 1.5px solid var(--rule); background: var(--paper-2); color: var(--ink); font: 600 13px system-ui, sans-serif; padding: 0 8px; }
+:root .v3 .job3-stage-select { height: 32px; border-radius: var(--radius-segment); border: 1.5px solid var(--rule); background-color: var(--paper-2); color: var(--ink); font: 600 13px system-ui, sans-serif; padding: 0 28px 0 10px; }
 :root .v3 .job3-stops {
   position: relative;
   display: grid;
@@ -1073,8 +1192,8 @@
   box-shadow: 0 10px 20px -16px var(--black-55);
   transition: background-color 200ms ease;
 }
-:root .v3 .t3-note.current { background: var(--mark); }
-/* The keyboard review's focus ring (item 28): the app's focus token, so it
+:root .v3 .t3-note.current { background: var(--mark); color: var(--on-mark); }
+/* The keyboard review's focus ring: the app's focus token, so it
    passes WCAG 2.4.7 in every theme, on the card and on its change row. */
 :root .v3 .t3-note.current, :root .v3 .t3-change.current { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
 :root .v3 .t3-help { margin: 10px 0; padding: 12px 14px; border: 1.5px solid var(--rule); border-radius: var(--radius-control); background: var(--paper); color: var(--ink); }
@@ -1084,7 +1203,7 @@
 :root .v3 .t3-help li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 :root .v3 .t3-help kbd { min-width: 52px; text-align: center; padding: 2px 6px; border: 1px solid var(--rule); box-shadow: 0 1px 0 var(--rule); border-radius: var(--radius-sm); background: var(--paper-2); font: 600 12px system-ui, sans-serif; }
 :root .v3 .t3-note-k { font: 700 12px system-ui, sans-serif; color: var(--ink-2); }
-:root .v3 .t3-note.current .t3-note-k { color: color-mix(in oklab, var(--ink) 75%, var(--mark)); }
+:root .v3 .t3-note.current .t3-note-k { color: var(--on-mark); opacity: 0.75; }
 :root .v3 .t3-why { margin: 4px 0 0; line-height: 1.4; }
 :root .v3 .t3-brings { margin: 8px 0 0; }
 :root .v3 .t3-decided { margin: 8px 0 0; font-size: 13px; }
@@ -1098,7 +1217,7 @@
 :root .v3 .t3-peek { position: absolute; right: -26px; bottom: -22px; width: 104px; transform: rotate(8deg); pointer-events: none; }
 :root .v3 .t3-finish { display: flex; align-items: center; gap: 14px; margin-top: 18px; color: var(--on-canvas); }
 :root .v3 .t3-finish[hidden] { display: none; }
-:root .v3 .t3-finish .mascot { width: 76px; height: auto; margin: 0; }
+:root .v3 .t3-finish .mascot { width: 76px; height: auto; aspect-ratio: 1; margin: 0; }
 :root .v3 .t3-finish b { display: block; font: 740 18px var(--theme-font-display, var(--display)); }
 
 
@@ -1131,26 +1250,30 @@
 :root .v3 .jl3-stages { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--radius-control); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); }
 :root .v3 .jl3-stages button { height: 34px; padding: 0 14px; border-radius: var(--radius-segment); background: transparent; color: var(--on-canvas-2); font-weight: 650; font-size: 13.5px; }
 :root .v3 .jl3-stages button span { margin-left: 6px; opacity: 0.75; }
-:root .v3 .jl3-stages button:hover:not(:disabled) { background: color-mix(in srgb, var(--on-canvas) 10%, transparent); color: var(--on-canvas); }
+:root .v3 .jl3-stages button:hover:not(:disabled):not([aria-selected="true"]) { background: color-mix(in srgb, var(--on-canvas) 10%, transparent); color: var(--on-canvas); }
 :root .v3 .jl3-stages button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
 :root .v3 .jl3-quicks { display: flex; gap: 6px; }
 :root .v3 .jl3-quick { height: 34px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1.5px dashed color-mix(in srgb, var(--on-canvas) 32%, transparent); color: var(--on-canvas-2); font-size: 13px; font-weight: 600; }
 :root .v3 .jl3-quick:hover:not(:disabled) { background: color-mix(in srgb, var(--on-canvas) 8%, transparent); color: var(--on-canvas); }
 :root .v3 .jl3-quick[aria-pressed="true"] { border-style: solid; border-color: var(--mark); color: var(--on-canvas); }
-/* The badge on jobs a saved-search auto-save rule intake (item 17). */
+/* The badge on jobs a saved-search auto-save rule intake. */
 :root .v3 .jl3-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--mark) 65%, transparent); color: var(--on-canvas-2); font-size: 11.5px; font-weight: 650; white-space: nowrap; }
 :root .v3 .jl3-search { display: flex; align-items: center; gap: 8px; height: 36px; min-width: 220px; padding: 0 12px; border-radius: var(--radius-tile); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); color: var(--on-canvas-2); transition: background-color 140ms ease, box-shadow 140ms ease; }
 :root .v3 .jl3-search:focus-within { background: color-mix(in srgb, var(--on-canvas) 13%, transparent); box-shadow: inset 0 0 0 2px var(--mark); }
 :root .v3 .jl3-search .icon { width: 15px; height: 15px; flex: none; }
 :root .v3 .jl3-filter { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--on-canvas); font-size: 13.5px; outline: none; box-shadow: none; }
+/* The label owns the focus ring so it follows the rounded search container. The generic input
+   focus-visible rule is more specific than the base .jl3-filter rule and would otherwise draw a
+   second rectangular outline inside it. */
+:root .v3 .jl3-search .jl3-filter:focus-visible { outline: none; }
 :root .v3 .jl3-filter::placeholder { color: color-mix(in oklab, var(--on-canvas) 74%, var(--canvas)); }
-/* Round 5: the full-text search row and its result hits. */
+/* the full-text search row and its result hits. */
 
 :root .v3 .jl3-hit { border-bottom: 1px solid color-mix(in oklab, var(--on-canvas) 10%, transparent); }
 :root .v3 .jl3-hit-open { display: block; width: 100%; text-align: left; padding: 10px 12px; background: transparent; border: 0; border-radius: 0; color: var(--on-canvas); font: inherit; cursor: pointer; }
 :root .v3 .jl3-hit-open:hover { background: color-mix(in oklab, var(--on-canvas) 5%, transparent); }
 :root .v3 .jl3-hit-meta { margin-left: 8px; font-size: 12px; }
-/* Round 5: the interview prep pack on the job page. */
+/* the interview prep pack on the job page. */
 :root .v3 .job3-prep { margin-top: 8px; }
 :root .v3 .job3-prep-body { padding: 4px 12px 10px; font-size: 13.5px; }
 :root .v3 .job3-prep-questions { margin: 6px 0; padding-left: 20px; }
@@ -1266,7 +1389,7 @@
 :root .v3 .paper-adapt input:not([type="checkbox"]):not([type="radio"]):not(.switch),
 :root .v3 .paper-adapt select,
 :root .v3 .paper-adapt textarea {
-  background: var(--paper);
+  background-color: var(--paper);
   color: var(--ink);
   border: 1.5px solid var(--rule);
   border-radius: var(--radius-segment);
@@ -1285,8 +1408,18 @@
 :root .v3 .st3-head { max-width: 1500px; margin: 0 auto; padding: 22px var(--page-gutter) 4px; }
 :root .v3 .st3-head h1 { font-size: var(--type-page); }
 :root .v3 .st3-search { margin-top: 16px; }
-:root .v3 .st3-search-field { display: flex; align-items: center; gap: 8px; max-width: 420px; color: var(--on-canvas); }
-:root .v3 .st3-search-field input { flex: 1; min-width: 0; }
+:root .v3 .st3-search-field {
+  display: flex; align-items: center; gap: 8px; max-width: 420px; color: var(--on-canvas);
+  --field: color-mix(in srgb, var(--on-canvas) 9%, transparent);
+  --field-ink: var(--on-canvas);
+  --field-placeholder: var(--on-canvas-2);
+}
+:root .v3 .st3-search-field input {
+  flex: 1; min-width: 0; height: 36px; padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--on-canvas) 16%, transparent);
+  border-radius: var(--radius-tile);
+}
+:root .v3 .st3-search-field input:focus-visible { outline: var(--focus-ring-width) solid var(--on-canvas); outline-offset: 1px; }
 :root .v3 .st3-search-field svg { flex: none; }
 :root .v3 .st3-search-field input::-webkit-search-cancel-button { appearance: none; }
 :root .v3 .st3-search [role="status"]:empty { margin: 0; }
@@ -1309,6 +1442,7 @@
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
 :root .v3 .st3-jump a:hover,
 :root .v3 .st3-jump a[aria-current="page"] {
@@ -1316,6 +1450,14 @@
   background: color-mix(in srgb, var(--on-canvas) 10%, transparent);
 }
 :root .v3 .st3-jump a[aria-current="page"] { border-inline-start-color: var(--mark); }
+/* Settings uses the same sliding selection pill as Jobs and Intel, rotated into the vertical nav.
+   The marker carries the existing selected background, so the switch does not change the resting look. */
+:root .v3 .st3-jump.seg-sliding { z-index: 0; }
+:root .v3 .st3-jump .seg-marker {
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--on-canvas) 10%, transparent);
+}
+:root .v3 .st3-jump.seg-sliding > a[aria-current="page"] { background: transparent; }
 :root .v3.settings-pane .settings { display: grid; gap: 18px; min-width: 0; max-width: none; margin: 0; padding: 0; }
 .discovery-feeds { grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; margin: 4px 0; }
 .discovery-feeds:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -1390,26 +1532,60 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .st3-chip { position: relative; display: block; width: 100%; aspect-ratio: 1.5; border-radius: var(--radius-tile); background: var(--chip, var(--c-111851)); box-shadow: inset 0 0 0 1px var(--black-15); transition: transform 120ms var(--ease-settle); }
 :root .v3 .st3-chip.auto { background: linear-gradient(135deg, var(--c-0c1f38), var(--c-38121f) 50%, var(--c-0a291c)); }
 :root .v3 .st3-chip i { position: absolute; left: 18%; right: 18%; bottom: 18%; height: 30%; border-radius: var(--radius-xs); background: var(--c-fff8ea); opacity: 0.9; }
-:root .v3 .st3-swatch:hover .st3-chip { transform: scale(1.04); }
 /* The name band reserves two lines (2.4em at 1.2 line-height) and centres the text inside it, so
    every swatch has the same height whether its name runs one line or two. */
 :root .v3 .st3-swatch b { font-size: 11.5px; font-weight: 600; line-height: 1.2; color: var(--ink-2); text-align: center; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; min-height: 2.4em; display: grid; place-content: center; }
 :root .v3 .st3-swatch[aria-checked="true"] b { color: var(--ink); }
-:root .v3 .st3-swatch[aria-checked="true"] .st3-chip { outline: 3px solid var(--mark); outline-offset: 3px; }
+:root .v3 .st3-swatch[aria-checked="true"] .st3-chip { outline: 2px solid var(--mark); outline-offset: 3px; }
+:root .v3 .st3-chip::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--black) 30%, transparent);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 140ms ease, transform 180ms var(--ease-settle);
+}
+/* The tick: the same left+bottom L as the checkbox ticks below, turned -45deg so its short arm
+   falls to the corner and its long arm climbs. (Right+bottom at -45deg made a NE chevron.) */
+:root .v3 .st3-chip::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  right: 11px;
+  top: 12px;
+  width: 7.5px;
+  height: 4.5px;
+  border-left: 1.8px solid var(--on-mark);
+  border-bottom: 1.8px solid var(--on-mark);
+  transform: rotate(-45deg) scale(0.4);
+  opacity: 0;
+  transition: opacity 140ms ease, transform 180ms var(--ease-settle);
+}
+:root .v3 .st3-swatch[aria-checked="true"] .st3-chip::after { opacity: 1; transform: none; }
+:root .v3 .st3-swatch[aria-checked="true"] .st3-chip::before { opacity: 1; transform: rotate(-45deg) scale(1); }
+:root .v3 .st3-swatch[aria-checked="true"] .st3-chip i { left: 14%; right: 14%; bottom: 14%; height: 36%; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+:root .v3 .st3-swatch:hover .st3-chip i { opacity: 1; }
 @media (max-width: 1100px) {
   :root .v3 .st3-head, :root .v3 .st3-layout { padding-left: 24px; padding-right: 24px; }
 }
 @media (max-width: 700px) {
   :root .v3 .st3-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   :root .v3 .st3-jump { position: static; flex-direction: row; flex-wrap: wrap; }
+  :root .v3 .st3-jump.seg-sliding { position: relative; }
   :root .v3 .st3-jump a { padding: 6px 9px; }
 }
 :root .v3.settings-pane .settings-card, :root .v3.settings-pane .settings-card:hover { box-shadow: none; border: 0; background: none; }
 .app.settings-open .titlebar { background: var(--canvas-2); }
 /* Inside paper: switches show a visible track when off, and checkboxes are drawn in ink. */
-:root .v3 .paper-adapt input.switch { background: color-mix(in srgb, var(--ink) 24%, transparent); }
-:root .v3 .paper-adapt input.switch:checked { background: var(--ink); }
-:root .v3 .paper-adapt input[type="checkbox"]:not(.switch) {
+:root .v3 :is(.paper-adapt, .paper) input.switch { background: color-mix(in srgb, var(--ink) 24%, transparent); }
+:root .v3 :is(.paper-adapt, .paper) input.switch:checked { background: var(--ink); }
+:root .v3 :is(.paper-adapt, .paper) input[type="checkbox"]:not(.switch) {
   appearance: none;
   -webkit-appearance: none;
   display: inline-grid;
@@ -1423,8 +1599,8 @@ img.plugin-preview.loaded { opacity: 1; }
   background: var(--paper);
   vertical-align: -3px;
 }
-:root .v3 .paper-adapt input[type="checkbox"]:not(.switch):checked { background: var(--ink); border-color: var(--ink); }
-:root .v3 .paper-adapt input[type="checkbox"]:not(.switch):checked::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: 2px solid var(--paper); border-top: 0; border-right: 0; transform: rotate(-45deg); }
+:root .v3 :is(.paper-adapt, .paper) input[type="checkbox"]:not(.switch):checked { background: var(--ink); border-color: var(--ink); }
+:root .v3 :is(.paper-adapt, .paper) input[type="checkbox"]:not(.switch):checked::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: 2px solid var(--paper); border-top: 0; border-right: 0; transform: rotate(-45deg); }
 
 /* ==================== Resume ==================== */
 
@@ -1477,8 +1653,17 @@ img.plugin-preview.loaded { opacity: 1; }
 /* Jobs list: List / Board switch and the board. */
 :root .v3 .jl3-view { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-tile); background: color-mix(in srgb, var(--on-canvas) 9%, transparent); }
 :root .v3 .jl3-view button { height: 30px; padding: 0 12px; border-radius: var(--radius-tag); background: transparent; color: var(--on-canvas-2); font-size: 13px; font-weight: 650; }
-:root .v3 .jl3-view button:hover:not(:disabled) { background: color-mix(in srgb, var(--on-canvas) 10%, transparent); color: var(--on-canvas); }
+:root .v3 .jl3-view button:hover:not(:disabled):not([aria-checked="true"]) { background: color-mix(in srgb, var(--on-canvas) 10%, transparent); color: var(--on-canvas); }
 :root .v3 .jl3-view button[aria-checked="true"] { background: var(--paper); color: var(--ink); }
+/* The sliding selection pill: one element per segmented control, moved with a transform so the slide
+   never reflows the row. It sits behind the buttons in the control's own stacking context and carries
+   the selected paper, so the selected button gives its background up. */
+:root .v3 .jl3-stages.seg-sliding, :root .v3 .jl3-view.seg-sliding { position: relative; z-index: 0; background: transparent; }
+:root .v3 .seg-marker { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius-segment); background: var(--paper); pointer-events: none; transition: transform 240ms var(--ease-settle), width 240ms var(--ease-settle), height 240ms var(--ease-settle), opacity 160ms ease; }
+:root .v3 .jl3-view .seg-marker { border-radius: var(--radius-tag); }
+:root .v3 .seg-marker.seg-marker-init { transition: none; }
+:root .v3 .jl3-stages.seg-sliding > button, :root .v3 .jl3-view.seg-sliding > button { position: relative; z-index: 1; }
+:root .v3 .jl3-stages.seg-sliding > button[aria-selected="true"], :root .v3 .jl3-view.seg-sliding > button[aria-checked="true"] { background: transparent; }
 :root .v3 .jl3-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: start; }
 :root .v3 .jl3-col { display: flex; flex-direction: column; gap: 10px; min-height: 160px; padding: 12px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--on-canvas) 6%, transparent); border: 1.5px dashed color-mix(in srgb, var(--on-canvas) 16%, transparent); }
 :root .v3 .jl3-col-head { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 4px 2px; color: var(--on-canvas); }
@@ -1486,7 +1671,7 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .jl3-col-head .num { color: var(--on-canvas-2); font-weight: 650; }
 :root .v3 .jl3-col-empty { padding: 8px 4px; font-size: 13px; color: var(--on-canvas-2); }
 :root .v3 .jl3-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-note); background: var(--paper); color: var(--ink); box-shadow: 0 10px 20px -16px var(--black-70), 0 1px 2px var(--black-18); }
-:root .v3 .jl3-card-open { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font-weight: 500; }
+:root .v3 .jl3-card-open { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font-weight: 500; }
 :root .v3 .jl3-card-open:hover:not(:disabled) { background: transparent; }
 :root .v3 .jl3-card-open:hover .jl3-main b { text-decoration: underline; text-underline-offset: 3px; }
 :root .v3 .jl3-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -1498,7 +1683,6 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .jl3-moves .btn:last-child .icon { transform: rotate(-90deg); }
 :root .v3 .jl3-moves .btn:only-child[aria-label^="Move back"] .icon { transform: rotate(90deg); }
 :root .v3 .jl3-card .jl3-main b, :root .v3 .jl3-card .jl3-main span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-:root .v3 .jl3-card-open { align-items: start; }
 
 /* ==================== Reorderable list ==================== */
 
@@ -1576,7 +1760,6 @@ img.plugin-preview.loaded { opacity: 1; }
 .omnibox-panel[hidden] { display: none; }
 :root.bar-top .omnibox-panel { top: calc(100% + 12px); bottom: auto; transform-origin: top center; }
   /* The panel opens with the keyboard (Cmd/Ctrl+K), so it appears at once, with no animation. */
-@keyframes omnibox-open { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 .omnibox-group + .omnibox-group { margin-top: 4px; padding-top: 4px; border-top: 1.5px dashed var(--rule); }
 .omnibox-group-title { margin: 6px 10px 4px; font: 700 12px system-ui, sans-serif; color: var(--ink-2); }
 .omnibox-option {
@@ -1596,7 +1779,6 @@ img.plugin-preview.loaded { opacity: 1; }
 /* A match's title and its missing-skill tag wrap inside the row instead of running past the panel. */
 :root .v3 .home3-match > span:nth-child(2) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; min-width: 0; }
 :root .v3 .home3-match > span:nth-child(2) > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-:root .v3 .home3-match .tag { margin-left: 0; }
 :root .v3 .home3-match > span:nth-child(2) > span.ink-2 { flex-basis: 100%; }
 :root .v3.settings-pane .settings-group:focus { outline: none; }
 
@@ -1672,7 +1854,6 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .st3-accent:hover:not(:disabled) { background: none; }
 :root .v3 .st3-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--dot); box-shadow: inset 0 0 0 1px var(--black-18); transition: transform 120ms var(--ease-settle); }
 :root .v3 .st3-dot.theme { background: conic-gradient(from 200deg, var(--c-f4b53f), var(--c-ff9cc2), var(--c-bea6ff), var(--c-8cc2ff), var(--c-6fdcac), var(--c-f4b53f)); }
-:root .v3 .st3-accent:hover .st3-dot { transform: scale(1.08); }
 :root .v3 .st3-accent[aria-checked="true"] .st3-dot { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 /* Marks drawn on paper use a deeper shade of the accent, so a pale accent still shows on cream. */
@@ -1712,7 +1893,7 @@ img.plugin-preview.loaded { opacity: 1; }
 :root.bar-top.platform-linux:not(.has-menustrip) .bottombar { padding-right: 150px; }
 :root.bar-top.platform-linux:not(.has-menustrip) .win-controls { height: 56px; }
 /* the current place is marked from above, as the bar now hangs from the top edge */
-:root.bar-top .bottombar .bar-item[aria-current="page"]::after { bottom: auto; top: 3px; }
+:root.bar-top .bottombar .nav-marker { top: 0; }
 /* the first view row needs no extra top space now that the strip is gone */
 :root.bar-top .home3-grid, :root.bar-top .jl3-grid, :root.bar-top .job3-grid { padding-top: 22px; }
 
@@ -1721,7 +1902,7 @@ img.plugin-preview.loaded { opacity: 1; }
 :root .v3 .st3-seg button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 :root .v3 .st3-seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
 
-/* Theme schedule (item 71): the day and night themes and their times, under the schedule choice */
+/* Theme schedule: the day and night themes and their times, under the schedule choice */
 :root .v3 .st3-schedule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
 :root .v3 .st3-schedule[hidden], :root .v3 .st3-schedule-times[hidden] { display: none; }
 :root .v3 .st3-schedule-themes, :root .v3 .st3-schedule-times { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -1774,15 +1955,17 @@ img.plugin-preview.loaded { opacity: 1; }
 /* ==================== Language transitions ==================== */
 
 .bottombar { view-transition-name: navbar; }
+html[data-vt="route"] .bottombar .nav-marker { view-transition-name: navmarker; }
 .titlebar { view-transition-name: windowstrip; }
 html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-group(windowstrip) { animation: none; }
 
 /* ==================== Entrances with @starting-style ==================== */
 
-/* Things that appear (a menu opening, Pico's bubble, the bulk bar, the finish line) ease in from where they start,
-   with no script. Browsers without @starting-style simply show them. */
+/* Things that appear (a menu opening, the bulk bar, the finish line) ease in from where they start,
+   with no script. Browsers without @starting-style simply show them. Pico's bubble is not here: it
+   already has its one authored entrance (bubble-pop on arrival, the JS "enter" on a later swap),
+   and stacking a rise under the pop read as jitter. */
   :root:not(.reduce-motion) .v3 .job3-more[open] .job3-more-list,
-  :root:not(.reduce-motion) .v3 .home3-scene .bubble,
   :root:not(.reduce-motion) .v3 .jl3-bulk,
   :root:not(.reduce-motion) .v3 .t3-finish:not([hidden]),
   :root:not(.reduce-motion) .v3 .jl3-card {
@@ -1865,8 +2048,8 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-bulk[hidden] { display: none; }
 :root .v3 .tr3-table-wrap { overflow-x: auto; }
 :root .v3 .tr3-table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 14px; }
-:root .v3 .tr3-table th { padding: 12px 8px 8px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
-:root .v3 .tr3-table .sort-button { height: auto; min-height: 0; padding: 2px 4px; margin: -2px -4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+:root .v3 .tr3-table th { padding: 12px 8px 8px; text-align: left; font-size: 12.5px; font-weight: 650; letter-spacing: 0; color: var(--ink-2); white-space: nowrap; }
+:root .v3 .tr3-table .sort-button { height: auto; min-height: 24px; padding: 2px 4px; margin: -2px -4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 :root .v3 .tr3-table .sort-button:hover:not(:disabled) { background: var(--paper-2); color: var(--ink); }
 :root .v3 .tr3-table th[aria-sort="ascending"], :root .v3 .tr3-table th[aria-sort="descending"] { color: var(--ink); }
 :root .v3 .tr3-table .sort-arrow { margin-left: 4px; }
@@ -1882,11 +2065,11 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-job { display: flex; align-items: center; gap: 12px; min-width: 240px; }
 :root .v3 .tr3-job .tile { flex: none; }
 :root .v3 .tr3-job-words { display: flex; flex-direction: column; min-width: 0; }
-:root .v3 .tr3-title { align-self: flex-start; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; font-size: 14.5px; text-align: left; }
+:root .v3 .tr3-title { align-self: flex-start; height: auto; min-height: 24px; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; font-size: 14.5px; text-align: left; }
 :root .v3 .tr3-title:hover:not(:disabled) { background: none; text-decoration: underline; text-decoration-color: var(--mark-deep); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 :root .v3 .tr3-company { display: block; color: var(--ink-2); font-size: 13px; }
 :root .v3 .tr3-company .tr3-site { display: inline-grid; vertical-align: -6px; margin-left: 2px; }
-:root .v3 .tr3-site { width: 22px; height: 22px; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-2); place-items: center; }
+:root .v3 .tr3-site { width: 24px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-2); place-items: center; }
 :root .v3 .tr3-site .icon { width: 13px; height: 13px; }
 :root .v3 .tr3-site:hover:not(:disabled) { background: var(--paper-2); color: var(--ink); }
 :root .v3 .tr3-archived { margin-left: 6px; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--paper-2); font-size: 11.5px; font-weight: 650; }
@@ -1938,7 +2121,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-timeline-loading, :root .v3 .tr3-timeline-error { font-size: 12.5px; color: var(--ink-2); }
 :root .v3 .tr3-icon.tr3-history-open { background: var(--paper-2); color: var(--ink); }
 
-/* Item 95: why applications stop. The picker under a rejected row, its chip, and the analytics block. */
+/* why applications stop. The picker under a rejected row, its chip, and the analytics block. */
 :root .v3 .tr3-why-chip { margin-left: 6px; padding: 2px 8px; border: 1px dashed var(--ink-3, currentColor); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 11.5px; cursor: pointer; }
 :root .v3 .tr3-why-chip.set { border-style: solid; color: var(--ink); background: var(--paper-2); }
 :root .v3 .tr3-why-chip:hover { background: var(--paper-2); }
@@ -1958,11 +2141,11 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-why-name { min-width: 150px; flex: none; font-weight: 500; }
 :root .v3 .tr3-why-insight { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
 :root .v3 .tr3-why .tr3-chart-note { margin: 6px 0; }
-/* Item 85: application journey. Static inline SVG, theme tokens only; nothing animates, so reduced motion holds.
+/* application journey. Static inline SVG, theme tokens only; nothing animates, so reduced motion holds.
    Narrow windows show the list as a vertical stack instead of the horizontal timeline. */
 :root .v3 .jr-card { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-tag); background: var(--paper); }
 :root .v3 .jr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-:root .v3 .jr-title { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--ink-2); }
+:root .v3 .jr-title { margin: 0; font-size: 12.5px; font-weight: 650; letter-spacing: 0; color: var(--ink-2); }
 :root .v3 .jr-summary { margin: 0; flex: 1; min-width: 0; font-size: 12.5px; color: var(--ink); }
 :root .v3 .jr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 :root .v3 .jr-status { font-size: 12px; color: var(--ink-2); min-width: 4.5em; }
@@ -2000,10 +2183,10 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
   :root .v3 .jr-toggle { display: none; }
 }
 
-/* Item 37: response-rate charts. Static inline SVG — no animation at all, so reduced-motion is honored by construction. */
+/* response-rate charts. Static inline SVG — no animation at all, so reduced-motion is honored by construction. */
 :root .v3 .tr3-charts { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; margin-top: 10px; }
 :root .v3 .tr3-chart-block { min-width: 200px; color: var(--on-canvas); }
-:root .v3 .tr3-chart-title { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; color: var(--on-canvas-2); text-transform: uppercase; letter-spacing: 0.4px; }
+:root .v3 .tr3-chart-title { margin: 0 0 6px; font-size: 12.5px; font-weight: 650; color: var(--on-canvas-2); letter-spacing: 0; }
 :root .v3 .tr3-chart { display: block; max-width: 100%; color: var(--accent); }
 :root .v3 .tr3-bar { fill: currentColor; opacity: 0.75; }
 :root .v3 .tr3-rate-line { stroke: currentColor; }
@@ -2016,8 +2199,8 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-role-name { min-width: 64px; font-weight: 650; }
 :root .v3 .tr3-role-bar { flex: 1; min-width: 60px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--on-canvas) 14%, transparent); overflow: hidden; }
 :root .v3 .tr3-role-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); opacity: 0.75; }
-:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--ink-2); }
-/* Item 84: source attribution. Same bars as By role; a small sample is drawn fainter, never hidden. */
+:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--on-canvas-2); }
+/* source attribution. Same bars as By role; a small sample is drawn fainter, never hidden. */
 :root .v3 .tr3-sources { min-width: 320px; max-width: 560px; flex: 1 1 320px; }
 :root .v3 .tr3-source-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
 :root .v3 .tr3-source-name { min-width: 110px; }
@@ -2026,11 +2209,8 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .tr3-source-table { margin-top: 6px; }
 :root .v3 .tr3-chart-table, :root .v3 .tr3-source-details { flex-basis: 100%; font-size: 12.5px; }
 :root .v3 .tr3-chart-table table, :root .v3 .tr3-source-details table { border-collapse: collapse; margin-top: 8px; }
-:root .v3 .tr3-chart-table th, :root .v3 .tr3-chart-table td, :root .v3 .tr3-source-details th, :root .v3 .tr3-source-details td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--paper-2); }
-:root .v3 .tr3-role-count { flex: none; font-size: 11.5px; color: var(--on-canvas-2); }
-:root .v3 .tr3-chart-table { flex-basis: 100%; font-size: 12.5px; }
+:root .v3 .tr3-source-details th, :root .v3 .tr3-source-details td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--paper-2); }
 :root .v3 .tr3-chart-table summary, :root .v3 .tr3-source-details summary { cursor: pointer; color: var(--on-canvas-2); }
-:root .v3 .tr3-chart-table table { border-collapse: collapse; margin-top: 8px; }
 :root .v3 .tr3-chart-table th, :root .v3 .tr3-chart-table td { text-align: left; padding: 3px 14px 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--on-canvas) 14%, transparent); }
 
 :root .v3 .tr3-resume { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
@@ -2114,12 +2294,25 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.find3 .results-pane.paper,
 :root .v3.find3 .detail-pane.paper { padding: 0; border: 0; overflow-y: auto; scrollbar-gutter: auto; }
 :root .v3.find3 .results-pane .results-head { padding: 14px 18px 8px; }
-/* Round 5: the toolbar wraps instead of overflowing sideways; the optimizer note takes the
+/* the toolbar wraps instead of overflowing sideways; the optimizer note takes the
    slack on its line and reads as a quiet secondary line, never a squeezed column. */
 :root .v3 .results-head { flex-wrap: wrap; }
+/* The sticky results header floats over the list like a native material. Keep an opaque fallback for browsers
+   without backdrop filtering and for people who ask the system to reduce transparency. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root .v3 .results-head {
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root .v3 .results-head { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  dialog.ask[open]::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 :root .v3 .optimizer-out { flex: 1 1 240px; min-width: 0; font-size: 12.5px; color: var(--ink-2); }
 :root .v3.find3 #result-counts { color: var(--ink-2); font-weight: 600; }
-/* Item 78: the offline banner is a calm note, never an alarm: neutral surface, no red, a quiet button. */
+/* the offline banner is a calm note, never an alarm: neutral surface, no red, a quiet button. */
 :root .v3 .offline-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 12px; border-radius: var(--radius-control); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: color-mix(in srgb, var(--ink) 5%, var(--paper)); color: var(--ink); font-size: 14px; }
 :root .v3 .offline-banner[hidden] { display: none; }
 :root .v3 .offline-banner .offline-text { margin: 0; flex: 1 1 260px; }
@@ -2135,8 +2328,45 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.find3 .result h3, :root .v3.find3 .result .result-title { color: var(--ink); font-weight: 700; }
 :root .v3.find3 .logo-tile { border-radius: var(--radius-tile); }
 :root .v3.find3 .pager { padding: 8px 14px 16px; }
+/* On paper the accent token is paper-toned, so the current page needs the ink fill the pane's
+   other selected controls use, or the page you clicked is indistinguishable while it loads. */
+:root .v3.find3 .pager [aria-current="page"] { background: var(--ink); color: var(--paper); }
 :root .v3.find3 .state-message { color: var(--ink-2); }
 :root .v3.find3 .state-message h2 { color: var(--ink); font-family: var(--theme-font-display, var(--display)); }
+/* The blank results pane is the first thing Find shows; give it a composed centre instead of a
+   small stack pinned to the top of a tall sheet. */
+:root .v3.find3 .results-pane > .state-message {
+  min-height: 100%;
+  justify-content: center;
+  gap: 12px;
+  padding: 44px 28px 56px;
+  position: relative;
+}
+:root .v3.find3 #state-initial::before {
+  content: "";
+  position: absolute;
+  width: min(440px, 70%);
+  aspect-ratio: 1.7;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--mark) 12%, transparent), transparent 78%);
+  pointer-events: none;
+}
+:root .v3.find3 #state-initial > * { position: relative; }
+:root .v3.find3 #state-initial #initial-mascot { width: 170px; height: auto; aspect-ratio: 1; }
+:root .v3.find3 #state-initial #initial-message { max-width: 42ch; min-height: 4.65em; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+:root .v3.find3 #state-initial #browse-industry {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+}
+:root .v3.find3 #state-initial #browse-industry:hover:not(:disabled) { background: var(--ink); color: var(--paper); transform: translateY(-1px); }
 
 /* The listing reads like the Job page: a big title, its facts, the actions, then the sections. */
 :root .v3.find3 .detail-pane .listing { padding: 26px 32px 32px; }
@@ -2247,6 +2477,23 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.find3 .signal[data-level="none"] { background: var(--paper-2); color: var(--ink-2); }
 :root .v3.find3 .result-link { color: var(--ink-2); }
 
+/* Result badges (flags, lifecycle, pending, old) are inline chips like the signal pills,
+   not full-width banners. The base .result-state is display:block for text-only states;
+   these variants carry a background and must sit inline. */
+:root .v3.find3 .result-flag,
+:root .v3.find3 .result-lifecycle-vanished,
+:root .v3.find3 .result-lifecycle-reposted,
+:root .v3.find3 .result-lifecycle-long_live,
+:root .v3.find3 .result-pending,
+:root .v3.find3 .result-old {
+  display: inline-block;
+  margin: 2px 6px 2px 0;
+  padding: 1px 9px;
+  border-radius: var(--radius-tile);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 /* ==================== Tailor: the rest of the desk (tl3) ==================== */
 /* A display title and the two pickers on the canvas; the job's facts in a paper side sheet; drafts, the tailored
    resume and problems on a paper sheet. The proof desk (.t3-desk) keeps its own paper. */
@@ -2296,7 +2543,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3.tl3 .stage-empty h2 { color: var(--on-canvas); font-family: var(--theme-font-display, var(--display)); font-size: 26px; }
 :root .v3.tl3 .stage-empty p { color: var(--on-canvas-2); }
 :root .v3.tl3 .stage-job { min-width: 190px; padding: 12px 14px; border: 0; border-radius: var(--radius-note); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-control); }
-:root .v3.tl3 .stage-job:hover:not(:disabled) { background: var(--paper); transform: translateY(0) scale(1.02); }
+:root .v3.tl3 .stage-job:hover:not(:disabled) { background: var(--paper); }
 :root .v3.tl3 .stage-job span, :root .v3.tl3 .stage-job small { color: var(--ink-2); }
 :root .v3.tl3 .stage-jobs > p { color: var(--on-canvas-2); }
 
@@ -2343,7 +2590,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root dialog.ask button.danger, :root dialog.ask button.danger-solid { background: var(--urgent-ink); color: var(--white); }
 :root dialog.ask input:not([type="checkbox"]):not([type="radio"]),
 :root dialog.ask select,
-:root dialog.ask textarea { border: 1.5px solid var(--rule); border-radius: var(--radius-tile); background: var(--paper); color: var(--ink); }
+:root dialog.ask textarea { border: 1.5px solid var(--rule); border-radius: var(--radius-tile); background-color: var(--paper); color: var(--ink); }
 :root dialog.ask .dialog-close { background: transparent; color: var(--ink-2); border-radius: 50%; display: grid; place-items: center; }
 :root dialog.ask .cost-card, :root dialog.ask .compare-card { background: var(--paper-2); border: 0; border-radius: var(--radius-note); box-shadow: none; }
 /* ==================== Arrival: sheets settle, ink draws itself ==================== */
@@ -2418,7 +2665,17 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .bubble.tail-down { transform-origin: 44px 100%; }
 /* No jump while the Tracker loads: the skill line keeps its room, and rows are sketched until they arrive. */
 :root .v3 .tr3-gaps { min-height: 26px; }
-:root .v3 .tr3-skel { height: 56px; margin: 6px 0; border-radius: var(--radius-control); background: linear-gradient(100deg, var(--paper-2) 30%, color-mix(in oklab, var(--paper-2) 60%, var(--paper)) 50%, var(--paper-2) 70%) 0 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
+/* The templates form arrives by fetch; its room is held so the applications table does not jump. */
+:root .v3 .tr3-templates { min-height: 16em; }
+:root .v3 .tr3-skel { position: relative; overflow: hidden; height: 56px; margin: 6px 0; border-radius: var(--radius-control); background: var(--paper-2); }
+:root .v3 .tr3-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--paper-2) 55%, var(--paper)) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: shimmer-slide 1.4s ease-in-out infinite;
+}
 
 /* ==================== Layers ==================== */
 /* One order for everything that can overlap, lowest first:
@@ -2523,7 +2780,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
   :root:not(.reduce-motion) input.switch:checked:active::after { transform: translateX(12px); }
 
   /* ticks are drawn, not switched on */
-  :root:not(.reduce-motion) :is(.jl3-check, .paper-adapt input[type="checkbox"]:not(.switch), dialog.ask input[type="checkbox"]:not(.switch)):checked::after { animation: tick-draw 220ms var(--ease-settle) both; }
+  :root:not(.reduce-motion) :is(.jl3-check, .paper-adapt input[type="checkbox"]:not(.switch), .paper input[type="checkbox"]:not(.switch), dialog.ask input[type="checkbox"]:not(.switch)):checked::after { animation: tick-draw 220ms var(--ease-settle) both; }
 
   /* a details summary opens with its content easing down */
   :root:not(.reduce-motion) :is(dialog.ask, .v3) details[open] > :not(summary) { animation: unfold 240ms var(--ease-settle) both; }
@@ -2691,7 +2948,7 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 :root .v3 .glance-reqs { display: grid; gap: 6px; }
 :root .v3 .glance-reqs[hidden] { display: none; }
 :root .v3 .glance-reqs-head { margin: 0; color: var(--ink-2); font-size: 13px; }
-:root .v3 .glance-reqs-label, :root .v3 .fit-point-label { color: var(--ink); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+:root .v3 .glance-reqs-label, :root .v3 .fit-point-label { color: var(--ink); font-size: 12.5px; font-weight: 650; letter-spacing: 0.01em; }
 :root .v3 .glance-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 :root .v3 .glance-more { display: contents; }
 :root .v3 .glance-more button { min-height: 28px; padding: 0 8px; }
@@ -2838,10 +3095,10 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .lib3-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .lib3-row { position: relative; border-radius: var(--radius-control); background: var(--paper); color: var(--ink); }
 .lib3-row.selected { outline-color: var(--mark); }
-.lib3-open { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; width: 100%; height: auto; min-height: 64px; line-height: 1.35; text-align: left; padding: 10px 76px 10px 12px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.lib3-open { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; width: 100%; height: auto; min-height: 64px; line-height: 1.35; text-align: left; padding: 10px 12px 10px 12px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 .lib3-meta, .lib3-excerpt { font-size: 12px; color: var(--ink-2); }
 .lib3-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.lib3-stage { position: absolute; top: 10px; right: 12px; font-size: var(--fs-micro); color: var(--ink-2); }
+.lib3-stage { position: static; align-self: flex-start; font-size: var(--fs-micro); color: var(--ink-2); }
 .lib3-none { padding: 14px; border-radius: var(--radius-control); background: var(--paper); color: var(--ink); font-size: 14px; display: grid; gap: 8px; justify-items: start; }
 .lib3-none .quiet { color: var(--ink); }
 .lib3-preview { position: sticky; top: 12px; min-width: 0; padding: 16px; border-radius: var(--radius-lg); background: var(--paper); color: var(--ink); }
@@ -2851,6 +3108,9 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .lib3-preview .quiet { color: var(--ink); }
 .lib3-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .lib3-empty { padding: 28px; color: var(--ink-2); text-align: center; }
+.lib3-empty-library .lib3-body { grid-template-columns: minmax(0, 1fr); }
+.lib3-empty-library .lib3-preview { display: none; }
+.lib3-empty-library .lib3-none { max-width: 560px; }
 @media (max-width: 900px) { .lib3-body { grid-template-columns: 1fr; } .lib3-preview { position: static; } }
 
 /* An old listing: it may already be filled */
@@ -2860,10 +3120,42 @@ html[data-vt]::view-transition-group(navbar), html[data-vt]::view-transition-gro
 .lib3-body > *, .lib3-listpane, .lib3-list, .lib3-row, .lib3-open, .lib3-open > * { min-width: 0; }
 .lib3-open > strong, .lib3-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib3-excerpt { overflow-wrap: anywhere; }
-.lib3-open { padding-right: 12px; }
-.lib3-stage { position: static; align-self: flex-start; }
 .lib3-row .lib3-stage { padding: 0 12px 8px; }
 .lib3-back { margin: 0 0 4px -10px; }
+/* The library's tools sit on the navy canvas, so they wear the canvas field, not a paper sheet. */
+:root .v3.lib3 .lib3-listpane {
+  --field: color-mix(in srgb, var(--on-canvas) 9%, transparent);
+  --field-ink: var(--on-canvas);
+  --field-placeholder: var(--on-canvas-2);
+  --field-rule: color-mix(in srgb, var(--on-canvas) 16%, transparent);
+}
+:root .v3.lib3 .lib3-listpane .tracks { margin-bottom: 12px; }
+:root .v3.lib3 .lib3-listpane .tracks-label { color: var(--on-canvas-2); font-size: 12px; font-weight: 650; letter-spacing: 0.02em; }
+:root .v3.lib3 .lib3-listpane .tracks .quiet { color: var(--on-canvas); border-radius: var(--radius-tile); }
+:root .v3.lib3 .lib3-listpane .quiet:hover:not(:disabled) { background: color-mix(in srgb, var(--on-canvas) 12%, transparent); color: var(--on-canvas); }
+:root .v3.lib3 .lib3-listpane :is(input, select) {
+  height: 34px;
+  border: 1px solid var(--field-rule);
+  border-radius: var(--radius-tile);
+}
+:root .v3.lib3 .lib3-listpane :is(input, select):focus-visible { outline: var(--focus-ring-width) solid var(--on-canvas); outline-offset: 1px; }
+:root .v3.lib3 .lib3-tools select { flex: none; }
+:root .v3.lib3.lib3-empty-library .lib3-count:empty { display: none; }
+:root .v3.lib3.lib3-empty-library .lib3-none {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 560px);
+  margin: 12px auto 0;
+  padding: 26px 28px 24px;
+  text-align: center;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 48px -28px var(--black-60), 0 2px 6px var(--black-18);
+}
+.lib3-none-pico { width: 112px; height: auto; display: block; }
+.lib3-none p { margin: 0; max-width: 38ch; color: var(--ink-2); line-height: 1.5; }
+:root .v3.lib3 .lib3-none .quiet { height: 34px; padding: 0 16px; border-radius: var(--radius-tile); background: var(--ink); color: var(--paper); font-weight: 650; }
+:root .v3.lib3 .lib3-none .quiet:hover:not(:disabled) { background: var(--ink); color: var(--paper); transform: translateY(-1px); }
 
 :root .v3.find3 .result-changed { background: color-mix(in srgb, var(--mark) 24%, var(--paper)); color: var(--ink); }
 
@@ -2968,7 +3260,7 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 .model-badge { display: inline-block; margin-left: var(--space-2); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--mark); color: var(--on-mark); font-size: var(--fs-micro); font-weight: 700; vertical-align: middle; }
 .model-reason { margin: var(--space-1) 0 0; color: var(--muted); font-size: 12.5px; }
 
-/* ==================== Streaming draft (item 30) ==================== */
+/* ==================== Streaming draft ==================== */
 .draft-stream { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
 .draft-card { padding: var(--space-3) var(--space-4); border-radius: var(--radius-note); background: var(--paper-2); color: var(--ink); animation: draft-in var(--dur-base) var(--ease-out) both; }
 .draft-card h4 { margin: 0 0 var(--space-1); font-size: 13px; }
@@ -2981,6 +3273,16 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 
 
 /* ==================== Tactility: lift and press ==================== */
+/* Hover travel is for precise pointers only. Color feedback still works everywhere, while touch and Gentle keep the
+   surface still. Primary actions lift rather than inflate, so the press feels like a native control. */
+@media (hover: hover) and (pointer: fine) {
+  :root:not(.reduce-motion):not(.motion-gentle) .v3 .btn-primary:hover:not(:disabled),
+  :root:not(.reduce-motion):not(.motion-gentle) .v3 .btn-mark:hover:not(:disabled) { transform: translateY(-1px); }
+  :root:not(.reduce-motion):not(.motion-gentle) .v3 .home3-stack button.tile:hover:not(:disabled) { transform: scale(1.04); }
+  :root:not(.reduce-motion):not(.motion-gentle) .v3 .st3-swatch:hover .st3-chip,
+  :root:not(.reduce-motion):not(.motion-gentle) .v3 .st3-accent:hover .st3-dot { transform: scale(1.04); }
+  :root:not(.reduce-motion):not(.motion-gentle) .v3.tl3 .stage-job:hover:not(:disabled) { transform: translateY(0) scale(1.02); }
+}
 /* Cards that open something rise on hover and sink under a press, on the same settle curve as everything else. Motion is
    transform only, so nothing around them reflows; with reduced motion the shadow still answers, the card does not move. */
 :root .v3 :is(.jl3-card, .plugin-card) {
@@ -2988,10 +3290,10 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 }
 @media (hover: hover) and (pointer: fine) {
   :root .v3 :is(.jl3-card, .plugin-card):hover { box-shadow: var(--shadow-lift); }
-  :root:not(.reduce-motion) .v3 :is(.jl3-card, .plugin-card):hover { transform: translateY(var(--lift-rise)); }
+  :root:not(.reduce-motion):not(.motion-gentle) .v3 :is(.jl3-card, .plugin-card):hover { transform: translateY(var(--lift-rise)); }
 }
 :root .v3 :is(.jl3-card, .plugin-card):active { box-shadow: var(--shadow-press); }
-:root:not(.reduce-motion) .v3 :is(.jl3-card, .plugin-card):active { transform: translateY(0.5px) scale(0.992); transition-duration: 60ms; }
+:root:not(.reduce-motion):not(.motion-gentle) .v3 :is(.jl3-card, .plugin-card):active { transform: translateY(0.5px) scale(0.992); transition-duration: 60ms; }
 
 
 /* ==================== Home: the journey thread ==================== */
@@ -3042,7 +3344,7 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 
 /* A link that stands on its own line (a panel's "All jobs", a back link) is a target of its own: at least 24px tall. Links inside a sentence are exempt. */
 :root .v3 .paper-head a, :root .v3 a.link-solo { display: inline-flex; align-items: center; min-height: 24px; }
-/* Settings > Data and privacy > Database health (item 70): each problem is a row like a setting,
+/* Settings > Data and privacy > Database health: each problem is a row like a setting,
    with a severity tag and its own Repair button. */
 :root .v3 .integrity-problems { list-style: none; margin: 0; padding: 0; }
 :root .v3 .integrity-problem { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1.5px dashed var(--rule); }
@@ -3055,14 +3357,16 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .integrity-problem > button { flex: none; }
 :root .v3 .integrity-last { font-variant-numeric: tabular-nums; }
 
-/* Item 96: the master bullet bank (js/bullet-bank.js). The Resume manager, the Tailor panel and the save forms. */
+/* the master bullet bank (js/bullet-bank.js). The Resume manager, the Tailor panel and the save forms. */
 :root .bank-form { display: grid; gap: 8px; margin: 8px 0 0; }
 :root .bank-row { display: grid; gap: 3px; font-size: 13px; }
 :root .bank-row > span { font-weight: 650; color: var(--ink-2); }
 :root .bank-form :is(textarea, input, select), :root .bank-filters :is(input, select), :root .bank-role {
   width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; color: var(--ink);
-  background: var(--paper); border: 1.5px solid var(--rule); border-radius: var(--radius-control);
+  background-color: var(--paper); border: 1.5px solid var(--rule); border-radius: var(--radius-control);
 }
+:root .bank-form select, :root .bank-filters select { padding-right: 28px; }
+.wizard-field select { padding-right: 30px; }
 :root .bank-form textarea { resize: vertical; min-height: 44px; }
 :root .bank-hint { margin: 0; }
 :root .bank-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
@@ -3084,7 +3388,7 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .t3-bank-panel > summary { cursor: pointer; font-weight: 650; font-size: 14px; }
 :root .bank-panel-body { margin-top: 10px; display: grid; gap: 8px; }
 :root .t3-bank-panel .hint { margin: 0; color: var(--ink-2); }
-/* Item 69: "What left my machine", the outbound request log in Settings > Data and privacy. */
+/* "What left my machine", the outbound request log in Settings > Data and privacy. */
 :root .v3 .outbound-groups { display: grid; gap: 6px; }
 :root .v3 .outbound-groups:empty { display: none; }
 :root .v3 .outbound-group { border-top: 1px solid var(--rule); padding: 8px 0 4px; }
@@ -3098,7 +3402,7 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3 .outbound-table td { padding: 4px 8px 4px 0; border-top: 1px solid var(--rule); vertical-align: top; color: var(--ink); }
 :root .v3 .outbound-table code { overflow-wrap: anywhere; }
 :root .v3 .outbound-method { font-weight: 650; }
-/* Item 68: posting lifecycle signals. A note under the job's facts, and chips on search results. */
+/* posting lifecycle signals. A note under the job's facts, and chips on search results. */
 :root .v3 .job3-lifecycle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin-top: 12px; font-size: 13px; }
 :root .v3 .job3-lifecycle-detail { flex-basis: 100%; margin: 2px 0 0; padding-left: 18px; font-size: 13px; }
 /* The hero sits on the canvas, not on paper. */
@@ -3111,7 +3415,7 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 :root .v3.find3 .result-lifecycle-reposted,
 :root .v3.find3 .result-lifecycle-long_live { background: color-mix(in srgb, var(--warn) 14%, var(--paper)); color: var(--warn-ink); }
 :root .v3 .check-lifecycle { color: var(--warn-ink); font-size: 12px; white-space: nowrap; }
-/* Saved answers (item 54) */
+/* Saved answers */
 .answers-list { display: grid; gap: 10px; padding-top: 6px; }
 .answers-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line, rgba(21,26,74,0.14)); border-radius: 10px; }
 .answers-body { margin: 0; white-space: pre-wrap; font-size: 13.5px; }
@@ -3124,14 +3428,14 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
 .answers-versions li { display: grid; gap: 2px; }
 .answers-vmeta { font-weight: 650; }
 .answers-vbody { white-space: pre-wrap; opacity: 0.85; }
-/* Career track picker (item 52) */
+/* Career track picker */
 :root .v3 .tracks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
 :root .v3 .tracks-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; }
 :root .v3 .tracks-select { min-width: 160px; max-width: 260px; }
 :root .v3 .tracks-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-basis: 100%; }
 :root .v3 .tracks-form input { min-width: 200px; }
 :root .v3 .tracks-say { font-size: 12.5px; }
-/* Item 97: the weekly review card in Settings. Calm tones only: no red, no alarm. */
+/* the weekly review card in Settings. Calm tones only: no red, no alarm. */
 :root .v3 .digest-row { align-items: flex-start; }
 :root .v3 .digest-card { width: 100%; }
 :root .v3 .digest-span { margin: 0 0 6px; color: var(--faint); font-size: 13px; }
@@ -3164,7 +3468,7 @@ body[data-drop-dest="resume"] #nav-resume, body[data-drop-dest="find"] #tab-find
   .ach.locked { outline: 1px dashed CanvasText; }
   .ach.earned { outline: 2px solid CanvasText; }
 }
-/* Item 91: the LinkedIn export import dialog, opened from the Tracker and the Resume view. */
+/* the LinkedIn export import dialog, opened from the Tracker and the Resume view. */
 dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; overflow-y: auto; }
 .li-dialog .li-body { display: flex; flex-direction: column; gap: 12px; }
 .li-dialog .li-section { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 12px; }
@@ -3180,7 +3484,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 .li-dialog .li-state.skipped { color: var(--urgent); }
 .li-dialog .li-error { color: var(--urgent); }
 .li-dialog .li-result { margin: 0; padding-left: 18px; }
-/* Item 89: pay-transparency chip, note and law details */
+/* pay-transparency chip, note and law details */
 :root .v3 .pay-law { margin-top: 10px; font-size: 13px; }
 :root .v3 .pay-law-chip, :root .v3 .pay-law-note { margin: 6px 0 0; }
 :root .v3 .pay-law-details { margin-top: 6px; color: var(--ink-2); }
@@ -3188,7 +3492,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root .v3 .pay-law-list { margin: 6px 0 0; padding-left: 18px; }
 :root .v3 .pay-law-src { margin: 6px 0 0; font-size: 12px; }
 :root .v3 .pay-law-details a { color: var(--ink); }
-/* Job-vs-job compare (item 83) */
+/* Job-vs-job compare */
 :root dialog.ask.jc-dialog { width: min(980px, calc(100vw - 36px)); max-height: 88vh; overflow-y: auto; }
 .jc-diff { margin: 4px 0 8px; }
 .jc-table th[scope="col"] small { display: block; font-weight: 400; color: var(--ink-2); }
@@ -3202,10 +3506,10 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 .jc-pick-list { display: grid; gap: 4px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
 :root dialog.ask.jc-pick { width: min(480px, calc(100vw - 36px)); }
 .jl3-compare:disabled { opacity: 0.55; cursor: not-allowed; }
-/* Item 80: the shortcuts button sits quietly beside the count; the shortcuts list takes focus when it opens. */
+/* the shortcuts button sits quietly beside the count; the shortcuts list takes focus when it opens. */
 :root .v3 .t3-keys-btn { min-height: 28px; padding: 2px 8px; font-size: 12.5px; }
 :root .v3 .t3-help:focus-visible, :root .v3 .t3-note:focus-visible { outline: var(--focus-ring-width) solid var(--accent-hover); outline-offset: 2px; }
-/* Settings > Notifications routing (item 81): one row per kind of notification */
+/* Settings > Notifications routing: one row per kind of notification */
 .notify-routing { width: 100%; border-collapse: collapse; font-size: 0.92em; }
 .notify-routing th, .notify-routing td { padding: 6px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25)); }
 .notify-routing thead th { font-weight: 600; font-size: 0.85em; opacity: 0.8; }
@@ -3225,14 +3529,14 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root[data-text-size="larger"] .omnibox { min-width: 150px; }
 :root[data-text-size="larger"] .bottombar { gap: 2px; }
 :root[data-text-size="larger"] .bottombar .bar-item { padding: 0 10px; }
-/* item 73: pay-vs-market chip, on the job page and in the Find detail pane */
+/* pay-vs-market chip, on the job page and in the Find detail pane */
 :root .v3 .market-chip { display: inline-flex; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; cursor: help; align-self: flex-start; } /* the cost stacks are column flexes; without this the default stretch widens the pill to the full column */
 :root .v3 .market-chip-est { font-size: 11px; font-weight: 400; color: var(--ink-2); }
 :root .v3 .market-chip-good { background: color-mix(in srgb, var(--success) 18%, var(--paper)); border-color: color-mix(in srgb, var(--success) 48%, transparent); color: var(--success-ink); }
 :root .v3 .market-chip-warn { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn-ink); }
 :root .v3 .market-chip-bad { background: color-mix(in srgb, var(--urgent) 18%, var(--paper)); border-color: color-mix(in srgb, var(--urgent) 48%, transparent); color: var(--urgent-ink); }
 :root .v3 .market-chip-good .market-chip-est, :root .v3 .market-chip-warn .market-chip-est, :root .v3 .market-chip-bad .market-chip-est { color: inherit; opacity: .8; }
-/* ==================== Tracker stage board (item 75) ==================== */
+/* ==================== Tracker stage board ==================== */
 /* One column per stage, side by side; on a narrow window the board scrolls sideways rather than squeezing the cards.
    Every colour is a theme token, so the board follows all themes, day and night. */
 :root .v3 .tr3-board-hint { margin: 6px 0 10px; }
@@ -3267,13 +3571,13 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 }
 :root:not(.reduce-motion) .v3 .tr3-card.pop { animation: pop 380ms var(--ease-out); }
 :root:not(.reduce-motion) .v3 .tr3-col { transition: background-color 160ms ease, border-color 160ms ease; }
-/* Item 72: duplicate-application guard. A quiet notice on the job page and a short toast. */
+/* duplicate-application guard. A quiet notice on the job page and a short toast. */
 :root .v3 .job3-dupe { margin-top: 14px; }
 :root .v3 .dupe-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; padding: 10px 14px;
   border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink);
   font-size: 14px; font-weight: 600; }
 :root .v3 .dupe-note .dupe-open { padding: 2px 8px; font-weight: 600; text-decoration: underline; }
-/* Weekly goal and streak on Home (item 76): calm, no red states, no guilt. */
+/* Weekly goal and streak on Home: calm, no red states, no guilt. */
 :root .v3 .home3-goal { grid-column: 1 / -1; }
 :root .v3 .home3-goal-body { display: flex; align-items: center; gap: 14px; }
 :root .v3 .home3-goal-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
@@ -3288,6 +3592,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root .v3 .home3-goal-ask .btn-primary { min-height: 36px; padding: 8px 14px; font-size: 14px; box-shadow: none; }
 .goal-setting { display: flex; align-items: center; gap: 12px; }
 .goal-setting input[type="number"] { width: 5em; }
+.goal-setting input[type="number"]:disabled { display: none; }
 @media (prefers-reduced-motion: reduce) { :root .v3 .home3-goal-bar > span { transition: none; } }
 
 /* Application heatmap: shades come from the ink token, so every theme gets a readable ramp. */
@@ -3305,7 +3610,8 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root .v3 .home3-heat-table { margin-top: 6px; font-size: 13px; }
 :root .v3 .home3-heat-table table { border-collapse: collapse; margin-top: 6px; }
 :root .v3 .home3-heat-table th, :root .v3 .home3-heat-table td { text-align: left; padding: 2px 16px 2px 0; }
-/* Item 66: scam and gig signs in a posting. Scam signs use the warning colours; a gig note stays neutral. */
+/* scam and gig signs in a posting. Scam signs use the warning colours; a gig note stays neutral.
+   The flag chip's inline layout is shared with the other badge variants in the find3 block above. */
 :root .v3 .result-flag.flag-scam { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); color: var(--warn-ink); }
 :root .v3 .result-flag.flag-gig { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink-2); }
 :root .v3 .job-flags { margin: 12px 0; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--ink-2);
@@ -3315,7 +3621,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root .v3 .job-flags ul { margin: 6px 0; padding-left: 18px; }
 :root .v3 .job-flags li q { display: block; color: var(--ink-2); font-size: var(--fs-micro); }
 :root .v3 .job-flags p { margin: 4px 0 0; font-size: var(--fs-micro); }
-/* Storage breakdown (item 59) */
+/* Storage breakdown */
 :root .v3 .storage-breakdown { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
 :root .v3 .storage-breakdown li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
 :root .v3 .storage-cat-head { grid-column: 1; display: flex; justify-content: space-between; gap: 10px; }
@@ -3323,7 +3629,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root .v3 .storage-bar span { display: block; height: 100%; background: #f4b63f; }
 :root .v3 .storage-breakdown li > p { grid-column: 1; margin: 0; font-size: 12.5px; }
 :root .v3 .storage-clear { grid-column: 2; grid-row: 1 / span 3; }
-/* Home agenda with effort (item 58) */
+/* Home agenda with effort */
 :root .v3 .home3-agenda { grid-column: 1 / -1; }
 :root .v3 .home3-agenda[hidden] { display: none; }
 :root .v3 .agenda-row, :root .v3 .agenda-sort { color: var(--ink); }
@@ -3338,17 +3644,17 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 :root .v3 .agenda-text b, :root .v3 .agenda-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .v3 .agenda-effort { padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; background: color-mix(in oklab, currentColor 10%, transparent); }
 :root .v3 .agenda-deep { background: color-mix(in oklab, #a15c00 22%, transparent); }
-/* Quiet hours (item 57) */
+/* Quiet hours */
 .quiet-times { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; font-size: 13px; }
 .quiet-times label { display: inline-flex; align-items: center; gap: 6px; }
 .quiet-urgent { display: grid; gap: 6px; margin-top: 6px; }
 .quiet-urgent-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
-/* Vacation mode (item 56) */
+/* Vacation mode */
 :root .v3 .auto-away { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; font-size: 13px; }
 :root .v3 .auto-away-summary { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line, rgba(21,26,74,0.16)); border-radius: 10px; font-size: 13.5px; }
 :root .v3 .auto-away-summary p { margin: 4px 0; }
 :root .v3 .auto-away-summary ul { margin: 4px 0 8px; padding-left: 1.2rem; }
-/* Resume health (item 53) */
+/* Resume health */
 :root .v3 .health { display: grid; gap: 10px; }
 :root .v3 .health-pick { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 650; }
 :root .v3 .health-pick select { min-width: 0; width: 100%; max-width: 100%; text-overflow: ellipsis; }
@@ -3372,7 +3678,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 .lock-fields { display: grid; gap: 10px; max-width: 360px; padding: 4px 0; }
 .lock-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
 .lock-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-/* Round 5: the recovery code panel — shown once, when the lock is turned on, the password changed,
+/* the recovery code panel — shown once, when the lock is turned on, the password changed,
    or a recovery succeeds. Same panel on the lock screen and in Settings. */
 .lock-recovery { display: grid; gap: 10px; }
 .lock-recovery p { margin: 0; font-size: 13.5px; opacity: 0.85; }
@@ -3382,7 +3688,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 #lock-screen .lock-recovery { width: min(420px, 100%); padding: 28px; border-radius: 14px;
   background: var(--paper, #fff8ea); color: var(--ink, #151a4a); }
 #lock-screen .lock-recovery h2 { font-size: 20px; }
-/* Backup restore drill (item 60) */
+/* Backup restore drill */
 :root .v3 .drill-result:empty { display: none; }
 :root .v3 .drill-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in oklab, currentColor 7%, transparent); border-left: 4px solid #2f9e62; }
 :root .v3 .drill-result[data-ok="false"] { border-left-color: #c0392b; }
@@ -3398,7 +3704,7 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 #demo-backup h3, #model-routing h3 { flex-basis: 100%; margin: 0; }
 #demo-backup [role="status"] { order: 1; flex-basis: 100%; }
 #demo-backup [role="status"]:empty { display: none; }
-#model-routing label { display: inline-flex; align-items: center; gap: 6px; }
+#model-routing label { display: flex; flex: 0 0 100%; align-items: center; gap: 6px; }
 
 :root .v3 .tr3-templates label { display: inline-flex; align-items: center; gap: 5px; margin: 4px 14px 4px 0; }
 
@@ -3411,3 +3717,132 @@ dialog.li-dialog { width: min(760px, calc(100vw - 48px)); max-height: 86vh; over
 .tr3-batch-row > span.ink-2 { flex: 1 1 16rem; }
 .tr3-negotiation pre { white-space: pre-wrap; margin: 0 0 8px; }
 .tr3-negotiation-ai label { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
+
+/* ==================== Liquid glass: floating surfaces only ====================
+   The bar stays solid by design ("grounded, solid, never over content"); what floats over the
+   page gets the material, tuned per surface like Apple's: a warm tint of its own surface colour
+   (paper stays paper, navy stays navy), deep blur with saturation so what is behind glows
+   through softened rather than grey, a sheen that falls off from the top edge, a specular
+   hairline where the light catches, and a soft layered shadow. Solid again below. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .menustrip-panel {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 42%), color-mix(in srgb, var(--paper) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 2px 8px var(--black-16), 0 16px 40px -12px var(--black-45);
+  }
+  .tauri-context-menu {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 42%), color-mix(in srgb, var(--raised) 80%, transparent);
+    border: 1px solid rgb(var(--tint) / 0.18);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 255 255 / 0.05), 0 2px 8px var(--black-16), 0 16px 40px -12px var(--black-45);
+  }
+  .omnibox-panel {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 42%), color-mix(in srgb, var(--paper) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 2px 8px var(--black-16), 0 28px 56px -20px var(--black-55);
+  }
+  :root.darker .app .omnibox-panel { background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 42%), color-mix(in srgb, var(--paper) 78%, transparent); }
+  :root .app .suggestions {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.20), rgb(255 255 255 / 0) 42%), color-mix(in srgb, var(--white) 80%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.40), 0 2px 8px var(--black-16), 0 20px 44px -16px var(--black-45);
+  }
+  :root .v3.find3 .history.paper {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 42%), color-mix(in srgb, var(--paper) 80%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 8px var(--black-16), 0 24px 48px -16px var(--black-50);
+  }
+  dialog.ask, :root[data-theme] dialog.ask {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 38%), color-mix(in srgb, var(--raised) 84%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.30), inset 0 -1px 0 rgb(255 255 255 / 0.05), 0 4px 16px var(--black-25), 0 28px 64px -16px rgba(0, 0, 0, 0.55);
+  }
+  dialog.company-drawer {
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.22), -24px 0 60px rgba(0, 0, 0, 0.45);
+  }
+  .tip, :root[data-theme] .tip {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0) 55%), color-mix(in srgb, var(--c-1c3f86) 78%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(165%);
+    backdrop-filter: blur(16px) saturate(165%);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 2px 6px rgba(0, 0, 0, 0.25), 0 10px 24px -8px rgba(0, 0, 0, 0.45);
+  }
+  .tip::after, :root[data-theme] .tip::after {
+    background: color-mix(in srgb, var(--c-1c3f86) 78%, transparent);
+    border-color: rgb(255 255 255 / 0.16);
+  }
+  .undo-toast {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 50%), color-mix(in srgb, var(--c-14275a) 80%, transparent);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 2px 8px var(--black-16), 0 16px 36px -12px var(--black-50);
+  }
+  .milestone {
+    background: radial-gradient(210px circle at var(--lg-x, 50%) var(--lg-y, -12%), rgb(255 255 255 / 0.12), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 42%), color-mix(in srgb, var(--paper) 80%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 8px var(--black-16), 0 18px 40px -14px var(--black-50);
+  }
+}
+
+/* The refraction itself, where ui.js found url() support: a light blur, then the backdrop is
+   bent through #lg-liquid, so edges of whatever sits behind the glass wobble like light through
+   a lens instead of merely frosting. Later solid fallbacks (reduced transparency, high contrast,
+   Glass off) still win on equal specificity. */
+@media (prefers-reduced-transparency: no-preference) {
+  :root.glass-refract .menustrip-panel, :root.glass-refract .tauri-context-menu,
+  :root.glass-refract .omnibox-panel, :root.glass-refract .app .suggestions,
+  :root.glass-refract .v3.find3 .history.paper, :root.glass-refract dialog.ask,
+  :root.glass-refract .tip, :root.glass-refract .undo-toast, :root.glass-refract .milestone {
+    -webkit-backdrop-filter: blur(5px) saturate(165%) url("#lg-liquid");
+    backdrop-filter: blur(5px) saturate(165%) url("#lg-liquid");
+  }
+}
+/* Solid again where transparency is asked away, or contrast is asked up. */
+@media (prefers-reduced-transparency: reduce) {
+  .menustrip-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tauri-context-menu { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .omnibox-panel { background: color-mix(in oklab, var(--paper) 55%, var(--white)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root .app .suggestions { background: var(--white); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root .v3.find3 .history.paper { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  dialog.ask { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tip { background: var(--c-1c3f86); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tip::after { background: var(--c-1c3f86); }
+  .undo-toast { background: var(--c-14275a); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .milestone { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+:root.high-contrast .menustrip-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.high-contrast .tauri-context-menu { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.high-contrast .omnibox-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.high-contrast .app .suggestions { background: var(--white); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.high-contrast dialog.ask { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.high-contrast .tip { background: var(--c-1c3f86); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.high-contrast .tip::after { background: var(--c-1c3f86); }
+:root.high-contrast .undo-toast { background: var(--c-14275a); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.high-contrast .milestone { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Glass off (Settings → Liquid glass surfaces): the same surfaces, solid, with their original
+   borders and shadows. The sticky results header goes solid too. */
+:root.no-glass .menustrip-panel { background: var(--paper); border: 1px solid var(--line-strong); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 14px 36px var(--black-38); }
+:root.no-glass .tauri-context-menu { background: var(--raised); border: 1px solid var(--line-strong); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 12px 32px var(--black-45); }
+:root.no-glass .omnibox-panel { background: color-mix(in oklab, var(--paper) 55%, var(--white)); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 24px 48px -20px var(--black-70), 0 2px 8px var(--black-25); }
+:root.no-glass .app .suggestions { background: var(--white); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.no-glass .v3.find3 .history.paper { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.no-glass dialog.ask { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--lit), 0 24px 60px rgba(0, 0, 0, 0.55); }
+:root.no-glass dialog.company-drawer { box-shadow: 0 18px 50px var(--black-45), 0 2px 8px var(--black-30); }
+:root.no-glass dialog.ask[open]::backdrop { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+:root.no-glass .tip { background: var(--c-1c3f86); border: 1px solid var(--line-strong); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35); }
+:root.no-glass .tip::after { background: var(--c-1c3f86); border-color: var(--line-strong); }
+:root.no-glass .undo-toast { background: var(--c-14275a); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 24px -8px var(--black-45); }
+:root.no-glass .milestone { background: var(--paper); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 34px var(--black-28); }
+:root.no-glass .v3 .results-head { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }

@@ -1,4 +1,4 @@
-// Reads a streaming draft to a screen reader without reading it token by token (item 80). The model's text arrives
+// Reads a streaming draft to a screen reader without reading it token by token. The model's text arrives
 // as a growing preview; a live region that spoke every update would be unusable. This hands out only finished
 // sentences, at most once per `wait` ms, each part named once, and `flush` says what is left when the part ends.
 // Pure and timer-injected so the unit tests need no browser.

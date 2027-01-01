@@ -82,6 +82,7 @@ window.Settings = {
     {
       const categories = {
         appearance: ["appearance"],
+        layout: ["layout"],
         search: ["search"],
         ai: ["ai"],
         agents: ["agents"],
@@ -98,6 +99,7 @@ window.Settings = {
         "set-plugins": "extensions catalog add-ons install enable update remove",
         "set-keys": "keyboard hotkeys shortcuts command",
         "set-appearance": "theme font contrast motion accessibility navigation",
+        "set-layout": "home layout cards arrange drag reorder suggestions presets reset",
         "job-sources": "provider feed api key connector manage sources",
         "set-ai": "ollama llama local model remote openai provider inference",
         "set-calendar": "ics outlook google apple calendar",
@@ -117,6 +119,7 @@ window.Settings = {
       const filterClass = "st3-search-hidden";
       const fold = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
       let category = "appearance";
+      let catEnterTimer = 0;
 
       const filter = () => {
         const terms = fold(search.value).trim().split(/\s+/).filter(Boolean);
@@ -174,7 +177,19 @@ window.Settings = {
         if (category === "achievements") window.Achievements?.mount?.();
         search.value = "";
         filter();
+        //Slide the pill to the newly selected category link.
+        requestAnimationFrame(() => {
+          const jump = pane.querySelector(".st3-jump");
+          if (jump) window.UI?.segMarker?.(jump);
+        });
         pane.scrollTop = 0;
+        //The pane announces the switch: the new groups settle in as one arrival, the way a pane
+        //changes on a phone. The class is a moment's thing, so the search filter never replays it.
+        pane.classList.remove("cat-enter");
+        void pane.offsetWidth;
+        pane.classList.add("cat-enter");
+        clearTimeout(catEnterTimer);
+        catEnterTimer = setTimeout(() => pane.classList.remove("cat-enter"), 700);
         const target = control && $(control);
         if (target && pane.contains(target) && !target.closest(`.${filterClass}`)) {
           if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.tabIndex = -1;
@@ -319,7 +334,7 @@ window.Settings = {
         [["top", "Top"], ["bottom", "Bottom"]]);
       gallery.after(modeRow);
 
-      //Theme schedule (item 71): a day theme and a night theme, switched at set times or with the computer's
+      //Theme schedule: a day theme and a night theme, switched at set times or with the computer's
       //light and dark appearance. The switch itself happens in prefs.js; this is the choice and what it is doing now.
       const scheduleRow = segRow("themeSchedule", "Theme schedule", "Switch between a day theme and a night theme on its own. Picking a theme above turns the schedule off.",
         [["off", "Off"], ["times", "Set times"], ["system", "Match system"]]);
@@ -430,11 +445,91 @@ window.Settings = {
     bind("pref-pico-chat", "picoChat");
     window.Keymap.mount($("key-bindings"), $("key-bindings-status"));
     $("key-bindings-reset").addEventListener("click", () => window.Keymap.reset());
+    {
+      //Home layout: named suggestions to start from, and the way back to the default. The buttons
+      //mark the arrangement in use, so Settings and Home never disagree about what is on screen.
+      const L = window.HomeLayout;
+      const known = () => L.list().map(c => c.id);
+      const presets = $("layout-presets");
+      const reset = $("layout-reset");
+      const same = (a, b) => a.order.length === b.order.length && a.order.every((id, i) => id === b.order[i])
+        && a.hidden.join("|") === b.hidden.join("|") && a.pinned.join("|") === b.pinned.join("|")
+        && known().every(id => L.scaleOf(a, id) === L.scaleOf(b, id));
+      const drawLayout = () => {
+        if (!presets || !L) return;
+        const now = L.resolve(L.normalize(window.Prefs.get("homeLayout")), known());
+        presets.replaceChildren(...L.PRESETS.map(p => {
+          const want = L.presetLayout(p, known());
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn layout-preset";
+          button.setAttribute("aria-pressed", String(same(want, now)));
+          button.title = p.blurb;
+          button.textContent = p.label;
+          button.addEventListener("click", () => {
+            window.Prefs.set("homeLayout", L.toPref(want, known()));
+            window.Home?.redraw?.();
+            drawLayout();
+            window.UI?.announce?.(p.id === "default" ? "Home arranged the way it defaults to." : `Home arranged as ${p.label}.`);
+          });
+          return button;
+        }));
+        const widgetHost = $("layout-widgets");
+        if (widgetHost && window.HomeWidgets) {
+          widgetHost.replaceChildren(...window.HomeWidgets.list().map(widget => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn layout-preset";
+            b.textContent = `${widget.enabled ? "Remove" : "Add"} ${widget.label}`;
+            b.setAttribute("aria-pressed", String(widget.enabled));
+            b.title = widget.description || (widget.plugin ? `Provided by ${widget.plugin}` : "Home widget");
+            b.addEventListener("click", () => {
+              const changed = widget.enabled ? window.HomeWidgets.disable(widget.id) : window.HomeWidgets.enable(widget.id);
+              if (!changed) return;
+              drawLayout();
+              window.UI?.announce?.(`${widget.label} ${widget.enabled ? "removed from" : "added to"} Home.`);
+            });
+            return b;
+          }));
+        }
+        if (reset) reset.disabled = L.isDefault(L.normalize(window.Prefs.get("homeLayout")), known());
+        const hiddenHost = $("layout-hidden");
+        if (hiddenHost) {
+          const hidden = L.normalize(window.Prefs.get("homeLayout")).hidden.filter(id => known().includes(id));
+          hiddenHost.closest(".setting").hidden = !hidden.length;
+          hiddenHost.replaceChildren(...hidden.map(id => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn layout-preset";
+            b.textContent = `Restore ${L.get(id)?.label || id}`;
+            b.addEventListener("click", () => {
+              window.Prefs.set("homeLayout", L.toPref(L.setHidden(L.resolve(window.Prefs.get("homeLayout"), known()), id, false), known()));
+              window.Home?.redraw?.();
+              drawLayout();
+              window.UI?.announce?.(`${L.get(id)?.label || id} is back on Home.`);
+            });
+            return b;
+          }));
+        }
+      };
+      reset?.addEventListener("click", () => {
+        window.Prefs.set("homeLayout", {order: [], hidden: [], pinned: []});
+        window.Home?.redraw?.();
+        drawLayout();
+        window.UI?.announce?.("Home layout reset to the default.");
+      });
+      //The layout can change while Settings is not on screen (a drag on Home, a badge there), so
+      //the group redraws every time the pane is opened, not only once when the script loads.
+      const prevOpen = window.Settings.openCategory;
+      window.Settings.openCategory = (requested, control) => { prevOpen?.(requested, control); drawLayout(); };
+      drawLayout();
+    }
     bind("pref-sound-cues", "soundCues", ...checked);
     $("pref-sound-cues")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("done"); }); //a sample, so the choice is heard
     bind("pref-sound-cues-fine", "soundCuesFine", ...checked);
     $("pref-sound-cues-fine")?.addEventListener("change", event => { if (event.target.checked) window.Sound?.cue("tick"); });
     bind("pref-high-contrast", "highContrast", ...checked);
+    bind("pref-glass", "glass", ...checked);
     bind("pref-underline-links", "underlineLinks", ...checked);
     bind("pref-page-size", "pageSize", control => Number(control.value));
     bind("pref-default-sort", "defaultSort");
@@ -518,7 +613,7 @@ window.Settings = {
       };
       draw();
     }
-    // Item 15: permission is asked for when the user first turns any notification kind
+    // permission is asked for when the user first turns any notification kind
     // on. Desktop resolves it at once; macOS shows its own prompt the first time.
     let permissionAsked = false;
     for (const id of ["pref-notify-due", "pref-notify-new-matches", "pref-notify-download"]) {
@@ -528,7 +623,7 @@ window.Settings = {
         window.FistBumpAPI.request(() => window.api.desktop.requestPermission()).catch(() => {});
       });
     }
-    // Item 81: one row per notification kind (window.NotifyRouting.KINDS), saved as one JSON setting.
+    // one row per notification kind (window.NotifyRouting.KINDS), saved as one JSON setting.
     const routing = window.NotifyRouting;
     const routingRows = $("notify-routing-rows");
     if (routing && routingRows && api?.settings) {
@@ -631,7 +726,7 @@ window.Settings = {
         }
       });
     }
-    // Item 18: start at login. The registration lives in the OS (a Launch Agent on
+    // start at login. The registration lives in the OS (a Launch Agent on
     // macOS), so the toggle reads its state back from the host instead of storing a
     // setting. It ships off; only this toggle changes it.
     const autostart = $("pref-autostart");
@@ -697,7 +792,7 @@ window.Settings = {
         }
       });
     }
-    //Weekly application goal (item 76): a number plus an off switch; 0 on the server means off.
+    //Weekly application goal: a number plus an off switch; 0 on the server means off.
     const goalOn = $("pref-weekly-goal-on");
     const goalInput = $("pref-weekly-goal");
     const goalStatus = $("weekly-goal-status");
@@ -794,7 +889,7 @@ window.Settings = {
     const renderWatchlist = async () => {
       const list = $("watchlist-list");
       if (!list) return;
-      // Item 109: flag watched boards that have been quiet for 30+ days.
+      // flag watched boards that have been quiet for 30+ days.
       try {
         const quiet = await api?.watchlist?.quiet?.({});
         const line = document.createElement("p");
@@ -873,7 +968,7 @@ window.Settings = {
       }
     });
 
-    // ---------- Item 47: skill aliases ----------
+    // ---------- Skill aliases ----------
 
     // alias -> skill, exactly as the settings hold them. The backend merges these into the skill
     // dictionary (built-in spellings win a collision), so gap analysis and skill-first search know
@@ -1080,7 +1175,7 @@ window.Settings = {
       setStatus("history-status", "Search form cleared. Fistbump will open with it blank.", {cleaned: true});
     });
 
-    // ---------- What left my machine (item 69) ----------
+    // ---------- What left my machine ----------
 
     // Each request that left this computer, grouped by where it went. Only the host, a coarse path,
     // the purpose, the method, the answer and the byte counts are kept (see backend/internal/outbound).
@@ -1217,7 +1312,7 @@ window.Settings = {
       renderBreakdown(report);
     };
 
-    // Item 59: one row per category with its size, a bar of its share, and a Clear button when it is safe to clear.
+    // one row per category with its size, a bar of its share, and a Clear button when it is safe to clear.
     const renderBreakdown = report => {
       const list = $("storage-breakdown");
       if (!list) return;
@@ -1319,7 +1414,7 @@ window.Settings = {
     if (api?.platform === "darwin") $("show-data-folder").textContent = "Show in Finder";
     if (api?.platform === "win32") $("show-data-folder").textContent = "Show in Explorer";
 
-    // ---------- Database health (item 70) ----------
+    // ---------- Database health ----------
     // The last check comes from the backend, which runs it at startup at most once a day. A repair
     // names one problem, asks first, and the backend saves a full copy of the database before it.
 
@@ -1551,7 +1646,7 @@ window.Settings = {
       }
     });
 
-    // ---------- Weekly review (item 97) ----------
+    // ---------- Weekly review ----------
     {
       const select = $("digest-week");
       const card = $("digest-card");
@@ -1689,7 +1784,7 @@ window.Settings = {
       window.Settings.digestRefresh = () => refresh(select.value).catch(err => digestStatus(err.message));
     }
 
-    // ---------- Full JSON export & import (item 38) ----------
+    // ---------- Full JSON export & import ----------
     $("full-export")?.addEventListener("click", async () => {
       storageStatus("Exporting everything…");
       try {
@@ -1710,7 +1805,7 @@ window.Settings = {
         storageStatus(err.message || "Could not export.");
       }
     });
-    // Item 60: the restore drill. The answer says pass or fail, then one line per table with its counts.
+    // the restore drill. The answer says pass or fail, then one line per table with its counts.
     const showDrill = res => {
       const box = $("drill-result");
       if (!box) return;
@@ -1804,7 +1899,7 @@ window.Settings = {
       if (!s.local.installed) return "Not downloaded yet. Pick a model below and download it.";
       return s.local.running ? "Ready and running on this computer." : "Installed on this computer. It starts when you generate suggestions.";
     };
-    // Item 32: the three providers the remote client speaks natively. Each hint names the
+    // the three providers the remote client speaks natively. Each hint names the
     // address and model shape; a hosted address needs a key, a loopback one does not.
     const aiProviders = {
       openai: {
@@ -2089,7 +2184,7 @@ window.Settings = {
         mkBtn("Sync backup to folder", () => window.FistBumpAPI.backup.sync({folder: folder.value})));
     };
 
-    // Item 117: per-task model routing. Empty falls back to the model in use.
+    // per-task model routing. Empty falls back to the model in use.
     const renderModelRouting = async list => {
       let host = document.getElementById("model-routing");
       if (!host) {
@@ -2143,7 +2238,7 @@ window.Settings = {
         currentDownload = null;
         if (status.state === "done") {
           aiStatus("Model downloaded. It is ready to use.");
-          // Item 15: one notification per download, deduped by its id.
+          // one notification per download, deduped by its id.
           window.Desktop?.notifyOnce?.("notifyDownloadFinished", "Model downloaded",
             `${finished?.name || "The model"} is ready to use.`,
             finished?.downloadId ? `download:${finished.downloadId}` : null, "model-download");

@@ -1,4 +1,4 @@
-// Item 77: review the interview invites in a .ics file before anything is saved. Each event gets
+// review the interview invites in a .ics file before anything is saved. Each event gets
 // a decision (match an application, create a new one, or skip); the server guesses the company
 // and role and the best existing application, and the person confirms every row.
 window.IcsImport = (() => {

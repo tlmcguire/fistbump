@@ -1,4 +1,4 @@
-// Item 98: keyboard navigation helpers shared by menus, lists and dialogs.
+// keyboard navigation helpers shared by menus, lists and dialogs.
 // step() is the wrap-around index math every arrow-key list uses; stack is the
 // Escape layering: the topmost open layer (palette, dialog, menu) closes first.
 window.Keyboard = {

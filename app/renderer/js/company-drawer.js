@@ -1,4 +1,4 @@
-// Item 25: the company drawer. One click from a search result, a saved job or a
+// the company drawer. One click from a search result, a saved job or a
 // tracker row opens everything Fistbump knows about a company: its identity (logo,
 // site, ATS sources), the boards known for it, the user's own history with it, and
 // a user-initiated live search of its open roles. Live fetching is never automatic:
@@ -95,7 +95,7 @@ window.CompanyDrawer = (() => {
       return section;
     };
 
-    //Item 50: everything Fistbump holds about this company, from local data only: every application with its
+    // everything Fistbump holds about this company, from local data only: every application with its
     //stage and stage moves, the notes, and the reflections written after interviews.
     const dossierBlock = dossier => {
       const apps = dossier?.applications || [];

@@ -32,6 +32,14 @@ test('a plain button on a paper card is readable', async ({ window }) => {
   expect(ink).toBe(paper);
 });
 
+test('Home uses grammatically correct singular due copy', async ({ window }) => {
+  await seed(window);
+  await window.evaluate(() => window.App.go('home'));
+  const sub = window.locator('.home3-sub').first();
+  await expect(sub).toContainText('1 thing needs you today');
+  await expect(sub).not.toContainText('1 thing need you today');
+});
+
 test('a posting with no required skills reads n/a in the jobs list, as on its page', async ({ window }) => {
   await seed(window);
   await window.evaluate(() => { location.hash = '#/list'; });
