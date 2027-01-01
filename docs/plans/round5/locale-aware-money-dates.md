@@ -2,7 +2,7 @@
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** Refinements
 **Status:** Not promoted
-**Branch status:** implemented on `feat/round5-planned-features` (uncommitted) — LocaleFormat.money (Intl, reader locale, en-US/$ fallback) in listing.js & sankey.js; locale-routed dates in answers.js/agents.js; tests green; $120k compact format left test-pinned. · **Item number:** unassigned (135+ on promotion)
+**Branch status:** shipped in v0.12.0 — LocaleFormat.money (Intl, reader locale, en-US/$ fallback) in listing.js & sankey.js; locale-routed dates in answers.js/agents.js; tests green; $120k compact format left test-pinned. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan

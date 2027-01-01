@@ -1,12 +1,11 @@
-//! Native macOS Liquid Glass for the window's chrome (the navigation bar and, when present, the
-//! titlebar strip).
+//! Native macOS Liquid Glass for the Pure Glass theme's full-window backdrop.
 //!
 //! Uses public AppKit API only: `NSGlassEffectView` (macOS 26+, resolved by class name at runtime
 //! so the crate builds and runs against older SDKs and systems) with an `NSVisualEffectView`
 //! fallback on earlier macOS. Each view is inserted below the WKWebView at a rectangle the renderer
-//! reports, so only the chrome shows the system material; page content keeps its own opaque
-//! background. On non-macOS targets, and whenever the system asks to reduce transparency, nothing
-//! is installed and the web layer keeps its solid surfaces.
+//! reports, so the system material sits behind the clear page while other themes keep their solid
+//! surfaces and solid navigation bar. On non-macOS targets, and whenever the system asks to reduce
+//! transparency, nothing is installed and the web layer keeps its own background.
 
 use serde::{Deserialize, Serialize};
 

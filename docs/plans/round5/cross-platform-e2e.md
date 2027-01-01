@@ -2,7 +2,7 @@
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** Optimizations · ★ top pick
 **Status:** Not promoted
-**Branch status:** implemented on `feat/round5-planned-features` (uncommitted) — e2e-windows job runs smoke/menustrip/desktop-feel/context-menu specs on windows-latest (pure-Go backend, no cgo); YAML validated. · **Item number:** unassigned (135+ on promotion)
+**Branch status:** shipped in v0.12.0 — e2e-windows job runs smoke/menustrip/desktop-feel/context-menu specs on windows-latest (pure-Go backend, no cgo); YAML validated. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan

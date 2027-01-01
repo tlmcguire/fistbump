@@ -2,7 +2,7 @@
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** New features · ★ top pick
 **Status:** Not promoted
-**Branch status:** implemented on `feat/round5-planned-features` (uncommitted) — migration 059 FTS5 (trigger-synced) over jobs/applications + GET /v1/search/local + Jobs-list search box; store+API tests green. · **Item number:** unassigned (135+ on promotion)
+**Branch status:** shipped in v0.12.0 — migration 059 FTS5 (trigger-synced) over jobs/applications + GET /v1/search/local + Jobs-list search box; store+API tests green. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan

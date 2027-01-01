@@ -2,7 +2,7 @@
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** Refinements
 **Status:** Not promoted
-**Branch status:** implemented on `feat/round5-planned-features` (uncommitted) — first split proven: link-shapes.js (4 link helpers) out of job-parser.js (3516→3475 lines) + unit tests; wiring tests repointed to the new home. · **Item number:** unassigned (135+ on promotion)
+**Branch status:** shipped in v0.12.0 — first split proven: link-shapes.js (4 link helpers) out of job-parser.js (3516→3475 lines) + unit tests; wiring tests repointed to the new home. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan

@@ -2,9 +2,9 @@
 This document plans the next wave of Fistbump improvements, aligned with [PRODUCT.md](../PRODUCT.md): **local-first by default**, **human-approved AI edits**, **fast deterministic analysis**, and **zero cloud lock-in**.
 Semantic search shipped in v0.9.1 as an opt-in embedding layer on top of the deterministic funnel, never a replacement.
 
-Current release: v0.11.0. Every numbered item — 1–134 across Waves 1–7 — has shipped, so this document now carries only what is not shipped yet. The shipped record lives in the item plan files under `plans/` (each marked Shipped with its PR number) and in [release-notes.md](release-notes.md). Items 44–64 (Wave 6) never had individual plan files — their scope and acceptance criteria lived in the wave-6 roadmap, since removed as spent — and the wave planning files (wave-overview and wave-1–7) are gone too; git history is the archive for both.
+Current release: v0.12.0. Every numbered item — 1–134 across Waves 1–7 — has shipped, so this document now carries only what is not shipped yet. The shipped record lives in the item plan files under `plans/` (each marked Shipped with its PR number) and in [release-notes.md](release-notes.md). Items 44–64 (Wave 6) never had individual plan files — their scope and acceptance criteria lived in the wave-6 roadmap, since removed as spent — and the wave planning files (wave-overview and wave-1–7) are gone too; git history is the archive for both.
 
-Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration is 059.
+Every new `window.api` channel also needs entries in `e2e/harness.js`. The next migration is 063.
 
 Nothing numbered is queued. Promoting an idea below gives it the next item number (135+), a `plans/NN-slug.md` plan file, and its place in this document. All ideas are subject to the same positioning: local-first, deterministic-first, opt-in AI, no listing scraping. ★ = top pick by impact/effort.
 
@@ -15,6 +15,7 @@ Not features, but the only work still outstanding on shipped items:
 - **Item 131 e2e flow** — advanced search operators shipped with unit tests but no e2e coverage yet ([plan](plans/131-search-operators.md)).
 
 ## Brainstorm round 5 (December 2026, fifth code-read against v0.11.0)
+All thirteen ideas below shipped in v0.12.0; the notes and trackers remain as the record.
 A fifth pass, after Waves 6–7 shipped (`main` at f750f84a, release v0.11.0). Each idea was checked against the code first, and anything that already ships was excluded rather than repeated: the FTS5 catalog index and semantic boost (`store/listing_index.go`, `api/semantic_boost.go`), the local-model download manager (Settings), the WAL + `busy_timeout` pragmas (`db/db.go`), the backup drill, the storage dashboard, the outbound-call catalog, quiet hours, and the weekly digest all exist. Expanded after a second verification pass on the same tree: two more ideas joined Optimizations (cross-platform e2e, parser corpus & fuzz), the cold-start idea grew into full performance-budget enforcement, and the top picks carry the extra evidence that pass found. A second round of candidates was ruled out as already shipped: command palette, tracker board view, window-state persistence, text-size setting, tray due-items, crash-restart of the backend (`src-tauri/src/backend.rs`, max 3 restarts/60 s), file-drop capture (`app/renderer/js/desktop.js`), LinkedIn data-export import (`backend/internal/linkedin/`), achievements, cache purging (scheduled in `cmd/fistbump-core/main.go`), and the a11y e2e coverage (58 of 98 specs assert roles/focus; item 80's spec deliberately avoids axe). Each idea has a progress tracker under `plans/round5/`, linked from its bullet below; promotion renames the tracker into its numbered plan file and checks off the first box.
 
 **Optimizations**

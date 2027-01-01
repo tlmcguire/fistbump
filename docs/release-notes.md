@@ -1,19 +1,24 @@
 ![Fistbump](https://raw.githubusercontent.com/tlmcguire/fistbump/main/docs/images/github-banner.png)
-# Fistbump v0.11.0
-## Search
-- **Search with operators, and find more like a posting you like.** Search operators narrow a query, and “more like this” surfaces similar postings from one you have opened.
-- **Fit at a glance.** Commute and hybrid fit, pay and pay-transparency signals, and red-flag warnings for scam and sketchy “AI trainer” postings, so a listing says why it looks off.
-- **Search tracks, kept separate.** Saved searches can be grouped into tracks and filtered by track. Career tracks and search tracks are separate again: the desktop app no longer sends one kind of call to the other kind of API.
-## Tracking
-- **A Kanban board for applications.** Move applications by stage on a board, with deadlines and portal links, interviews, offers, an interview journal, and references kept with each application.
-- **A queue for the busy days.** The batch queue processes fit checks and tailoring in order, and the Home page counts down to offer decisions and scheduled interviews.
-## Resume
-- **A healthier, more reusable resume.** A health score, a bullet bank, saved section layouts, cover-letter blocks, and Markdown and HTML export alongside the existing formats.
+# Fistbump v0.12.0
+## Search and tracking
+- **Find anything you have saved, instantly.** Local full-text search now covers saved jobs and applications, so “that posting from last month” is a keystroke away and works offline.
+- **Interview prep, ready when you need it.** Moving an application to Interviewing builds a prep pack from the posting, the tailored resume, company notes and a question bank.
+- **Saved searches that survive a dropout.** A saved search started without a connection queues up and runs when you are back, showing a Queued badge until it does.
+- **Link checks in every posting.** Link shorteners, free-mail application portals and lookalike company domains are flagged alongside the existing red flags.
 ## Privacy and data
-- **Your data stays yours, and you can prove it.** An optional app lock, a log of what left the machine, a storage dashboard, a database integrity check with guided repair, and a backup drill.
-- **Folder backups are verified for real.** A folder backup now copies a SQLite snapshot and checks it, instead of copying the database file while recent data was still in the log — so a verified backup no longer hides an empty one.
-## Desktop and accessibility
-- **Keyboard, text and themes that bend.** Rebindable shortcuts, a text-size control, theme scheduling, and quiet hours, plus Japanese, Portuguese and Polish.
-- **Pico keeps helping.** Pico’s event cards and verbosity setting, with follow-up delays for Screening and Interviewing stages.
+- **Your written documents are encrypted at rest.** Profile text, experience and education entries, application notes, resumes, tailored resumes and reference notes are sealed with AES-256-GCM under your keychain-held key. Existing clear-text data is sealed once on first start.
+- **Backups are sealed too.** Local backups are encrypted under a passphrase you choose, and older unencrypted backups still restore with a note. Exports from another machine cannot read documents sealed under your key.
+- **A lock you cannot lock yourself out of.** App lock now hands out a one-time recovery code when you enable or change it, and rotates it after recovery.
+## Home, calendar and layout
+- **Make Home yours.** Cards and widgets can be dragged and resized, the layout editor is reworked, and optional plugin widgets can be added from Settings → Home layout.
+- **Plan time by dragging.** Drag down a calendar day column to set a plan’s start and end, snapped to quarter hours; a click still plans the hour it lands on.
+## Motion, themes and accessibility
+- **Pure Glass.** An optional theme that lets the macOS window show the system’s Liquid Glass material behind the page (macOS 26 and later; native vibrancy on earlier macOS, a translucent fallback elsewhere). Turn it off in Settings → Appearance, or choose another theme for the solid navigation bar.
+- **Motion that moves as one.** View transitions with a morphing navigation marker, animated icons, drag FLIP and count-ups, on a settled spring curve with complete Gentle, None and system reduced-motion support.
+- **Calmer and easier to read.** Contrast, focus rings, scrollbars, dialog sizes, toast placement and layout jitter were audited across themes; placeholders, singular and plural labels, and localized money and dates were fixed.
+## Under the hood
+- **Less waiting.** Home’s gap check asks once per refresh instead of once per job, and background polls pause while the window is hidden.
+- **More checks, fewer surprises.** Parser golden-corpus and fuzz tests, an API contract test, gap-latency and installer-size budgets, four-shard end-to-end CI plus a Windows leg, and a CSS audit that reports zero dead rules.
+- **A tidier contract.** Unbuilt superseded API routes were struck, resume summary and model-token endpoints were built, and link-shape helpers moved out of the job parser.
 
-[User guide](https://github.com/tlmcguire/fistbump/blob/v0.11.0/docs/user-guide.md) · [Previous releases](https://github.com/tlmcguire/fistbump/releases)
+[User guide](https://github.com/tlmcguire/fistbump/blob/v0.12.0/docs/user-guide.md) · [Previous releases](https://github.com/tlmcguire/fistbump/releases)

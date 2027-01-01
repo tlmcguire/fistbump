@@ -2,7 +2,7 @@
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** Optimizations
 **Status:** Not promoted
-**Branch status:** implemented on `feat/round5-planned-features` (uncommitted) — gap-analysis latency test (1.5 s budget, actual 0.03 s), renderer compile+size budget test, build.yml 250 MB installer gate. · **Item number:** unassigned (135+ on promotion)
+**Branch status:** shipped in v0.12.0 — gap-analysis latency test (1.5 s budget, actual 0.03 s), renderer compile+size budget test, build.yml 250 MB installer gate. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan
