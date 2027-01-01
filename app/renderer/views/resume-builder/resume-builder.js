@@ -58,7 +58,7 @@
         const m = mSelect.value;
         if (!y && !m) return "";
         if (/^\d{4}$/.test(y) && /^\d{2}$/.test(m)) return `${y}-${m}`;
-        return `${y}-${m}`;
+        return "";
       },
       set(val) { setParts(val); },
     });
@@ -1093,14 +1093,14 @@
     const runImport = async (call, source) => {
       if (importing) return;
       importing = true;
-      importButton.disabled = pasteButton.disabled = true;
+      importButton.disabled = pasteButton.disabled = linkedinButton.disabled = true;
       say("Reading your resume…");
       let result;
       try {
         result = await attempt(call);
       } finally {
         importing = false;
-        if (!disposed) importButton.disabled = pasteButton.disabled = false;
+        if (!disposed) importButton.disabled = pasteButton.disabled = linkedinButton.disabled = false;
       }
       if (disposed || !result) return;
       say("");

@@ -107,11 +107,12 @@ a { color: inherit; }
   color: var(--white);
 }
 
-/* Thin scrollbars that suit the dark panes. */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgb(var(--tint) / 0.16); border-radius: var(--radius-tile); border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--tint) / 0.26); }
-::-webkit-scrollbar-track { background: transparent; }
+/* Thin scrollbars that suit the dark panes. macOS keeps the system's own overlay scrollbars, so
+   they follow "Show scroll bars" in System Settings and stay out of the way like a native app. */
+:root:not(.platform-darwin) ::-webkit-scrollbar { width: 10px; height: 10px; }
+:root:not(.platform-darwin) ::-webkit-scrollbar-thumb { background: rgb(var(--tint) / 0.16); border-radius: var(--radius-tile); border: 2px solid transparent; background-clip: padding-box; }
+:root:not(.platform-darwin) ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--tint) / 0.26); }
+:root:not(.platform-darwin) ::-webkit-scrollbar-track { background: transparent; }
 
 /* Window drag regions. Controls inside them must stay clickable. */
 .drag { -webkit-app-region: drag; }
@@ -147,7 +148,7 @@ select {
 }
 select option { background: var(--paper); color: var(--ink); }
 input[type="search"] { -webkit-appearance: none; appearance: none; }
-input[type="search"]::-webkit-search-cancel-button { cursor: default; }
+input[type="search"]::-webkit-search-cancel-button { display: none; }
 input::placeholder, textarea::placeholder { color: var(--field-placeholder); }
 input:focus-visible, select:focus-visible {
   outline: var(--focus-ring-width) solid var(--accent-hover);
@@ -1456,7 +1457,7 @@ input.switch {
   margin: 0;
   /* No border: inputs get a 1px one, which pushed the knob 1px down and right. */
   border: 0;
-  border-radius: var(--radius-tile);
+  border-radius: 999px;
   background: rgb(var(--tint) / 0.22);
   transition: background-color 140ms ease;
 }
@@ -1471,7 +1472,7 @@ input.switch::after {
   border-radius: 50%;
   background: white;
   box-shadow: 0 1px 2px var(--black-30);
-  transition: transform 140ms ease;
+  transition: transform 220ms var(--ease-spring);
 }
 
 input.switch:checked { background: var(--accent); }
@@ -1544,33 +1545,6 @@ input.switch:checked::after { transform: translateX(16px); }
 }
 .win-btn:hover:not(:disabled) { background: rgb(var(--tint) / 0.12); }
 .win-btn.win-close:hover:not(:disabled) { background: var(--c-c42b1c); color: var(--white); }
-
-/* Lightweight right-click context menu for https: links in Tauri. */
-.tauri-context-menu {
-  position: fixed;
-  z-index: 250;
-  min-width: 164px;
-  padding: 4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-tag);
-  background: var(--raised);
-  box-shadow: 0 12px 32px var(--black-45);
-  display: flex;
-  flex-direction: column;
-}
-.tauri-context-menu button {
-  justify-content: flex-start;
-  width: 100%;
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-.tauri-context-menu button:hover:not(:disabled) { background: var(--select); }
 
 /* Month + year composite control used on WebViews without native <input type="month"> (macOS WKWebView, WebKitGTK). */
 .month-picker {

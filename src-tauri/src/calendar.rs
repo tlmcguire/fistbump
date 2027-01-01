@@ -8,17 +8,19 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
+use crate::secret_store::{SecretError, SecretSlot};
+
 const SERVICE_NAME: &str = "com.fistbump.desktop";
 const FEEDS_USER: &str = "calendar-feeds";
 const MAX_FEEDS: usize = 5;
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 
-fn entry() -> Option<keyring::Entry> {
-    credential_entry().ok()
+fn entry() -> Option<SecretSlot> {
+    Some(credential_entry())
 }
 
-pub(crate) fn credential_entry() -> Result<keyring::Entry, keyring::Error> {
-    keyring::Entry::new(SERVICE_NAME, FEEDS_USER)
+pub(crate) fn credential_entry() -> SecretSlot {
+    SecretSlot::new(SERVICE_NAME, FEEDS_USER)
 }
 
 fn read_feeds() -> Vec<String> {
@@ -97,8 +99,8 @@ pub async fn add_feed(url: Option<&Value>) -> Value {
 
 /// `calendar:clear-feeds` — forgets every connected calendar.
 pub fn clear() -> Value {
-    match credential_entry().and_then(|entry| entry.delete_credential()) {
-        Ok(()) | Err(keyring::Error::NoEntry) => json!({ "count": 0 }),
+    match credential_entry().delete_credential() {
+        Ok(()) | Err(SecretError::NoEntry) => json!({ "count": 0 }),
         Err(err) => fail("internal", format!("Could not remove the connected calendars: {err}")),
     }
 }

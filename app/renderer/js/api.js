@@ -145,7 +145,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.outbound = wrap("outbound", ["list", "clear"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
   window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeBatch", "analyzeText",
-    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare", "moreLike"]);
+    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similar", "similarApplications", "semanticRelated", "compare", "moreLike"]);
 
   window.FistBumpAPI.confirmJobDeletion = async ids => {
     const jobs = window.FistBumpAPI.jobs;

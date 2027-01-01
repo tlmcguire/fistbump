@@ -23,7 +23,8 @@ window.AgentSettings = {
       const close = el("button", {type: "button", onclick: () => dialog.close()}, "Close");
       const dialog = el("dialog", {class: "ask approval-inbox", "aria-label": "Agent activity"},
         el("h2", {text: "Agent activity"}), status, list, el("div", {class: "ask-actions"}, close));
-      dialog.addEventListener("close", () => dialog.remove(), {once: true});
+      dialog.addEventListener("close", () => { dialog.remove(); activity.focus?.({preventScroll: true}); }, {once: true});
+      window.UI?.wireDialogClose?.(dialog, () => dialog.close());
       document.body.append(dialog);
       dialog.showModal();
       try {

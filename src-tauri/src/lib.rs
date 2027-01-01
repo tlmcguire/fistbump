@@ -2,11 +2,13 @@ pub mod backend;
 pub mod calendar;
 pub mod commands;
 pub mod desktop;
+pub mod liquid_glass;
 pub mod menus;
 pub mod outbound;
 pub mod relay;
 mod reset;
 pub mod routes;
+pub mod secret_store;
 pub mod secrets;
 pub mod updates;
 
@@ -16,8 +18,8 @@ use std::sync::Arc;
 
 use tauri::webview::NewWindowResponse;
 use tauri::window::Color;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-use tauri::window::{Effect, EffectState, EffectsBuilder};
+#[cfg(target_os = "windows")]
+use tauri::window::{Effect, EffectsBuilder};
 #[cfg(target_os = "macos")]
 use tauri::{LogicalPosition, TitleBarStyle};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, Theme, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -138,17 +140,14 @@ pub fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
 
     #[cfg(target_os = "macos")]
     {
+        // The window is transparent so the native chrome glass view (liquid_glass.rs) can sit
+        // behind the webview at the navigation bar; the page itself paints every other surface.
+        // There is no whole-window vibrancy material, so nothing else shows through the page.
         builder = builder
             .transparent(true)
             .title_bar_style(TitleBarStyle::Overlay)
             .hidden_title(true)
-            .traffic_light_position(LogicalPosition::new(16.0, 19.0))
-            .effects(
-                EffectsBuilder::new()
-                    .effect(Effect::Sidebar)
-                    .state(EffectState::FollowsWindowActiveState)
-                    .build(),
-            );
+            .traffic_light_position(LogicalPosition::new(16.0, 30.0));
     }
 
     #[cfg(target_os = "windows")]
@@ -238,7 +237,11 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_process::init())
         .manage(menus::MenuState::default())
-        .invoke_handler(tauri::generate_handler![commands::ipc_call])
+        .invoke_handler(tauri::generate_handler![
+            commands::ipc_call,
+            liquid_glass::glass_status,
+            liquid_glass::set_chrome_glass
+        ])
         .on_menu_event(|app, event| {
             handle_menu_event(app, event.id().as_ref());
         });
@@ -274,6 +277,7 @@ pub fn run() {
                 .data_dir()
                 .map_err(|e| format!("Could not resolve OS data directory: {e}"))?;
             let data_dir = resolve_data_dir(base_data);
+            secret_store::configure(&data_dir);
             let resource_dir = app.path().resource_dir().ok();
             let bin_dir = resolve_bin_dir(resource_dir);
 

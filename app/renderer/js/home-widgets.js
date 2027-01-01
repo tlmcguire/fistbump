@@ -80,23 +80,35 @@ window.HomeWidgets = (() => {
       return el("div", {class: "home3-widget-next"},
         el("p", {class: "home3-widget-next-title", text: item.title || "Next step"}),
         el("p", {class: "ink-2", text: item.detail || ""}),
-        typeof item.onclick === "function" ? el("button", {type: "button", class: "btn", onclick: item.onclick}, "Open next step") : button("Open Home agenda", "home", "link-button"));
+        typeof item.onclick === "function" ? el("button", {type: "button", class: "btn", onclick: item.onclick}, "Open next step") : button("Open tracker", "tracker", "link-button"));
     }
     if (def.type === "notes") {
       const notes = readNotes();
-      const status = el("span", {class: "hint", role: "status"});
+      const status = el("span", {class: "ink-2", role: "status"});
+      const counter = el("span", {class: "ink-2 home3-note-count num", text: `${(typeof notes[def.id] === "string" ? notes[def.id] : "").length} / 2000`});
+      let saveTimer = 0;
       const save = () => {
+        clearTimeout(saveTimer);
+        saveTimer = 0;
         const next = readNotes();
-        next[def.id] = String(textarea.value || "").slice(0, 2000);
+        const text = String(textarea.value || "").slice(0, 2000);
+        next[def.id] = text;
+        counter.textContent = `${text.length} / 2000`;
         try { localStorage.setItem(NOTE_KEY, JSON.stringify(next)); status.textContent = "Saved on this computer."; }
         catch { status.textContent = "Could not save this note."; }
       };
       const textarea = el("textarea", {class: "home3-widget-note-input", rows: "4", maxlength: "2000",
         "aria-label": `Note for ${def.label}`, value: typeof notes[def.id] === "string" ? notes[def.id] : ""});
-      textarea.addEventListener("change", save);
+      textarea.addEventListener("input", () => {
+        counter.textContent = `${textarea.value.length} / 2000`;
+        status.textContent = "Unsaved changes…";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, 400);
+      });
+      textarea.addEventListener("blur", () => { if (saveTimer) save(); });
       return el("div", {class: "home3-widget-notes"}, textarea,
         el("div", {class: "home3-widget-note-actions"},
-          el("button", {type: "button", class: "btn", onclick: save}, "Save note"), status));
+          el("button", {type: "button", class: "btn", onclick: save}, "Save note"), status, counter));
     }
     if (def.type === "links") {
       const items = Array.isArray(def.items) ? def.items.filter(item => item && typeof item.label === "string" && VIEW.has(item.view)) : [];
@@ -146,6 +158,7 @@ window.HomeWidgets = (() => {
       window.Prefs.set("homeLayout", next);
     }
     L?.unregister?.(id);
+    window.Home?.invalidateCard?.(id);
   }
   function restore() {
     const enabled = new Set(enabledIds());
@@ -228,6 +241,7 @@ window.HomeWidgets = (() => {
   for (const def of builtIns) definitions.set(def.id, {...def, source: "builtin"});
   return {add, enable, disable, restore, list, syncPlugins, build: (id, context) => {
     const def = definitions.get(id);
-    return def ? build(def, context) : null;
+    if (!def) return null;
+    return typeof def.build === "function" ? def.build(context) : build(def, context);
   }};
 })();

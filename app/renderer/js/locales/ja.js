@@ -478,7 +478,7 @@ window.I18n.add("ja", {
   "On": "オン",
   "Increase contrast": "コントラストを上げる",
   "Brighter secondary text and stronger outlines.": "補助テキストを明るくし、輪郭を強くします。",
-  "Liquid glass surfaces": "リキッドグラス", "Menus, dialogs and toasts float on translucent glass. Turn off for solid surfaces.": "メニュー、ダイアログ、通知が半透明のガラスの上に浮かびます。オフにすると不透明なサーフェスになります。",
+  "Native liquid glass": "ネイティブのリキッドグラス", "On macOS, the Pure Glass theme uses the system's Liquid Glass material behind the window. Turn off for a solid backdrop.": "macOS では、ピュアグラステーマでウィンドウ背面にシステムの Liquid Glass 素材を使用します。オフにすると不透明な背景になります。",
   "Underline links": "リンクに下線を付ける",
   "Shows every link with an underline, not only on hover.": "ホバー時だけでなく、常にすべてのリンクに下線を表示します。",
   "Results per page": "1ページの件数",

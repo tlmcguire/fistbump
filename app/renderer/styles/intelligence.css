@@ -112,7 +112,7 @@
 :root .v3 .int3-bar-fill.pos { background: var(--success); }
 :root .v3 .int3-bar-fill.neg { background: var(--urgent); }
 :root .v3 .int3-form { display: flex; flex-wrap: wrap; gap: 8px; }
-:root .v3 .int3-form :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-form :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; }
 :root .v3 .int3-form.pref { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.2fr) auto auto; align-items: center; }
 :root .v3 .int3-form input[type="text"] { flex: 1 1 150px; min-width: 0; }
 :root .v3 .int3-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -120,7 +120,7 @@
 :root .v3 .int3-row:first-child { border-top: 0; }
 :root .v3 .int3-row-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 :root .v3 .int3-row-main span { font-size: 12.5px; }
-:root .v3 .int3-row select { min-height: 32px; padding: 0 8px; border-radius: 9px; font: 13px system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-row select { min-height: 32px; padding: 0 8px; border-radius: 9px; font: 13px system-ui, sans-serif; }
 :root .v3 .int3-pol { min-width: 58px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; text-align: center; }
 :root .v3 .int3-pol.pos { background: color-mix(in srgb, var(--success) 18%, var(--paper)); color: var(--success-ink); }
 :root .v3 .int3-pol.neg { background: color-mix(in srgb, var(--urgent) 13%, var(--paper)); color: var(--urgent-ink); }
@@ -129,7 +129,7 @@
 :root .v3 .int3-lock { color: var(--success-ink); }
 :root .v3 .int3-brief { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--paper-2); color: var(--ink); font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 :root .v3 .btn-danger { background: color-mix(in srgb, var(--urgent) 16%, var(--paper)); color: var(--urgent-ink); }
-:root .v3 .btn-danger:hover:not(:disabled) { background: var(--urgent); color: #fff; }
+:root .v3 .btn-danger:hover:not(:disabled) { background: var(--urgent); color: var(--on-mark); }
 
 @media (max-width: 1000px) {
   :root .v3 .int3-grid2, :root .v3 .int3-two { grid-template-columns: minmax(0, 1fr); }
@@ -163,7 +163,7 @@
 :root .v3 .int3-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
 :root .v3 .int3-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; }
 :root .v3 .int3-field.inline { flex-direction: row; align-items: center; gap: 8px; }
-:root .v3 .int3-field :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-field :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; }
 :root .v3 .int3-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
 :root .v3 .int3-hint { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--paper-2); font-weight: 600; }
 :root .v3 .int3-verdict { margin: 0; font-size: 15px; line-height: 1.5; }

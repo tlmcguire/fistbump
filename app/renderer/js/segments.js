@@ -29,7 +29,11 @@ window.Segments = (() => {
       group.classList.add("pill-still", "has-pill");
       requestAnimationFrame(() => requestAnimationFrame(() => group.classList.remove("pill-still")));
     }
-    sizes?.observe(chosen);
+    if (group._observedChosen !== chosen) {
+      if (group._observedChosen) sizes?.unobserve(group._observedChosen);
+      group._observedChosen = chosen;
+      sizes?.observe(chosen);
+    }
   };
 
   const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(entries => {

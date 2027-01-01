@@ -11,16 +11,7 @@ window.Sortable = (() => {
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const icon = id => {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("class", "icon");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS(ns, "use");
-    use.setAttribute("href", `#i-${id}`);
-    svg.append(use);
-    return svg;
-  };
+  const icon = id => window.UI.icon(id);
   const rootClasses = document.documentElement.classList;
   const canSlide = () => !rootClasses.contains("reduce-motion") && !rootClasses.contains("motion-gentle") && typeof Element.prototype.animate === "function";
 
@@ -111,6 +102,7 @@ window.Sortable = (() => {
       // ---- dragging by the grip (or anywhere on the row that is not a button) ----
       node.addEventListener("pointerdown", event => {
         if (event.button !== 0 || event.target.closest("button")) return;
+        node.focus({preventScroll: true});
         event.preventDefault();
         const startOrder = [...root.children];
         const startY = event.clientY;
@@ -187,7 +179,8 @@ window.Sortable = (() => {
     order.forEach(item => root.append(row(item)));
     renumber();
     const wrap = make("div", "sortlist-wrap");
-    const hint = make("p", "sortlist-hint", "Drag a row by its handle, or use the arrows. Alt with the up or down arrow key moves the row you are on.");
+    const altName = window.api?.platform === "darwin" ? "Option" : "Alt";
+    const hint = make("p", "sortlist-hint", `Drag a row by its handle, or use the arrows. ${altName} with the up or down arrow key moves the row you are on.`);
     wrap.append(hint, root, live);
     return wrap;
   }

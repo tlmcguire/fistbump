@@ -478,7 +478,7 @@ window.I18n.add("pt", {
   "On": "Ligado",
   "Increase contrast": "Aumentar contraste",
   "Brighter secondary text and stronger outlines.": "Texto secundário mais claro e contornos mais fortes.",
-  "Liquid glass surfaces": "Superfícies em vidro líquido", "Menus, dialogs and toasts float on translucent glass. Turn off for solid surfaces.": "Menus, diálogos e avisos flutuam sobre vidro translúcido. Desative para superfícies sólidas.",
+  "Native liquid glass": "Vidro líquido nativo", "On macOS, the Pure Glass theme uses the system's Liquid Glass material behind the window. Turn off for a solid backdrop.": "No macOS, o tema Vidro puro usa o material Liquid Glass do sistema atrás da janela. Desative para um fundo sólido.",
   "Underline links": "Sublinhar links",
   "Shows every link with an underline, not only on hover.": "Mostra todo link sublinhado, não só ao passar o mouse.",
   "Results per page": "Resultados por página",

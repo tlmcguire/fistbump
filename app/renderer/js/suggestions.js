@@ -200,7 +200,10 @@ window.Suggest = (() => {
 
     input.addEventListener("input", open);
     // The list opens when the user types or clicks into the box, not when the box is focused by the app.
-    input.addEventListener("mousedown", () => { if (document.activeElement === input) open(); else setTimeout(open); });
+    input.addEventListener("mousedown", () => {
+      if (document.activeElement === input) open();
+      else setTimeout(() => { if (document.activeElement === input) open(); });
+    });
     input.addEventListener("blur", close);
     input.addEventListener("keydown", event => {
       if (box.hidden) {

@@ -429,6 +429,7 @@
 
   //Home's grid redraw, for Settings (suggested layouts and Reset) while Home is not the visible view.
   let homeRedraw = null;
+  let homeInvalidateCard = null;
 
   function mount(container) {
     container.classList.add("v3", "home3");
@@ -493,6 +494,10 @@
       if (jiggling === on) return;
       if (on && !lastState?.master?.profile) return; //the first-run screen has no layout to move
       jiggling = on;
+      if (!on) {
+        clearHold?.();
+        window.HomeDrag?.cancel?.();
+      }
       grid.classList.toggle("jiggling", on);
       jiggleDone.hidden = !on;
       for (const card of [...grid.children]) {
@@ -503,20 +508,27 @@
       }
       if (on) {
         window.UI?.announce?.("Rearranging Home. Drag a card to a highlighted drop zone, resize it with the + and − badges, or move the focused card with Alt and the arrow keys. Click away or press Escape to finish.");
-        grid.querySelector("[data-card]")?.focus({preventScroll: true});
+        (returnFocusTo?.isConnected ? returnFocusTo : grid.querySelector("[data-card]"))?.focus({preventScroll: true});
       } else if (returnFocusTo) returnFocusTo.focus({preventScroll: true});
     };
-    //While jiggling, each card carries the two iOS-style badges: hide, and pin to top.
+    const restoreBadgeFocus = (id, cls) => {
+      const target = grid.querySelector(`[data-card="${id}"] > .home3-badge.${cls}`);
+      if (target && !target.disabled) target.focus({preventScroll: true});
+      else grid.querySelector(`[data-card="${id}"]`)?.focus({preventScroll: true});
+    };
+    //While jiggling, each card carries the iOS-style badges: hide, pin to top, and size.
     const drawBadges = card => {
       if (!card.dataset.card) return;
       const id = card.dataset.card;
       const layout = currentLayout();
+      let created = false;
       const make = (cls, glyph, label, pressed, act) => {
         let b = card.querySelector(`:scope > .home3-badge.${cls}`);
         if (!jiggling) { b?.remove(); return; }
         if (!b) {
           b = el("button", {type: "button", class: `home3-badge ${cls}`, onclick: event => { event.stopPropagation(); act(); }});
           card.prepend(b);
+          created = true;
         }
         b.replaceChildren(glyph);
         b.setAttribute("aria-label", label);
@@ -526,11 +538,12 @@
       const pinned = layout.pinned.includes(id);
       if (L().get(id)?.hide !== false) {
         make("hide", ink("x"), `Hide ${labelOf(id)}`, null, () => {
+          const nextSiblingId = card.nextElementSibling?.matches?.("[data-card]") ? card.nextElementSibling.dataset.card : null;
           saveLayout(L().setHidden(currentLayout(), id, true));
           window.UI?.announce?.(`Hid ${labelOf(id)}. Restore it from Settings, in Home layout.`);
           placeCards(lastState);
-          ;(card.nextElementSibling?.matches?.("[data-card]") ? card.nextElementSibling
-            : grid.querySelector("[data-card]") || jiggleDone)?.focus({preventScroll: true});
+          const nextTarget = nextSiblingId ? grid.querySelector(`[data-card="${nextSiblingId}"]`) : null;
+          (nextTarget || grid.querySelector("[data-card]") || jiggleDone)?.focus({preventScroll: true});
         });
       }
       make("pin", ink("bookmark"), `${pinned ? "Unpin" : "Pin to top"}, ${labelOf(id)}`, pinned, () => {
@@ -538,32 +551,38 @@
         saveLayout(L().setPinned(currentLayout(), id, on));
         window.UI?.announce?.(on ? `Pinned ${labelOf(id)} to the top.` : `Unpinned ${labelOf(id)}.`);
         placeCards(lastState);
+        restoreBadgeFocus(id, "pin");
       });
       const scale = L().scaleOf(layout, id);
-      const changeScale = delta => {
+      const changeScale = (delta, cls) => {
         const next = L().scaleBy(layout, id, delta);
         if (next === layout) return;
         saveLayout(next);
         const percent = Math.round(L().scaleOf(next, id) * 100);
         window.UI?.announce?.(`${labelOf(id)} is now ${percent}% size.`);
         placeCards(lastState);
+        restoreBadgeFocus(id, cls);
       };
-      make("scale-down", el("span", {"aria-hidden": "true", text: "−"}), `Make ${labelOf(id)} smaller`, null, () => changeScale(-1));
-      make("scale-up", el("span", {"aria-hidden": "true", text: "+"}), `Make ${labelOf(id)} larger`, null, () => changeScale(1));
+      make("scale-down", el("span", {"aria-hidden": "true", text: "−"}), `Make ${labelOf(id)} smaller`, null, () => changeScale(-1, "scale-down"));
+      make("scale-up", el("span", {"aria-hidden": "true", text: "+"}), `Make ${labelOf(id)} larger`, null, () => changeScale(1, "scale-up"));
       const down = card.querySelector(":scope > .home3-badge.scale-down");
       const up = card.querySelector(":scope > .home3-badge.scale-up");
       if (down) { down.disabled = scale <= L().SCALE_STEPS[0]; down.dataset.scale = String(scale); }
       if (up) { up.disabled = scale >= L().SCALE_STEPS[L().SCALE_STEPS.length - 1]; up.dataset.scale = String(scale); }
-      //Keep the established keyboard order stable when the resize badges were added: pin, hide,
-      //then smaller/larger. Absolute positioning means this DOM order does not change the visuals.
-      for (const cls of ["scale-up", "scale-down", "hide", "pin"]) {
-        const badge = card.querySelector(`:scope > .home3-badge.${cls}`);
-        if (badge) card.prepend(badge);
+      //Keep the established keyboard order stable when badges are created: pin, hide, then
+      //smaller/larger. Re-prepending existing badges would steal focus from the active button.
+      if (created) {
+        for (const cls of ["scale-up", "scale-down", "hide", "pin"]) {
+          const badge = card.querySelector(`:scope > .home3-badge.${cls}`);
+          if (badge) card.prepend(badge);
+        }
       }
     };
     const drawBadgesAll = () => { for (const card of [...grid.children]) drawBadges(card); };
     window.HomeDrag?.attach(grid, {
       canDrag: () => jiggling,
+      pinnedCount: () => currentLayout().pinned.filter(id => grid.querySelector(`[data-card="${id}"]`)?.getClientRects().length).length,
+      isPinned: id => currentLayout().pinned.includes(id),
       onDrop: (ids, id) => {
         const current = currentLayout();
         const visible = new Set(ids);
@@ -575,11 +594,12 @@
         if (id) window.UI?.announce?.(`Moved ${labelOf(id)} to position ${ids.indexOf(id) + 1} of ${ids.length}.`);
         drawBadgesAll();
       },
-      onCancel: () => placeCards(lastState),
+      onCancel: drawBadgesAll,
     });
     //Hold a card for a moment and the grid shakes; the same held pointer then becomes the drag,
     //so nothing is ever dropped and picked up again.
     let holdTimer = 0;
+    let clearHold = null;
     grid.addEventListener("pointerdown", event => {
       if (jiggling || event.button !== 0) return;
       //Buttons, links and fields inside a card own their press; holding one must not shake the grid.
@@ -588,21 +608,22 @@
       while (card && card.parentElement !== grid) card = card.parentElement;
       if (!card?.dataset.card) return;
       //Clear any pending hold from a previous pointerdown so two quick presses don't both fire.
-      clearTimeout(holdTimer);
-      holdTimer = 0;
+      clearHold?.();
       const start = {x: event.clientX, y: event.clientY};
       const clear = () => {
         clearTimeout(holdTimer);
         holdTimer = 0;
+        clearHold = null;
         window.removeEventListener("pointermove", onHoldMove);
         window.removeEventListener("pointerup", clear);
         window.removeEventListener("pointercancel", clear);
       };
+      clearHold = clear;
       const onHoldMove = e => { if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) clear(); };
       //Capture fresh coordinates at fire time, not the stale pointerdown event from 450ms ago.
       holdTimer = setTimeout(() => {
         clear();
-        setJiggle(true);
+        setJiggle(true, card);
         const fresh = {clientX: start.x, clientY: start.y, target: card, button: 0};
         window.HomeDrag?.begin?.(fresh);
       }, 450);
@@ -618,8 +639,12 @@
     }, true);
     //Leaving Home ends the mode too: a grid that shakes on the way back in is a surprise, not a feature.
     window.addEventListener("hashchange", () => setJiggle(false));
-    //Escape ends it; Alt+arrow moves or resizes the focused card for anyone not using a pointer.
+    //Escape ends it (and cancels any pending long-press); Alt+arrow moves or resizes the focused card.
     document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && holdTimer) {
+        clearHold?.();
+        return;
+      }
       if (!jiggling) return;
       if (event.key === "Escape") {
         event.stopPropagation();
@@ -649,6 +674,7 @@
       window.HomeDrag?.flip(grid, () => placeCards(lastState), 240);
     });
     homeRedraw = () => placeCards(lastState);
+    homeInvalidateCard = id => { delete parts[id]; };
     let lastState = null;
 
     let checksRequest = 0;
@@ -1003,6 +1029,7 @@
           const n = Math.round(Number(input.value));
           if (n >= 1 && n <= 100) saveGoal(n);
         };
+        input.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); set(); } });
         fill(section,
           el("div", {class: "paper-head"}, el("h2", {id: "home-goal-h", text: "Weekly goal"})),
           el("p", {class: "ink-2", text: "Want a gentle weekly goal? Pick a number of applications to aim for. It stays on this computer, and you can turn it off any time."}),
@@ -1268,11 +1295,11 @@
       if (name === "saved-search-run" || name === "state") loadChecks();
     });
     window.addEventListener("focus", loadChecks);
-    if (!window.api?.eventsBus?.available) setInterval(loadChecks, 60_000);
+    if (!window.api?.eventsBus?.available) setInterval(() => { if (!document.hidden) loadChecks(); }, 60_000);
     window.Home.refresh = refresh;
     refresh();
     return refresh;
   }
 
-  window.Home = {mount, recentSearches, openResume, resumeGaps, invalidate: invalidateMatches, redraw: () => homeRedraw?.()};
+  window.Home = {mount, recentSearches, openResume, resumeGaps, invalidate: invalidateMatches, redraw: () => homeRedraw?.(), invalidateCard: id => homeInvalidateCard?.(id)};
 })();

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "FistBump",
+  "productName": "Fistbump",
   "version": "0.11.0",
   "identifier": "com.fistbump.desktop",
   "build": {

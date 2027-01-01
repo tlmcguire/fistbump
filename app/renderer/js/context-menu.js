@@ -18,7 +18,7 @@ window.ContextMenu = (() => {
 
   function close(restore = true) {
     if (!panel) return;
-    if (menuLayer) { window.Keyboard?.stack.pop(); menuLayer = null; }
+    if (menuLayer) { window.Keyboard?.stack.remove?.(menuLayer); menuLayer = null; }
     panel.remove();
     panel = null;
     if (restore && opener && document.contains(opener)) opener.focus?.();
@@ -70,25 +70,24 @@ window.ContextMenu = (() => {
     else if (e.key === "ArrowUp" || e.key === "ArrowLeft") go(-1);
     else if (e.key === "Home") { e.preventDefault(); e.stopPropagation(); list[0]?.focus(); }
     else if (e.key === "End") { e.preventDefault(); e.stopPropagation(); list[list.length - 1]?.focus(); }
-    else if (e.key === "Home") go(0);
-    else if (e.key === "End") go(-1);
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === "Tab") close(false);
   }, true);
   document.addEventListener("mousedown", e => { if (panel && !panel.contains(e.target)) close(false); }, true);
-  document.addEventListener("scroll", () => close(false), true);
+  document.addEventListener("scroll", () => { if (panel) close(false); }, {capture: true, passive: true});
   window.addEventListener("blur", () => close(false));
-  window.addEventListener("resize", () => close(false));
+  window.addEventListener("resize", () => { if (panel) close(false); }, {passive: true});
 
   // ---- what each kind of target offers ----
   const click = (root, selector) => root.querySelector(selector)?.click();
+  const openHref = href => window.api?.app?.openReleases?.(href) ?? window.open(href, "_blank", "noopener");
   const STAGES = ["Saved", "Applied", "Interviewing", "Offered", "Rejected"];
 
   const forLink = a => {
     const href = a.href || "";
     if (!href.startsWith("https://")) return null;
     return [
-      {label: "Open in Browser", run: () => (window.api?.openReleases ? window.api.openReleases(href) : window.open(href, "_blank", "noopener"))},
+      {label: "Open in Browser", run: () => openHref(href)},
       {label: "Copy Link", run: () => clipboard(href)},
     ];
   };
@@ -119,7 +118,7 @@ window.ContextMenu = (() => {
     const url = /^https?:\/\//i.test(node.dataset.url || "") ? node.dataset.url : "";
     return [
       {label: "Open Job", run: () => click(node, ".jl3-card-open, .jl3-open")},
-      url ? {label: "Open Posting in Browser", run: () => (window.api?.openReleases ? window.api.openReleases(url) : window.open(url, "_blank", "noopener"))} : null,
+      url ? {label: "Open Posting in Browser", run: () => openHref(url)} : null,
       ...(moves.length ? ["-", ...moves.map(b => ({label: b.getAttribute("aria-label") || b.title || "Move", run: () => b.click()}))] : []),
       "-",
       {label: "Copy Title and Company", run: () => clipboard([title, company.split(" · ")[0]].filter(Boolean).join(" at "))},
@@ -130,7 +129,7 @@ window.ContextMenu = (() => {
   const forSelection = text => {
     const short = text.length > 28 ? `${text.slice(0, 27)}…` : text;
     return [
-      {label: "Copy", hint: "Ctrl+C", run: () => document.execCommand("copy")},
+      {label: "Copy", hint: window.api?.platform === "darwin" ? "⌘C" : "Ctrl+C", run: () => document.execCommand("copy")},
       {label: `Search jobs for “${short}”`, run: () => window.Omnibox?.route?.(text)},
     ];
   };

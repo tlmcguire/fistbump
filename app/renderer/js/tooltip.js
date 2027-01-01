@@ -125,6 +125,6 @@
     hide();
   }, true);
   document.addEventListener("keydown", event => { if (event.key === "Escape" && target) hide(); });
-  window.addEventListener("scroll", hide, true);
+  window.addEventListener("scroll", hide, {capture: true, passive: true});
   window.addEventListener("blur", hide);
 })();

@@ -161,8 +161,13 @@ window.CalendarView = (() => {
       check();
     });
 
+    const opener = document.activeElement;
     const dialog = el("dialog", {class: "ask plan-dialog", "aria-labelledby": "plan-heading"});
-    const close = () => { dialog.close(); dialog.remove(); };
+    const close = () => {
+      dialog.close();
+      dialog.remove();
+      if (opener?.isConnected) opener.focus?.({preventScroll: true});
+    };
     const save = el("button", {type: "button", class: "primary"}, saved ? "Save changes" : "Add to your calendar");
     save.addEventListener("click", async () => {
       const s = enteredTime(date, at);
@@ -210,6 +215,12 @@ window.CalendarView = (() => {
     ].filter(Boolean));
     window.UI.wireDialogClose(dialog, close);
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    dialog.addEventListener("keydown", event => {
+      if (event.key === "Enter" && event.target.matches?.("input") && !event.isComposing && !save.disabled) {
+        event.preventDefault();
+        save.click();
+      }
+    });
     document.body.append(dialog);
     dialog.showModal();
     loadBusy().then(check);
@@ -304,7 +315,9 @@ window.CalendarView = (() => {
       const s = new Date(p.starts_at);
       const variant = String(extra.class || "");
       const hits = window.ICS.clashes(p, plans, busyIn(range().from, range().to));
-      return el("button", {type: "button", class: `cal3-plan kind-${p.kind}${hits.length ? " clash" : ""}`, ...extra,
+      const {class: extraClass, ...rest} = extra;
+      const cls = `cal3-plan kind-${p.kind}${hits.length ? " clash" : ""}${extraClass ? ` ${extraClass}` : ""}`;
+      return el("button", {type: "button", ...rest, class: cls,
         title: hits.length ? "Overlaps something else" : null,
         "aria-label": `${window.ICS.summaryOf(p)}, ${fmt(s, {weekday: "long"})} ${time(s)} to ${time(new Date(p.ends_at))}${hits.length ? ", overlaps something else" : ""}`,
         onclick: () => openPlan(p, {plans, onSaved: load})},
@@ -500,7 +513,7 @@ window.CalendarView = (() => {
             onclick: () => { anchor = d; window.Prefs.set("calendarView", "week"); }},
             sameDay(d, today) ? el("span", {class: "circled"}, String(d.getDate()), ink("circle")) : String(d.getDate())),
           el("div", {class: "cal3-mday-list"},
-            dayPlans.slice(0, 3).map(p => planChip(p, {class: `cal3-plan kind-${p.kind} mini${sameDay(new Date(p.starts_at), d) ? "" : " continues"}`})),
+            dayPlans.slice(0, 3).map(p => planChip(p, {class: `mini${sameDay(new Date(p.starts_at), d) ? "" : " continues"}`})),
             follows.slice(0, 2).map(followChip),
             dayPlans.length > 3 ? el("span", {class: "cal3-more", text: `${dayPlans.length - 3} more`}) : null,
             busyHours ? el("span", {class: "cal3-busy-note", text: busyHours === 1 ? "1 busy time" : `${busyHours} busy times`}) : null));
@@ -515,9 +528,7 @@ window.CalendarView = (() => {
         ? [el("span", {class: "cal3-sync-dot", "aria-hidden": "true"}), el("span", {text: n === 1 ? "Checking 1 calendar for clashes" : `Checking ${n} calendars for clashes`}),
           busyCache.failed ? el("span", {class: "cal3-sync-warn", text: " · one did not answer"}) : null, refresh]
         : el("button", {type: "button", class: "tr3-tool", title: "Show your own calendar's busy times here, so plans never overlap", onclick: () => {
-          window.App.go("jobs");
-          window.App.openTab("tab-settings");
-          setTimeout(() => document.getElementById("set-calendar")?.scrollIntoView({block: "start", behavior: window.UI?.fullMotion?.() ? "smooth" : "auto"}), 120);
+          window.App.openSettings("calendar", "set-calendar");
         }}, "Check against your calendar"));
     }
 

@@ -7,7 +7,7 @@ window.SkillTrend = (() => {
       for (const [skill, n] of Object.entries(m.skills || {})) totals.set(skill, (totals.get(skill) || 0) + n);
     }
     const skills = [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
-    return {months, skills: skills.map(([name, total]) => ({name, total, counts: trend.map(m => m.skills[name] || 0)}))};
+    return {months, skills: skills.map(([name, total]) => ({name, total, counts: (trend || []).map(m => m.skills?.[name] || 0)}))};
   };
   return {rows};
 })();

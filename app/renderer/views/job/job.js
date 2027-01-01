@@ -519,23 +519,28 @@
         area.value = app?.notes || "";
         const status = el("span", {class: "ink-2 job3-saved", "aria-live": "polite"});
         let timer = null;
+        const mySeq = seq;
+        const targetJobId = job.id;
         area.addEventListener("input", () => {
           clearTimeout(timer);
           status.textContent = "";
+          const text = area.value;
           timer = setTimeout(async () => {
+            if (mySeq !== seq) return;
             try {
-              if (current.app) current.app = await api().applications.update(current.app.id, {notes: area.value});
-              else {
-                current.app = await api().applications.create({job_id: job.id, notes: area.value});
+              if (current.app && current.job?.id === targetJobId) {
+                current.app = await api().applications.update(current.app.id, {notes: text});
+              } else {
+                const created = await api().applications.create({job_id: targetJobId, notes: text});
+                if (mySeq !== seq) return;
+                current.app = created;
                 notify("applications");
                 fillPath();
                 fillReflections();
-                fillDecide(null);
-                loadAnalysis(seq);
               }
-              status.textContent = "Saved";
+              if (mySeq === seq) status.textContent = "Saved";
             } catch (error) {
-              status.textContent = error.message;
+              if (mySeq === seq) status.textContent = error.message;
             }
           }, 600);
         });
@@ -774,14 +779,28 @@
         const label = el("input", {type: "text", "aria-label": "Interview label", placeholder: "Final round"});
         const add = el("button", {type: "button", class: "btn btn-primary", text: "Schedule interview"});
         add.addEventListener("click", async () => {
+          if (!startsAt.value) { status.textContent = "Choose a date and time first."; return; }
+          const parsed = new Date(startsAt.value);
+          if (Number.isNaN(parsed.getTime())) { status.textContent = "That date and time could not be read."; return; }
+          add.disabled = true;
+          add.setAttribute("aria-busy", "true");
+          status.textContent = "";
           try {
-            await api().interviews.create(app.id, {starts_at: new Date(startsAt.value).toISOString(), timezone: zone.value, duration_minutes: 60, label: label.value});
+            await api().interviews.create(app.id, {starts_at: parsed.toISOString(), timezone: zone.value, duration_minutes: 60, label: label.value});
             fillInterviews();
-          } catch (error) { status.textContent = error.message; }
+          } catch (error) {
+            status.textContent = error.message;
+            add.disabled = false;
+            add.removeAttribute("aria-busy");
+          }
         });
+        const fmtTime = iso => {
+          const d = new Date(iso);
+          return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(window.I18n?.locale?.() || undefined, {dateStyle: "medium", timeStyle: "short"}).format(d);
+        };
         fill(host,
           el("div", {class: "paper-head"}, el("h2", {id: "job3-interviews-h", text: "Interviews"}), status),
-          (list || []).map(i => el("div", {class: "job3-reflect-card"}, el("p", {text: `${i.label || "Interview"} — ${i.starts_at} (${i.timezone}, ${i.duration_minutes} min)`}))),
+          (list || []).map(i => el("div", {class: "job3-reflect-card"}, el("p", {text: `${i.label || "Interview"} — ${fmtTime(i.starts_at)} (${i.timezone}, ${i.duration_minutes} min)`}))),
           el("div", {class: "job3-reflect-form"}, startsAt, zone, label,
             el("div", {class: "job3-reflect-actions"}, add)));
       }

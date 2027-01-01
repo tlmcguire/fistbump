@@ -311,6 +311,7 @@
       veil.append(document.createElement("div"));
       document.body.appendChild(veil);
     }
+    if (veil.dataset.dest === dest && veil.firstChild.textContent === text) return;
     if (veil.dataset.dest !== dest) live().textContent = window.I18n?.t(text) || text;
     veil.dataset.dest = dest;
     veil.firstChild.textContent = text;
@@ -320,7 +321,7 @@
   const hasFiles = event => [...(event.dataTransfer?.types || [])].includes("Files");
   document.addEventListener("dragenter", event => { if (hasFiles(event)) { depth++; showVeil(event); } });
   document.addEventListener("dragover", event => { if (hasFiles(event)) showVeil(event); });
-  document.addEventListener("dragleave", event => { if (hasFiles(event) && --depth <= 0) hideVeil(); });
+  document.addEventListener("dragleave", event => { if (hasFiles(event)) { depth = Math.max(0, depth - 1); if (depth === 0) hideVeil(); } });
   document.addEventListener("drop", hideVeil, true);
   document.addEventListener("keydown", event => { if (event.key === "Escape" && veil) hideVeil(); }, true);
   window.addEventListener("blur", hideVeil);
@@ -371,8 +372,8 @@
   };
   const findHere = () => {
     const view = document.querySelector(".app > .main:not([hidden])");
-    const box = view?.querySelector('input[type="search"]:not([hidden])');
-    if (box && box.offsetParent) { box.focus(); box.select(); } else window.Omnibox?.focus();
+    const box = [...(view?.querySelectorAll('input[type="search"]:not([hidden])') || [])].find(el => el.offsetParent);
+    if (box) { box.focus(); box.select(); } else window.Omnibox?.focus();
   };
   const MENU = {
     "check-updates": () => { window.App.openSettings("about", "check-updates"); document.getElementById("check-updates")?.click(); },

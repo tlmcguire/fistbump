@@ -37,7 +37,7 @@
     const known = (stats.reasons || []).filter(r => r.reason !== "unknown" && r.reason !== "other");
     if (!known.length) return null;
     const [top] = known;
-    const next = (stats.reasons || []).filter(r => r !== top && r.reason !== "unknown")[0];
+    const next = (stats.reasons || []).filter(r => r !== top && r.reason !== "unknown" && r.reason !== "other")[0];
     if (top.share < LEAD_SHARE) return null;
     if (next && top.count - next.count < LEAD_MARGIN) return null;
     return top;

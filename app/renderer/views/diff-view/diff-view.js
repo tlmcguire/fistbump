@@ -127,7 +127,7 @@
 
       const jobSelect = el("select", {id: "tailor-job-select"});
       const baseSelect = el("select", {id: "tailor-base"});
-      const generate = el("button", {type: "button", class: "primary btn btn-mark", title: "Write a new round of suggestions for the chosen job", onclick: () => { showDrafts = false; startRound(); }}, "Generate suggestions");
+      const generate = el("button", {type: "button", class: "primary btn btn-mark", title: "Write a new round of suggestions for the chosen job", onclick: () => { showDrafts = false; startRound(); }}, window.UI.icon("wand"), "Generate suggestions");
       const ownEdit = el("button", {type: "button", title: "Start from your resume and edit it yourself, with no suggestions", onclick: () => { showDrafts = false; startOwnEdit(); }}, "Edit it myself");
       const draftsBtn = el("button", {type: "button", title: "Write a cover letter or application Q&A answers for this job", onclick: () => { showDrafts = !showDrafts; drawBody(); }}, "Cover letter & Q&A");
       const engineChip = el("button", {type: "button", class: "engine-chip", onclick: () => window.App.openTab("tab-settings")});
@@ -622,7 +622,9 @@
       };
 
       let announcedWriting = null;
+      let watchGen = 0;
       const watch = id => {
+        const myGen = ++watchGen;
         stopPolling();
         let stallLevel = 0;
         const started = Date.now();
@@ -646,6 +648,7 @@
             }
           }
           const r = await attempt(() => api.revisions.get(id));
+          if (myGen !== watchGen) return;
           if (r && ["queued", "running"].includes(r.value.status)) return;
           stopPolling();
           speech?.flush();
@@ -1607,9 +1610,10 @@
           const ifAll = reqStats ? pct(gained([...kept, ...pending()]).length) : null;
           if (now === null) {
             fitN.textContent = "\u2014";
-            fitN.nextSibling?.remove();
+            if (fitN.nextElementSibling) fitN.nextElementSibling.hidden = true;
             fitNote.textContent = "Fit appears once your master resume is saved";
           } else {
+            if (fitN.nextElementSibling) fitN.nextElementSibling.hidden = false;
             if (shownFit !== null && shownFit !== now) countTo(fitN, now, 600);
             else {
               fitN.textContent = String(now);
@@ -2025,7 +2029,7 @@
           if (done) {
             window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {invalidateMatches: false}}));
             say("Tracked with this resume.");
-            trackButton.replaceWith(el("button", {type: "button", onclick: () => window.Tracker.open(done.value.id)}, "Open in tracker"));
+            trackButton.replaceWith(el("button", {type: "button", onclick: () => window.App.ensure("tracker").then(() => window.Tracker.open(done.value.id))}, "Open in tracker"));
           }
         });
 

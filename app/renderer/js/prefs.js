@@ -52,7 +52,7 @@ window.Prefs = (() => {
     shortcuts: {},           // keyboard shortcuts the person changed, by action (js/keymap.js)
     soundCues: false,        // soft tones for milestones; off unless turned on
     soundCuesFine: false,    // also a quieter tick for small actions (accept, reject, copy, save); off unless turned on
-    glass: true,             // floating surfaces (menus, dialogs, toasts) in translucent glass; off = solid
+    glass: true,             // native Liquid Glass behind the window in the Pure Glass theme on macOS; off = solid backdrop
     highContrast: false,
     underlineLinks: false,
     pageSize: 20,            // 20 | 30 | 50 results a page
@@ -73,7 +73,7 @@ window.Prefs = (() => {
   ];
   const STYLE_THEMES = [
     "classic", "bubblegum", "techno", "cyber", "retro",
-    "vaporwave", "dracula", "matcha", "midnight-gold", "ocean-abyss", "arcade",
+    "vaporwave", "dracula", "matcha", "midnight-gold", "ocean-abyss", "arcade", "glass",
   ];
   const ALLOWED = {
     theme: [...STYLE_THEMES, "auto-season", ...SEASONAL_THEMES],

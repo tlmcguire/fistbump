@@ -10,33 +10,8 @@ window.UI = (() => {
   //smooth scrolling, which are movement rather than feedback.
   const fullMotion = () => motion() && !root.classList.contains("motion-gentle");
 
-  //Liquid glass, part one: where the engine honours url() backdrop filters (Chromium), the glass
-  //material in v3.css also refracts what is behind it through #lg-liquid. Detected by readback:
-  //engines without it simply keep the plain blur. Part two, below, is the travelling specular.
-  const glassProbe = document.createElement("div");
-  glassProbe.style.backdropFilter = 'blur(2px) url("#lg-liquid")';
-  if (glassProbe.style.backdropFilter.includes("url")) root.classList.add("glass-refract");
-  //The specular highlight on a glass surface follows the pointer, the way light moves across real
-  //glass. One rAF per frame at most, only over a floating surface, never under Reduce/Gentle/off.
-  const GLASS_SURFACES = ".menustrip-panel, .tauri-context-menu, .omnibox-panel, dialog.ask, .undo-toast, .milestone";
-  const glassHover = typeof matchMedia !== "undefined" && matchMedia("(hover: hover) and (pointer: fine)").matches;
-  let glassFrame = 0, glassHit = null;
-  if (glassHover) document.addEventListener("pointermove", event => {
-    if (!motion() || root.classList.contains("motion-gentle") || root.classList.contains("no-glass")) return;
-    const el = event.target.closest?.(GLASS_SURFACES);
-    if (!el) return;
-    glassHit = {el, x: event.clientX, y: event.clientY};
-    if (glassFrame) return;
-    glassFrame = requestAnimationFrame(() => {
-      glassFrame = 0;
-      const hit = glassHit;
-      if (!hit?.el.isConnected) return;
-      const r = hit.el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      hit.el.style.setProperty("--lg-x", `${(((hit.x - r.left) / r.width) * 100).toFixed(1)}%`);
-      hit.el.style.setProperty("--lg-y", `${(((hit.y - r.top) / r.height) * 100).toFixed(1)}%`);
-    });
-  }, {passive: true});
+  //Liquid Glass is a native macOS material for the window chrome (see js/native-glass.js and
+  //src-tauri/src/liquid_glass.rs). Surfaces in the page stay solid paper and ink.
 
   //The one place that speaks to a screen reader. Two hidden live regions (polite, and assertive for errors that
   //need interrupting) are made on first use and kept; the text is cleared and set a moment later so the same
@@ -83,15 +58,31 @@ window.UI = (() => {
     return ACRONYMS.has(word.toLowerCase()) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1);
   };
 
+  //Icons are inlined from the sprite rather than referenced through <use>. A <use> shadow tree
+  //cannot inherit the host's animation custom properties into the symbol's own rules, so every
+  //part gesture (the settings sliders, the clock hand, drawn ticks) would otherwise stay at none.
+  const fillIcon = (svg, name) => {
+    const symbol = document.getElementById(`i-${name}`);
+    if (!symbol) return false;
+    svg.setAttribute("viewBox", symbol.getAttribute("viewBox") || "0 0 24 24");
+    svg.setAttribute("data-icon", name);
+    svg.replaceChildren(...[...symbol.childNodes].map(node => node.cloneNode(true)));
+    return true;
+  };
   const icon = (name, className = "icon") => {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", className);
     svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#i-${name}`);
-    svg.append(use);
+    fillIcon(svg, name);
     return svg;
   };
+  const hydrateIcons = (scope = document) => {
+    for (const use of scope.querySelectorAll('svg.icon > use[href^="#i-"]')) {
+      const svg = use.parentElement;
+      if (fillIcon(svg, use.getAttribute("href").slice(3))) svg.setAttribute("class", svg.getAttribute("class") || "icon");
+    }
+  };
+  hydrateIcons();
 
   //Adds a top-right close button and backdrop-click-to-close to any modal dialog.
   const wireDialogClose = (dialog, onClose) => {
@@ -200,7 +191,7 @@ window.UI = (() => {
   const icoPlay = node => {
     if (!motion() || root.classList.contains("motion-gentle")) return;
     const host = node?.closest?.("button, a, [role='tab'], [role='button'], [role='option'], [role='menuitem'], summary");
-    if (!host || !host.querySelector("svg.icon > use")) return;
+    if (!host || !host.querySelector("svg.icon")) return;
     host.setAttribute("data-ico", "");
     after(host, "ico", 1000, () => host.removeAttribute("data-ico"));
   };
@@ -215,7 +206,7 @@ window.UI = (() => {
   document.addEventListener("focusin", event => {
     const target = event.target;
     if (target?.matches?.('input[type="search"], input[type="text"][role="searchbox"]')) {
-      const scope = target.closest(".omnibox, .jl3-search, .st3-search-field, .bank-search, label") || target.parentElement;
+      const scope = target.closest(".field.has-lead-icon, .omnibox, .jl3-search, .st3-search-field, .bank-search, #search-form, #saved-form, .toolbar-form, label") || target.parentElement;
       icoPulse(scope?.querySelector("svg.icon, .icon"), "search-ico");
       return;
     }
@@ -292,7 +283,11 @@ window.UI = (() => {
       marker._segGeometry = geometry;
     }
     if (marker.style.opacity !== "1") marker.style.opacity = "1";
-    segSizes?.observe(sel);
+    if (container._observedSel !== sel) {
+      if (container._observedSel) segSizes?.unobserve(container._observedSel);
+      container._observedSel = sel;
+      segSizes?.observe(sel);
+    }
     if (marker.classList.contains("seg-marker-init")) requestAnimationFrame(() => marker.classList.remove("seg-marker-init"));
   };
   //A counter can change text every frame without changing the selected control's geometry. Observe
@@ -313,7 +308,12 @@ window.UI = (() => {
     const container = control.closest?.(segGroups);
     if (container) requestAnimationFrame(() => segMarker(container));
   }, true);
-  const repositionSegs = () => { for (const c of segContainers) segMarker(c); };
+  const repositionSegs = () => {
+    for (const c of segContainers) {
+      if (!c.isConnected) { segContainers.delete(c); continue; }
+      segMarker(c);
+    }
+  };
   //While the window itself is being dragged, pills snap with it (body.resizing drops their transition
   //in motion.css) instead of trailing a quarter-second behind their tabs; one frame at a time, coalesced.
   let resizeFrame = 0, resizeTimer = 0;
@@ -323,43 +323,55 @@ window.UI = (() => {
     resizeTimer = setTimeout(() => document.body.classList.remove("resizing"), 140);
     if (resizeFrame) return;
     resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; repositionSegs(); });
-  });
+  }, {passive: true});
   window.I18n?.onChange?.(repositionSegs);
   //A segment or section that appears or is redrawn anywhere gets its pill placed without anyone asking: one
   //observer over the document, batched to a frame, so heavy renders only pay for a scan of the batch.
   //Selection attributes matter too: Settings moves aria-current without replacing its navigation links.
-  const hasElementMutation = record => record.type === "attributes" ||
-    [...(record.addedNodes || []), ...(record.removedNodes || [])].some(node => node.nodeType === 1);
+  const hasElementNode = list => {
+    if (!list) return false;
+    for (let i = 0; i < list.length; i++) if (list[i].nodeType === 1) return true;
+    return false;
+  };
+  const hasElementMutation = record => record.type === "attributes" || hasElementNode(record.addedNodes) || hasElementNode(record.removedNodes);
   const segScan = records => {
     const containers = new Set();
     const segGroupsList = new Set();
+    const attrTargets = new Set();
+    const treeTargets = new Set();
     for (const record of records) {
-      if (!hasElementMutation(record)) continue;
       const target = record.target;
       if (!target || target.nodeType !== 1) continue;
+      if (record.type === "attributes") attrTargets.add(target);
+      else treeTargets.add(target);
+    }
+    const sg = window.Segments?.GROUPS || "";
+    const addTarget = (target, deep) => {
       const container = target.closest?.(segGroups);
       if (container) containers.add(container);
       if (target.matches?.(segGroups)) containers.add(target);
-      target.querySelectorAll?.(segGroups).forEach(item => containers.add(item));
-      //Also scan for the segments.js pill groups (draft toggles, version tabs, etc.).
-      if (window.Segments) {
-        const sg = window.Segments.GROUPS;
+      if (deep) target.querySelectorAll?.(segGroups).forEach(item => containers.add(item));
+      if (sg) {
         const sContainer = target.closest?.(sg);
         if (sContainer) segGroupsList.add(sContainer);
         if (target.matches?.(sg)) segGroupsList.add(target);
-        target.querySelectorAll?.(sg).forEach(item => segGroupsList.add(item));
+        if (deep) target.querySelectorAll?.(sg).forEach(item => segGroupsList.add(item));
       }
-    }
+    };
+    for (const target of treeTargets) addTarget(target, true);
+    for (const target of attrTargets) if (!treeTargets.has(target)) addTarget(target, false);
     for (const container of containers) segMarker(container);
     if (window.Segments) for (const group of segGroupsList) window.Segments.watch(group);
   };
   let segQueued = false;
   let segPending = [];
   new MutationObserver(records => {
-    const relevant = records.filter(hasElementMutation);
-    if (!relevant.length) return;
-    segPending.push(...relevant);
-    if (segQueued) return;
+    let added = false;
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      if (hasElementMutation(r)) { segPending.push(r); added = true; }
+    }
+    if (!added || segQueued) return;
     segQueued = true;
     requestAnimationFrame(() => {
       segQueued = false;
@@ -386,15 +398,14 @@ window.UI = (() => {
     return Math.round(from + (value - from) * eased * lift);
   };
   const counted = new Map();
-  const countedKeys = []; //FIFO order of keys, to cap the map at 200 entries
   const countFrames = new WeakMap(); //active rAF id per node, so a new count cancels the old one
   const countTo = (node, value, ms = 500, key = null, suffix = "", overshoot = false) => {
     const from = key && counted.has(key) ? counted.get(key) : Number(node.dataset.value || 0);
     if (key) {
-      if (!counted.has(key)) countedKeys.push(key);
+      counted.delete(key);
       counted.set(key, value);
-      //Cap the map: drop the oldest keys beyond 200 so long sessions don't leak.
-      while (countedKeys.length > 200) { counted.delete(countedKeys.shift()); }
+      //Cap the map in insertion order: drop the oldest keys beyond 200 so long sessions don't leak.
+      while (counted.size > 200) { counted.delete(counted.keys().next().value); }
     }
     node.dataset.value = String(value);
     //Cancel any in-flight count on this node first, even when the new call returns early, so an old
@@ -516,7 +527,9 @@ window.UI = (() => {
       if (undoNote?.node === node) undoNote = null;
       if (!motion() || node.classList.contains("leaving")) return node.remove();
       node.classList.add("leaving"); //leaves faster than it came
-      node.addEventListener("animationend", () => node.remove(), {once: true});
+      node.addEventListener("animationend", event => {
+        if (event.target === node && (event.animationName === "undo-out" || event.animationName === "fade-out")) node.remove();
+      });
       setTimeout(() => node.remove(), 250);
     };
     const button = make("button", {type: "button", class: "quiet undo-button", text: label, onclick: async () => {
@@ -539,5 +552,5 @@ window.UI = (() => {
     return {dismiss};
   };
 
-  return {motion, fullMotion, announce, transition, make, skillLabel, icon, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, segMarker, countTo, stat, countValue, answerAt, milestone, moment, undoable};
+  return {motion, fullMotion, announce, transition, make, skillLabel, icon, hydrateIcons, wireDialogClose, ask, alert, confirmFirst, pico, play, leave, stagger, segMarker, countTo, stat, countValue, answerAt, milestone, moment, undoable};
 })();

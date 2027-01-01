@@ -31,6 +31,13 @@ urlencoding = "2"
 tempfile = "3"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# Public AppKit bindings for the nav-bar glass view (src/liquid_glass.rs). NSGlassEffectView is
+# resolved by class name at runtime, so an older macOS simply falls back to NSVisualEffectView.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAccessibility", "NSColor", "NSGraphics", "NSView", "NSVisualEffectView", "NSWindow", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSGeometry", "NSObject", "NSString"] }
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-window-state = "2"

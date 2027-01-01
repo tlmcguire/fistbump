@@ -1306,7 +1306,7 @@ window.JobParser = {
         if (!host.hidden) $("result-checked-text").textContent = `Checked ${window.SearchState.age(checkedAt)}.`;
       };
       const setChecked = at => { checkedAt = at; drawChecked(); };
-      setInterval(drawChecked, 60000);
+      setInterval(() => { if (!document.hidden) drawChecked(); }, 60000);
       $("result-refresh").addEventListener("click", () => {
         if (searchButton.disabled || !searchedQuery) return;
         runSearch(searchedQuery, {background: true});

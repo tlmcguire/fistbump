@@ -204,6 +204,7 @@ window.Settings = {
       const SWATCH = {
         classic: "#111851", bubblegum: "#b8146b", cyber: "#040b06", techno: "#090d1f", retro: "#1b48a1", vaporwave: "#1c0c36",
         dracula: "#21222c", matcha: "#18261e", "midnight-gold": "#0e0f14", "ocean-abyss": "#051829", arcade: "#120d31",
+        glass: "#8fb3ff",
         january: "#0c1f38", february: "#360d24", march: "#0a2b1e", april: "#261838", may: "#113026", june: "#083344",
         july: "#111c4e", august: "#3b1230", september: "#122b36", october: "#1c1030", november: "#38121f", december: "#0a291c",
       };
@@ -211,6 +212,7 @@ window.Settings = {
       const SWATCH_MARK = {
         classic: "#f4b53f", bubblegum: "#ffd3e6", cyber: "#39ff88", techno: "#5fd8ff", retro: "#b8f28a", vaporwave: "#ff8ae0",
         dracula: "#c4a1ff", matcha: "#bfe39a", "midnight-gold": "#e2bd5c", "ocean-abyss": "#63e6d3", arcade: "#ff84e2",
+        glass: "#f4b53f",
         january: "#a9d9ff", february: "#ffa8c6", march: "#93e6ab", april: "#ffbbd6", may: "#d0ec8f", june: "#84e6f2",
         july: "#ffa494", august: "#ffc283", september: "#ecc970", october: "#ffa95c", november: "#f4b53f", december: "#ff9b9b",
       };
@@ -1593,9 +1595,18 @@ window.Settings = {
           const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: fromB64(data.iv)}, key, fromB64(data.data))
             .catch(() => { throw new Error("That is not a backup, or the passphrase is wrong."); });
           data = JSON.parse(new TextDecoder().decode(plain));
+        } else if (data && data.schema === "fistbump-backup-v1") {
+          legacy = true;
         }
         if (!data || data.schema !== "fistbump-backup-v1") {
           throw new Error("That file is not a valid Fistbump backup.");
+        }
+        const msg = legacy
+          ? "Restore this older, unencrypted backup? It merges your resume and settings into what is saved now."
+          : "Restore this backup? It merges your resume and settings into what is saved now.";
+        if (!await window.UI.ask(msg, {confirm: "Restore", title: "Restore backup"})) {
+          storageStatus("");
+          return;
         }
         const fb = window.FistBumpAPI;
         if (data.master?.profile) {
@@ -2198,8 +2209,17 @@ window.Settings = {
       const rows = [["triage", "Question suggestions"], ["tailor", "Tailoring"], ["draft", "Drafts"]].map(([task, label]) => {
         const sel = document.createElement("select");
         sel.setAttribute("aria-label", `${label} model`);
-        sel.innerHTML = `<option value="">Use the model in use</option>` + writing.map(m =>
-          `<option value="${m.id}"${routing[task] === m.id ? " selected" : ""}>${m.name}</option>`).join("");
+        const baseOpt = document.createElement("option");
+        baseOpt.value = "";
+        baseOpt.textContent = "Use the model in use";
+        sel.append(baseOpt);
+        for (const m of writing) {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.name;
+          if (routing[task] === m.id) opt.selected = true;
+          sel.append(opt);
+        }
         sel.addEventListener("change", async () => {
           try { await api.settings.put({[`ai.model.${task}`]: sel.value}); aiStatus(`${label} now uses ${sel.value ? sel.selectedOptions[0].text : "the model in use"}.`); }
           catch (error) { aiStatus(error.message, true); }

@@ -198,13 +198,20 @@ function show(name) {
   document.querySelector(".pdf-preview.expanded")?.collapse?.();
   //Every swap supersedes any transition still waiting to run its update, so an older glide can
   //never land on top of a newer plain change.
-  const first = !current;
   //The view being glided to counts as arrived from now on: a same-name call while a glide is in
   //flight is the early return above, and a stale swap can never resurrect the view we left.
+  const boot = current === null;
   current = name;
   const gen = ++routeGen;
   const view = VIEWS[name];
   const container = document.getElementById(view.container);
+  //On a cold start no page is on screen yet, so the bar marks the destination at once while a first
+  //visit's scripts load: the pill is measured against the real items before any content arrives.
+  //There is nothing to glide from at boot, so the first page takes the plain swap.
+  if (boot) {
+    app.dataset.route = name;
+    markCurrent();
+  }
   const swap = (animated, gen = -1) => {
     if (animated && gen !== routeGen) return; //superseded: a newer navigation owns the screen now
     for (const [key, v] of Object.entries(VIEWS)) {
@@ -221,40 +228,53 @@ function show(name) {
       else window.UI.play(container, "view-enter", 280);
     }
   };
-  const ready = mounted.has(name) ? (mounted.get(name)?.(), Promise.resolve()) : mountWhenReady(name);
+  const cold = !mounted.has(name);
+  const ready = cold ? mountWhenReady(name) : (mounted.get(name)?.(), Promise.resolve());
   //The page glides: the old picture fades out while the new one settles in with the app's own
   //arrival ease, over a bar that holds still. A slide was tried and read as jarring; the settle
   //matches the in-place entrances, so a page change feels like the app coming to rest.
   //Reduced motion takes the plain swap, like everything else.
-  if (!first && !routeTransition && window.UI.motion() && !document.hidden && document.startViewTransition) {
-    //A navigation that arrives while one glide is still in flight takes the screen plainly: skipping
-    //the older transition would discard its update and log a console error, and waiting would drop
-    //the click. The generation makes the older update a no-op instead.
-    const rootEl = document.documentElement;
-    const nav = document.querySelector(".bottombar-nav");
-    rootEl.dataset.vt = "route";
-    //Capture the marker at its final position, then let its own view-transition group morph it.
-    //The live marker turns transparent in the same update, before the first transition frame, so
-    //it never paints beside the moving snapshot while its box still bounds the new capture.
-    nav?.classList.add("nav-still");
-    const t = document.startViewTransition(() => {
-      swap(true, gen);
-      nav?.classList.add("nav-capture-done");
-    });
-    routeTransition = t;
-    //A skipped transition rejects its ready promise; unhandled, it is a page error.
-    t.ready?.catch?.(() => {});
-    const finish = () => {
-      if (routeTransition !== t) return; //a newer transition took over; it owns the cleanup
-      routeTransition = null;
-      //A language or theme transition started meanwhile owns the attribute now.
-      if (rootEl.dataset.vt === "route") delete rootEl.dataset.vt;
-      nav?.classList.remove("nav-still", "nav-capture-done");
-    };
-    t.finished.then(finish, finish);
+  //Wait for a first visit to mount before starting the transition: otherwise the snapshot
+  //captures an empty pane and the content pops in after the glide finishes.
+  const run = () => {
+    if (gen !== routeGen) return;
+    if (!boot && !routeTransition && window.UI.motion() && !document.hidden && document.startViewTransition) {
+      //A navigation that arrives while one glide is still in flight takes the screen plainly: skipping
+      //the older transition would discard its update and log a console error, and waiting would drop
+      //the click. The generation makes the older update a no-op instead.
+      const rootEl = document.documentElement;
+      const nav = document.querySelector(".bottombar-nav");
+      rootEl.dataset.vt = "route";
+      //Capture the marker at its final position, then let its own view-transition group morph it.
+      //The live marker turns transparent in the same update, before the first transition frame, so
+      //it never paints beside the moving snapshot while its box still bounds the new capture.
+      nav?.classList.add("nav-still");
+      const t = document.startViewTransition(() => {
+        swap(true, gen);
+        nav?.classList.add("nav-capture-done");
+      });
+      routeTransition = t;
+      //A skipped transition rejects its ready promise; unhandled, it is a page error.
+      t.ready?.catch?.(() => {});
+      const finish = () => {
+        if (routeTransition !== t) return; //a newer transition took over; it owns the cleanup
+        routeTransition = null;
+        //A language or theme transition started meanwhile owns the attribute now.
+        if (rootEl.dataset.vt === "route") delete rootEl.dataset.vt;
+        nav?.classList.remove("nav-still", "nav-capture-done");
+      };
+      t.finished.then(finish, finish);
+    } else {
+      swap(false);
+    }
+  };
+  //Only a first visit that will glide waits for its scripts: otherwise the snapshot would capture
+  //an empty pane and the content would pop in after the glide. Plain swaps stay synchronous.
+  if (cold && !boot && !routeTransition && window.UI.motion() && !document.hidden && document.startViewTransition) {
+    ready.then(run, run);
     return ready;
   }
-  swap(false);
+  run();
   return ready;
 }
 
@@ -267,6 +287,8 @@ function markCurrent() {
   app.classList.toggle("settings-open", settingsOpen);
   //Find is the Search page; Paste and the other job places count as Jobs
   const finding = name === "jobs" && !settingsOpen && document.getElementById("tab-find").getAttribute("aria-selected") === "true";
+  //The Find page carries its own keywords and location fields, so the bar's search steps aside.
+  app.classList.toggle("search-page", finding);
   const marks = [["nav-home", name === "home"], ["nav-jobs", JOBS_AREA.has(name) && !settingsOpen && !finding], ["nav-search", finding], ["nav-search-compact", finding], ["nav-resume", name === "resume"], ["nav-calendar", name === "calendar"],
     ["nav-tracker", name === "tracker"], ["nav-intelligence", name === "intelligence"], ["nav-tailor", name === "tailor"], ["nav-list", name === "list"]];
   for (const [id, on] of marks) {
@@ -315,16 +337,25 @@ function navMarker() {
   const width = active.offsetWidth;
   const height = active.offsetHeight;
   const x = activeRect.left - navRect.left + nav.scrollLeft;
-  const geometry = `${x}:${width}:${height}`;
+  const y = activeRect.top - navRect.top;
+  const geometry = `${x}:${y}:${width}:${height}`;
   if (marker._navGeometry !== geometry) {
     marker.style.width = `${width}px`;
     marker.style.height = `${height}px`;
+    marker.style.top = `${y}px`;
     marker.style.transform = `translateX(${x}px)`;
     marker._navGeometry = geometry;
   }
 }
 //A late font or a resized window can move the items under the pill; the pill follows.
-window.addEventListener("resize", () => requestAnimationFrame(navMarker));
+let navResizeFrame = 0;
+window.addEventListener("resize", () => {
+  if (navResizeFrame) return;
+  navResizeFrame = requestAnimationFrame(() => {
+    navResizeFrame = 0;
+    navMarker();
+  });
+}, {passive: true});
 window.I18n?.onChange?.(() => requestAnimationFrame(navMarker));
 document.fonts?.ready?.then(() => navMarker());
 

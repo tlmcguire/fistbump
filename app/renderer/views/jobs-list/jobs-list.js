@@ -486,7 +486,9 @@
         try {
           const out = await api().batchQueue.create({job_ids: chosen.map(e => e.job.id), kind});
           const items = out?.items || [];
-          const failed = items.filter(i => JSON.parse(i.result || "{}").error).length;
+          const failed = items.filter(i => {
+            try { return Boolean(JSON.parse(i.result || "{}")?.error); } catch { return true; }
+          }).length;
           window.UI.alert(message(items.length - failed) + (failed ? ` ${failed} could not run.` : ""));
         } catch (error) {
           window.UI.alert(error.message);

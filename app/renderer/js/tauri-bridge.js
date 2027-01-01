@@ -90,6 +90,13 @@
       listen('backend:ready', () => cb());
     },
 
+    // Native macOS Liquid Glass for the navigation bar (src-tauri/src/liquid_glass.rs). Both calls
+    // resolve to null outside the desktop shell, so the renderer keeps its solid bar.
+    glass: {
+      status: () => invoke('glass_status').catch(() => null),
+      set: (config) => invoke('set_chrome_glass', { config }).catch(() => null),
+    },
+
     error: {
       details: () => call('error:details'),
       copyDetails: () => call('error:copyDetails'),
@@ -158,7 +165,6 @@
     resumes: {
       list: (track) => call('resumes:list', track),
       get: (id) => call('resumes:get', id),
-      diff: (id, otherId) => call('resumes:diff', id, otherId),
       create: (body) => call('resumes:create', body),
       update: (id, body) => call('resumes:update', id, body),
       delete: (id) => call('resumes:delete', id),
@@ -631,54 +637,5 @@
     }
   }
 
-  // Right-click menu for https: links (Open in Browser / Copy Link).
-  let ctxMenu = null;
-  const closeCtxMenu = () => {
-    if (ctxMenu) {
-      ctxMenu.remove();
-      ctxMenu = null;
-    }
-  };
-  document.addEventListener('click', closeCtxMenu);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCtxMenu(); });
-  window.addEventListener('blur', closeCtxMenu);
-
-  document.addEventListener('contextmenu', (event) => {
-    closeCtxMenu();
-    const link = event.target?.closest?.('a[href]');
-    const href = link?.href || '';
-    if (href.startsWith('https://')) {
-      event.preventDefault();
-      const menu = document.createElement('div');
-      menu.className = 'tauri-context-menu';
-      menu.setAttribute('role', 'menu');
-      const addItem = (label, action) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('role', 'menuitem');
-        btn.textContent = label;
-        btn.addEventListener('click', () => { closeCtxMenu(); action(); });
-        menu.appendChild(btn);
-      };
-      addItem('Open in Browser', () => call('app:open-releases', href));
-      addItem('Copy Link', () => navigator.clipboard?.writeText?.(href).catch(() => {}));
-      const cx = event.clientX, cy = event.clientY;
-      menu.style.left = `${cx}px`;
-      menu.style.top = `${cy}px`;
-      document.body.appendChild(menu);
-      requestAnimationFrame(() => {
-        if (!menu.isConnected) return;
-        const rect = menu.getBoundingClientRect();
-        menu.style.left = `${Math.min(cx, window.innerWidth - rect.width - 8)}px`;
-        menu.style.top = `${Math.min(cy, window.innerHeight - rect.height - 8)}px`;
-      });
-      ctxMenu = menu;
-      return;
-    }
-    const editable = event.target?.closest?.('input, textarea, [contenteditable="true"]');
-    const hasSelection = Boolean(window.getSelection?.()?.toString?.().trim());
-    if (!editable && !hasSelection) {
-      event.preventDefault();
-    }
-  });
+  // Context menus are owned by js/context-menu.js in the capture phase.
 })();

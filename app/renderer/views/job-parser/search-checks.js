@@ -116,10 +116,14 @@ window.SearchChecks = {
       }
     };
 
+    let loadGen = 0;
     const load = async () => {
+      const myGen = ++loadGen;
+      clearTimeout(poll);
+      poll = 0;
       try {
         const run = await request(() => api.schedule(entry.id));
-        if (!dialog.open || savePending) return;
+        if (myGen !== loadGen || !dialog.open || savePending) return;
         if (run.running_at || (!run.paused && Date.parse(run.next_run_at) <= Date.now())) {
           runNow.disabled = true;
           if (run.running_at) summary.textContent = this.summary(run);

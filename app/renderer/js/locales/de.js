@@ -401,7 +401,7 @@ window.I18n.add("de", {
   "Turns off screen transitions, entrances and spinning animations.": "Schaltet Übergänge, Einblendungen und drehende Animationen aus.",
   "Match system": "Wie System", "On": "An", "Off": "Aus", "Increase contrast": "Kontrast erhöhen",
   "Brighter secondary text and stronger outlines.": "Hellerer Nebentext und stärkere Umrisse.",
-  "Liquid glass surfaces": "Flüssigglas-Oberflächen", "Menus, dialogs and toasts float on translucent glass. Turn off for solid surfaces.": "Menüs, Dialoge und Hinweise schweben auf transluzentem Glas. Deaktivieren für einfarbige Oberflächen.",
+  "Native liquid glass": "Natives Flüssigglas", "On macOS, the Pure Glass theme uses the system's Liquid Glass material behind the window. Turn off for a solid backdrop.": "Unter macOS nutzt das Design Reines Glas das Liquid-Glass-Material des Systems hinter dem Fenster. Deaktivieren für einen einfarbigen Hintergrund.",
   "Underline links": "Links unterstreichen", "Shows every link with an underline, not only on hover.": "Unterstreicht jeden Link, nicht nur beim Darüberfahren.",
   "Results per page": "Ergebnisse pro Seite", "Sort results by": "Ergebnisse sortieren nach", "Best match": "Beste Übereinstimmung", "Newest": "Neueste",
   "Show company logos": "Firmenlogos anzeigen",

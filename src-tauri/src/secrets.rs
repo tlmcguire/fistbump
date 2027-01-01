@@ -7,6 +7,7 @@ use serde_json::json;
 use tokio::sync::Mutex;
 
 use crate::backend::BackendManager;
+use crate::secret_store::{SecretError, SecretSlot};
 
 const SERVICE_NAME: &str = "com.fistbump.desktop";
 const REMOTE_KEY_USER: &str = "ai-remote-key";
@@ -52,43 +53,41 @@ impl SecretsStore {
         }
     }
 
-    fn entry(&self) -> Result<keyring::Entry, keyring::Error> {
-        keyring::Entry::new(&self.service, &self.account)
+    fn entry(&self) -> SecretSlot {
+        SecretSlot::new(&self.service, &self.account)
     }
 
     fn get(&self, base_url: &str) -> Option<String> {
-        let credential = self.entry().ok()?.get_password().ok()?;
+        let credential = self.entry().get_password().ok()?;
         key_for_provider(&credential, base_url)
     }
 
     pub fn set(&self, base_url: &str, key: &str) -> bool {
-        let (Ok(entry), Some(origin)) = (self.entry(), provider_origin(base_url)) else {
+        let Some(origin) = provider_origin(base_url) else {
             return false;
         };
         let credential = RemoteCredential {
             origin,
             key: key.to_owned(),
         };
-        serde_json::to_string(&credential).is_ok_and(|value| entry.set_password(&value).is_ok())
+        serde_json::to_string(&credential).is_ok_and(|value| self.entry().set_password(&value).is_ok())
     }
 
     pub fn clear(&self) {
-        if let Ok(entry) = self.entry() {
-            let _ = entry.delete_credential();
-        }
+        let _ = self.entry().delete_credential();
     }
 
-    fn data_key_entry(&self) -> Result<keyring::Entry, keyring::Error> {
-        keyring::Entry::new(&self.service, DATA_KEY_USER)
+    fn data_key_entry(&self) -> SecretSlot {
+        SecretSlot::new(&self.service, DATA_KEY_USER)
     }
 
-    /// The base64 data key from the OS keychain, made and saved the first time. `None` when the keychain
-    /// is unavailable, in which case the backend falls back to a key file in the data folder.
+    /// The base64 data key from the secrets store, made and saved the first time. `None` when the
+    /// store is unavailable, in which case the backend falls back to a key file in the data folder.
     pub fn data_key(&self) -> Option<String> {
-        let entry = self.data_key_entry().ok()?;
+        let entry = self.data_key_entry();
         match entry.get_password() {
             Ok(existing) if !existing.is_empty() => Some(existing),
-            Err(keyring::Error::NoEntry) | Ok(_) => {
+            Err(SecretError::NoEntry) | Ok(_) => {
                 use base64::Engine as _;
                 use rand::RngCore as _;
                 let mut bytes = [0u8; 32];
@@ -101,7 +100,7 @@ impl SecretsStore {
         }
     }
 
-    fn entries(&self) -> [Result<keyring::Entry, keyring::Error>; 4] {
+    fn entries(&self) -> [SecretSlot; 4] {
         [
             self.entry(),
             self.data_key_entry(),
@@ -112,43 +111,39 @@ impl SecretsStore {
 
     pub fn check_reset_access(&self) -> Result<(), String> {
         for entry in self.entries() {
-            check_reset_credential(entry.and_then(|entry| entry.get_password()))?;
+            check_reset_credential(entry.get_password())?;
         }
         Ok(())
     }
 
     pub fn clear_for_reset(&self) -> Result<(), String> {
         for entry in self.entries() {
-            check_reset_credential(entry.and_then(|entry| entry.delete_credential()))?;
+            check_reset_credential(entry.delete_credential())?;
         }
         Ok(())
     }
 
-    fn source_entry(&self) -> Result<keyring::Entry, keyring::Error> {
-        keyring::Entry::new(&self.service, SOURCE_KEYS_USER)
+    fn source_entry(&self) -> SecretSlot {
+        SecretSlot::new(&self.service, SOURCE_KEYS_USER)
     }
 
-    /// Keeps the job-source keys (a JSON object of strings) in the OS keychain. False when the keychain is unavailable.
+    /// Keeps the job-source keys (a JSON object of strings) in the secrets store. False when unavailable.
     pub fn set_source_keys(&self, json: &str) -> bool {
-        self.source_entry()
-            .is_ok_and(|entry| entry.set_password(json).is_ok())
+        self.source_entry().set_password(json).is_ok()
     }
 
     pub fn get_source_keys(&self) -> Option<String> {
-        self.source_entry().ok()?.get_password().ok().filter(|v| !v.is_empty())
+        self.source_entry().get_password().ok().filter(|v| !v.is_empty())
     }
 
     pub fn clear_source_keys(&self) -> bool {
-        matches!(
-            self.source_entry().and_then(|entry| entry.delete_credential()),
-            Ok(()) | Err(keyring::Error::NoEntry)
-        )
+        matches!(self.source_entry().delete_credential(), Ok(()) | Err(SecretError::NoEntry))
     }
 }
 
-fn check_reset_credential<T>(result: Result<T, keyring::Error>) -> Result<(), String> {
+fn check_reset_credential<T>(result: Result<T, SecretError>) -> Result<(), String> {
     match result {
-        Ok(_) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(_) | Err(SecretError::NoEntry) => Ok(()),
         Err(err) => Err(format!(
             "Could not access saved credentials. Check that your system keychain is available and unlocked. {err}"
         )),

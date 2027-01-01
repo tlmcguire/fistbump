@@ -458,7 +458,7 @@ window.Intelligence = (() => {
       return card("Back up and restore", "Save everything Intel holds in one file, sealed with a passphrase only you know. Use it to move to a new computer or to recover after a reset.",
         el("div", {class: "int3-form"}, pass,
           el("button", {type: "button", class: "btn", id: "int3-backup-export", onclick: exportIt}, "Save a backup"),
-          el("button", {type: "button", class: "btn", id: "int3-backup-import", onclick: () => file.click()}, "Restore from a backup"), file),
+          el("button", {type: "button", class: "btn", id: "int3-backup-import", onclick: () => { if (need()) file.click(); }}, "Restore from a backup"), file),
         el("p", {class: "ink-2", text: "There is no way to recover a lost passphrase."}));
     }
 

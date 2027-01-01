@@ -478,7 +478,7 @@ window.I18n.add("pl", {
   "On": "Włączone",
   "Increase contrast": "Zwiększ kontrast",
   "Brighter secondary text and stronger outlines.": "Jaśniejszy tekst pomocniczy i mocniejsze obramowania.",
-  "Liquid glass surfaces": "Powierzchnie z płynnego szkła", "Menus, dialogs and toasts float on translucent glass. Turn off for solid surfaces.": "Menu, okna dialogowe i powiadomienia unoszą się na półprzezroczystym szkle. Wyłącz tę opcję, aby używać powierzchni pełnych.",
+  "Native liquid glass": "Natywne płynne szkło", "On macOS, the Pure Glass theme uses the system's Liquid Glass material behind the window. Turn off for a solid backdrop.": "W systemie macOS motyw Czyste szkło używa systemowego materiału Liquid Glass za oknem. Wyłącz, aby użyć jednolitego tła.",
   "Underline links": "Podkreślaj linki",
   "Shows every link with an underline, not only on hover.": "Podkreśla każdy link, nie tylko po najechaniu.",
   "Results per page": "Wyników na stronę",
