@@ -13,7 +13,7 @@ window.Sound = (() => {
     tick: [[880, 0, 0.06]],                                               //a small action went through
     saved: [[659.25, 0, 0.07], [783.99, 0.06, 0.1]],
     rejected: [[392, 0, 0.09]],                                           //lower and shorter than an accept
-    alert: [[659.25, 0, 0.12], [523.25, 0.1, 0.2]],                       //a notification's own sound (item 81), chosen per kind
+    alert: [[659.25, 0, 0.12], [523.25, 0.1, 0.2]],                       //a notification's own sound, chosen per kind
     toggle: [[740, 0, 0.05]],                                             //a switch was flipped
     undo: [[587.33, 0, 0.06], [440, 0.05, 0.08]],                         //a small step back down
     palette: [[987.77, 0, 0.05]],                                         //the command palette opened

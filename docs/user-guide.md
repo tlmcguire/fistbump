@@ -234,7 +234,7 @@ Copy the folder back into the same place to restore your resume, saved jobs, app
 
 ## Themes & accessibility
 
-In **Settings**, under **Appearance & accessibility**, you can choose from 11 style themes, 12 monthly seasonal themes with custom offline SVG artwork, or **Auto (Current Month)** so the app automatically matches the current month. The rest mixes with any theme:
+In **Settings**, under **Appearance & accessibility**, you can choose from 12 style themes, 12 monthly seasonal themes with custom offline SVG artwork, or **Auto (Current Month)** so the app automatically matches the current month. The rest mixes with any theme:
 
 - **Day or night**: every theme comes in Night, Darker (the panels turn to dark paper with light ink, for dark rooms) and Day. **Match system** follows your computer's light and dark appearance as it changes.
 - **Theme schedule**: switch between a **day theme** and a **night theme** on its own. **Set times** picks when day and night start (night can start after midnight, and a "day" can run overnight if you work nights); **Match system** uses the day theme while your computer is light and the night theme while it is dark. **Also switch Day and Night** turns the page to Day in the day part and to Night (or Darker, if you chose it) in the night part; turn it off to change only the theme. The switch happens on its own at the time you set, with a slow fade (none under Reduce motion), and catches up as soon as you come back to the window after the computer slept. A line under the choice says which theme is on now and until when. Picking a theme by hand from the swatches turns the schedule off, and Settings says so; choose Set times or Match system to turn it on again.
@@ -312,7 +312,7 @@ To clip a listing from your browser, copy the bookmark address under **Settings 
 
 ## Plugins
 
-Open **Settings → Plugins** or choose **Manage plugins** from **⌘P** or **Ctrl+P**. Fistbump includes Quick navigation, Remote search presets, and Security search presets. Installed plugins add commands to the palette. Search presets fill out Find for your review.
+Open **Settings → Plugins** or choose **Manage plugins** from **⌘P** or **Ctrl+P**. Fistbump includes Quick navigation, Remote search presets, and Security search presets. Installed plugins add commands to the palette. Search presets fill out Find for your review. Plugins can also offer optional Home widgets, which you add from **Settings → Home layout**.
 
 Use **Check catalog for updates** to refresh the catalog. Use the installed plugin's controls to update, disable, or remove it. You can also import a local JSON manifest. A catalog PR approves the exact manifest for one version, and installed plugins keep their current version until you update them. To make your own, see [Building a plugin](plugin-sdk.md).
 

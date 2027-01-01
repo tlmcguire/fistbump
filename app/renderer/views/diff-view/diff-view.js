@@ -19,7 +19,7 @@
       const {el, fill, exportFile, savedNote} = window.ResumeBuilder;
       const {icon, pico, ask, confirmFirst, motion, play, stagger, countTo} = window.UI;
       const api = window.FistBumpAPI;
-      //Item 80: what a screen reader is told. Sentences go through I18n.t, once per event (never per token or tick).
+      // what a screen reader is told. Sentences go through I18n.t, once per event (never per token or tick).
       const T = (text, ...args) => window.I18n ? window.I18n.t(text, ...args) : text.replace(/\{(\d)\}/g, (_, n) => args[n] ?? "");
       const TR = text => window.I18n ? window.I18n.translate(text) : text;
       const speak = (text, assertive = false) => window.UI.announce(text, {assertive});
@@ -82,7 +82,7 @@
       let reqStats = null;    //{have, total, missing:Set} for required technical skills, for the fit meter
       let cards = [];         //the cards on screen, for the keyboard
       let current = 0;
-      //The shortcuts popover (item 28): ? opens it, ? or Esc closes it. The rows
+      //The shortcuts popover: ? opens it, ? or Esc closes it. The rows
       //live in review-keys.js so the help and the keys never drift apart.
       let helpOpen = false;
       let helpReturn = null; //where focus goes back to when the list closes
@@ -127,7 +127,7 @@
 
       const jobSelect = el("select", {id: "tailor-job-select"});
       const baseSelect = el("select", {id: "tailor-base"});
-      const generate = el("button", {type: "button", class: "primary btn btn-mark", title: "Write a new round of suggestions for the chosen job", onclick: () => { showDrafts = false; startRound(); }}, "Generate suggestions");
+      const generate = el("button", {type: "button", class: "primary btn btn-mark", title: "Write a new round of suggestions for the chosen job", onclick: () => { showDrafts = false; startRound(); }}, window.UI.icon("wand"), "Generate suggestions");
       const ownEdit = el("button", {type: "button", title: "Start from your resume and edit it yourself, with no suggestions", onclick: () => { showDrafts = false; startOwnEdit(); }}, "Edit it myself");
       const draftsBtn = el("button", {type: "button", title: "Write a cover letter or application Q&A answers for this job", onclick: () => { showDrafts = !showDrafts; drawBody(); }}, "Cover letter & Q&A");
       const engineChip = el("button", {type: "button", class: "engine-chip", onclick: () => window.App.openTab("tab-settings")});
@@ -622,7 +622,9 @@
       };
 
       let announcedWriting = null;
+      let watchGen = 0;
       const watch = id => {
+        const myGen = ++watchGen;
         stopPolling();
         let stallLevel = 0;
         const started = Date.now();
@@ -646,6 +648,7 @@
             }
           }
           const r = await attempt(() => api.revisions.get(id));
+          if (myGen !== watchGen) return;
           if (r && ["queued", "running"].includes(r.value.status)) return;
           stopPolling();
           speech?.flush();
@@ -861,7 +864,7 @@
         };
 
         const EMAIL_KINDS = ["thank_you", "follow_up", "withdrawal"];
-        //Streaming (item 30): while an AI draft is written, its text so far shows under the status line, marked as a preview.
+        //Streaming: while an AI draft is written, its text so far shows under the status line, marked as a preview.
         //The saved draft is the finished reply the request returns; this is removed when it arrives.
         const livePreview = (kind, statusEl) => {
           if (!statusEl?.parentNode) return () => {};
@@ -1272,7 +1275,7 @@
               iterateInput,
               el("button", {type: "button", onclick: () => runIterate(iterateInput.value)}, "Iterate")));
 
-          // Item 119: structured cover-letter blocks (greeting/pitch/evidence/close).
+          // structured cover-letter blocks (greeting/pitch/evidence/close).
           const blocksSection = group.kind === "cover_letter" ? (() => {
             const host = el("div", {class: "draft-blocks"});
             const redraw = async () => {
@@ -1317,7 +1320,7 @@
               host.replaceChildren(
                 el("h4", {text: "Cover-letter blocks"}),
                 ...blocks.map((b, i) => {
-                  const text = el("textarea", {rows: 2, "aria-label": "Text of this block"});
+                  const text = el("textarea", {rows: 2, "aria-label": "Text of this block", placeholder: "e.g. Why your skills match the role"});
                   text.value = b.text;
                   text.addEventListener("change", () => {
                     if (text.value.trim()) run(() => api.draftBlocks.update(b.id, {text: text.value}));
@@ -1480,7 +1483,7 @@
         if (!busy && (rev.status !== "done" || !rev.suggestions?.length)) play(stage, "enter", 220);
       };
 
-      //Item 96, the bullet bank (js/bullet-bank.js): the panel ranks saved bullets for this job, and Insert adds one as a
+      // the bullet bank (js/bullet-bank.js): the panel ranks saved bullets for this job, and Insert adds one as a
       //pending suggestion of this round, so it is reviewed like the rest. After an insert the round is read again.
       const bankPanel = rev => window.BulletBank?.panel({jobId, revision: rev, experiences: masterData?.experiences || [], onInserted: async () => {
         const r = await attempt(() => api.revisions.get(rev.id));
@@ -1503,7 +1506,7 @@
           el("div", {class: "skeletons", id: "tailor-skeletons", "aria-hidden": "true"}, [0, 1, 2].map(() => el("div", {class: "skeleton"}))));
       };
 
-      //Streaming (item 30): while a model writes, the part it is on shows as a draft that fills in. It is only a preview.
+      //Streaming: while a model writes, the part it is on shows as a draft that fills in. It is only a preview.
       //The text has not been checked yet, so it has no Accept, Reject or Edit; the suggestions appear, with their
       //controls, when the round finishes and the checked result replaces this. The rules engine never sends chunks, so
       //its wait stays the skeletons: nothing here pretends to stream what is instant.
@@ -1607,9 +1610,10 @@
           const ifAll = reqStats ? pct(gained([...kept, ...pending()]).length) : null;
           if (now === null) {
             fitN.textContent = "\u2014";
-            fitN.nextSibling?.remove();
+            if (fitN.nextElementSibling) fitN.nextElementSibling.hidden = true;
             fitNote.textContent = "Fit appears once your master resume is saved";
           } else {
+            if (fitN.nextElementSibling) fitN.nextElementSibling.hidden = false;
             if (shownFit !== null && shownFit !== now) countTo(fitN, now, 600);
             else {
               fitN.textContent = String(now);
@@ -1835,7 +1839,7 @@
           //Real DOM focus, so screen readers follow the review; the scroll brings
           //the card into view (preventScroll keeps focus from doing it first).
           cards[current]?.node.focus?.({preventScroll: true});
-          cards[current]?.node.scrollIntoView({block: "nearest", behavior: motion() ? "smooth" : "auto"});
+          cards[current]?.node.scrollIntoView({block: "nearest", behavior: window.UI?.fullMotion?.() ? "smooth" : "auto"});
         }
       };
 
@@ -2025,7 +2029,7 @@
           if (done) {
             window.dispatchEvent(new CustomEvent("fistbump:applications", {detail: {invalidateMatches: false}}));
             say("Tracked with this resume.");
-            trackButton.replaceWith(el("button", {type: "button", onclick: () => window.Tracker.open(done.value.id)}, "Open in tracker"));
+            trackButton.replaceWith(el("button", {type: "button", onclick: () => window.App.ensure("tracker").then(() => window.Tracker.open(done.value.id))}, "Open in tracker"));
           }
         });
 

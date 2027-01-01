@@ -27,23 +27,19 @@ test('tracker charts: axis labels visible, table toggle keyboard-operable', asyn
   await expect(window.locator('.tr3-chart-table').first()).not.toHaveAttribute('open', '');
 });
 
-test('layout editor: Tab order follows rows, Esc closes', async ({ window }) => {
+test('layout editor: cards are Tab-able while jiggling, Esc closes', async ({ window }) => {
   await seed(window);
   await window.evaluate(() => window.App.go('home'));
   await window.locator('.home3-week').waitFor();
-  await window.locator('#home-layout-edit').click();
-  await expect(window.getByRole('heading', { name: 'Edit Home layout' })).toBeFocused();
+  await window.locator('#home-jiggle-entry').evaluate(el => el.focus());
+  await window.keyboard.press('Enter');
+  await window.waitForFunction(() => document.querySelector('.home3-grid')?.classList.contains('jiggling'));
+  //the grid is a tab stop while it shakes: the first card, then its badges
+  await expect(window.locator('.home3-grid > [data-card="hero"]')).toBeFocused();
   await window.keyboard.press('Tab');
-  // First row's "up" is disabled (top card) and the hero cannot be hidden, so Tab lands on
-  // "down", then "pin", then the next row's "up", in DOM order.
-  const acts = [];
-  for (let i = 0; i < 3; i++) {
-    acts.push(await window.evaluate(() => document.activeElement?.dataset.act));
-    await window.keyboard.press('Tab');
-  }
-  expect(acts).toEqual(['down', 'pin', 'up']);
+  await expect(window.locator('[data-card="hero"] .home3-badge.pin')).toBeFocused();
   await window.keyboard.press('Escape');
-  await expect(window.locator('.home3-layout')).toHaveCount(0);
+  await window.waitForFunction(() => !document.querySelector('.home3-grid')?.classList.contains('jiggling'));
 });
 
 test('tracker prep dialog closes with Esc', async ({ window }) => {

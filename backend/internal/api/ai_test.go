@@ -276,5 +276,6 @@ func TestModelRoutesNotFound(t *testing.T) {
 	expect(t, call(t, s, "POST", "/v1/models/nope/download", ""), 404)
 	expect(t, call(t, s, "GET", "/v1/models/downloads/d99", ""), 404)
 	expect(t, call(t, s, "DELETE", "/v1/models/downloads/d99", ""), 404)
-	expect(t, call(t, s, "PUT", "/v1/models/token", `{"token":"hf_x"}`), 501)
+	// The token routes are built now (contract reconciliation): PUT stores the in-memory token.
+	expect(t, call(t, s, "PUT", "/v1/models/token", `{"token":"demo-token-abc123"}`), 204)
 }

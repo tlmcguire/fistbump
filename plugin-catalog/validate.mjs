@@ -30,10 +30,18 @@ for (const plugin of catalog.plugins) {
     throw new Error(`${plugin.id}: min_app_version is above max_app_version`);
   }
   const commands = new Set();
-  for (const command of plugin.commands) {
+  for (const command of Array.isArray(plugin.commands) ? plugin.commands : []) {
+    if (!command || typeof command !== "object") continue;
     if (commands.has(command.id)) throw new Error(`Duplicate command ID: ${plugin.id}/${command.id}`);
     commands.add(command.id);
   }
+  const widgets = new Set();
+  for (const widget of Array.isArray(plugin.widgets) ? plugin.widgets : []) {
+    if (!widget || typeof widget !== "object") continue;
+    if (widgets.has(widget.id)) throw new Error(`Duplicate widget ID: ${plugin.id}/${widget.id}`);
+    widgets.add(widget.id);
+  }
+  if (!commands.size && !widgets.size) throw new Error(`${plugin.id} needs a command or Home widget`);
   const old = byID.get(plugin.id);
   if (!old) continue;
   const changed = JSON.stringify(plugin) !== JSON.stringify(old);

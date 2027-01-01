@@ -1,4 +1,4 @@
-// Rebindable keyboard shortcuts (item 133). A combination is "mod+shift+k", where mod is Cmd or Ctrl. Only the
+// Rebindable keyboard shortcuts. A combination is "mod+shift+k", where mod is Cmd or Ctrl. Only the
 // person's changes are saved (Prefs "shortcuts"); an action without one keeps its default. Keys that belong to the
 // native menu or to text editing cannot be taken.
 window.Keymap = (() => {
@@ -8,13 +8,16 @@ window.Keymap = (() => {
     ["nav-tracker", "Tracker", "mod+4"], ["nav-tailor", "Tailor", "mod+5"], ["nav-calendar", "Calendar", "mod+6"],
     ["nav-intelligence", "Intel", "mod+7"],
   ].map(([id, label, combo]) => ({id, label, combo}));
-  const RESERVED = new Set([..."acvxzyqwrfnom0-=[],".split("").map(k => `mod+${k}`), "mod+shift+n", "mod+shift+z"]);
+  const RESERVED = new Set([..."acvxzyqwrfnom0-=[],/".split("").map(k => `mod+${k}`), "mod+shift+n", "mod+shift+z", "mod+shift+e"]);
 
   const saved = () => window.Prefs?.get?.("shortcuts") || {};
   const combo = id => saved()[id] || ACTIONS.find(a => a.id === id)?.combo || "";
-  //the combination an event stands for, or "" when it is not one (no Cmd/Ctrl, or Alt held)
+  //the combination an event stands for, or "" when it is not one (Cmd on macOS so Ctrl+A/E/K keep
+  //working in text fields; Cmd/Ctrl elsewhere, never Alt)
   const read = event => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return "";
+    const mac = window.api?.platform === "darwin";
+    const hasMod = mac ? (event.metaKey && !event.ctrlKey) : (event.metaKey || event.ctrlKey);
+    if (!hasMod || event.altKey) return "";
     const digit = /^Digit([0-9])$/.exec(event.code || "");
     const key = digit ? digit[1] : String(event.key || "").toLowerCase();
     if (key.length !== 1 || key === " ") return "";

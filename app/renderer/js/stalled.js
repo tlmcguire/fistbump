@@ -1,4 +1,4 @@
-// Stalled applications (item 105): Applied or Interviewing, unchanged for a number of days, with no step planned.
+// Stalled applications: Applied or Interviewing, unchanged for a number of days, with no step planned.
 // Pure functions; desktop.js sends the notification.
 window.Stalled = (() => {
   const DAY = 86400000;

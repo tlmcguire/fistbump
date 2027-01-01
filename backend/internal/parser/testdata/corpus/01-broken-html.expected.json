@@ -1,0 +1,20 @@
+{
+  "inferred": {
+    "company_name": "",
+    "position_title": "Senior Data Engineer",
+    "location": "",
+    "work_mode": "Hybrid"
+  },
+  "req_tech_skills": [
+    "kubernetes",
+    "postgresql",
+    "sql",
+    "terraform"
+  ],
+  "requirements": [
+    "\u003cbr/\u003e",
+    "5+ years with SQL \u0026amp; PostgreSQL\u003cbr/\u003e",
+    "Kubernetes, Terraform\u003cbr/\u003e",
+    "\u0026nbsp;\u0026copy; 2026 Acme"
+  ]
+}

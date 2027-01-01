@@ -65,7 +65,7 @@
       const eventFetching = new Set(); //application ids whose events are loading
       const statuses = new Set(); //empty means every stage
       let scope = "";
-      let view = window.Prefs?.get("trackerView") === "board" ? "board" : "table"; //item 75: Table or Board
+      let view = window.Prefs?.get("trackerView") === "board" ? "board" : "table"; // Table or Board
       let sortKey = null;         //null keeps due steps first, then the latest update
       let sortDir = 1;
       let tailoredNames = new Map(); //tailored resume id -> label
@@ -104,7 +104,7 @@
           load();
         },
       }, label));
-      //item 75: Table / Board, remembered in the preferences
+      // Table / Board, remembered in the preferences
       const VIEWS = [["table", "Table"], ["board", "Board"]];
       const viewButtons = VIEWS.map(([value, label]) => el("button", {
         type: "button", role: "radio", class: "tracker-view", "data-view": value, "aria-checked": String(value === view),
@@ -115,7 +115,7 @@
           draw();
         },
       }, label));
-      //item 118: rows under a heading per role family; the board keeps its stage columns
+      // rows under a heading per role family; the board keeps its stage columns
       let grouped = window.Prefs?.get("trackerGroup") === "role";
       const groupButton = el("button", {
         type: "button", class: "tr3-mini", "aria-pressed": String(grouped),
@@ -206,7 +206,7 @@
         say(`Exported ${rows.length} application${rows.length === 1 ? "" : "s"} to CSV.`);
       }}, "Export CSV");
 
-      // --- CSV import (item 36): every row is previewed with its state, then committed in one go ---
+      // --- CSV import: every row is previewed with its state, then committed in one go ---
       let importPanel = null; //null, or {fileName, csvText, preview, includeDuplicates, error}
       const importHost = el("div", {class: "tr3-import-host"});
       const importButton = el("button", {type: "button", class: "tr3-tool", title: "Bring applications in from a CSV or spreadsheet export", onclick: () => {
@@ -282,7 +282,7 @@
 
       const {money, breakdownSankey} = window.Sankey;
 
-      // --- Side-by-side offer comparison dialog (Item 13) ---
+      // --- Side-by-side offer comparison dialog ---
       const COMPARE_PILL = {
         pay: {well_above: "Well above market", above: "Above market", in_line: "At market", below: "Below market", well_below: "Well below market", unknown: "Not compared"},
         benefits: {strong: "Strong", decent: "Decent", basic: "Limited", unclear: "Unclear", unlisted: "Not listed"},
@@ -323,7 +323,7 @@
           recalcTimer = setTimeout(runCompare, 350);
         };
 
-        //item 65: deduction estimates the person enters; the last set is remembered so
+        // deduction estimates the person enters; the last set is remembered so
         //reopening the dialog does not start from zero. Everything stays on this machine.
         const ASSUMPTIONS_KEY = "fistbump.compare.deductions";
         const readAssumptions = () => {
@@ -362,7 +362,7 @@
           return el("span", {class: `cost-pill ${tone}`, text: label});
         };
 
-        //item 65: the salary-breakdown Sankey — one stacked diagram per offer at a shared
+        // the salary-breakdown Sankey — one stacked diagram per offer at a shared
         //scale so offers compare at a glance. Static inline SVG: no animation at all, so
         //reduced-motion is honored by construction. Every figure comes from the API's
         //breakdown, deterministic arithmetic on numbers the person entered or posted.
@@ -569,7 +569,7 @@
           let lastSaved = activeDraft?.content || "";
           let mode = "edit";
 
-          const editor = el("textarea", {class: "prep-editor", rows: 14, "aria-label": "Edit interview prep sheet"});
+          const editor = el("textarea", {class: "prep-editor", rows: 14, "aria-label": "Edit interview prep sheet", placeholder: "Questions to answer, salary range, people to follow up with."});
           editor.value = mdContent;
           const preview = el("div", {class: "prep-preview cost-card", hidden: true});
           const versionsBar = el("div", {class: "draft-versions", role: "group", "aria-label": "Saved prep versions"});
@@ -764,7 +764,7 @@
       };
 
       const compareButton = el("button", {type: "button", class: "tr3-tool", title: "Compare 2\u20133 tracked offers side by side", onclick: openCompareOffers}, "Compare offers");
-      const summary = el("p", {class: "jl3-sum", role: "status"});
+      const summary = el("p", {class: "jl3-sum", role: "status", hidden: true});
       const gapsLine = el("p", {class: "tr3-gaps", hidden: true});
       const statsCharts = el("section", {class: "tr3-charts", hidden: true, "aria-label": "Search analytics"});
       const whySection = el("div", {class: "tr3-why-wrap", hidden: true});
@@ -774,6 +774,17 @@
       const batchHost = el("section", {class: "paper tr3-batch", "aria-label": "Batch queue"});
       const nextInterviewHost = el("section", {class: "paper tr3-next-interview", "aria-label": "Next interview"});
       const templatesHost = el("section", {class: "paper tr3-templates", "aria-label": "Pipeline templates"});
+      //Built with their empty state already in place, so the async fills below replace like-for-like
+      //instead of growing from an empty shell and shoving everything beneath them down the page.
+      fill(nextInterviewHost,
+        el("div", {class: "paper-head"}, el("h2", {text: "Next interview"})),
+        el("p", {class: "ink-2", text: "No interviews scheduled yet."}));
+      fill(offersHost,
+        el("div", {class: "paper-head"}, el("h2", {text: "Offers"})),
+        el("p", {class: "ink-2", text: "No offers yet. Applications you move to Offered appear here with a decision deadline and a negotiation sheet."}));
+      fill(batchHost,
+        el("div", {class: "paper-head"}, el("h2", {text: "Batch queue"})),
+        el("p", {class: "ink-2", text: "Nothing queued. Select jobs in the Jobs list, then queue fit checks or tailoring."}));
       const table = el("div", {class: "tr3-table-wrap"});
       const sheet = el("section", {class: "paper tr3-sheet", "aria-label": "Applications"}, bulkBar, table,
         el("div", {class: "jl3-foot ruled-top"},
@@ -914,7 +925,7 @@
           sheetHost);
       };
       fillOffers();
-      // ---------- Pipeline templates (item 108) ----------
+      // ---------- Pipeline templates ----------
       // Canned stage sequences per job type. Applying one starts a new application
       // for a job at the template's first stage. No template = the default sequence.
       const fillTemplates = async () => {
@@ -1007,7 +1018,7 @@
         }
       };
 
-      //item 127: the portal link and closing date, edited in the row's expanded details
+      // the portal link and closing date, edited in the row's expanded details
       const portalFields = a => {
         const link = el("input", {type: "url", "aria-label": "Portal link", placeholder: "https://"});
         link.value = a.portal_url || "";
@@ -1102,7 +1113,7 @@
         return el("span", {class: "tr3-packet"}, input, choose, download);
       };
 
-      //item 95: what rejection.js needs from the tracker, built on demand because SORTS is declared further down
+      // what rejection.js needs from the tracker, built on demand because SORTS is declared further down
       const rejectionHooks = () => ({
         api, say, draw: () => draw(), colspan: Object.keys(SORTS).length + 4,
         changed: a => { eventCache.delete(a.id); notifyAppsChanged(); refreshStats(); },
@@ -1319,13 +1330,13 @@
             el("button", {type: "button", class: "tr3-due-item", onclick: () => {
               const tr = table.querySelector(`tr[data-id="${a.id}"], .tr3-card[data-id="${a.id}"]`);
               if (!tr) return;
-              tr.scrollIntoView({block: "center", behavior: window.UI.motion() ? "smooth" : "auto"});
+              tr.scrollIntoView({block: "center", behavior: window.UI.fullMotion() ? "smooth" : "auto"});
               play(tr, "flash", 1400);
             }}, el("span", {class: "tr3-due-what"}, el("b", {translate: "no", text: a.position_title || "Unknown position"}), el("span", {translate: "no", text: a.company_name || "Unknown company"})),
               el("span", {class: "tr3-due-flag", text: a.next_step_date < today ? "Overdue" : "Today"}))))));
       };
 
-      // --- item 37: response-rate analytics charts, inline SVG, no chart library ---
+      // --- Response-rate analytics charts, inline SVG, no chart library ---
       const SVG_NS = "http://www.w3.org/2000/svg";
       const svg = (tag, attrs = {}, ...children) => {
         const node = document.createElementNS(SVG_NS, tag);
@@ -1348,31 +1359,43 @@
       const weekLabel = b => b.week.slice(5); // "2026-12-21" -> "12-21"
       const axisText = (x, y, text) => svg("text", {x, y, class: "tr3-axis", "text-anchor": "middle"}, text);
 
+      //Week labels are about 27px wide at 10px, so short timelines get a wider step; longer ones
+      //label every other week (and the last) so dates never run into each other.
+      const weekGeometry = buckets => {
+        const count = buckets.length;
+        const step = count <= 4 ? 38 : 24;
+        const every = count <= 6 ? 1 : 2;
+        const labeled = i => i === count - 1 || i % every === 0;
+        return {step, labeled};
+      };
+
       //one bar per week; the tallest bar sets the scale, empty weeks still draw a baseline tick
       const weekBars = buckets => {
-        const step = 24, pad = 8, height = 82, base = height - 20;
+        const {step, labeled} = weekGeometry(buckets);
+        const pad = 8, height = 82, base = height - 20, bar = 14;
         const width = Math.max(120, buckets.length * step + pad * 2);
         const max = Math.max(1, ...buckets.map(b => b.applied));
         return svg("svg", {viewBox: `0 0 ${width} ${height}`, class: "tr3-chart", role: "img",
           "aria-label": `Applications per week for ${buckets.length} weeks`},
           buckets.map((b, i) => {
             const h = Math.round((b.applied / max) * (base - 14));
-            const x = pad + i * step;
+            const x = pad + (i + 0.5) * step - bar / 2;
             return svg("g", {},
               svg("rect", {
                 x, y: b.applied > 0 ? base - h : base - 2,
-                width: 14, height: b.applied > 0 ? h : 2, rx: 3, class: "tr3-bar",
+                width: bar, height: b.applied > 0 ? h : 2, rx: 3, class: "tr3-bar",
               }, svg("title", {text: `Week of ${b.week}: ${b.applied} applied, ${b.responded} responded`})),
-              axisText(x + 7, height - 6, weekLabel(b)));
+              labeled(i) ? axisText(x + bar / 2, height - 6, weekLabel(b)) : null);
           }));
       };
 
       //solid line is the weekly response rate, dashed line the rolling four-week average
       const rateLine = buckets => {
-        const step = 24, pad = 34, height = 82, top = 14, base = height - 20;
+        const {step, labeled} = weekGeometry(buckets);
+        const pad = 34, height = 82, top = 14, base = height - 20;
         const width = Math.max(140, buckets.length * step + pad + 10);
         const pts = buckets.map((b, i) => ({
-          x: pad + i * step + 7,
+          x: pad + (i + 0.5) * step,
           y: base - b.response_rate * (base - top),
         }));
         const path = key => buckets.map((b, i) => {
@@ -1387,7 +1410,7 @@
             svg("circle", {cx: pts[i].x, cy: pts[i].y, r: 3, class: "tr3-dot"},
               svg("title", {text: `Week of ${b.week}: ${b.responded} of ${b.applied} responded`
                 + (b.rolling_rate != null ? `, 4-week average ${pct(b.rolling_rate)}` : "")})),
-            axisText(pts[i].x, height - 6, weekLabel(b)))),
+            labeled(i) ? axisText(pts[i].x, height - 6, weekLabel(b)) : null)),
           axisText(17, top + 3, "100%"), axisText(17, base + 3, "0%"));
       };
 
@@ -1401,7 +1424,7 @@
           el("span", {class: "tr3-role-count", text: `${r.applications} · ${pct(r.response_rate)}`}))))
       };
 
-      //Item 67: response rate per resume version. A tailored copy is its own row so the two compare.
+      // response rate per resume version. A tailored copy is its own row so the two compare.
       const resumeName = r => r.tailored ? `${r.label} · tailored` : r.label;
       const resumeList = list => {
         const max = Math.max(1, ...list.map(r => r.applications));
@@ -1439,7 +1462,7 @@
             el("td", {text: String(r.responded)}),
             el("td", {text: pct(r.response_rate)}))))) : null);
 
-      //item 79: response rate by days from the posting to the application. Bars show the rate, the
+      // response rate by days from the posting to the application. Bars show the rate, the
       //label carries the counts; the insight needs 10+ applications and a clearly leading bucket.
       const SPEED_LABELS = {"0": "Same day", "1-3": "1 to 3 days", "4-7": "4 to 7 days", "8-14": "8 to 14 days", "15+": "15 or more days"};
       const SPEED_INSIGHTS = {
@@ -1481,7 +1504,7 @@
           el("td", {text: String(b.responded)}),
           el("td", {text: pct(b.response_rate)}))))) : null;
 
-      //item 84: where the jobs come from. Families are fixed words from the backend; a board's own
+      // where the jobs come from. Families are fixed words from the backend; a board's own
       //name never reaches the page. Brand names stay as they are; the generic ones translate.
       const SOURCE_NAMES = {
         greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", smartrecruiters: "SmartRecruiters",
@@ -1579,7 +1602,7 @@
         //each part is its own text, so each one matches its translation
         summary.replaceChildren(
           el("b", {text: rows.length === 1 ? "1 tracked" : `${rows.length} tracked`}),
-          " · ", el("span", {text: needs === 1 ? "1 needs you today" : `${needs} need you today`}),
+          " · ", el("span", {text: needs === 1 ? "1 thing needs you today" : `${needs} need you today`}),
           " · ", el("span", {text: `${countStage("Applied")} applied`}),
           " · ", el("span", {text: `${countStage("Interviewing")} interviewing`}),
           " · ", el("span", {text: countStage("Offered") === 1 ? "1 offer" : `${countStage("Offered")} offers`}));
@@ -1588,13 +1611,13 @@
         gapsLine.hidden = !rows.length; //keeps its room once there are rows, so the page does not move when it fills
         gapsLine.style.visibility = gaps.length ? "" : "hidden"; //no heading with nothing after it
         gapsLine.replaceChildren(el("span", {text: "Skills these jobs ask for that your resume lacks:"}), " ",
-          ...gaps.map(g => el("span", {class: "tag", translate: "no", text: `${g.skill} ${g.count}`})));
+          ...gaps.map(g => el("span", {class: "tag", translate: "no", text: `${window.UI?.skillLabel?.(g.skill) || g.skill} ${g.count}`})));
         drawCharts();
         whySection.replaceChildren(window.TrackerRejection?.block(statsData?.by_rejection_reason) || "");
         whySection.hidden = !whySection.childNodes.length || !rows.length;
       };
 
-      // --- item 75: the stage board. One column per stage; moving a card goes through the same
+      // --- The stage board. One column per stage; moving a card goes through the same
       // save() path as the table's stage select, so the activity log, notifications and the
       // server's validation are identical. Drag with the mouse, or focus a card and use the
       // "Move to…" menu or Shift + Left/Right. All text is set with textContent. ---

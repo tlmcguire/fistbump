@@ -1,4 +1,4 @@
-// Item 78: the offline degraded-mode banner, shared by Find, Home's matches and the saved-search check dialog.
+// the offline degraded-mode banner, shared by Find, Home's matches and the saved-search check dialog.
 //
 // "Offline" is decided without a probe of its own: the search response says `offline: true` when every source it
 // tried was unreachable (DNS, connection, timeout; never a rate limit), or the browser says navigator.onLine is false.

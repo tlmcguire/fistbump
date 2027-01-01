@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -64,6 +65,23 @@ type Downloads struct {
 	next   int
 	byID   map[string]*download
 	active *download
+	// token, when set, is sent as a bearer token so gated catalog models download. It lives in
+	// memory only and is never written to disk (PUT /v1/models/token).
+	token string
+}
+
+// SetToken stores the optional Hugging Face token for gated models. An empty string drops it.
+func (d *Downloads) SetToken(tok string) {
+	d.mu.Lock()
+	d.token = strings.TrimSpace(tok)
+	d.mu.Unlock()
+}
+
+// hfToken returns the stored token, if any.
+func (d *Downloads) hfToken() string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.token
 }
 
 // NewDownloads returns a manager that writes under dataDir/models.
@@ -224,6 +242,9 @@ func (d *Downloads) fetch(ctx context.Context, dl *download, m Model, part *os.F
 	}
 	if have > 0 {
 		req.Header.Set("Range", "bytes="+strconv.FormatInt(have, 10)+"-")
+	}
+	if tok := d.hfToken(); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	resp, err := d.Client.Do(req)
 	if err != nil {

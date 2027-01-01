@@ -1,6 +1,6 @@
 # Fistbump plugin catalog
 
-This repository supplies the reviewed catalog for Fistbump's Plugins settings. A plugin is a JSON manifest containing commands for supported app views or presets that fill the Find form.
+This repository supplies the reviewed catalog for Fistbump's Plugins settings. A plugin is a JSON manifest containing commands for supported app views or presets that fill the Find form, and optionally bounded Home widgets.
 
 Start with the [plugin guide](../docs/plugin-sdk.md) and the [working examples](../plugins-example/README.md). Check a manifest with `node plugin-catalog/check-manifest.mjs plugin.json`.
 
@@ -8,7 +8,7 @@ Start with the [plugin guide](../docs/plugin-sdk.md) and the [working examples](
 
 1. Add an entry to `catalog.json` with a unique lowercase ID, name, publisher, description, version, `homepage` (a GitHub repository link) and `min_app_version` (the oldest Fistbump release it works with). Optionally add `max_app_version`.
 2. Optionally add a preview image under `previews/` (PNG, JPEG, WebP or plain SVG, up to 128 KiB, about 16:9) and point `image` at it.
-3. Add one to twelve commands. Use `view` for a built-in destination or `preset` for search filters.
+3. Add one to twelve commands and/or up to twelve declarative Home widgets. Use `view` for a built-in destination, `preset` for search filters, or `links`, `note`, and `stats` for widgets.
 4. Open a pull request. Include what the commands do, how to try them, and a link to your project if you maintain one.
 5. Increase the version for every update. The app offers each reviewed version as an explicit update and preserves your enabled or disabled setting.
 
@@ -20,7 +20,7 @@ A merge approves that version's exact manifest. The catalog carries the manifest
 
 Require the Validate plugin catalog check and maintainer review on `main`. Merged releases become available when Fistbump refreshes the catalog. Installed plugins stay on their current version until the user selects Update.
 
-Catalog commands have access to the app's built-in intent types. Presets fill the Find form. Users submit searches themselves.
+Catalog commands have access to the app's built-in intent types. Presets fill the Find form. Widgets contain only bounded text, links to built-in views, or static statistics. Users enable widgets themselves and submit searches themselves.
 
 The entries published by Fistbump are bundled with the app so an offline installation still offers starter plugins.
 

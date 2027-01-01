@@ -104,6 +104,16 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("data key: %w", err)
 	}
+	// The documents the person writes are sealed with the same key. An old clear-text database is
+	// resealed once here; without a usable key the columns pass through in the clear rather than
+	// losing the data.
+	store.SetDocCipher(intelCipher)
+	if err := st.SealLegacy(context.Background()); err != nil {
+		return fmt.Errorf("sealing legacy documents: %w", err)
+	}
+	if keySource != "keychain" {
+		slog.Warn("the data key is read from a file next to the database, not the keychain; sealed documents are only as protected as that file")
+	}
 
 	// A round left queued or running by the last launch can never finish, so mark it failed.
 	if n, err := st.FailInterrupted(context.Background()); err != nil {

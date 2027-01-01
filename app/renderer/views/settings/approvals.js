@@ -15,7 +15,7 @@ window.AgentApprovals = {
       el("h2", {id: "approval-inbox-title", text: "Agent approvals"}), summary, list, status,
       el("div", {class: "ask-actions"}, refreshButton, closeInbox));
     document.body.append(inbox);
-    badgeButton.hidden = false;
+    badgeButton.classList.remove("is-empty");
 
     const approvalActions = {import: "Add to catalog", import_and_save: "Add to catalog and save", save: "Save job", share_listing: "Share with the community", share_board: "Share company board", watch_board: "Add company board to watchlist", delete_records: "Permanently delete records"};
 

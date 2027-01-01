@@ -127,7 +127,7 @@ func SeasonalityLine(o *Occupation) string {
 	if len(names) == 0 {
 		return ""
 	}
-	return o.Title + " roles typically hire in " + strings.Join(names, ", ") + " (" + o.Seasonality.Source + ", " + o.Seasonality.Vintage + ")."
+	return "Roles like " + o.Title + " typically hire in " + strings.Join(names, ", ") + " (" + o.Seasonality.Source + ", " + o.Seasonality.Vintage + ")."
 }
 
 // CompensationLine renders the metro median when the location matches a metro,

@@ -42,6 +42,9 @@
 :root.day {
   --shadow-a: 0.55;
   color-scheme: light;
+  --glass-tint: var(--bg);
+  --glass-alpha: 0.42;
+  --bar-specular: rgba(255, 255, 255, 0.55);
 
   /* the page */
   --bg: color-mix(in oklab, var(--mark) 9%, color-mix(in oklab, var(--night) 7%, #fbf8f1));
@@ -103,6 +106,7 @@
   --rule: color-mix(in srgb, var(--ink) 14%, transparent);
   --mark-text: color-mix(in oklab, var(--mark) 24%, var(--ink));
   --mark-ink: color-mix(in oklab, var(--mark) 26%, var(--ink));
+  --focus-color: var(--ink);
   --shadow-paper: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), 0 14px 30px -20px rgba(20, 24, 60, 0.35), 0 1px 3px rgba(20, 24, 60, 0.1);
   --shadow-control: 0 8px 18px -12px rgba(20, 24, 60, 0.35);
 }
@@ -115,8 +119,8 @@
 :root.day .v3 .circled > .ink-circle { color: var(--mark-deep); }
 :root.day .v3 .bubble { box-shadow: 0 14px 26px -18px var(--black-45); }
 /* The few night-only details: the select arrow drawn in light ink, scrollbars. */
-:root.day ::-webkit-scrollbar-thumb { background-color: rgb(var(--tint) / 0.18); }
-:root.day ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--tint) / 0.3); }
+:root.day:not(.platform-darwin) ::-webkit-scrollbar-thumb { background-color: rgb(var(--tint) / 0.18); }
+:root.day:not(.platform-darwin) ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--tint) / 0.3); }
 
 /* Increase contrast by day: black ink, solid rules, no tinted greys. */
 :root.day.high-contrast,
@@ -168,6 +172,8 @@
    gold buttons, plan tiles, the current note) keep their dark ink on gold, so they read the same in every mode. */
 :root.darker {
   --shadow-a: 1.25;
+  --glass-tint: var(--canvas-deep);
+  --glass-alpha: 0.64;
   --paper: color-mix(in oklab, var(--night) 42%, #1e2131);
   --paper-2: color-mix(in oklab, var(--night) 30%, #232738);
   --ink: var(--c-f3ecdd);
@@ -183,7 +189,7 @@
 }
 /* old components inside paper read their faint overlays as light again */
 :root.darker .v3 .paper-adapt,
-:root.darker dialog.ask { --tint: 255 255 255; --field: var(--paper-2); --field-ink: var(--ink); --field-placeholder: var(--ink-2); }
+:root.darker :is(dialog.ask, #lock-screen .lock-card, #lock-screen .lock-recovery) { --tint: 255 255 255; --field: var(--paper-2); --field-ink: var(--ink); --field-placeholder: var(--ink-2); }
 :root.darker[data-paper="white"] { --paper: color-mix(in oklab, var(--night) 40%, var(--c-2b2d33)); --paper-2: color-mix(in oklab, var(--night) 32%, var(--c-3a3d45)); }
 :root.darker[data-paper="tinted"] { --paper: color-mix(in oklab, var(--mark) 10%, color-mix(in oklab, var(--night) 42%, var(--c-1e2131))); --paper-2: color-mix(in oklab, var(--mark) 14%, color-mix(in oklab, var(--night) 38%, var(--c-2b2f42))); }
 :root.darker .omnibox-panel { background: color-mix(in oklab, var(--paper) 88%, var(--white)); }
@@ -191,15 +197,122 @@
 :root.darker .v3 .tr3-date input { color-scheme: dark; }
 
 /* gold surfaces keep the light pair */
-:root.darker :is(.btn-mark, .bubble, .tile-mark, .t3-note.current, .cal3-plan:not(.kind-other), .rs3-head button.primary, #search-form > button.primary, #search-form .badge, .st3-swatch .st3-chip) {
+:is(:root.darker, :root[data-theme="glass"]:not(.day)) :is(.btn-mark, .bubble, .tile-mark, .t3-note.current, .cal3-plan:not(.kind-other), .rs3-head button.primary, #search-form > button.primary, #search-form .badge, .st3-swatch .st3-chip) {
   --ink: #151a4a;
   --ink-2: #575c86;
   --paper: #fff8ea;
   --paper-2: #f6ecd6;
   --rule: rgba(21, 26, 74, 0.13);
 }
+:root[data-theme="glass"]:not(.day) .omnibox-panel { background: color-mix(in oklab, var(--paper) 90%, #10173a); }
+:root[data-theme="glass"]:not(.day) :is(.v3 .paper-adapt, dialog.ask, #lock-screen .lock-card, #lock-screen .lock-recovery) {
+  --tint: 255 255 255;
+  --field: var(--paper-2);
+  --field-ink: var(--ink);
+  --field-placeholder: var(--ink-2);
+}
 :root.darker .v3 ::selection { background: var(--mark); color: var(--c-151a4a); }
 /* the logo and Pico are drawn for night already; the stage pills on dark paper */
 :root.darker .v3 .tr3-stage-select { background-image: radial-gradient(circle at 12px 50%, var(--stage) 0 4px, transparent 4.5px),
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23cfc6b6' stroke-width='1.6'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E"); }
 :root.darker .v3 .tr3-stage-select[data-stage="Applied"] { --stage: var(--c-8cc2ff); }
+
+/* ==================== Pure Glass ====================
+   The window itself is glass: a full-window NSGlassEffectView sits behind the clear page
+   (js/native-glass.js) and every sheet is a thin frosted pane over it. Where the native material
+   is unavailable (Windows, Linux, older macOS, reduced transparency, glass off) the same tokens
+   paint a quiet glass-toned backdrop, so the theme still holds together. */
+
+:root[data-theme="glass"] {
+  --canvas: #0b1436;
+  --canvas-2: #142155;
+  --canvas-deep: #060b24;
+  --glass-tint: #0b1436;
+  --glass-alpha: 0.58;
+  --canvas-dot: rgba(255, 255, 255, 0.05);
+  --on-canvas: #eef2ff;
+  --on-canvas-2: rgba(238, 242, 255, 0.8);
+  --paper: rgba(30, 39, 80, 0.64);
+  --paper-2: rgba(44, 55, 102, 0.54);
+  --ink: #f3ecdd;
+  --ink-2: rgba(243, 236, 221, 0.86);
+  --rule: rgba(243, 236, 221, 0.18);
+  --mark: #f4b53f;
+  --mark-text: #ffd479;
+  --mark-ink: color-mix(in oklab, var(--mark) 72%, #ffffff);
+  --mark-deep: #ffd479;
+  --warn-ink: #f7cf6a;
+  --urgent-ink: #ffb4a0;
+  --success-ink: #93e6bd;
+  --focus-color: #ffd479;
+  --tint: 255 255 255;
+  --shadow-a: 1.1;
+  --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 36px -18px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --shadow-control: 0 10px 20px -10px rgba(0, 0, 0, 0.45);
+}
+:root.day[data-theme="glass"] {
+  color-scheme: light;
+  --canvas: #eaf0fa;
+  --canvas-2: #f6f9fe;
+  --canvas-deep: #dbe3f2;
+  --glass-tint: #eef2fb;
+  --glass-alpha: 0.30;
+  --canvas-dot: rgba(16, 23, 58, 0.06);
+  --on-canvas: #10173a;
+  --on-canvas-2: rgba(16, 23, 58, 0.74);
+  --paper: rgba(255, 255, 255, 0.68);
+  --paper-2: rgba(246, 248, 253, 0.54);
+  --ink: #10173a;
+  --ink-2: rgba(16, 23, 58, 0.78);
+  --rule: rgba(16, 23, 58, 0.14);
+  --mark: #f4b53f;
+  --mark-text: color-mix(in oklab, var(--mark) 24%, var(--ink));
+  --mark-ink: color-mix(in oklab, var(--mark) 26%, var(--ink));
+  --mark-deep: color-mix(in oklab, var(--mark) 22%, var(--ink));
+  --warn-ink: color-mix(in oklab, var(--mark) 22%, var(--ink));
+  --urgent-ink: #8c2a12;
+  --success-ink: #14523a;
+  --focus-color: var(--ink);
+  --tint: 16 23 58;
+  --shadow-a: 0.55;
+  --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 14px 30px -20px rgba(20, 24, 60, 0.35), 0 1px 3px rgba(20, 24, 60, 0.1);
+  --shadow-control: 0 8px 18px -12px rgba(20, 24, 60, 0.35);
+}
+
+/* With the native material behind the page, the canvas and chrome are clear: the glass is the
+   surface, and the translucent sheets above it are the only tint. */
+:root[data-theme="glass"].native-glass .main,
+:root[data-theme="glass"].native-glass .main > .v3,
+:root[data-theme="glass"].native-glass .app > .bottombar,
+:root[data-theme="glass"].native-glass .app > .titlebar,
+:root[data-theme="glass"].native-glass .app[data-route] .titlebar,
+:root[data-theme="glass"].native-glass .app[data-route="jobs"] #main > .toolbar {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* No native material: a deep glass-toned backdrop with the same two accent blooms, so the theme
+   still reads as one surface rather than a flat dark page. */
+:root[data-theme="glass"]:not(.native-glass) .main {
+  background-color: #0b1436;
+  background-image:
+    radial-gradient(1100px 560px at 12% -12%, rgba(118, 156, 255, 0.30), transparent 62%),
+    radial-gradient(900px 520px at 92% 0%, rgba(244, 181, 63, 0.16), transparent 58%),
+    linear-gradient(180deg, #131d4a, #0a1234);
+}
+:root.day[data-theme="glass"]:not(.native-glass) .main {
+  background-color: #eef2fb;
+  background-image:
+    radial-gradient(1100px 560px at 12% -12%, rgba(126, 164, 255, 0.35), transparent 62%),
+    radial-gradient(900px 520px at 92% 0%, rgba(244, 181, 63, 0.18), transparent 58%),
+    linear-gradient(180deg, #f6f8fd, #e9eef8);
+}
+/* The theme swatch shows the material itself: a glassy diagonal with a bright rim. */
+:root .v3 .st3-swatch[data-theme="glass"] .st3-chip {
+  background: linear-gradient(135deg, #eaf2ff 0%, #9db9ff 42%, #23336e 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+/* High contrast asks for opaque, not translucent: the bridge turns the native material off. */
+:root.high-contrast { --glass-alpha: 0; }

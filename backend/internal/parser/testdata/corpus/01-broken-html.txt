@@ -1,0 +1,8 @@
+Senior Data Engineer
+<html><body><div class="job">
+Acme Robotics — Berlin (Hybrid)</div>
+<p>We seek a <b>Senior Data Engineer</b> to build pipelines.</p>
+Requirements:<br/>
+- 5+ years with SQL &amp; PostgreSQL<br/>
+- Kubernetes, Terraform<br/>
+&nbsp;&copy; 2026 Acme

@@ -5,6 +5,8 @@
 //    blocks, and a plan that runs into one, or into another plan, says so before and after it is saved.
 //  - Any plan can be added to Apple Calendar or Outlook (an .ics file), Google Calendar or Outlook.com, and every
 //    plan can be exported at once.
+//  - In the week, pressing and dragging down a day column picks the exact start and end of a new plan;
+//    a plain click plans the hour it landed on.
 // Times are the computer's local time; the backend keeps them with their offset.
 window.CalendarView = (() => {
   const api = () => window.FistBumpAPI;
@@ -79,7 +81,8 @@ window.CalendarView = (() => {
   };
 
   // ---------- the plan form ----------
-  //prefill: {date, hour, minute, job_id, kind} for a new plan, or a saved plan to change
+  //prefill: {date, hour, minute, end, job_id, kind} for a new plan — end is a Date or a time string
+  //for when it should finish, e.g. the range picked by dragging on the week — or a saved plan to change
   async function openPlan(prefill = {}, {plans = [], onSaved} = {}) {
     const {el} = window.DomHelpers;
     document.querySelector("dialog.plan-dialog")?.remove();
@@ -90,7 +93,9 @@ window.CalendarView = (() => {
       else { d.setHours(d.getHours() + 1, 0, 0, 0); }
       return d;
     })();
-    const end = saved ? new Date(saved.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
+    const end = saved ? new Date(saved.ends_at)
+      : prefill.end ? new Date(prefill.end)
+      : new Date(start.getTime() + 60 * 60 * 1000);
     const originalDuration = end - start;
     let kind = saved?.kind || prefill.kind || "interview";
 
@@ -156,8 +161,13 @@ window.CalendarView = (() => {
       check();
     });
 
+    const opener = document.activeElement;
     const dialog = el("dialog", {class: "ask plan-dialog", "aria-labelledby": "plan-heading"});
-    const close = () => { dialog.close(); dialog.remove(); };
+    const close = () => {
+      dialog.close();
+      dialog.remove();
+      if (opener?.isConnected) opener.focus?.({preventScroll: true});
+    };
     const save = el("button", {type: "button", class: "primary"}, saved ? "Save changes" : "Add to your calendar");
     save.addEventListener("click", async () => {
       const s = enteredTime(date, at);
@@ -205,6 +215,12 @@ window.CalendarView = (() => {
     ].filter(Boolean));
     window.UI.wireDialogClose(dialog, close);
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    dialog.addEventListener("keydown", event => {
+      if (event.key === "Enter" && event.target.matches?.("input") && !event.isComposing && !save.disabled) {
+        event.preventDefault();
+        save.click();
+      }
+    });
     document.body.append(dialog);
     dialog.showModal();
     loadBusy().then(check);
@@ -220,6 +236,16 @@ window.CalendarView = (() => {
     let plans = [];
     let followUps = [];
     let loadSeq = 0;
+    //A press owns the grid until it lifts: a redraw mid-press would replace the very column the
+    //gesture lives on, so one that lands during a press waits for the release and then runs.
+    let pressActive = false;
+    let redrawPending = false;
+    let drawn = false; //first paint arrives in order; later redraws do not replay it
+    const releasePress = () => {
+      if (!pressActive) return;
+      pressActive = false;
+      if (redrawPending) { redrawPending = false; draw(); }
+    };
 
     const ink = name => {
       const ns = "http://www.w3.org/2000/svg";
@@ -289,7 +315,9 @@ window.CalendarView = (() => {
       const s = new Date(p.starts_at);
       const variant = String(extra.class || "");
       const hits = window.ICS.clashes(p, plans, busyIn(range().from, range().to));
-      return el("button", {type: "button", class: `cal3-plan kind-${p.kind}${hits.length ? " clash" : ""}`, ...extra,
+      const {class: extraClass, ...rest} = extra;
+      const cls = `cal3-plan kind-${p.kind}${hits.length ? " clash" : ""}${extraClass ? ` ${extraClass}` : ""}`;
+      return el("button", {type: "button", ...rest, class: cls,
         title: hits.length ? "Overlaps something else" : null,
         "aria-label": `${window.ICS.summaryOf(p)}, ${fmt(s, {weekday: "long"})} ${time(s)} to ${time(new Date(p.ends_at))}${hits.length ? ", overlaps something else" : ""}`,
         onclick: () => openPlan(p, {plans, onSaved: load})},
@@ -299,6 +327,79 @@ window.CalendarView = (() => {
     };
     const followChip = a => el("button", {type: "button", class: "cal3-follow", onclick: () => window.JobPage.open(a.job_id)},
       el("span", {translate: "no", text: `${a.status === "Interviewing" ? "Interview step" : "Follow up"}: ${a.company_name || a.position_title || "a job"}`}));
+
+    // ---------- picking a time range by dragging ----------
+    // Pressing and dragging down a day column selects a start and an end, snapping to quarter
+    // hours; letting go opens the plan form with both times filled in. A plain click still plans
+    // the hour it landed on, and the chips on top of the column keep their own clicks. The drag
+    // is for mouse and pen: touch keeps scrolling the week and tapping a slot.
+    const SNAP_MIN = 15;
+    let dragSuppressed = false; //a finished drag swallows the click the browser fires right after it
+    const snapMin = m => Math.round(m / SNAP_MIN) * SNAP_MIN;
+    const clampMin = m => Math.min(Math.max(m, 0), (HOURS[1] - HOURS[0]) * 60);
+    const atMin = (day, m) => { const d = new Date(day); d.setHours(HOURS[0] + Math.floor(m / 60), m % 60, 0, 0); return d; };
+
+    const attachDrag = (col, day, rowH) => {
+      let drag = null;
+      //the sheet can carry a scale transform, so the on-screen row height is measured from the
+      //column's rect — the same space clientY lives in — while the overlay is placed in layout px
+      const minutesAt = e => {
+        const rect = col.getBoundingClientRect();
+        return clampMin((e.clientY - rect.top) / (rect.height / (HOURS[1] - HOURS[0])) * 60);
+      };
+      const clear = () => { drag.overlay?.remove(); col.classList.remove("dragging"); drag = null; };
+      col.addEventListener("pointerdown", e => {
+        dragSuppressed = false;
+        if (e.button !== 0 || !e.isPrimary || (e.pointerType !== "mouse" && e.pointerType !== "pen")) return;
+        if (e.target.closest(".cal3-plan, .cal3-follow")) return; //chips keep their own clicks
+        //No capture yet: a press that never becomes a drag must leave the slot's click alone.
+        drag = {id: e.pointerId, anchor: snapMin(minutesAt(e)), a: 0, b: 0, moved: false, overlay: null};
+        pressActive = true; //a redraw arriving now waits for this press to lift
+      });
+      col.addEventListener("pointermove", e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const now = snapMin(minutesAt(e));
+        //still inside the quarter hour it pressed on: a click, not a drag — no selection yet
+        if (!drag.moved && now === drag.anchor) return;
+        const a = Math.min(drag.anchor, now);
+        const b = Math.max(drag.anchor, now);
+        if (!drag.moved) {
+          drag.moved = true;
+          try {
+            col.setPointerCapture(e.pointerId); //from here on the whole gesture stays with this column
+          } catch {
+            clear();
+            return;
+          }
+          col.classList.add("dragging");
+          const label = el("span", {class: "cal3-drag-time num", text: ""});
+          drag.overlay = el("div", {class: "cal3-drag", "aria-hidden": "true"}, label);
+          drag.label = label;
+          col.append(drag.overlay);
+        }
+        drag.a = a;
+        drag.b = b;
+        drag.overlay.style.setProperty("top", `${a / 60 * rowH}px`);
+        drag.overlay.style.setProperty("height", `${(b - a) / 60 * rowH}px`);
+        drag.label.textContent = `${time(atMin(day, a))} – ${time(atMin(day, b))}`;
+      });
+      col.addEventListener("pointerup", e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const {moved, a, b} = drag;
+        clear();
+        if (!moved) return; //a plain click: the slot's own handler opens the form for that hour
+        dragSuppressed = true;
+        setTimeout(() => { dragSuppressed = false; }, 0);
+        const start = atMin(day, a);
+        openPlan({date: isoDay(day), hour: start.getHours(), minute: start.getMinutes(), end: atMin(day, b)}, {plans, onSaved: load});
+      });
+      col.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) clear(); });
+      col.addEventListener("lostpointercapture", e => { if (drag && e.pointerId === drag.id) { clear(); releasePress(); } });
+      //the click a finished drag leaves behind must not also open the slot's hour
+      col.addEventListener("click", e => {
+        if (dragSuppressed) { e.stopPropagation(); e.preventDefault(); dragSuppressed = false; }
+      }, true);
+    };
 
     function drawWeek() {
       const {from} = range();
@@ -322,6 +423,7 @@ window.CalendarView = (() => {
           col.append(el("button", {type: "button", class: "cal3-slot", "aria-label": `Plan something ${fmt(d, {weekday: "long", month: "long", day: "numeric"})} at ${time(new Date(2000, 0, 1, h))}`,
             onclick: () => openPlan({date: isoDay(d), hour: h}, {plans, onSaved: load})}));
         }
+        attachDrag(col, d, rowH);
         const place = (s, e) => {
           const totalHeight = (HOURS[1] - HOURS[0]) * rowH;
           const position = time => ((time.getHours() - HOURS[0]) * 60 + time.getMinutes()) / 60 * rowH;
@@ -385,7 +487,10 @@ window.CalendarView = (() => {
       const header = el("div", {class: "cal3-week-header"}, head, allDay);
       const box = el("div", {class: "cal3-week cal3-scrollbox"}, header, body);
       fill(sheet, box);
-      box.style.scrollPaddingBlockStart = `${header.offsetHeight}px`;
+      requestAnimationFrame(() => {
+        if (!box.isConnected) return;
+        box.style.scrollPaddingBlockStart = `${header.offsetHeight}px`;
+      });
       //open at the first plan of the week, or at 8 am, so the morning is never scrolled past
       const first = Math.min(8, ...plans.filter(p => new Date(p.starts_at) >= from).map(p => new Date(p.starts_at).getHours()));
       box.scrollTop = Math.max(0, (first - HOURS[0]) * rowH - 8);
@@ -408,7 +513,7 @@ window.CalendarView = (() => {
             onclick: () => { anchor = d; window.Prefs.set("calendarView", "week"); }},
             sameDay(d, today) ? el("span", {class: "circled"}, String(d.getDate()), ink("circle")) : String(d.getDate())),
           el("div", {class: "cal3-mday-list"},
-            dayPlans.slice(0, 3).map(p => planChip(p, {class: `cal3-plan kind-${p.kind} mini${sameDay(new Date(p.starts_at), d) ? "" : " continues"}`})),
+            dayPlans.slice(0, 3).map(p => planChip(p, {class: `mini${sameDay(new Date(p.starts_at), d) ? "" : " continues"}`})),
             follows.slice(0, 2).map(followChip),
             dayPlans.length > 3 ? el("span", {class: "cal3-more", text: `${dayPlans.length - 3} more`}) : null,
             busyHours ? el("span", {class: "cal3-busy-note", text: busyHours === 1 ? "1 busy time" : `${busyHours} busy times`}) : null));
@@ -423,9 +528,7 @@ window.CalendarView = (() => {
         ? [el("span", {class: "cal3-sync-dot", "aria-hidden": "true"}), el("span", {text: n === 1 ? "Checking 1 calendar for clashes" : `Checking ${n} calendars for clashes`}),
           busyCache.failed ? el("span", {class: "cal3-sync-warn", text: " · one did not answer"}) : null, refresh]
         : el("button", {type: "button", class: "tr3-tool", title: "Show your own calendar's busy times here, so plans never overlap", onclick: () => {
-          window.App.go("jobs");
-          window.App.openTab("tab-settings");
-          setTimeout(() => document.getElementById("set-calendar")?.scrollIntoView({block: "start", behavior: "smooth"}), 120);
+          window.App.openSettings("calendar", "set-calendar");
         }}, "Check against your calendar"));
     }
 
@@ -444,7 +547,14 @@ window.CalendarView = (() => {
         clashing ? [" · ", el("span", {class: "cal3-sum-clash", text: clashing === 1 ? "1 plan overlaps something" : `${clashing} plans overlap something`})] : null,
       ].flat().filter(Boolean));
       drawSync();
+      if (pressActive) { redrawPending = true; return; } //the grid belongs to the press until it lifts
       mode() === "month" ? drawMonth() : drawWeek();
+      //First paint: the plan chips and day columns arrive in order, the way the other lists do.
+      if (!drawn) {
+        drawn = true;
+        const grid = container.querySelector(".cal3-week-body, .cal3-month-grid");
+        if (grid) window.UI?.stagger?.(grid, 30, 10);
+      }
     }
 
     async function load() {
@@ -462,6 +572,9 @@ window.CalendarView = (() => {
       if (pending) { const p = pending; pending = null; openPlan(p, {plans, onSaved: load}); }
     }
     window.addEventListener("fistbump:events", () => { if (!container.hidden) load(); });
+    //A release anywhere ends the press, even one that slid off the column without capture.
+    document.addEventListener("pointerup", releasePress);
+    document.addEventListener("pointercancel", releasePress);
     window.I18n?.onChange?.(() => load()); //weekdays, months and times follow the language
     window.addEventListener("fistbump:applications", () => { if (!container.hidden) load(); });
     load();

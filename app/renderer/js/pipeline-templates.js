@@ -1,4 +1,4 @@
-// Item 108: pipeline template stage sequences, shared by the tracker.
+// pipeline template stage sequences, shared by the tracker.
 window.PipelineTemplates = {
   stages: ["Saved", "Applied", "Interviewing", "Offered", "Rejected"],
   firstStage: (stages) => (Array.isArray(stages) && stages.length ? stages[0] : null),

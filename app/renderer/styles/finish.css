@@ -56,18 +56,15 @@
 /* ---------- Type ---------- */
 
 .view-title, .toolbar-title h1,
-.home-welcome h2, .home-section h3,
-.stage-empty h2, .tracker-empty h2, .state-message h2,
+.stage-empty h2, .state-message h2,
 .round-head h2, .tailor-aside h2, .resume-section > h2, .section-head h2,
-dialog.ask h2, .due-strip h2, .listing h2, #job-title {
+dialog.ask h2, .listing h2, #job-title {
   font-family: var(--display);
   font-optical-sizing: auto;
   letter-spacing: -0.012em;
 }
 .view-title, .toolbar-title h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-.home-welcome h2 { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
-.home-section h3 { font-size: 17px; font-weight: 650; }
-.stage-empty h2, .tracker-empty h2 { font-size: var(--fs-h3); font-weight: 650; }
+.stage-empty h2 { font-size: var(--fs-h3); font-weight: 650; }
 .resume-section > h2, .section-head h2, .round-head h2 { font-size: 17px; font-weight: 650; }
 .tailor-aside h2 { font-size: 19px; font-weight: 700; }
 .score-ring { font-family: var(--display); font-weight: 700; }
@@ -86,22 +83,9 @@ dialog.ask h2, .due-strip h2, .listing h2, #job-title {
 /* ---------- Page, sidebar, toolbar: solid ---------- */
 
 .toolbar {
-  position: relative;
-  z-index: 2;
   border-bottom-color: var(--black-30);
   box-shadow: 0 6px 14px -12px rgba(0, 0, 0, 0.90);
 }
-
-/* ---------- Sidebar ---------- */
-
-.nav-item { border-radius: var(--radius-tag); }
-.nav-item[aria-selected="true"], .nav-item[aria-current="page"],
-.nav-item[aria-selected="true"]:hover:not(:disabled) {
-  background: var(--select);
-  box-shadow: inset 0 1px 0 rgb(var(--tint) / 0.07);
-  color: var(--text);
-}
-.app:not([data-route="jobs"]) .nav-item[aria-selected="true"] { box-shadow: none; }
 
 /* ---------- Buttons ---------- */
 
@@ -121,8 +105,7 @@ input:not([type="checkbox"]):not(.switch):focus-visible, select:focus-visible, t
 
 /* ---------- Panels ---------- */
 
-.settings-card, .tailor-card, .cost-card, .likely-questions, .pdf-preview, .due-strip, .tracker-table-wrap, .writing, .decide-bar,
-.home-section .home-rows {
+.settings-card, .tailor-card, .cost-card, .likely-questions, .pdf-preview, .writing, .decide-bar {
   border: 1px solid var(--panel-line);
   border-radius: var(--radius-control);
   background: var(--panel);
@@ -131,51 +114,17 @@ input:not([type="checkbox"]):not(.switch):focus-visible, select:focus-visible, t
 .tailor-card:hover, .settings-card:hover { border-color: var(--line-strong); }
 .tailor-card { padding: 16px 18px; }
 .tailor-card.current { background: var(--panel-hover); box-shadow: var(--lit), var(--lift-2); }
-.decide-bar { bottom: 14px; margin: 4px 0 14px; padding: 12px 18px; border-radius: var(--radius-note); box-shadow: var(--lit), var(--lift-2); }
-.tracker-table-wrap { padding: 2px 6px 6px; }
-.tracker-table thead th { background: var(--panel); }
 .writing { padding: 16px 18px; }
-
-/* Rows on Home sit in one panel; each row lightens on hover */
-.home-section .home-rows { padding: 4px; }
-.home-section .home-row { width: 100%; margin-inline: 0; padding: 11px 14px; border-radius: var(--radius-segment); }
-.home-section .home-row:hover:not(:disabled) { background: var(--panel-hover); }
-.home-rows > li + li { border-top-color: rgb(var(--tint) / 0.06); }
-.home-row strong { font-size: 14px; }
-
-/* The welcome: the one hero, a solid raised panel. Pico stands in it with no frame or shadow. */
-.home-welcome {
-  padding: 30px 30px 26px;
-  border: 1px solid rgb(var(--tint) / 0.1);
-  border-radius: var(--radius-lg);
-  background: var(--c-153678);
-  box-shadow: var(--lit), var(--lift-2);
-}
-.home-welcome .home-row { margin-top: 20px; background: var(--c-0f2c66); }
-.home-welcome .home-row:hover:not(:disabled) { background: var(--c-0c275d); }
-.home-welcome-text > p { color: var(--f2f5fb-82); }
-.home-done { display: block; margin-bottom: 2px; color: var(--muted); }
 
 /* ---------- Jobs ---------- */
 
 .result-open strong { font-size: 14px; }
-
-/* ---------- Tailor ---------- */
-
-.reason { border: 1px solid rgb(var(--tint) / 0.07); }
 .score-ring::before { background: var(--bg); }
 
 /* ---------- Dialogs ---------- */
 
 dialog.ask { border-color: var(--line-strong); background: var(--raised); box-shadow: var(--lit), 0 24px 60px rgba(0, 0, 0, 0.55); }
-
-/* Pico is drawn on the page's own navy, so nothing lighter or darker sits behind it: the panels that hold Pico
-   take the page colour and keep only their edge. */
-.home-welcome { background: var(--bg); }
-.home-welcome .home-row { background: var(--panel); }
-.home-welcome .home-row:hover:not(:disabled) { background: var(--panel-hover); }
 .writing { background: var(--bg); }
-.tracker-table-wrap:has(.tracker-empty) { padding: 0; border-color: transparent; background: none; box-shadow: none; }
 
 /* Narrow windows: the search bar keeps Search, Filters and History on one line with the fields above them */
 @media (max-width: 1000px) {
@@ -186,11 +135,6 @@ dialog.ask { border-color: var(--line-strong); background: var(--raised); box-sh
   .tailor-toolbar .picker select { width: 100%; min-width: 0; max-width: none; }
 }
 
-/* Jobs that fit you: grey rows hold the space while the search runs, so the answer does not shove the page down. */
-.home-skeletons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 4px; list-style: none; }
-.home-skeletons .skeleton { height: 58px; border-radius: var(--radius-segment); }
-.home-matches { min-height: 120px; }
-
 /* With Increase contrast on, the filters panel ends in a clear edge, so it never blends into the results beneath it. */
 .high-contrast .filters {
   background: var(--black-22);
@@ -200,10 +144,6 @@ dialog.ask { border-color: var(--line-strong); background: var(--raised); box-sh
   position: relative;
   z-index: 1;
 }
-
-/* A button with a text label gets room on both sides, so its highlight does not hug the icon and the word. */
-.icon-button:has(.icon-button-label) { padding-inline: 12px; }
-.icon-button:has(.icon-button-label) .dot { margin-right: -4px; } /* keeps the update dot where it was */
 
 /* Keep filter groups intact as their controls wrap. */
 .filters {

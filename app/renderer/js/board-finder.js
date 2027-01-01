@@ -1,4 +1,4 @@
-// Item 88: "Find careers board". Given a company name or a careers page address, the backend works out which
+// "Find careers board". Given a company name or a careers page address, the backend works out which
 // applicant tracking system the company runs (POST /v1/connectors/discover) and shows what it found with the
 // evidence. Nothing is added until the person presses "Add this board", which puts it on the same watchlist
 // (connectors.custom_boards) the Settings field edits, so searches use it from then on.

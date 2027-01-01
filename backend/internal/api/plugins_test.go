@@ -68,6 +68,21 @@ func TestPluginManifestRejectsExecutableActions(t *testing.T) {
 	}
 }
 
+func TestPluginManifestWidgetValidation(t *testing.T) {
+	s := newTestServer(t, &fakeFetcher{})
+	widgetOnly := `{"manifest":{"id":"widget-only","name":"Widget only","description":"A Home widget","publisher":"Local","version":"1.0.0","widgets":[{"id":"note","label":"Note","type":"note","text":"Hello"}]}}`
+	rec := apiJSON(t, s, http.MethodPost, "/v1/plugins", json.RawMessage(widgetOnly))
+	var item store.InstalledPlugin
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &item) != nil || len(item.Manifest.Widgets) != 1 {
+		t.Fatalf("widget-only manifest was not installed: %d %s", rec.Code, rec.Body)
+	}
+	bad := `{"manifest":{"id":"bad-widget","name":"Bad widget","description":"No code","publisher":"Local","version":"1.0.0","widgets":[{"id":"note","label":"Note","type":"note","text":"Hello","build":"alert(1)"}]}}`
+	rec = apiJSON(t, s, http.MethodPost, "/v1/plugins", json.RawMessage(bad))
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "build") {
+		t.Fatalf("executable widget field accepted: %d %s", rec.Code, rec.Body)
+	}
+}
+
 func TestPluginCompatibilityAndPreviews(t *testing.T) {
 	s := newTestServer(t, &fakeFetcher{})
 	s.version = "0.8.0"

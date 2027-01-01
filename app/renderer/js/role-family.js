@@ -1,4 +1,4 @@
-// Role families (item 118): the same title buckets, in the same order, as rolePatterns in
+// Role families: the same title buckets, in the same order, as rolePatterns in
 // backend/internal/api/applications_timeline.go, so the tracker and the analytics agree.
 window.RoleFamily = (() => {
   const PATTERNS = [

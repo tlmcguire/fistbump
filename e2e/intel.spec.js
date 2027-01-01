@@ -130,3 +130,44 @@ test('the on-device model is told what the person likes, and a toggle turns it o
   await expect.poll(() => window.evaluate(async () => (await window.api.settings.get())['intelligence.tailor'])).toBe('off');
   await expect(window.locator('#int3-tailor')).not.toBeChecked();
 });
+
+test('a red skill gap is resolved from its chip on the overview', async ({ window }) => {
+  await seed(window);
+  // a second gap, to try the "I have this" path on
+  await window.evaluate(async () => {
+    await window.api.jobs.create({ source: 'pasted', company_name: 'Initech Two', position_title: 'BI Analyst',
+      raw_text: 'BI Analyst at Initech Two\nRequirements: Tableau, SQL\nWe are hiring a BI analyst.' });
+  });
+  await window.evaluate(() => window.App.go('intelligence'));
+
+  // "I am working on this" turns the python gap amber
+  const pythonRow = window.locator('.int3-bar-row.gap', { hasText: /python/i }).first();
+  await expect(pythonRow).toContainText('Gap');
+  await pythonRow.locator('button.int3-tag').click();
+  await expect(pythonRow.locator('.int3-tag-menu')).toBeVisible();
+  // the choices are menuitems inside the menu, per their ARIA roles
+  await pythonRow.getByRole('menuitem', { name: 'I am working on this' }).click();
+  await expect(window.locator('.int3-bar-row.learning', { hasText: /python/i }).first()).toContainText('Learning');
+
+  // Undo puts it back to a gap
+  const learningPython = window.locator('.int3-bar-row.learning', { hasText: /python/i }).first();
+  await learningPython.locator('button.int3-tag').click();
+  await learningPython.getByRole('menuitem', { name: 'Undo' }).click();
+  await expect(window.locator('.int3-bar-row.gap', { hasText: /python/i }).first()).toContainText('Gap');
+
+  // "I have this" turns the tableau gap green and puts it on the resume
+  const tableauRow = window.locator('.int3-bar-row.gap', { hasText: /tableau/i }).first();
+  await tableauRow.locator('button.int3-tag').click();
+  await tableauRow.getByRole('menuitem', { name: 'I have this' }).click();
+  await expect(window.locator('.int3-bar-row.have', { hasText: /tableau/i }).first()).toContainText('You have it');
+  const skills = await window.evaluate(async () => (await window.api.resume.get()).profile.skills);
+  expect(skills.map(s => s.toLowerCase())).toContain('tableau');
+
+  // Undo takes it back off the resume
+  const haveTableau = window.locator('.int3-bar-row.have', { hasText: /tableau/i }).first();
+  await haveTableau.locator('button.int3-tag').click();
+  await haveTableau.getByRole('menuitem', { name: 'Remove from resume' }).click();
+  await expect(window.locator('.int3-bar-row.gap', { hasText: /tableau/i }).first()).toContainText('Gap');
+  const skillsAfter = await window.evaluate(async () => (await window.api.resume.get()).profile.skills);
+  expect(skillsAfter.map(s => s.toLowerCase())).not.toContain('tableau');
+});

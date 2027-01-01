@@ -89,16 +89,7 @@
   const loadIdeas = async () => {
     try { ideas = window.Hints?.searchIdeas(await window.FistBumpAPI.resume.get()) || []; } catch { ideas = []; }
   };
-  const svg = id => {
-    const ns = "http://www.w3.org/2000/svg";
-    const s = document.createElementNS(ns, "svg");
-    s.setAttribute("class", "icon");
-    s.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS(ns, "use");
-    use.setAttribute("href", `#i-${id}`);
-    s.append(use);
-    return s;
-  };
+  const svg = id => window.UI.icon(id);
   const go = fn => () => { input.value = ""; close(); input.blur(); fn(); };
 
   function build(query) {
@@ -162,7 +153,7 @@
         opt.append(svg(row.icon), text);
         opt.addEventListener("pointerdown", event => event.preventDefault()); //keeps focus in the box
         opt.addEventListener("click", () => row.run());
-        opt.addEventListener("pointermove", () => mark(i));
+        opt.addEventListener("pointermove", () => mark(i, false));
         section.append(opt);
       }
       panel.append(section);
@@ -172,12 +163,16 @@
     input.setAttribute("aria-expanded", String(!panel.hidden));
   }
 
-  function mark(i) {
+  function mark(i, scroll = true) {
+    if (i === active && panel.querySelector(".omnibox-option[aria-selected]")) return;
     active = i;
-    panel.querySelectorAll(".omnibox-option").forEach((o, k) => o.setAttribute("aria-selected", String(k === i)));
+    panel.querySelectorAll(".omnibox-option").forEach((o, k) => {
+      const want = String(k === i);
+      if (o.getAttribute("aria-selected") !== want) o.setAttribute("aria-selected", want);
+    });
     if (i >= 0) {
       input.setAttribute("aria-activedescendant", `omnibox-option-${i}`);
-      panel.querySelector(`#omnibox-option-${i}`)?.scrollIntoView({block: "nearest"});
+      if (scroll) panel.querySelector(`#omnibox-option-${i}`)?.scrollIntoView({block: "nearest"});
     } else input.removeAttribute("aria-activedescendant");
   }
 
@@ -244,17 +239,39 @@
   //The full search page: Find with its filters, the keywords box ready to type in.
   function openFind() {
     window.App.openTab("tab-find");
-    setTimeout(() => $("search-keywords")?.focus(), 0);
+    const focus = () => {
+      const keywords = $("search-keywords");
+      if (!keywords || keywords.getClientRects().length === 0) return false;
+      keywords.focus();
+      keywords.select();
+      return true;
+    };
+    if (focus()) return;
+    //A first visit to Jobs loads its scripts and picks the Find tab before the field is on screen;
+    //keep trying briefly so the shortcut and the narrow-window search button still land in it.
+    const started = performance.now();
+    const retry = () => {
+      if (focus()) return;
+      if (performance.now() - started < 4000) requestAnimationFrame(retry);
+    };
+    requestAnimationFrame(retry);
   }
   $("nav-search").addEventListener("click", openFind);
+
+  const focusSearch = (select = true) => {
+    //On the Search page the bar's omnibox is hidden: the page's keywords field is the search.
+    const keywords = document.querySelector(".app.search-page") ? $("search-keywords") : null;
+    const target = keywords || input;
+    target.focus();
+    if (select) target.select();
+  };
 
   document.addEventListener("keydown", event => {
     if (window.Keymap.matches(event, "search")) {
       event.preventDefault();
-      input.focus();
-      input.select();
+      focusSearch();
     }
   });
 
-  window.Omnibox = {route, looksLikeLink, looksLikePosting, openFind, focus: () => input.focus()};
+  window.Omnibox = {route, looksLikeLink, looksLikePosting, openFind, focus: () => focusSearch()};
 })();

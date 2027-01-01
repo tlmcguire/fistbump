@@ -127,3 +127,53 @@ test('the pref keeps only a valid layout', () => {
   Prefs = load({homeLayout: 'nonsense'});
   assert.deepEqual(clone(Prefs.get('homeLayout')), {order: [], hidden: [], pinned: []});
 });
+
+test('suggested layouts arrange only the cards present, with the greeting leading', () => {
+  const HL = loadLayout();
+  const daily = HL.presetLayout('daily', DEFAULT);
+  assert.equal(daily.order[0], 'hero');
+  assert.equal(daily.order.length, DEFAULT.length);
+  assert.deepEqual([...daily.order].sort(), [...DEFAULT].sort()); //every card exactly once
+  assert.deepEqual(daily.pinned, []);
+  //a card the suggestion names but this version lacks is dropped, and one it does not name keeps its place
+  const partial = HL.presetLayout('focus', ['hero', 'week', 'scene']);
+  assert.deepEqual(clone(partial.order), ['hero', 'week', 'scene']);
+  assert.deepEqual(partial.hidden, []); //focus hides activity, which is not among them
+  //the default suggestion is the default layout itself, and an unknown one does not crash
+  assert.deepEqual(clone(HL.presetLayout('default', DEFAULT)), HL.resolve(null, DEFAULT));
+  assert.deepEqual(clone(HL.presetLayout('nope', DEFAULT)), HL.resolve(null, DEFAULT));
+});
+
+test('card scales are bounded, persisted, and invalid values do not reset them', () => {
+  const HL = loadLayout();
+  let layout = HL.resolve({}, DEFAULT);
+  assert.equal(HL.scaleOf(layout, 'week'), 1);
+  layout = HL.setScale(layout, 'week', 1.25);
+  assert.equal(HL.scaleOf(layout, 'week'), 1.25);
+  assert.equal(HL.setScale(layout, 'week', 'not-a-scale'), layout);
+  assert.equal(HL.setScale(layout, 'week', 2), layout);
+  layout = HL.scaleBy(layout, 'week', -1);
+  assert.equal(HL.scaleOf(layout, 'week'), 1.125);
+  assert.deepEqual(clone(HL.toPref(layout, DEFAULT).scales), {week: 1.125});
+  const resolved = HL.resolve({order: DEFAULT, scales: {week: 1.25, ghost: 0.75, pipe: 'bad'}}, DEFAULT);
+  assert.deepEqual(clone(resolved.scales), {week: 1.25});
+  assert.equal(HL.scaleOf(resolved, 'pipe'), 1);
+  layout = HL.setScale(layout, 'week', 1);
+  assert.deepEqual(clone(HL.toPref(layout, DEFAULT)), {order: [], hidden: [], pinned: []});
+});
+
+test('the preference cleaner keeps valid scales and optional widget ids', () => {
+  const store = { 'fistbump.prefs': JSON.stringify({
+    homeLayout: {order: ['week'], hidden: [], pinned: [], scales: {week: 1.25, pipe: 2, ghost: 'bad'}},
+    homeWidgets: ['notes', 'notes', 4, 'quick-actions'],
+  }) };
+  const sandbox = {
+    window: {matchMedia: () => ({matches: false, addEventListener() {}})},
+    localStorage: {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }},
+    document: {documentElement: {classList: {toggle() {}}, dataset: {}}, addEventListener() {}, querySelector: () => null},
+    navigator: {platform: 'MacIntel', userAgent: 'Mac'}, CSS: {}, Date, JSON, Object, Array, Set,
+  };
+  vm.runInNewContext(read('js/prefs.js'), sandbox);
+  assert.deepEqual(clone(sandbox.window.Prefs.get('homeLayout')), {order: ['week'], hidden: [], pinned: [], scales: {week: 1.25}});
+  assert.deepEqual(clone(sandbox.window.Prefs.get('homeWidgets')), ['notes', 'quick-actions']);
+});

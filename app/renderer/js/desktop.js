@@ -39,7 +39,7 @@
     return items;
   }
 
-  // ---------- routing (item 81) ----------
+  // ---------- routing ----------
   //Every notification travels through the router: right away, held for the daily digest, or dropped, as the
   //person's rules say. With no rules saved every kind is immediate, as before.
   const QUIET_KINDS = {"follow-up-due": "due", interview: "interview", "new-matches": "matches", "model-download": "download", "agent-approvals": "approvals"};
@@ -73,7 +73,7 @@
   };
   const saveNotified = v => { try { localStorage.setItem(NOTIFIED_KEY, JSON.stringify(v)); } catch {} };
 
-  // ---------- quiet hours and the digest (item 57) ----------
+  // ---------- quiet hours and the digest ----------
   //Every automatic notification goes through deliver(): inside quiet hours a non-urgent one is queued, and the
   //queue goes out as one digest when the window ends. The Settings test button bypasses this on purpose.
   const QUEUE_KEY = "fistbump.digest-queue";
@@ -163,7 +163,7 @@
     return syncing;
   }
 
-  // ---------- push notification kinds (item 15) ----------
+  // ---------- push notification kinds ----------
   //Two kinds ride on signals the app already has: the event bus says when a scheduled
   //search finished with new roles, and the Settings download poller says when a model
   //download completes. Each is off until its setting is on, and each fires at most once
@@ -193,7 +193,7 @@
     return true;
   }
 
-  //A finished scheduled-search run with new roles (item 14's bus). The run's own
+  //A finished scheduled-search run with new roles. The run's own
   //timestamp is the dedupe key, so the same run is only ever said once.
   window.addEventListener("fistbump:events", async event => {
     const detail = event.detail || {};
@@ -208,7 +208,7 @@
       key, "new-matches");
   });
 
-  //A weekly review was written (item 97). The event carries only the week label; one notice per week.
+  //A weekly review was written. The event carries only the week label; one notice per week.
   window.addEventListener("fistbump:events", async event => {
     const detail = event.detail || {};
     if (detail.name !== "weekly_digest") return;
@@ -311,6 +311,7 @@
       veil.append(document.createElement("div"));
       document.body.appendChild(veil);
     }
+    if (veil.dataset.dest === dest && veil.firstChild.textContent === text) return;
     if (veil.dataset.dest !== dest) live().textContent = window.I18n?.t(text) || text;
     veil.dataset.dest = dest;
     veil.firstChild.textContent = text;
@@ -320,7 +321,7 @@
   const hasFiles = event => [...(event.dataTransfer?.types || [])].includes("Files");
   document.addEventListener("dragenter", event => { if (hasFiles(event)) { depth++; showVeil(event); } });
   document.addEventListener("dragover", event => { if (hasFiles(event)) showVeil(event); });
-  document.addEventListener("dragleave", event => { if (hasFiles(event) && --depth <= 0) hideVeil(); });
+  document.addEventListener("dragleave", event => { if (hasFiles(event)) { depth = Math.max(0, depth - 1); if (depth === 0) hideVeil(); } });
   document.addEventListener("drop", hideVeil, true);
   document.addEventListener("keydown", event => { if (event.key === "Escape" && veil) hideVeil(); }, true);
   window.addEventListener("blur", hideVeil);
@@ -371,8 +372,8 @@
   };
   const findHere = () => {
     const view = document.querySelector(".app > .main:not([hidden])");
-    const box = view?.querySelector('input[type="search"]:not([hidden])');
-    if (box && box.offsetParent) { box.focus(); box.select(); } else window.Omnibox?.focus();
+    const box = [...(view?.querySelectorAll('input[type="search"]:not([hidden])') || [])].find(el => el.offsetParent);
+    if (box) { box.focus(); box.select(); } else window.Omnibox?.focus();
   };
   const MENU = {
     "check-updates": () => { window.App.openSettings("about", "check-updates"); document.getElementById("check-updates")?.click(); },

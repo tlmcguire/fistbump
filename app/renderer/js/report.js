@@ -120,6 +120,7 @@ window.Report = (() => {
         make("button", {type: "button", onclick: () => window.open(url, "_blank")}, "Open on GitHub"));
     };
 
+    const bodyWrap = make("div", {class: "report-body"});
     send.addEventListener("click", async () => {
       const b = body();
       if (b.title.length < 4) { status.textContent = "Give it a short title, a few words is enough."; title.focus(); return; }
@@ -130,7 +131,7 @@ window.Report = (() => {
       try {
         const res = await api().community.report(b);
         const added = res?.status === "added";
-        dialog.replaceChildren(
+        bodyWrap.replaceChildren(
           make("div", {class: "report-done"},
             window.UI?.pico?.("07-results-found.png", "mascot pico") || null,
             make("h2", {id: "report-title", text: added ? "Added to an open report" : "Thank you, it's filed"}),
@@ -143,11 +144,18 @@ window.Report = (() => {
         send.disabled = false;
         send.removeAttribute("aria-busy");
         status.textContent = err.message;
+        bodyWrap.querySelector(".report-fallback")?.remove();
         status.after(fallback());
       }
     });
+    dialog.addEventListener("keydown", event => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !send.disabled && dialog.contains(send)) {
+        event.preventDefault();
+        send.click();
+      }
+    });
 
-    dialog.append(
+    bodyWrap.append(
       make("h2", {id: "report-title", text: "Report an issue"}),
       make("p", {class: "report-lede", text: "Tell us what went wrong or what you'd like. No account needed."}),
       make("div", {class: "st3-seg report-kinds", role: "radiogroup", "aria-label": "Kind of report"}, kindButtons),
@@ -159,6 +167,7 @@ window.Report = (() => {
         make("p", {class: "report-note", text: "Only this. Not your name, email, resume or jobs. Email addresses and phone numbers are removed."}), sent),
       status,
       make("div", {class: "ask-actions"}, cancel, send));
+    dialog.append(bodyWrap);
     window.UI?.wireDialogClose?.(dialog, close);
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
     document.body.append(dialog);

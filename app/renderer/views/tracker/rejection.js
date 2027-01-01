@@ -1,4 +1,4 @@
-//item 95: why applications stop. The picker that offers (never forces) a reason when an application is
+// why applications stop. The picker that offers (never forces) a reason when an application is
 //moved to Rejected, the chip that reopens it later, and the "Why applications stop" analytics block.
 //The tracker calls into this file through a few hooks; everything here is plain DOM with textContent.
 (() => {
@@ -37,7 +37,7 @@
     const known = (stats.reasons || []).filter(r => r.reason !== "unknown" && r.reason !== "other");
     if (!known.length) return null;
     const [top] = known;
-    const next = (stats.reasons || []).filter(r => r !== top && r.reason !== "unknown")[0];
+    const next = (stats.reasons || []).filter(r => r !== top && r.reason !== "unknown" && r.reason !== "other")[0];
     if (top.share < LEAD_SHARE) return null;
     if (next && top.count - next.count < LEAD_MARGIN) return null;
     return top;

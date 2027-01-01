@@ -114,7 +114,7 @@ window.FistBumpAPI = {
       return this.request(() => window.api.connectors.search(query));
     },
 
-    // Item 45: relevance feedback on a search result. The vote is stored on this computer and
+    // relevance feedback on a search result. The vote is stored on this computer and
     // applied to the next run of a relevance search; it is never sent to a provider.
     async searchFeedback(vote) {
       if (!window.api?.search?.feedback) {
@@ -136,16 +136,16 @@ window.FistBumpAPI = {
     "importFile", "importData", "importText", "importApply", "audit", "health", "export", "previewPdf",
   ]);
 
-  //handles job management in phase 4
-  window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "disable"]);
+  // Job management: locks, resumes, and jobs
+  window.FistBumpAPI.lock = wrap("lock", ["status", "enable", "unlock", "lock", "change", "recover", "disable"]);
   window.FistBumpAPI.resumes = wrap("resumes", ["list", "get", "create","update", "delete", "diff"]);
-  //item 88: find which ATS a company uses; it only reads, the person confirms before anything is added
+  // find which ATS a company uses; it only reads, the person confirms before anything is added
   window.FistBumpAPI.discoverBoard = body => window.FistBumpAPI.request(() => window.api.connectors.discover(body));
-  //item 69: the log of requests that left this computer
+  // the log of requests that left this computer
   window.FistBumpAPI.outbound = wrap("outbound", ["list", "clear"]);
   window.FistBumpAPI.importJobs = postings => window.FistBumpAPI.request(() => window.api.connectors.import(postings));
-  window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeText",
-    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similarApplications", "compare", "moreLike"]);
+  window.FistBumpAPI.jobs = wrap("jobs", ["parse", "create", "list", "get", "update", "delete", "analyze", "analyzeBatch", "analyzeText",
+    "archive", "unarchive", "trash", "restore", "deletePreview", "batch", "similar", "similarApplications", "semanticRelated", "compare", "moreLike"]);
 
   window.FistBumpAPI.confirmJobDeletion = async ids => {
     const jobs = window.FistBumpAPI.jobs;
@@ -169,7 +169,7 @@ window.FistBumpAPI = {
   window.FistBumpAPI.cost = wrap("cost", ["analyze", "compare"]);
   window.FistBumpAPI.adjacent = wrap("adjacent", ["list", "mute"]);
   window.FistBumpAPI.market = wrap("market", ["pack", "occupation", "signals", "refresh"]);
-  window.FistBumpAPI.digest = wrap("digest", ["list", "get", "generate"]); //item 97: the weekly review
+  window.FistBumpAPI.digest = wrap("digest", ["list", "get", "generate"]); // the weekly review
   window.FistBumpAPI.savedSearches = wrap("savedSearches", ["list", "create", "markSeen", "delete"]);
   window.FistBumpAPI.answers = wrap("answers", ["list", "get", "create", "update", "delete", "match"]);
   window.FistBumpAPI.bullets = wrap("bullets", ["list", "create", "update", "delete", "suggest", "skills", "insert"]);
@@ -177,6 +177,10 @@ window.FistBumpAPI = {
   window.FistBumpAPI.sheets = wrap("sheets", ["import"]);
   window.FistBumpAPI.interviews = wrap("interviews", ["create", "list", "next"]);
   window.FistBumpAPI.optimizer = wrap("optimizer", ["suggest"]);
+  // instant search over the person's own saved jobs and applications (local FTS5).
+  // Deliberately its own name: FistBumpAPI.search is the semantic board search (the opt-in
+  // downloaded model), and a wrap namespace under that name broke Find and the Home prewarm.
+  window.FistBumpAPI.localSearch = (q, limit) => window.FistBumpAPI.request(() => window.api.search.local(q, limit));
   window.FistBumpAPI.demo = wrap("demo", ["seed", "clear"]);
   window.FistBumpAPI.batchQueue = wrap("batchQueue", ["create", "list", "decide"]);
   window.FistBumpAPI.backup = wrap("backup", ["sync"]);
@@ -199,9 +203,9 @@ window.FistBumpAPI = {
     }
   }
 
-  //phase 7: the application tracker
+  // The application tracker
   window.FistBumpAPI.applications = wrap("applications", ["list", "stats", "goal", "create", "get", "update", "delete",
-    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "exportKit", "events", "journey", "importCSV", "emailSuggestion", "emailStage"]);
+    "bulkStatus", "archive", "unarchive", "bulkArchive", "recordPacket", "submittedPacket", "exportKit", "prep", "events", "journey", "importCSV", "emailSuggestion", "emailStage"]);
   //moving an application to Applied or Offered is a milestone; a cue plays if sound cues are on
   for (const name of ["create", "update"]) {
     const plain = window.FistBumpAPI.applications[name];
@@ -215,7 +219,7 @@ window.FistBumpAPI = {
     };
   }
 
-  //phase 5
+  // Resume revisions and suggestion review
   window.FistBumpAPI.revisions = wrap("revisions", ["create", "queue", "list", "get", "cancel", "delete"]);
   window.FistBumpAPI.suggestions = wrap("suggestions", ["accept", "reject", "edit"]);
   //small actions get the quieter tick when "Sounds for small actions" is on
@@ -231,20 +235,20 @@ window.FistBumpAPI = {
   window.FistBumpAPI.tailored = wrap("tailored", ["create", "createBlank", "list", "library", "get", "update", "diff", "delete", "export", "exportPacket", "previewPdf"]);
   window.FistBumpAPI.sources = wrap("sources", ["status", "test", "setKeys"]);
   window.FistBumpAPI.ai = wrap("ai", ["status", "setMode", "setRemote", "clearRemote", "test"]);
-  //phase 8: the local model catalog
+  // The local model catalog
   window.FistBumpAPI.modelRouting = wrap("modelRouting", ["get"]);
   window.FistBumpAPI.models = wrap("models", ["list", "get", "download", "downloadStatus", "cancelDownload", "delete"]);
 
-  //phase 6: show an exported file in its folder
+  // Show an exported file in its folder
   window.FistBumpAPI.shell = wrap("shell", ["showItem"]);
 
   //the community relay: issue reports and shared job boards, only when the person asks (src-tauri/src/relay.rs)
   window.FistBumpAPI.settings = wrap("settings", ["get", "put"]);
-  //item 70: the database integrity check and guided repair (Settings > Data and privacy)
+  // the database integrity check and guided repair (Settings > Data and privacy)
   window.FistBumpAPI.integrity = wrap("integrity", ["status", "check", "repair"]);
   //the calendar: plans kept by the backend, and the person's own calendars for busy times (src-tauri/src/calendar.rs)
   window.FistBumpAPI.events = wrap("events", ["list", "create", "update", "delete", "previewIcs", "applyIcs"]);
-  //item 49: a note after each interview
+  // a note after each interview
   window.FistBumpAPI.reflections = wrap("reflections", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.journal = wrap("journal", ["list", "create", "update", "delete"]);
   window.FistBumpAPI.pipelineTemplates = wrap("pipelineTemplates", ["list", "create", "update", "delete", "apply"]);

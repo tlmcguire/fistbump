@@ -1,4 +1,4 @@
-// Item 98: keyboard navigation helpers shared by menus, lists and dialogs.
+// keyboard navigation helpers shared by menus, lists and dialogs.
 // step() is the wrap-around index math every arrow-key list uses; stack is the
 // Escape layering: the topmost open layer (palette, dialog, menu) closes first.
 window.Keyboard = {
@@ -27,6 +27,7 @@ window.Keyboard = {
         return layer;
       },
       pop: () => layers.pop(),
+      remove: (layer) => { const i = layers.indexOf(layer); if (i >= 0) layers.splice(i, 1); },
       top: () => layers[layers.length - 1] || null,
       size: () => layers.length,
       clear: () => { layers.length = 0; },

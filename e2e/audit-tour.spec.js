@@ -10,6 +10,13 @@ const CONTRAST_JS = () => {
       const m = color.match(/oklab\(([\d.]+)/); if (!m) return null;
       return Math.pow(parseFloat(m[1]), 3);
     }
+    //color-mix() resolves to color(srgb r g b / a), whose channels are 0..1 rather than 0..255.
+    const srgb = color.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/);
+    if (srgb) {
+      if (srgb[4] !== undefined && Number(srgb[4]) < 0.5) return null;
+      const v = srgb.slice(1, 4).map(Number).map(s => s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4));
+      return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
     const m = color.match(/\d+(?:\.\d+)?/g); if (!m) return null;
     const [r, g, b, a] = m.map(Number);
     if (a !== undefined && a < 0.5) return null;

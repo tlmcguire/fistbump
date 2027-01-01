@@ -1,0 +1,15 @@
+{
+  "inferred": {
+    "company_name": "Gamma Data",
+    "position_title": "Analytics Engineer",
+    "location": "",
+    "work_mode": ""
+  },
+  "req_tech_skills": [
+    "dbt",
+    "snowflake"
+  ],
+  "requirements": [
+    "dbt, Snowflake"
+  ]
+}

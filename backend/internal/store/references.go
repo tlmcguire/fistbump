@@ -25,6 +25,10 @@ func scanReference(row interface{ Scan(...any) error }) (models.Reference, error
 	if err != nil {
 		return models.Reference{}, mapErr(err)
 	}
+	// the notes are a document: opened with the sealing key
+	if r.Notes, err = openText(r.Notes); err != nil {
+		return models.Reference{}, err
+	}
 	r.ResumeVersions = []string{}
 	_ = json.Unmarshal([]byte(versionsJSON), &r.ResumeVersions)
 	if r.ResumeVersions == nil {
@@ -69,8 +73,12 @@ func (s *Store) GetReference(ctx context.Context, id int64) (models.Reference, e
 func (s *Store) CreateReference(ctx context.Context, applicationID int64, in ReferenceInput) (models.Reference, error) {
 	versions, _ := json.Marshal(in.ResumeVersions)
 	ts := now()
+	notes, err := sealText(strings.TrimSpace(in.Notes))
+	if err != nil {
+		return models.Reference{}, err
+	}
 	res, err := s.db.ExecContext(ctx, `INSERT INTO "references" (application_id, name, contact, resume_versions, notes, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`, applicationID, strings.TrimSpace(in.Name), strings.TrimSpace(in.Contact), string(versions), strings.TrimSpace(in.Notes), ts, ts)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, applicationID, strings.TrimSpace(in.Name), strings.TrimSpace(in.Contact), string(versions), notes, ts, ts)
 	if err != nil {
 		return models.Reference{}, mapErr(err)
 	}
@@ -80,8 +88,12 @@ func (s *Store) CreateReference(ctx context.Context, applicationID int64, in Ref
 
 func (s *Store) UpdateReference(ctx context.Context, id int64, in ReferenceInput) (models.Reference, error) {
 	versions, _ := json.Marshal(in.ResumeVersions)
+	notes, err := sealText(strings.TrimSpace(in.Notes))
+	if err != nil {
+		return models.Reference{}, err
+	}
 	res, err := s.db.ExecContext(ctx, `UPDATE "references" SET name = ?, contact = ?, resume_versions = ?, notes = ?, updated_at = ? WHERE id = ?`,
-		strings.TrimSpace(in.Name), strings.TrimSpace(in.Contact), string(versions), strings.TrimSpace(in.Notes), now(), id)
+		strings.TrimSpace(in.Name), strings.TrimSpace(in.Contact), string(versions), notes, now(), id)
 	if err != nil {
 		return models.Reference{}, mapErr(err)
 	}

@@ -1,6 +1,8 @@
 // Give the plain text from job boards and pasted listings a readable structure.
 window.PostingText = (() => {
-  const bullet = /^(?:[•·▪◦‣●○■□►▸✓✔]\s*|[-*+–—]\s+)(.+)$/;
+  // Copied listings often put the dash directly against the first word ("-SQL"). Accept that
+  // form as well as the usual spaced marker without treating inline hyphens as bullets.
+  const bullet = /^(?:[•·▪◦‣●○■□►▸✓✔]\s*|[-–—]\s*|[+*]\s+)(.+)$/;
   const numbered = /^(\d{1,2})[.)]\s+(.+)$/;
   const commonHeading = /^(?:(?:(?:minimum|basic|required|preferred|desired|essential|key|job|role) )?(?:requirements|qualifications|responsibilities|duties|skills)|(?:essential|desirable|eligibility) criteria|nice[- ]to[- ]haves?|who (?:we are|you are)|what (?:you(?:['’]ll| will)? (?:do|bring|need)|we offer)|about (?:us|the (?:company|role|team))|(?:the|your) role|benefits(?: and perks)?|compensation(?: and benefits)?|salary(?: range)?|how to apply)$/i;
 

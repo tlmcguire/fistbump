@@ -1,4 +1,4 @@
-// Item 85: the application journey. Draws GET /v1/applications/{id}/journey as an inline-SVG
+// the application journey. Draws GET /v1/applications/{id}/journey as an inline-SVG
 // horizontal timeline (a vertical stack of the list on narrow windows), with an always-available
 // list view and local text / Markdown / CSV export. Static by construction, so reduced motion holds;
 // theme tokens only; every figure comes from the person's own application and activity log.

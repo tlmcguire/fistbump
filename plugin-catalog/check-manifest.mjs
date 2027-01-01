@@ -56,9 +56,34 @@ const compareVersions = (a, b) => {
 export function checkManifest(manifest) {
   const errors = validate(manifest, pluginSchema);
   const ids = new Set();
-  for (const c of manifest.commands || []) {
+  for (const c of Array.isArray(manifest.commands) ? manifest.commands : []) {
+    if (!c || typeof c !== "object") continue; //the schema reports the malformed entry
     if (ids.has(c.id)) errors.push(`manifest.commands: duplicate command id "${c.id}"`);
     ids.add(c.id);
+  }
+  const widgetIds = new Set();
+  for (const [i, widget] of (Array.isArray(manifest.widgets) ? manifest.widgets : []).entries()) {
+    const at = `manifest.widgets[${i}]`;
+    if (!widget || typeof widget !== "object") continue; //the schema reports the malformed entry
+    if (widgetIds.has(widget.id)) errors.push(`${at}: duplicate widget id "${widget.id}"`);
+    widgetIds.add(widget.id);
+    if (widget.type === "note" && typeof widget.text !== "string") errors.push(`${at}.text is required for a note widget`);
+    if (widget.type === "note" && Array.isArray(widget.items) && widget.items.length) errors.push(`${at}.items is only for links and stats`);
+    if ((widget.type === "links" || widget.type === "stats") && widget.text) errors.push(`${at}.text is only for note widgets`);
+    if ((widget.type === "links" || widget.type === "stats") && (!Array.isArray(widget.items) || !widget.items.length)) {
+      errors.push(`${at}.items needs at least one item for a ${widget.type} widget`);
+    }
+    for (const [j, item] of (Array.isArray(widget.items) ? widget.items : []).entries()) {
+      if (!item || typeof item !== "object") continue; //the schema reports the malformed entry
+      if (widget.type === "links" && !item.view) errors.push(`${at}.items[${j}].view is required for a link`);
+      if (widget.type === "links" && item.value) errors.push(`${at}.items[${j}].value is only for stats`);
+      if (widget.type === "stats" && typeof item.value !== "string") errors.push(`${at}.items[${j}].value is required for a statistic`);
+      if (widget.type === "stats" && item.view) errors.push(`${at}.items[${j}].view is only for links`);
+    }
+  }
+  if ((!Array.isArray(manifest.commands) || !manifest.commands.length)
+    && (!Array.isArray(manifest.widgets) || !manifest.widgets.length)) {
+    errors.push("manifest: needs at least one command or Home widget");
   }
   const { min_app_version: min, max_app_version: max } = manifest;
   if (min && max && compareVersions(min, max) > 0) errors.push("manifest: min_app_version is above max_app_version");

@@ -147,6 +147,55 @@ func (s *Server) categoryList(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// categoryUpdate handles PUT /v1/connectors/greenhouse/categories/{category}: marks an industry the
+// person is open to. The backend does not apply it to searches; the UI pre-selects these industries
+// as the search's categories, which the person can change for one search.
+func (s *Server) categoryUpdate(w http.ResponseWriter, r *http.Request) error {
+	id := strings.TrimSpace(r.PathValue("category"))
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if body.Enabled == nil {
+		return validationError("enabled", "enabled is required")
+	}
+	name := ""
+	known := false
+	for _, c := range greenhouse.Categories() {
+		if c.ID == id {
+			name, known = c.Name, true
+			break
+		}
+	}
+	if !known {
+		return notFound("Category not found")
+	}
+	vals, err := s.store.GetSettings(r.Context())
+	if err != nil {
+		return storeError(err, "Settings")
+	}
+	list, _ := vals["connectors.greenhouse.categories"].([]string)
+	out := list[:0:0]
+	found := false
+	for _, v := range list {
+		if v == id {
+			found = true
+			continue
+		}
+		out = append(out, v)
+	}
+	if *body.Enabled && !found {
+		out = append(out, id)
+	}
+	if err := s.putSetting(r.Context(), "connectors.greenhouse.categories", out); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": id, "name": name, "enabled": *body.Enabled})
+	return nil
+}
+
 // searchProgress handles GET /v1/connectors/search/progress: how many boards the search the app started has read so far,
 // and how many postings fit. It answers from memory and never asks a board for anything.
 func (s *Server) searchProgress(w http.ResponseWriter, r *http.Request) error {

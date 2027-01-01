@@ -1,4 +1,4 @@
-// The tailor review keyboard loop (item 28). Pure decisions only: given a
+// The tailor review keyboard loop. Pure decisions only: given a
 // keydown and the review's state, decide what to do. diff-view wires the
 // answers to focus, card clicks and the help popover; the unit tests exercise
 // the guards here. Keys typed into an edit field are text, never actions, and

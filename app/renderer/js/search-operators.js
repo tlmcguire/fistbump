@@ -1,4 +1,4 @@
-// Search operators (item 131): AND, OR, NOT (in capitals), skill: and site:. They are moved into the filters that
+// Search operators: AND, OR, NOT (in capitals), skill: and site:. They are moved into the filters that
 // already do the work (the advanced title query, required skills, source or company), so the person sees how the
 // words were read and a saved search keeps the same meaning. Text without an operator, or that cannot be read,
 // is left exactly as typed.

@@ -1,0 +1,5 @@
+Platform Engineer
+Sumpla K.K. — Minato, Tokyo
+Remote within Japan
+Required skills:
+- Go, Kubernetes

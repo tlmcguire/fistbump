@@ -76,6 +76,11 @@ window.PdfPreview = {
       pages.hidden = false;
       frame.hidden = true;
       state.hidden = true;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (mine !== token) {
+        pdf.destroy?.();
+        return true;
+      }
       const containerWidth = Math.max(240, (pages.clientWidth || body.clientWidth || 480) - 24);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const frag = document.createDocumentFragment();

@@ -18,8 +18,22 @@ func (s *Server) settingsGet(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, values)
+	writeJSON(w, http.StatusOK, publicSettings(values))
 	return nil
+}
+
+// publicSettings drops the rows that hold a digest: the lock keeps its password and recovery-code
+// hashes in the settings table, and neither the renderer, nor a backup file, nor anything else on
+// the way out ever needs them. The app itself reads them straight from the store.
+func publicSettings(values map[string]any) map[string]any {
+	out := make(map[string]any, len(values))
+	for k, v := range values {
+		if secretSetting(k) {
+			continue
+		}
+		out[k] = v
+	}
+	return out
 }
 
 // settingsPut validates every value, writes them in one transaction and returns the full map.

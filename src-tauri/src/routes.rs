@@ -256,6 +256,10 @@ pub fn route_for_channel(
             (Some(c), Some(p)) => Ok((Method::POST, "/v1/lock/change".into(), Some(serde_json::json!({"current": c, "password": p})))),
             _ => Err(bad("Enter the current and the new password")),
         },
+        "lock:recover" => match (a0.and_then(|v| v.as_str()), a1.and_then(|v| v.as_str())) {
+            (Some(secret), Some(p)) => Ok((Method::POST, "/v1/lock/recover".into(), Some(serde_json::json!({"secret": secret, "password": p})))),
+            _ => Err(bad("Enter the recovery code and the new password")),
+        },
         "resumes:list" => match a0.and_then(|v| v.as_u64()) {
             Some(track) if track > 0 => Ok((Method::GET, format!("/v1/resumes?track={track}"), None)),
             _ => Ok((Method::GET, "/v1/resumes".into(), None)),
@@ -517,6 +521,17 @@ pub fn route_for_channel(
         },
         // Item 45: relevance feedback on search results. The vote stays on this computer and
         // only nudges the next run of a relevance search; it is never sent to a provider.
+        "search:local" => match a0.and_then(|v| v.get("q")).and_then(|v| v.as_str()) {
+            Some(q) if !q.trim().is_empty() => {
+                let limit = a0
+                    .and_then(|v| v.get("limit"))
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(20)
+                    .clamp(1, 50);
+                Ok((Method::GET, format!("/v1/search/local?q={}&limit={}", seg(q), limit), None))
+            }
+            _ => Err(bad("Type something to search.")),
+        },
         "search:feedback" => match as_object(a0) {
             Some(v) => Ok((Method::POST, "/v1/search/feedback".into(), Some(v.clone()))),
             None => Err(bad("Invalid vote")),
@@ -687,6 +702,14 @@ pub fn route_for_channel(
             Some(id) => Ok((Method::POST, format!("/v1/jobs/{id}/analyze"), None)),
             None => Err(bad("Invalid job id")),
         },
+        "jobs:analyzeBatch" => match a0.and_then(|v| v.as_array()) {
+            Some(ids) if !ids.is_empty() => Ok((
+                Method::POST,
+                "/v1/jobs/analyze-batch".into(),
+                Some(json!({ "ids": ids })),
+            )),
+            _ => Err(bad("No jobs to analyze.")),
+        },
         "jobs:archive" => match as_id(a0) {
             Some(id) => {
                 let archive_app = a1
@@ -787,6 +810,10 @@ pub fn route_for_channel(
         },
         "applications:journey" => match as_id(a0) {
             Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/journey"), None)),
+            None => Err(bad("Invalid application id")),
+        },
+        "applications:prep" => match as_id(a0) {
+            Some(id) => Ok((Method::GET, format!("/v1/applications/{id}/prep"), None)),
             None => Err(bad("Invalid application id")),
         },
         "applications:update" => match (as_id(a0), as_object(a1)) {

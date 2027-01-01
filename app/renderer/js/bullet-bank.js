@@ -1,4 +1,4 @@
-// Item 96: the master bullet bank. Strong resume bullets saved once, with the skills they show, and reused when
+// the master bullet bank. Strong resume bullets saved once, with the skills they show, and reused when
 // tailoring. Three pieces live here so the Tailor and Resume views stay small:
 //   manager()            the Bullet bank section of the Resume view: browse, filter, add, edit, delete
 //   fromSuggestion(s)    "Save to bullet bank" on an accepted or edited suggestion in the Tailor review
@@ -22,7 +22,7 @@ window.BulletBank = (() => {
 
   // The form that saves or edits one bullet. choices (optional) lets the person pick which line of a longer text.
   const bulletForm = ({text = "", choices = [], skills = null, save, onSaved, onCancel, saveLabel = "Save to bullet bank"}) => {
-    const area = el("textarea", {rows: 2, maxlength: MAX, "aria-label": "Bullet text", class: "bank-text"});
+    const area = el("textarea", {rows: 2, maxlength: MAX, "aria-label": "Bullet text", class: "bank-text", placeholder: "e.g. Cut dashboard build time from a day to an hour"});
     area.value = text;
     const skillBox = el("input", {type: "text", class: "bank-skills", "aria-label": "Skills this bullet shows, separated by commas", placeholder: "sql, python, leadership"});
     const error = el("p", {class: "bank-error", role: "alert", hidden: true});

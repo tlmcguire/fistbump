@@ -86,3 +86,45 @@ func TestQuotesAreShortAndValidUTF8(t *testing.T) {
 		t.Fatalf("quote %q", q)
 	}
 }
+
+// The round-5 link-domain sanity chip: shorteners, free-webmail application links and domains
+// that dress up as the company's. Ordinary shapes stay clean.
+func TestLinkFlags(t *testing.T) {
+	cases := []struct {
+		name, company, text, apply, want string
+	}{
+		{"shortener", "Acme Robotics", "Apply at https://bit.ly/acme-job today.", "", "link_shortener"},
+		{"free mail apply", "Acme Robotics", "Send your application through https://gmail.com/acme.", "", "free_mail_link"},
+		{"lookalike", "Acme Robotics", "Postings live at https://acmerobotics-jobs.com/123.", "", "lookalike_link"},
+		{"own domain is clean", "Acme Robotics", "More at https://acmerobotics.com/careers.", "", ""},
+		{"careers subdomain is clean", "Acme Robotics", "More at https://careers.acmerobotics.com/jobs.", "", ""},
+		{"single word company is clean", "Acme", "Postings at https://acme-jobs.com/1.", "", ""},
+		{"listing board is clean", "Acme Robotics", "See https://boards.greenhouse.io/acmerobotics.", "https://boards.greenhouse.io/acmerobotics", ""},
+	}
+	for _, tc := range cases {
+		got := codes(Check(Posting{CompanyName: tc.company, Text: tc.text, ApplyURL: tc.apply}))
+		if tc.want == "" {
+			if got != "" {
+				t.Errorf("%s: got %q, want clean", tc.name, got)
+			}
+			continue
+		}
+		if !strings.Contains(got, tc.want) {
+			t.Errorf("%s: got %q, want it to contain %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// The flag quotes the link that raised it, so the person can judge it.
+func TestLinkFlagQuotesTheLink(t *testing.T) {
+	got := Check(Posting{CompanyName: "Acme Robotics", Text: "Apply at https://bit.ly/acme-job today."})
+	for _, f := range got {
+		if f.Code == "link_shortener" {
+			if !strings.Contains(f.Quote, "bit.ly") || f.Kind != KindScam {
+				t.Fatalf("link_shortener flag = %+v", f)
+			}
+			return
+		}
+	}
+	t.Fatal("no link_shortener flag")
+}
