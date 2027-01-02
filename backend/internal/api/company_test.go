@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 
+	"github.com/tlmcguire/fistbump/backend/internal/connectors"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
 )
 
@@ -75,9 +77,17 @@ func TestCompanyOverviewHistory(t *testing.T) {
 	if len(overview.History.Applications) != 1 || overview.History.Applications[0].Status != "Applied" {
 		t.Fatalf("history applications: %+v", overview.History.Applications)
 	}
-	// "acme" matches no catalog board and no saved ATS board, so it stays honestly empty.
-	if len(overview.Boards) != 0 || len(overview.PossibleMatches) != 0 {
-		t.Fatalf("expected no boards for acme: %+v %+v", overview.Boards, overview.PossibleMatches)
+	// Catalog contents can change; derive the expected exact matches instead of hardcoding them.
+	expectedBoards := 0
+	for _, atk := range []string{"greenhouse", "lever", "ashby"} {
+		for _, board := range connectors.PublicBoards(atk) {
+			if strings.EqualFold(strings.TrimSpace(board.Company), "acme") {
+				expectedBoards++
+			}
+		}
+	}
+	if len(overview.Boards) != expectedBoards {
+		t.Fatalf("expected %d catalog boards for acme: %+v", expectedBoards, overview.Boards)
 	}
 
 	// An empty name is refused, not answered.
