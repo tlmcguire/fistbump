@@ -309,6 +309,11 @@ func (s *Server) appUpdate(w http.ResponseWriter, r *http.Request) error {
 	// application id and its stages only — no notes, no job text.
 	if prevStatus != out.Status {
 		s.events.Publish("application-status", map[string]any{"id": out.ID, "job_id": out.JobID, "status": out.Status})
+		// Round 5: moving to Interviewing builds the deterministic prep pack (a failure here
+		// never fails the request; the next read of the pack rebuilds it).
+		if out.Status == "Interviewing" && prevStatus != "Interviewing" {
+			s.ensurePrepPack(r.Context(), out)
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
@@ -345,6 +350,12 @@ func (s *Server) appBulkStatus(w http.ResponseWriter, r *http.Request) error {
 	out, err := s.store.BulkStatus(r.Context(), body.IDs, body.Status)
 	if err != nil {
 		return storeError(err, "Application")
+	}
+	// Round 5: bulk moves to Interviewing build the prep packs the same way a single move does.
+	if body.Status == "Interviewing" {
+		for _, a := range out {
+			s.ensurePrepPack(r.Context(), a)
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

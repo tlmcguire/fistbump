@@ -1,6 +1,6 @@
-// Pico reacts to what is happening (item 115): an interview today or tomorrow, a weekly review that was written,
+// Pico reacts to what is happening: an interview today or tomorrow, a weekly review that was written,
 // and a run of weeks that met the goal. Each is a milestone card, so it shows once, follows the motion and sound
-// settings, and stays away when "Pico" is set to Quiet (item 134). Lively also cheers a single week that met the goal.
+// settings, and stays away when "Pico" is set to Quiet. Lively also cheers a single week that met the goal.
 window.PicoEvents = (() => {
   const day = d => d.toLocaleDateString("en-CA"); //YYYY-MM-DD on this computer's clock
   const interview = (apps, now = new Date()) => {
@@ -15,7 +15,7 @@ window.PicoEvents = (() => {
     return {id: `interview-${soon.id}-${soon.next_step_date}`, pose: "14-writing.png",
       title: isToday ? "Interview today" : "Interview tomorrow", text: "Take a few minutes to read your prep notes."};
   };
-  //A scheduled interview within two days (item 121). The id makes the card show once.
+  //A scheduled interview within two days. The id makes the card show once.
   const scheduled = next => {
     const i = next?.interview;
     if (!i || !(next.hours_left >= 0 && next.hours_left <= 48)) return null;

@@ -1,4 +1,4 @@
-// Item 41: market-intelligence signals. Pure line builders + one fetch.
+// market-intelligence signals. Pure line builders + one fetch.
 // All figures come from the bundled pack (source + vintage labeled); no model calls.
 window.Market = (() => {
   const lines = (sig) => {

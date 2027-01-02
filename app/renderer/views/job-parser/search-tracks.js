@@ -1,4 +1,4 @@
-// Search tracks (item 130): group saved searches so each line of search has its own list and count.
+// Search tracks: group saved searches so each line of search has its own list and count.
 // A search in no track belongs to "General", so searches saved before tracks existed need no migration.
 window.SearchTracks = (() => {
   const GENERAL = "general";

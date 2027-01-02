@@ -2,17 +2,17 @@
 
 ![Fistbump, with Pico giving a fistbump](docs/images/github-banner.png)
 
-A local-first job application assistant. It stores a master resume (`.pdf`, `.docx`, `.odt`, `.md`, `.txt` import), searches Greenhouse, Lever, and Ashby boards plus optional feeds and the public web — optionally matching results by meaning with a local embedding model and folding duplicate listings together — shows skill gaps and pay and cost-of-living analysis, generates reviewable resume revisions, exports PDF, DOCX and application packets, tracks applications, and plans interviews on a calendar. It includes 23 style and seasonal themes, each in Day, Night and Darker. Resumes and application records are stored locally. Remote AI, community submissions, external calendar connections, and agent access are optional. Semantic search is opt-in and needs a one-time model download.
+A local-first job application assistant. It stores a master resume (`.pdf`, `.docx`, `.odt`, `.md`, `.txt` import), searches Greenhouse, Lever, and Ashby boards plus optional feeds and the public web — optionally matching results by meaning with a local embedding model and folding duplicate listings together — shows skill gaps and pay and cost-of-living analysis, generates reviewable resume revisions, exports PDF, DOCX and application packets, tracks applications, and plans interviews on a calendar. It includes 24 style and seasonal themes, each in Day, Night and Darker. Resumes and application records are stored locally. Remote AI, community submissions, external calendar connections, and agent access are optional. Semantic search is opt-in and needs a one-time model download.
 
 Fistbump uses Tauri v2, a Go backend, and SQLite.
 
-## What’s new in v0.11.0
+## What’s new in v0.12.0
 
-- **Search that explains itself.** Operators, “more like this”, commute and hybrid fit, pay and red-flag signals, and search tracks kept separate from career tracks.
-- **A Kanban board for applications.** Stage board, deadlines, interviews, offers, journal and references, with a batch queue for fit checks and tailoring.
-- **A healthier resume.** Health score, bullet bank, saved section layouts, cover-letter blocks, and Markdown and HTML export.
-- **Privacy you can check.** Optional app lock, an outbound request log, storage dashboard, integrity check, and verified folder backups.
-- **More control, more languages.** Rebindable shortcuts, text size, theme scheduling, quiet hours, and Japanese, Portuguese and Polish.
+- **Find your own history, instantly.** Local full-text search over saved jobs and applications, saved searches queued while offline, interview prep packs when you reach Interviewing, and link-shortener, free-mail and lookalike-domain checks.
+- **Encrypted where it rests.** Written documents sealed under your keychain key, passphrase-encrypted local backups, and a one-time app-lock recovery code.
+- **Make Home and the calendar yours.** Draggable and resizable Home cards and widgets, plugin widgets, and drag-to-plan calendar ranges.
+- **A calmer, faster feel.** A Pure Glass theme with native macOS Liquid Glass, unified motion and view transitions, animated icons, batched Home analysis, and a layout-jitter audit.
+- **More confidence under the hood.** Parser corpus and fuzz tests, API contract checks, latency and installer-size budgets, sharded cross-platform end-to-end CI, and a zero-dead-rule CSS audit.
 
 See the [release notes](docs/release-notes.md) for the full list.
 
@@ -27,11 +27,11 @@ See the [release notes](docs/release-notes.md) for the full list.
 | ![Your resume, with how ready it is to tailor](docs/images/resume.png) | ![The Tracker: every application on one sheet](docs/images/tracker.png) |
 | **Your resume.** Your one source of truth, how ready it is, and a live PDF preview. | **Tracker.** Every application on one sheet: dates, stage and notes edit in place, and what needs you comes first. |
 | ![The calendar: interviews and follow-ups by week](docs/images/calendar.png) | ![Settings, with the theme swatches and Day or night](docs/images/settings.png) |
-| **Calendar.** Interviews, calls and follow-ups by week or month, with clashes flagged; add any plan to Apple Calendar, Outlook or Google. | **Settings.** 23 themes in Day, Night or Darker, paper and accent, accessibility, AI engine, calendar, and storage. |
+| **Calendar.** Interviews, calls and follow-ups by week or month, with clashes flagged; add any plan to Apple Calendar, Outlook or Google. | **Settings.** 24 themes in Day, Night or Darker, paper and accent, accessibility, AI engine, calendar, and storage. |
 
 ### Themes
 
-Choose from 11 style themes (**Classic**, **Bubblegum**, **Cyber**, **Techno**, **Retro**, **Vaporwave**, **Midnight Violet**, **Matcha Latte**, **Art Deco Gold**, **Ocean Abyss**, **8-Bit Arcade**) and 12 monthly seasonal themes with custom offline SVG art (plus **Auto (Current Month)**). Every theme comes in **Night**, **Day** and **Darker** (dark paper, light ink), or follows your system. See the [v0.5.0 release](https://github.com/tlmcguire/fistbump/releases/tag/v0.5.0) for its theme gallery.
+Choose from 12 style themes (**Classic**, **Bubblegum**, **Cyber**, **Techno**, **Retro**, **Vaporwave**, **Midnight Violet**, **Matcha Latte**, **Art Deco Gold**, **Ocean Abyss**, **8-Bit Arcade**, **Pure Glass**) and 12 monthly seasonal themes with custom offline SVG art (plus **Auto (Current Month)**). Every theme comes in **Night**, **Day** and **Darker** (dark paper, light ink), or follows your system. See the [v0.5.0 release](https://github.com/tlmcguire/fistbump/releases/tag/v0.5.0) for its theme gallery.
 
 | | |
 |---|---|

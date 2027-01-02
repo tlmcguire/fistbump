@@ -1,4 +1,4 @@
-// Item 72: the duplicate-application guard. Asks the local backend whether an earlier
+// the duplicate-application guard. Asks the local backend whether an earlier
 // application looks like this job (same company, same role under Sr./Senior and punctuation
 // folding) and phrases the answer. It only ever informs: nothing here blocks an action, and a
 // failed lookup is silent.

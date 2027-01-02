@@ -6,7 +6,7 @@ window.SearchProfiles = {
     if (!api || document.querySelector("dialog.search-profiles[open]")) return;
 
     const selected = el("select", {"aria-label": "Saved search profile"});
-    const profileName = el("input", {type: "text", maxlength: 120, placeholder: "e.g. Charleston security", "aria-label": "Profile name"});
+    const profileName = el("input", {type: "text", maxlength: 120, placeholder: "e.g. security roles", "aria-label": "Profile name"});
     const details = el("p", {class: "hint"});
     const status = el("p", {role: "status", text: "Loading profiles…"});
     const load = el("button", {type: "button", class: "primary"}, "Load filters");

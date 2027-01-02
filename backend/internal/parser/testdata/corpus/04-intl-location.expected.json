@@ -1,0 +1,15 @@
+{
+  "inferred": {
+    "company_name": "Sumpla K.K",
+    "position_title": "Platform Engineer",
+    "location": "Remote within Japan",
+    "work_mode": "Remote"
+  },
+  "req_tech_skills": [
+    "go",
+    "kubernetes"
+  ],
+  "requirements": [
+    "Go, Kubernetes"
+  ]
+}

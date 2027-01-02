@@ -1,4 +1,4 @@
-// Notification routing (item 81): each kind of notification has its own delivery: right away, held for a
+// Notification routing: each kind of notification has its own delivery: right away, held for a
 // daily digest, or not at all, and optionally a soft sound. The defaults are what Fistbump did before routing
 // existed (every kind immediate, no sound), so nothing changes until the person edits a row in Settings.
 // The caller still checks the kind's own switch first; routing only decides how an allowed notification travels.

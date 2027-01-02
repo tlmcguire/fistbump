@@ -42,14 +42,17 @@ window.Achievements = (() => {
       const fresh = earned.filter(item => !seen.includes(item.id));
       if (!fresh.length || document.querySelector(".milestone")) return false;
       const [first] = fresh; //more than one at once is still one toast; the rest are in the gallery
-      await window.FistBumpAPI.settings.put({[SEEN]: [...seen, ...fresh.map(item => item.id)]});
-      window.UI.milestone(`achievement-${first.id}`, {
+      const shown = window.UI.milestone(`achievement-${first.id}`, {
         pose: first.art,
         title: first.title,
         text: first.description,
         action: "See achievements",
         onAction: () => window.App?.openSettings?.("achievements"),
       });
+      //UI.milestone returns false when Pico Chat is quiet or another toast is up; leave those
+      //earned achievements unseen so they can still be announced later.
+      if (shown === false) return false;
+      await window.FistBumpAPI.settings.put({[SEEN]: [...seen, ...fresh.map(item => item.id)]});
       return true;
     } catch {
       return false; //a toast is a nicety; a failed check is simply tried again after the next change

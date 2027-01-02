@@ -25,7 +25,6 @@ button.quiet:hover:not(:disabled) { color: var(--text); }
 button.danger-solid { background: var(--danger-fill); color: var(--white); }
 button.danger-solid:hover:not(:disabled) { background: var(--c-cc2f26); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chip.gap { border-color: var(--due); color: var(--due); }
 .chips:empty { display: none; }
 
@@ -54,10 +53,6 @@ button.danger-solid:hover:not(:disabled) { background: var(--c-cc2f26); }
 .tabs button:hover:not(:disabled), .segmented button:hover:not(:disabled) { color: var(--text); }
 .tabs button[aria-selected="true"], .segmented button[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px var(--black-25); }
 
-.icon-link { display: inline-flex; align-items: center; margin-left: 4px; padding: 2px 4px; border: 0; background: none; color: var(--muted); vertical-align: middle; }
-.icon-link .icon { width: 13px; height: 13px; }
-.icon-link:hover:not(:disabled) { background: none; color: var(--text); }
-
 /* A question in the page, not the system's alert */
 dialog.ask {
   position: relative;
@@ -71,7 +66,7 @@ dialog.ask {
 }
 dialog.ask::backdrop { background: var(--deep-55); }
 
-/* ---------- Company drawer (item 25): a slide-over from the right ---------- */
+/* ---------- Company drawer: a slide-over from the right ---------- */
 dialog.company-drawer {
   position: fixed;
   inset: 0 0 0 auto;
@@ -120,8 +115,7 @@ dialog.company-drawer {
 .company-link { cursor: pointer; }
 .company-link:hover, .company-link:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 
-/* Item 31: the resume version comparison dialog — wider than a question, read-only diff cards. */
-dialog.compare-dialog { width: min(880px, calc(100vw - 48px)); max-height: 86vh; overflow-y: auto; }
+/* the resume version comparison dialog — wider than a question, read-only diff cards. */
 .compare-picker { display: flex; align-items: center; gap: 8px; }
 .compare-picker label { font-size: 13px; color: var(--muted); }
 .compare-picker select { flex: 1; min-width: 0; }
@@ -195,11 +189,11 @@ dialog.ask p { color: var(--muted); font-size: 13px; line-height: 1.5; user-sele
 .round-head .round-meta { color: var(--muted); font-size: 12px; }
 .round-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
-.stage-empty, .tracker-empty, .aside-empty {
+.stage-empty, .aside-empty {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 36px 20px; text-align: center; color: var(--muted);
 }
-.stage-empty h2, .tracker-empty h2 { color: var(--text); }
+.stage-empty h2 { color: var(--text); }
 
 /* the saved jobs offered on the empty tailor page */
 .stage-jobs { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; }
@@ -218,8 +212,8 @@ dialog.ask p { color: var(--muted); font-size: 13px; line-height: 1.5; user-sele
 .problem-reason { color: var(--muted); font-family: var(--font-mono); font-size: 12px; word-break: break-word; }
 .problem-steps { text-align: left; color: var(--muted); max-width: 46ch; }
 .stage-problem .round-actions { margin-left: 0; justify-content: center; }
-.stage-empty p, .tracker-empty p { max-width: 42ch; }
-.stage-empty .mascot, .tracker-empty .mascot { width: 120px; height: 120px; }
+.stage-empty p { max-width: 42ch; }
+.stage-empty .mascot { width: 120px; height: 120px; }
 .aside-empty { padding: 24px 8px; }
 .aside-empty .mascot { width: 84px; height: 84px; }
 
@@ -229,9 +223,6 @@ dialog.ask p { color: var(--muted); font-size: 13px; line-height: 1.5; user-sele
 .writing-title { font-weight: 600; }
 .skeletons { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .skeleton { height: 96px; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(var(--tint) / 0.04); }
-
-/* Cards */
-.key-hint { margin-top: -6px; }
 .cards { display: flex; flex-direction: column; gap: 12px; }
 .tailor-card {
   display: flex; flex-direction: column; gap: 12px;
@@ -249,18 +240,6 @@ dialog.ask p { color: var(--muted); font-size: 13px; line-height: 1.5; user-sele
 .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .card-head h3 { margin-right: 2px; }
 
-.state-chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  height: 22px; padding: 0 8px; border-radius: var(--radius-tile);
-  background: rgb(var(--tint) / 0.08); color: var(--muted);
-  font-size: 12px; font-weight: 550;
-}
-.state-chip .icon { width: 13px; height: 13px; }
-.state-chip[data-state="pending"] { color: var(--accent-hover); }
-.state-chip[data-state="accepted"] { color: var(--good); }
-.state-chip[data-state="rejected"] { color: var(--bad); }
-.state-chip[data-state="edited"] { color: var(--text); }
-
 .tailor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tailor-actions .hint { margin-left: 4px; }
 .tailor-actions button[aria-pressed="true"] { border-color: var(--line-strong); }
@@ -272,19 +251,7 @@ dialog.ask p { color: var(--muted); font-size: 13px; line-height: 1.5; user-sele
 /* Changes are never colour alone: added text is underlined, removed text is struck through */
 .tailor ins, .tailor-main ins { background: var(--green-28); color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; text-decoration-color: var(--good); }
 .tailor del, .tailor-main del { background: var(--red-24); color: inherit; text-decoration: line-through; text-decoration-color: var(--bad); }
-
-/* The bar that stays at the foot of the review */
-.decide-bar {
-  position: sticky; bottom: 0; z-index: 2;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
-  margin: 4px -28px 0; padding: 12px 28px;
-  border-top: 1px solid var(--line-strong);
-  background: var(--bg);
-  box-shadow: 0 -10px 18px -8px rgba(0, 0, 0, 0.60);
-}
-.decide-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .meter { flex: 1 1 120px; height: 6px; border-radius: var(--radius-xs); background: rgb(var(--tint) / 0.12); overflow: hidden; }
-.meter-fill { height: 100%; width: 0; border-radius: var(--radius-xs); background: var(--good); }
 
 /* The job beside the review */
 .tailor-aside { display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 28px; }
@@ -356,64 +323,16 @@ body.pdf-expanded .drag { -webkit-app-region: no-drag; }
 .tracker-scope:hover:not(:disabled) { color: var(--text); }
 .tracker-scope[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px var(--black-25); }
 .resume-toolbar input[type="search"] { width: 240px; }
-
-.due-strip { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-tile); background: rgb(var(--tint) / 0.04); }
-.due-strip h2 { margin-bottom: 8px; color: var(--text); font-size: 14px; }
-.due-strip ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.due-item { height: 28px; background: rgb(var(--tint) / 0.07); }
-.due-item .icon { width: 14px; height: 14px; color: var(--due); }
-.due-when { color: var(--due); font-size: 12px; font-weight: 600; }
-
-.stage-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.stage-chip { height: 28px; padding: 0 12px 0 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); border-radius: var(--radius-note); }
-.stage-chip[aria-pressed="true"] { background: var(--select); color: var(--text); border-color: var(--select-strong); }
 .stage-count { min-width: 1ch; color: var(--muted); font-variant-numeric: tabular-nums; }
-.stage-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--stage, var(--muted)); }
 [data-stage="Saved"] { --stage: var(--c-9fb3d9); }
 [data-stage="Applied"] { --stage: var(--c-b9d0ff); }
 [data-stage="Interviewing"] { --stage: var(--c-e8c9ff); }
 [data-stage="Offered"] { --stage: var(--c-8fe3b0); }
 [data-stage="Rejected"] { --stage: var(--c-c9a8a3); }
-
-.tracker-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: var(--note); border: 1px solid var(--note-line); border-radius: var(--radius); }
-.tracker-table-wrap { overflow-x: auto; }
-.tracker-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; table-layout: fixed; min-width: 880px; }
-.tracker-table th:nth-child(1), .tracker-table td:nth-child(1) { width: 32px; padding-left: 6px; padding-right: 0; }
-.tracker-table th:nth-child(2) { width: 12%; }
-.tracker-table th:nth-child(3) { width: auto; min-width: 170px; }
-.tracker-table th:nth-child(4) { width: 120px; }
-.tracker-table th:nth-child(5), .tracker-table th:nth-child(6) { width: 124px; }
-.tracker-table th:nth-child(7) { width: 9%; }
-.tracker-table th:nth-child(8) { width: 14%; }
-.tracker-table td { overflow-wrap: break-word; word-break: normal; }
-.tracker-table td .link-button { text-align: left; white-space: normal; overflow-wrap: break-word; }
-.tracker-table td select, .tracker-table td input[type="date"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
-.tracker-table thead th { color: var(--muted); font-weight: 600; position: sticky; top: 0; z-index: 1; padding: 4px 8px; background: var(--bg); border-bottom: 1px solid var(--line-strong); text-align: left; white-space: normal; }
 .sort-button { height: 26px; padding: 0 4px; margin-left: -4px; background: transparent; color: var(--muted); font-weight: 600; }
 .sort-button:hover:not(:disabled) { color: var(--text); }
 th[aria-sort="ascending"] .sort-button, th[aria-sort="descending"] .sort-button { color: var(--text); }
 .sort-arrow { display: inline-block; min-width: 1ch; }
-.tracker-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.tracker-table tbody tr { transition: background-color 120ms ease; }
-.tracker-table tbody tr:hover { background: rgb(var(--tint) / 0.035); }
-.tracker-table tr.due td { background: rgb(var(--tint) / 0.035); }
-.tracker-table tr.archived td { opacity: 0.75; }
-.tracker-table tr.focused td { background: var(--select); }
-.tracker-table textarea { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; font: inherit; }
-.tracker-due { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--due); font-size: 12px; font-weight: 600; }
-.tracker-due .icon { width: 13px; height: 13px; }
-.tracker-pdf { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
-
-/* The stage reads as a coloured word first, a select second */
-.stage-select {
-  height: 26px; padding: 0 24px 0 22px;
-  appearance: none; -webkit-appearance: none;
-  background:
-    radial-gradient(circle 4px at 11px 50%, var(--stage, var(--muted)) 96%, transparent 100%),
-    rgb(var(--tint) / 0.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23f2f5fb' stroke-opacity='.6' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 7px center;
-  color: var(--text); border: 1px solid var(--line); font-weight: 600;
-}
-.stage-select option { color: var(--field-ink); background: var(--white); }
 
 /* ---------- Settings: AI ---------- */
 
@@ -441,8 +360,7 @@ th[aria-sort="ascending"] .sort-button, th[aria-sort="descending"] .sort-button 
 /* The hint spans both columns; otherwise it sits in the narrow label column and
    shifts every following label/input pair off its column. */
 .ai-remote #ai-provider-hint { grid-column: 1 / -1; }
-.setting-status.error { color: var(--danger-text); }
-.icon-button-label { white-space: nowrap; }
+.setting-status.error, .setting-status.is-error { color: var(--danger-text); }
 
 /* ---------- Search: fit with the resume ---------- */
 
@@ -458,11 +376,8 @@ th[aria-sort="ascending"] .sort-button, th[aria-sort="descending"] .sort-button 
 .fit-chip-likely { color: var(--text); border: 1px dashed rgb(var(--tint) / 0.25); }
 .fit-chip-gap { color: var(--due); }
 
-.reason { padding: 8px 10px; border-radius: var(--radius-tag); background: rgb(var(--tint) / 0.05); color: var(--muted); line-height: 1.5; user-select: text; -webkit-user-select: text; }
-.reason strong { color: var(--text); font-weight: 600; }
-
 /* A link is white with an underline. The page has no blue-on-blue and no pale text on a tint of itself. */
-.link-button { color: var(--text); text-decoration-color: var(--f2f5fb-50); }
+.link-button { color: var(--text); text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 .link-button:hover:not(:disabled), .link-button:active:not(:disabled) { background: none; filter: none; text-decoration-color: var(--text); text-decoration-thickness: 2px; }
 .link-button:disabled { color: var(--muted); }
 
@@ -475,17 +390,12 @@ button.danger-text { color: var(--danger-text); }
 button.danger-text:hover:not(:disabled) { color: var(--white); background: var(--red-deep-55); }
 
 /* A key hint inside a gold button keeps the button's ink, not the dark page's */
-button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); border-color: var(--blue-deep-32); }
-
-/* Settings selected in the sidebar: the icon carries the gold, the word stays white */
-.icon-button[aria-selected="true"] .icon-button-label { color: var(--text); }
+button.primary kbd { color: currentColor; background: color-mix(in srgb, currentColor 14%, transparent); border-color: color-mix(in srgb, currentColor 35%, transparent); }
 
 /* A decision already made reads as chosen, not as one more plain button */
 .tailor-actions button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px currentColor; font-weight: 650; }
 .tailor-card[data-state="accepted"] .tailor-actions button[aria-pressed="true"] { color: var(--good); }
 .tailor-card[data-state="rejected"] .tailor-actions button[aria-pressed="true"] { color: var(--bad); }
-
-.home-done { color: var(--text); }
 
 /* ---------- Tooltips ---------- */
 
@@ -537,10 +447,6 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 /* A tooltip beside a sidebar item points left at it */
 .tip[data-side="right"]::after { left: -5px; top: calc(var(--arrow, 50%) - 5px); border-top: 0; border-right: 0; }
 
-/* Recent searches and versions under a tree item: one tidy line each */
-.tree-leaf { height: 26px; line-height: 26px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; width: 100%; }
-.tree-children { margin: 2px 0 4px 15px; }
-
 /* The dialog that says a new version is out, when Fistbump opens. */
 .update-skip { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; color: var(--muted); font-size: 12px; }
 
@@ -559,7 +465,7 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .cost[hidden] { display: none; }
 .cost h3 { margin-bottom: 0; }
 .cost-head { display: flex; align-items: flex-end; gap: 10px; }
-/* item 65: the small, round Visual/Numeric toggle beside the section heading. The
+/* the small, round Visual/Numeric toggle beside the section heading. The
    global button rule fixes height at 30px, so the size is set explicitly; the heading
    box carries a padded border line above its text, so the toggle sits on the text's
    bottom edge rather than being centred against the whole box. */
@@ -646,11 +552,11 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .signal[data-level="bad"], .signal[data-level="low"] { color: var(--due); }
 .signal[data-level="none"] { color: var(--faint); font-weight: 500; }
 .signal[data-kind="fit"] { background: rgb(var(--tint) / 0.1); }
-/* Item 44: the "why this matched" chips. A quiet accent tint reads them as evidence, not a
+/* the "why this matched" chips. A quiet accent tint reads them as evidence, not a
    judgement, and --accent is defined in every theme, so the tint is theme-safe everywhere. */
 .signal[data-kind="match"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
-/* Item 45: the quiet relevance vote under a search result. Same language as the signal pills:
+/* the quiet relevance vote under a search result. Same language as the signal pills:
    tinted until chosen, then the accent. The pressed state is also aria-pressed, and the icon
    comes from the app's own sprite, so every theme reads it. */
 .result-votes { display: flex; gap: 4px; margin-top: 4px; }
@@ -671,10 +577,18 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
 .result-vote:hover { color: var(--text); background: rgb(var(--tint) / 0.14); }
 .result-vote:focus-visible { outline: var(--focus-ring-width) solid var(--accent); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .result-vote { transition: none; } }
-.result-vote.on {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-  color: var(--accent);
+/* the chosen vote is unmistakable — it fills in the sentiment's own colour
+   (green for like, red for dislike) instead of a faint accent outline. Same pattern as the
+   .signal chips: tint mixed with the theme's --paper, plus the theme-matched ink. */
+.result-vote.on[data-polarity="up"] {
+  background: color-mix(in srgb, var(--success) 22%, var(--paper));
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  color: var(--success-ink);
+}
+.result-vote.on[data-polarity="down"] {
+  background: color-mix(in srgb, var(--urgent) 22%, var(--paper));
+  border-color: color-mix(in srgb, var(--urgent) 48%, transparent);
+  color: var(--urgent-ink);
 }
 .result-vote:disabled { opacity: 0.6; cursor: default; }
 .result-vote .icon { width: 14px; height: 14px; }
@@ -707,24 +621,6 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
   font-size: var(--fs-micro);
   font-weight: 550;
 }
-.reason {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 9px 12px;
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: rgb(var(--tint) / 0.045);
-}
-.reason-label {
-  color: var(--accent-hover);
-  font-size: var(--fs-micro);
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-.reason p { margin: 0; color: var(--text); font-size: 13px; line-height: 1.45; }
-
 .diff-line {
   padding: 3px 6px;
   margin: 0 -6px 3px;
@@ -772,8 +668,8 @@ button.primary kbd { color: var(--accent-ink); background: var(--blue-deep-12); 
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.fit-pill[data-state="good"] { color: var(--good); border-color: var(--mint-45); background: var(--mint-10); }
-.fit-pill[data-state="warn"] { color: var(--accent-hover); border-color: var(--gold-50); background: var(--gold-12); }
+.fit-pill[data-state="good"] { color: var(--success-ink); border-color: color-mix(in srgb, var(--success) 45%, var(--paper)); background: color-mix(in srgb, var(--success) 18%, var(--paper)); }
+.fit-pill[data-state="warn"] { color: var(--warn-ink); border-color: color-mix(in srgb, var(--warn) 48%, var(--paper)); background: color-mix(in srgb, var(--warn) 18%, var(--paper)); }
 .fit-pill[hidden] { display: none; }
 
 /* Cost of living & pay source citations */
@@ -880,7 +776,7 @@ dialog.compare-dialog { width: min(860px, calc(100vw - 48px)); max-height: 88vh;
   .compare-fields { grid-template-columns: 1fr; }
 }
 
-/* Item 65: salary-breakdown Sankey in the offer comparison. Static inline SVG — no
+/* salary-breakdown Sankey in the offer comparison. Static inline SVG — no
    animation at all, so reduced-motion is honored by construction. Colors come from the
    theme tokens, so every theme stays readable. */
 .compare-deductions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1160,25 +1056,11 @@ dialog.compare-dialog { width: min(860px, calc(100vw - 48px)); max-height: 88vh;
 }
 .draft-prompt-input:focus {
   background: var(--field);
-  color: var(--field-text, var(--c-111827));
+  color: var(--field-ink);
   border-color: var(--accent);
 }
 .tailor-stall-warn {
   margin-top: 4px;
-}
-.tracker-row-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 4px;
-  font-size: 12px;
-  opacity: 0.72;
-}
-tr:hover .tracker-row-actions,
-.tracker-row-actions:focus-within {
-  opacity: 1;
-}
-.danger-link {
-  color: var(--danger, var(--c-ff786e));
 }
 .prep-toolbar {
   display: flex;
@@ -1237,7 +1119,7 @@ tr:hover .tracker-row-actions,
   overflow-wrap: anywhere;
 }
 
-/* Item 88: the "Find careers board" dialog. */
+/* the "Find careers board" dialog. */
 dialog.board-finder { width: min(560px, calc(100vw - 48px)); max-height: 86vh; overflow-y: auto; }
 .board-finder-form { display: flex; flex-direction: column; gap: 8px; }
 .board-finder-form h2 { margin: 0; font-size: 17px; }
@@ -1252,7 +1134,7 @@ dialog.board-finder { width: min(560px, calc(100vw - 48px)); max-height: 86vh; o
 .board-finder-evidence { margin: 2px 0; padding-left: 18px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .board-finder-sample { overflow-wrap: anywhere; }
 .board-finder-done { font-size: 13px; }
-/* Item 89: pay-transparency details in the Find detail pane */
+/* pay-transparency details in the Find detail pane */
 .pay-law { margin-top: 12px; font-size: 13px; }
 .pay-law-chip, .pay-law-note { margin: 6px 0 0; }
 .pay-law-details { margin-top: 6px; color: var(--text-muted, var(--text)); }

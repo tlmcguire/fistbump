@@ -104,7 +104,7 @@
           current = {job, app, rounds: rounds || [], latest, pending, master};
           render();
           loadAnalysis(mine);
-          loadCost(mine).then(() => loadMarket(mine));
+          loadCost(mine).then(cost => loadMarket(mine, cost));
           loadSimilar(mine);
           loadSemanticRelated(mine);
           loadDuplicate(mine);
@@ -179,7 +179,7 @@
         ];
         const state = job.trashed_at ? "This job is in the Trash. Restore it to keep it."
           : job.archived_at ? "This job is archived: hidden from Saved jobs, nothing deleted." : "";
-        //Item 68: what the board posting has been doing since searches first saw it.
+        // what the board posting has been doing since searches first saw it.
         const signals = window.Hints?.lifecycle(job.lifecycle) || [];
         fill(parts.hero,
           backLink(),
@@ -196,7 +196,7 @@
           el("div", {class: "job3-dupe", hidden: true}));
       }
 
-      //Item 72: say so when an earlier application looks like this job. Informs only, never blocks.
+      // say so when an earlier application looks like this job. Informs only, never blocks.
       async function loadDuplicate(mine) {
         const [match] = await window.DupGuard.find(current.job.id);
         const slot = parts.hero?.querySelector(".job3-dupe");
@@ -275,7 +275,42 @@
             }}) : null,
           el("button", {type: "button", class: "btn btn-primary job3-go", text: step.label, onclick: step.run}),
           el("details", {class: "job3-more"}, el("summary", {class: "btn btn-text", text: "More actions"}),
-            el("div", {class: "job3-more-list"}, actions, kitStatus)));
+            el("div", {class: "job3-more-list"}, actions, kitStatus)),
+          app && app.status === "Interviewing" ? prepSection(app) : null);
+      }
+
+      // the interview prep pack. The backend built it when the application moved to
+      // Interviewing (and builds one on first read if it missed); this shows it. Deterministic:
+      // the questions come from the posting and the person's own records, never a model.
+      function prepSection(app) {
+        const body = el("div", {class: "job3-prep-body ink-2", role: "status", text: "Open to load the prep pack."});
+        let loaded = false;
+        const details = el("details", {class: "job3-prep"},
+          el("summary", {class: "btn btn-text", text: "Interview prep pack"}), body);
+        details.addEventListener("toggle", async () => {
+          if (!details.open || loaded) return;
+          loaded = true;
+          body.textContent = "Loading…";
+          try {
+            const out = await api().applications.prep(app.id);
+            const prep = out?.prep || {};
+            const questions = prep.questions || [];
+            const kids = [];
+            if (prep.notes) kids.push(el("p", {class: "job3-prep-notes"}, "Your notes: ", prep.notes));
+            if (questions.length) {
+              kids.push(el("ul", {class: "job3-prep-questions"}, questions.map(q => el("li", {text: q}))));
+            } else {
+              kids.push(el("p", {}, "No questions yet — the posting lists none to ask about."));
+            }
+            kids.push(el("p", {class: "job3-prep-meta ink-2",
+              text: `Prepared ${shortDate(String(out?.generated_at || "").slice(0, 10))} · deterministic, from the posting and your records`}));
+            body.replaceChildren(...kids);
+          } catch (error) {
+            loaded = false;
+            body.textContent = error.message;
+          }
+        });
+        return details;
       }
 
       // ---------- Where it stands ----------
@@ -319,7 +354,7 @@
             //the score beside "Next step" and the glance under the title follow every correction
             onChange: adj => {
               fillDecide({have: adj.required.have.length, total: adj.total, percent: adj.percent});
-              window.Listing.fillRequirements(parts.hero.querySelector(".glance-reqs"), adj, {onMore: () => parts.req.scrollIntoView({block: "start", behavior: window.UI.motion() ? "smooth" : "auto"})});
+              window.Listing.fillRequirements(parts.hero.querySelector(".glance-reqs"), adj, {onMore: () => parts.req.scrollIntoView({block: "start", behavior: window.UI.fullMotion() ? "smooth" : "auto"})});
             },
           });
         } catch (error) {
@@ -338,8 +373,15 @@
         comfortable: "good", okay: "warn", tight: "urgent", short: "urgent",
         strong: "good", decent: "warn", basic: "urgent"};
       const LIFE = {comfortable: "Comfortable", okay: "Workable", tight: "Tight", short: "Short"};
-      async function loadMarket(mine) {
+      async function loadMarket(mine, cost) {
         const {job} = current;
+        //The bundled market figures are US-only; never put a US median or H-1B note beside a posting
+        //the cost panel already marks as outside the United States.
+        if (cost && cost.supported === false) {
+          const host = document.getElementById("job3-market");
+          if (host) { host.hidden = true; host.replaceChildren(); }
+          return;
+        }
         try {
           const sig = await window.Market.signals(job.position_title || "", job.raw_text || "", job.location || "", []);
           if (mine !== seq) return;
@@ -362,7 +404,7 @@
         try {
           const c = await api().cost.analyze({title: job.position_title || "", location: job.location || "", work_mode: job.work_mode || "",
             pay_min: job.pay_min || 0, pay_max: job.pay_max || 0, text: job.raw_text || ""});
-          if (mine !== seq || !c) return;
+          if (mine !== seq || !c) return undefined;
           const p = c.pay;
           let scale = null;
           if (p?.market_low && p?.market_high) {
@@ -384,7 +426,7 @@
             el("div", {class: "paper-head"}, el("h2", {id: "job3-pay-h", text: "Pay and place"}),
               p?.verdict && PAY[p.verdict] ? el("span", {class: `tag tag-${TONE[p.verdict]}`, text: PAY[p.verdict]}) : null),
             payLine(job) ? el("div", {class: "job3-amt display", text: payLine(job)}) : null,
-            //item 123: a silent posting shows the market band, always called an estimate, with its source and date
+            // a silent posting shows the market band, always called an estimate, with its source and date
             !payLine(job) && p && !p.listed && p.market_low && p.market_high ? [
               el("div", {class: "job3-amt display", text: `Estimated ${money(p.market_low)} to ${money(p.market_high)}`}),
               el("p", {class: "ink-2 job3-est", text: `Estimated by Fistbump for this role and place, not listed by the employer. Data from ${c.data_updated_at || "the bundled figures"}${(c.sources || []).filter(x => x.category === "pay").map(x => `, ${x.name}`).join("")}.`})] : null,
@@ -401,6 +443,7 @@
             el("div", {class: "job3-market", id: "job3-market"}),
             window.Listing.sources(c, safeURL));
           parts.pay.hidden = false;
+          return c;
         } catch {
           //the rest of the page stands without it
         }
@@ -476,23 +519,28 @@
         area.value = app?.notes || "";
         const status = el("span", {class: "ink-2 job3-saved", "aria-live": "polite"});
         let timer = null;
+        const mySeq = seq;
+        const targetJobId = job.id;
         area.addEventListener("input", () => {
           clearTimeout(timer);
           status.textContent = "";
+          const text = area.value;
           timer = setTimeout(async () => {
+            if (mySeq !== seq) return;
             try {
-              if (current.app) current.app = await api().applications.update(current.app.id, {notes: area.value});
-              else {
-                current.app = await api().applications.create({job_id: job.id, notes: area.value});
+              if (current.app && current.job?.id === targetJobId) {
+                current.app = await api().applications.update(current.app.id, {notes: text});
+              } else {
+                const created = await api().applications.create({job_id: targetJobId, notes: text});
+                if (mySeq !== seq) return;
+                current.app = created;
                 notify("applications");
                 fillPath();
                 fillReflections();
-                fillDecide(null);
-                loadAnalysis(seq);
               }
-              status.textContent = "Saved";
+              if (mySeq === seq) status.textContent = "Saved";
             } catch (error) {
-              status.textContent = error.message;
+              if (mySeq === seq) status.textContent = error.message;
             }
           }, 600);
         });
@@ -508,7 +556,7 @@
           }}) : null);
       }
 
-      // ---------- After the interview (item 49) ----------
+      // ---------- After the interview ----------
       //A short note per interview planned for this job: what was asked, how it went, what to study. Kept on this
       //computer; later prep packs for the same company quote it.
       async function fillReflections() {
@@ -580,7 +628,7 @@
       }
 
 
-      // ---------- Interview journal (item 129) ----------
+      // ---------- Interview journal ----------
       // What happened, the feedback, and lessons for the next round, per interview.
       // Lessons reach the next prep pack for this company.
       async function fillJournal() {
@@ -648,7 +696,7 @@
       }
 
 
-      // ---------- References (item 111) ----------
+      // ---------- References ----------
       async function fillReferencePeople() {
         const {app} = current;
         const host = parts.references;
@@ -715,7 +763,7 @@
             el("div", {class: "job3-reflect-actions"}, add, cancel)));
       }
 
-      // Item 121: interview scheduling with IANA timezones.
+      // interview scheduling with IANA timezones.
       async function fillInterviews() {
         const {app} = current;
         const host = parts.interviews;
@@ -731,14 +779,28 @@
         const label = el("input", {type: "text", "aria-label": "Interview label", placeholder: "Final round"});
         const add = el("button", {type: "button", class: "btn btn-primary", text: "Schedule interview"});
         add.addEventListener("click", async () => {
+          if (!startsAt.value) { status.textContent = "Choose a date and time first."; return; }
+          const parsed = new Date(startsAt.value);
+          if (Number.isNaN(parsed.getTime())) { status.textContent = "That date and time could not be read."; return; }
+          add.disabled = true;
+          add.setAttribute("aria-busy", "true");
+          status.textContent = "";
           try {
-            await api().interviews.create(app.id, {starts_at: new Date(startsAt.value).toISOString(), timezone: zone.value, duration_minutes: 60, label: label.value});
+            await api().interviews.create(app.id, {starts_at: parsed.toISOString(), timezone: zone.value, duration_minutes: 60, label: label.value});
             fillInterviews();
-          } catch (error) { status.textContent = error.message; }
+          } catch (error) {
+            status.textContent = error.message;
+            add.disabled = false;
+            add.removeAttribute("aria-busy");
+          }
         });
+        const fmtTime = iso => {
+          const d = new Date(iso);
+          return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(window.I18n?.locale?.() || undefined, {dateStyle: "medium", timeStyle: "short"}).format(d);
+        };
         fill(host,
           el("div", {class: "paper-head"}, el("h2", {id: "job3-interviews-h", text: "Interviews"}), status),
-          (list || []).map(i => el("div", {class: "job3-reflect-card"}, el("p", {text: `${i.label || "Interview"} — ${i.starts_at} (${i.timezone}, ${i.duration_minutes} min)`}))),
+          (list || []).map(i => el("div", {class: "job3-reflect-card"}, el("p", {text: `${i.label || "Interview"} — ${fmtTime(i.starts_at)} (${i.timezone}, ${i.duration_minutes} min)`}))),
           el("div", {class: "job3-reflect-form"}, startsAt, zone, label,
             el("div", {class: "job3-reflect-actions"}, add)));
       }

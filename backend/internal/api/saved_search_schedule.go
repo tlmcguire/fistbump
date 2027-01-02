@@ -199,12 +199,16 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 	defer cancel()
 	result, savedCount, err := s.scheduledSearch(work, claimed.SearchID)
 	failure := ""
+	offline := false
 	var snapshot json.RawMessage
 	if err != nil {
 		failure = "Search could not finish. Fistbump will try again at the next scheduled check."
 	} else if result.Offline {
 		// Saved listings are not a check: keep the last completed one rather than overwrite it with old data.
-		failure = "You appear to be offline. Fistbump will check again at the next scheduled check."
+		// Round 5: the check is queued, not dropped — it retries at a short interval so it runs as soon
+		// as connectivity returns, and the badge says it is waiting.
+		failure = "You appear to be offline. Your check is queued and will run when Fistbump can reach the boards."
+		offline = true
 	} else if len(result.Postings) == 0 && (result.RateLimited || len(result.Errors) > 0) {
 		failure = "Some sources could not be searched. Showing results from the last completed check."
 	} else {
@@ -218,9 +222,22 @@ func (s *Server) runDueSearch(ctx context.Context, now time.Time) bool {
 	if err := s.store.FinishSavedSearchSchedule(ctx, claimed, finishedAt, snapshot, failure, savedCount); err != nil {
 		return true
 	}
+	// Round 5: queue the check when offline, clear the badge when the run succeeded.
+	if offline {
+		if err := s.store.MarkSavedSearchOfflineQueued(ctx, claimed.SearchID, finishedAt.Add(offlineRequeueAfter)); err != nil {
+			slog.Warn("could not queue the offline search", "search_id", claimed.SearchID, "error", err)
+		}
+	} else if failure == "" {
+		if err := s.store.ClearSavedSearchOfflineQueued(ctx, claimed.SearchID); err != nil {
+			slog.Warn("could not clear the offline queue badge", "search_id", claimed.SearchID, "error", err)
+		}
+	}
 	s.publishSearchRun(ctx, claimed.SearchID, finishedAt, result, failure)
 	return true
 }
+
+// offlineRequeueAfter is how soon a check queued while offline retries (round 5).
+const offlineRequeueAfter = 10 * time.Minute
 
 // runStampLayout matches the schema's timestamp format, to the second, in UTC.
 const runStampLayout = "2006-01-02T15:04:05Z"

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -274,6 +275,97 @@ func (s *Server) resumeGet(w http.ResponseWriter, r *http.Request) error {
 		Skills      []string            `json:"skills"`
 	}{m.Profile, m.Experiences, m.Education, m.Skills()})
 	return nil
+}
+
+// resumeSummary handles POST /v1/resume/summary: a draft summary for review, generated
+// deterministically from the master tables — latest title, years of experience, top skills.
+// Nothing is saved and no model is called, so the engine is always "rules".
+func (s *Server) resumeSummary(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		Engine string `json:"engine"`
+	}
+	if r.ContentLength != 0 { // the body is optional
+		if err := decodeJSON(w, r, &body); err != nil {
+			return err
+		}
+	}
+	if body.Engine != "" && body.Engine != "auto" {
+		return validationError("engine", `engine must be "auto"`)
+	}
+	m, err := s.store.GetMaster(r.Context())
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	if m.Profile == nil {
+		return conflict("create a profile first")
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"summary": draftSummary(m), "engine": "rules"})
+	return nil
+}
+
+// draftSummary builds the rules draft: the latest title and company, whole years since the first
+// start date, and the head of the aggregated skills list. It never fails on missing data — every
+// clause is optional, and the result is at least an empty string when there is nothing to say.
+func draftSummary(m models.Master) string {
+	var latest, earliest *time.Time
+	for _, e := range m.Experiences {
+		if e.DateNA {
+			continue
+		}
+		if e.StartDate != nil {
+			if t, err := time.Parse("2006-01-02", *e.StartDate); err == nil {
+				if latest == nil || t.After(*latest) {
+					latest = &t
+				}
+				if earliest == nil || t.Before(*earliest) {
+					earliest = &t
+				}
+			}
+		}
+	}
+	// The most recent title: the experience with the newest start date, or the first row when no
+	// dates are usable.
+	latestExp := -1
+	if latest != nil {
+		for i, e := range m.Experiences {
+			if e.StartDate != nil {
+				if t, err := time.Parse("2006-01-02", *e.StartDate); err == nil && t.Equal(*latest) {
+					latestExp = i
+					break
+				}
+			}
+		}
+	}
+	var parts []string
+	switch {
+	case latestExp >= 0:
+		e := m.Experiences[latestExp]
+		sentence := e.JobTitle
+		if earliest != nil {
+			years := int(time.Since(*earliest).Hours() / 24 / 365)
+			if years > 0 {
+				sentence += fmt.Sprintf(" with %d year", years)
+				if years > 1 {
+					sentence += "s"
+				}
+				sentence += " of experience"
+			}
+		}
+		if e.CompanyName != "" {
+			sentence += ", most recently at " + e.CompanyName
+		}
+		parts = append(parts, sentence+".")
+	case m.Profile != nil && len(m.Profile.TargetPositions) > 0:
+		parts = append(parts, "Targeting "+m.Profile.TargetPositions[0]+".")
+	}
+	if skills := m.Skills(); len(skills) > 0 {
+		head := skills
+		if len(head) > 6 {
+			head = head[:6]
+		}
+		parts = append(parts, "Core skills: "+strings.Join(head, ", ")+".")
+	}
+	return strings.Join(parts, " ")
 }
 
 func (s *Server) profilePut(w http.ResponseWriter, r *http.Request) error {

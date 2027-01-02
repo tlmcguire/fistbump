@@ -34,7 +34,7 @@
   --due: #ff9d8a;          /* overdue and due today: a warm coral, apart from the gold */
   --link: #f2f5fb;         /* links are the text colour, underlined */
   --tint: 255 255 255;     /* faint overlays (hovers, tracks, wells): white by night, ink by day (modes.css) */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* --ease-out is defined once in tokens.css; do not redefine it here. */
   --radius: 6px;
   --sidebar-width: 212px;
   --toolbar-height: 52px;
@@ -107,11 +107,12 @@ a { color: inherit; }
   color: var(--white);
 }
 
-/* Thin scrollbars that suit the dark panes. */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgb(var(--tint) / 0.16); border-radius: var(--radius-tile); border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--tint) / 0.26); }
-::-webkit-scrollbar-track { background: transparent; }
+/* Thin scrollbars that suit the dark panes. macOS keeps the system's own overlay scrollbars, so
+   they follow "Show scroll bars" in System Settings and stay out of the way like a native app. */
+:root:not(.platform-darwin) ::-webkit-scrollbar { width: 10px; height: 10px; }
+:root:not(.platform-darwin) ::-webkit-scrollbar-thumb { background: rgb(var(--tint) / 0.16); border-radius: var(--radius-tile); border: 2px solid transparent; background-clip: padding-box; }
+:root:not(.platform-darwin) ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--tint) / 0.26); }
+:root:not(.platform-darwin) ::-webkit-scrollbar-track { background: transparent; }
 
 /* Window drag regions. Controls inside them must stay clickable. */
 .drag { -webkit-app-region: drag; }
@@ -131,9 +132,23 @@ input, select {
   font: inherit;
   min-width: 0;
 }
-
+/* One select look across the app: no native white macOS chrome, a quiet chevron drawn in the
+   field's own ink so it follows every theme. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 28px;
+  background-image:
+    linear-gradient(45deg, transparent 42%, color-mix(in srgb, var(--field-ink) 68%, transparent) 42%, color-mix(in srgb, var(--field-ink) 68%, transparent) 58%, transparent 58%),
+    linear-gradient(135deg, transparent 42%, color-mix(in srgb, var(--field-ink) 68%, transparent) 42%, color-mix(in srgb, var(--field-ink) 68%, transparent) 58%, transparent 58%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 11px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+select option { background: var(--paper); color: var(--ink); }
 input[type="search"] { -webkit-appearance: none; appearance: none; }
-input[type="search"]::-webkit-search-cancel-button { cursor: default; }
+input[type="search"]::-webkit-search-cancel-button { display: none; }
 input::placeholder, textarea::placeholder { color: var(--field-placeholder); }
 input:focus-visible, select:focus-visible {
   outline: var(--focus-ring-width) solid var(--accent-hover);
@@ -166,7 +181,7 @@ button, .button {
   cursor: default;
 }
 
-button, .button, .nav-item, .result {
+button, .button, .result {
   transition: background-color 100ms ease, color 100ms ease;
 }
 
@@ -217,29 +232,10 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--a
   background: var(--sidebar);
   border-right: 1px solid var(--line);
 }
-
-/* The top is left clear: it is where the window is dragged. On macOS it holds the window buttons and is
-   the sidebar's half of the title bar, so it is as tall as the toolbar and shares its dividing line. */
-.sidebar-top {
-  flex: none;
-  height: 14px;
-}
 .platform-darwin .sidebar-top {
   height: calc(var(--toolbar-height) + 1px);
   margin-bottom: 8px;
   border-bottom: 1px solid var(--line);
-}
-
-/* The tree, in the manner of a notes app: small type, line icons, folders that fold, and a guide line
-   down the side of what is nested. */
-.tree {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-height: 0;
-  padding: 0 8px 12px;
-  overflow-y: auto;
 }
 
 .icon {
@@ -260,79 +256,6 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--a
   overflow: hidden;
 }
 
-.nav-item, .tree-head, .tree-leaf {
-  justify-content: flex-start;
-  gap: 8px;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 450;
-}
-
-.nav-item .icon { color: var(--faint); }
-.nav-item:hover:not(:disabled), .tree-leaf:hover:not(:disabled) { background: rgb(var(--tint) / 0.06); color: var(--text); }
-.nav-item:hover .icon { color: var(--muted); }
-
-.nav-item[aria-selected="true"],
-.nav-item[aria-selected="true"]:hover:not(:disabled) {
-  background: var(--select);
-  color: var(--text);
-}
-.nav-item[aria-selected="true"] .icon, .nav-item[aria-current="page"] .icon { color: var(--accent-hover); }
-
-/* A group's name folds it open and closed; the chevron turns to show which. */
-.tree-group { margin-top: 12px; }
-
-.tree-head {
-  height: 24px;
-  gap: 4px;
-  padding-left: 4px;
-  color: var(--dim);
-  font-size: 12px;
-  font-weight: 600;
-}
-.tree-head:hover:not(:disabled) { background: transparent; color: var(--muted); }
-.tree-head .chevron { width: 14px; height: 14px; transition: transform 120ms ease; }
-.tree-group.folded .chevron { transform: rotate(-90deg); }
-.tree-group.folded .tree-body { display: none; } /* motion.css folds it smoothly */
-
-.tree-body { display: flex; flex-direction: column; gap: 1px; }
-
-/* Searches and versions sit under the item they belong to, on a faint guide line. */
-.tree-children {
-  margin: 1px 0 3px 15px;
-  padding: 0 0 0 9px;
-  border-left: 1px solid var(--line);
-  list-style: none;
-}
-.tree-leaf {
-  display: block;
-  height: 24px;
-  padding: 0 8px;
-  overflow: hidden;
-  color: var(--dim);
-  font-size: 12.5px;
-  line-height: 24px;
-  text-align: left;
-  text-overflow: ellipsis;
-}
-
-/* The foot: Fistbump's mark and name, as a notes app shows its vault, and Settings beside it. */
-.sidebar-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 48px;
-  padding: 9px 8px 9px 14px;
-  border-top: 1px solid var(--line);
-}
-
 /* The full logo, sized by height. Its PNG is 1000px wide, so it stays sharp at any display scale. */
 .wordmark {
   display: block;
@@ -344,21 +267,6 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--a
   object-position: left center;
   -webkit-user-drag: none;
 }
-
-.icon-button {
-  position: relative;
-  width: auto;
-  min-width: 30px;
-  height: 30px;
-  gap: 6px;
-  padding: 0;
-  background: transparent;
-  color: var(--faint);
-}
-.icon-button:hover:not(:disabled) { background: rgb(var(--tint) / 0.06); color: var(--text); }
-.icon-button[aria-selected="true"] { background: var(--select); color: var(--accent-hover); }
-.icon-button-label { font-size: 12px; font-weight: 550; }
-.icon-button .dot { flex: none; margin: 0 8px 0 0; } /* after the label, not over it */
 
 .main {
   display: flex;
@@ -379,9 +287,6 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--a
 .platform-win32 .sidebar {
   background: var(--navy-88);
 }
-
-/* When the window is in the background its selection greys out, as native apps do. */
-.window-inactive .nav-item[aria-selected="true"] { background: rgb(var(--tint) / 0.08); }
 .window-inactive .result.selected { background: rgb(var(--tint) / 0.08); }
 
 /* ---------- Toolbar and filters ---------- */
@@ -494,7 +399,30 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--a
 
 .results-pane {
   border-right: 1px solid var(--line);
+  position: relative;
 }
+
+/* While a new page is being fetched, a slim progress bar slides across the top of the results
+   pane so the click reads as "working" rather than "nothing happened". */
+.results-pane.page-loading::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 2px;
+  z-index: 10;
+  background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+  transform: translateX(-100%);
+  animation: page-loading-slide 1s ease-in-out infinite;
+}
+
+@keyframes page-loading-slide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(340%); }
+}
+
+.reduce-motion .results-pane.page-loading::before { animation: none; opacity: 0.5; }
 
 /* Open a link has no results, so the listing takes the whole width and sits in the middle of it. */
 .main.view-link .content { grid-template-columns: minmax(0, 1fr); }
@@ -648,12 +576,12 @@ label.sort select {
   font-size: 12px;
 }
 
-/*item 24: the posting turned up in other saved searches too */
+/* the posting turned up in other saved searches too */
 .result-state.result-seen {
-  color: var(--mark);
+  color: var(--mark-ink, var(--mark));
 }
 
-/*item 82: how many results the hide options left out, and the saved tag that opens its job */
+/* how many results the hide options left out, and the saved tag that opens its job */
 .result-hidden { margin: 0; font-size: 12px; color: var(--muted); }
 .result-hidden .link-button { font-size: 12px; font-weight: 500; }
 .result-state.result-saved[role="link"] { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
@@ -757,7 +685,7 @@ label.sort select {
   border-radius: var(--radius-tag);
   background: white;
   overflow: hidden;
-  color: white;
+  color: #151a4a; /* dark ink for the letter fallback on the white tile */
   font-weight: 700;
   font-size: var(--fs-lede);
 }
@@ -902,12 +830,6 @@ label.sort select {
   padding: 0 10px;
 }
 
-.history-hint {
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .history-list {
   list-style: none;
   margin: 0;
@@ -1017,25 +939,6 @@ label.sort select {
 
 .suggestions li.active, .suggestions li:hover { background: var(--c-e4e9f5); }
 .suggestions small { opacity: 0.6; }
-
- 
-/* ---------- Views and the router ---------- */
- 
-/* The Resume item is a link-like nav item; the router marks the open view with aria-current. */
-.nav-item[aria-current="page"],
-.nav-item[aria-current="page"]:hover:not(:disabled) {
-  background: var(--select);
-  color: var(--text);
-}
- 
-/* Outside the Jobs view its tabs keep their state but do not look selected. */
-.app:not([data-route="jobs"]) .nav-item[aria-selected="true"],
-.app:not([data-route="jobs"]) .icon-button[aria-selected="true"] {
-  background: transparent;
-  color: var(--muted);
-}
-.app:not([data-route="jobs"]) .nav-item[aria-selected="true"] .icon { color: var(--faint); }
-.app:not([data-route="jobs"]) .icon-button[aria-selected="true"] { color: var(--faint); }
  
 .view-title {
   margin: 0;
@@ -1144,7 +1047,7 @@ button.danger:hover:not(:disabled) { background: var(--coral-hot-22); }
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -1190,13 +1093,6 @@ button.danger:hover:not(:disabled) { background: var(--coral-hot-22); }
   font-size: var(--fs-lede);
 }
  
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
  
 .section-head h2 { margin: 0; }
  
@@ -1322,9 +1218,6 @@ button.danger:hover:not(:disabled) { background: var(--coral-hot-22); }
 li.result * {
   user-select: none;
 }
-/* ---------- Home ---------- */
-
-.home-pane { flex: 1; }
 
 .home {
   display: flex;
@@ -1335,110 +1228,8 @@ li.result * {
   padding: 32px 28px 64px;
 }
 
-/* The welcome: a warm panel with the greeting and the one thing worth doing next. */
-.home-welcome {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 20px;
-  padding: 26px 28px 22px;
-  border: 1px solid var(--gold-lt-34);
-  border-radius: var(--radius-control);
-  background: var(--gold-14);
-}
-
-.home-welcome h2 {
-  font-size: 26px;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.home-welcome-text > p {
-  max-width: 56ch;
-  margin-top: 6px;
-  color: var(--f2f5fb-78);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.home-welcome .mascot { width: 136px; height: 136px; margin: -14px -8px -10px 0; }
-/* The away and monthly poses keep the art's full canvas, so they are drawn a little larger to match the cropped poses. */
-.home-welcome .mascot.full { width: 150px; height: 150px; margin: -20px -14px -16px 0; }
-
-/* New users meet Pico above the welcome. The picture's navy is the page's own, so it has no frame. */
-.home-intro-slot[hidden] { display: none; }
-.home-intro {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  max-height: 36vh;
-  object-fit: contain;
-  margin-block: -12px -16px;
-  -webkit-user-drag: none;
-}
-
-/* Pico cheering on the last step or two, beside the resume section's heading. */
-.home-nudge {
-  float: right;
-  width: 76px;
-  height: 76px;
-  margin: -14px -6px 0 12px;
-}
-
 @media (max-width: 640px) {
-  .home-welcome .mascot { display: none; }
 }
-
-.home-welcome .home-row {
-  margin: 18px -12px 0;
-  background: var(--navy-42);
-}
-.home-welcome .home-row:hover:not(:disabled) { background: var(--navy-62); }
-.home-welcome .home-row small { color: var(--accent-hover); }
-
-.home-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 34px 44px;
-}
-
-.home-section h3 { margin-bottom: 4px; font-size: 14px; }
-.home-section > p { margin-bottom: 8px; color: var(--muted); }
-
-/* A whole row is the button: what it is on the left, a little detail and an arrow on the right. */
-.home-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 14px;
-  align-items: center;
-  gap: 14px;
-  width: calc(100% + 24px);
-  height: auto;
-  margin-inline: -12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-tag);
-  background: transparent;
-  color: var(--text);
-  font-weight: 400;
-  text-align: left;
-  white-space: normal;
-}
-.home-row:hover:not(:disabled) { background: rgb(var(--tint) / 0.05); }
-.home-row strong { display: block; font-weight: 600; }
-.home-row span, .home-row small { color: var(--muted); font-size: 12px; }
-.home-row small { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.home-row svg { width: 14px; height: 14px; fill: none; stroke: var(--faint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.home-row:hover svg { stroke: var(--text); }
-
-.home-rows {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.home-rows > li + li { border-top: 1px solid var(--line); }
-.home-rows > li:hover, .home-rows > li:hover + li { border-top-color: transparent; }
 
 /* ---------- Settings ---------- */
 
@@ -1661,12 +1452,12 @@ input.switch {
   flex: none;
   position: relative;
   width: 38px;
-  height: 22px;
+  height: 24px;
   padding: 0;
   margin: 0;
   /* No border: inputs get a 1px one, which pushed the knob 1px down and right. */
   border: 0;
-  border-radius: var(--radius-tile);
+  border-radius: 999px;
   background: rgb(var(--tint) / 0.22);
   transition: background-color 140ms ease;
 }
@@ -1676,12 +1467,12 @@ input.switch::after {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: white;
   box-shadow: 0 1px 2px var(--black-30);
-  transition: transform 140ms ease;
+  transition: transform 220ms var(--ease-spring);
 }
 
 input.switch:checked { background: var(--accent); }
@@ -1721,7 +1512,7 @@ input.switch:checked::after { transform: translateX(16px); }
 .underline-links .result-link { text-decoration: underline; }
 
 /* Export: the heading row with its button, and the saved-file line with Show in folder. */
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .export-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .link-button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .link-button:disabled { color: var(--muted); cursor: default; text-decoration: none; }
@@ -1754,33 +1545,6 @@ input.switch:checked::after { transform: translateX(16px); }
 }
 .win-btn:hover:not(:disabled) { background: rgb(var(--tint) / 0.12); }
 .win-btn.win-close:hover:not(:disabled) { background: var(--c-c42b1c); color: var(--white); }
-
-/* Lightweight right-click context menu for https: links in Tauri. */
-.tauri-context-menu {
-  position: fixed;
-  z-index: 250;
-  min-width: 164px;
-  padding: 4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-tag);
-  background: var(--raised);
-  box-shadow: 0 12px 32px var(--black-45);
-  display: flex;
-  flex-direction: column;
-}
-.tauri-context-menu button {
-  justify-content: flex-start;
-  width: 100%;
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 500;
-}
-.tauri-context-menu button:hover:not(:disabled) { background: var(--select); }
 
 /* Month + year composite control used on WebViews without native <input type="month"> (macOS WKWebView, WebKitGTK). */
 .month-picker {

@@ -11,16 +11,7 @@ window.Sortable = (() => {
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const icon = id => {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("class", "icon");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS(ns, "use");
-    use.setAttribute("href", `#i-${id}`);
-    svg.append(use);
-    return svg;
-  };
+  const icon = id => window.UI.icon(id);
   const rootClasses = document.documentElement.classList;
   const canSlide = () => !rootClasses.contains("reduce-motion") && !rootClasses.contains("motion-gentle") && typeof Element.prototype.animate === "function";
 
@@ -111,6 +102,7 @@ window.Sortable = (() => {
       // ---- dragging by the grip (or anywhere on the row that is not a button) ----
       node.addEventListener("pointerdown", event => {
         if (event.button !== 0 || event.target.closest("button")) return;
+        node.focus({preventScroll: true});
         event.preventDefault();
         const startOrder = [...root.children];
         const startY = event.clientY;
@@ -121,15 +113,15 @@ window.Sortable = (() => {
         const onMove = e => {
           lastY = e.clientY;
           if (!dragging && Math.abs(lastY - startY) < 4) return; //a click, not a drag
-          if (!dragging) {
+          const firstMove = !dragging;
+          if (firstMove) {
             dragging = true;
             rowAnimations.get(node)?.cancel();
-            node.classList.add("dragging");
-            root.classList.add("sorting");
           }
           const offset = lastY - startY + (node._shift || 0);
           node.style.transform = `translateY(${offset}px)`;
-          //where the dragged row's middle now sits among the other rows
+          //Measure first: a transform write does not invalidate layout, so these reads
+          //do not force a reflow — even on the first move, before the lift classes land.
           const rect = node.getBoundingClientRect();
           const mid = rect.top + rect.height / 2;
           const others = [...root.children].filter(n => n !== node);
@@ -139,8 +131,14 @@ window.Sortable = (() => {
           });
           if (index === -1) index = others.length;
           const current = [...root.children].indexOf(node);
+          if (firstMove) {
+            //The lift styling invalidates layout (position: relative), so it lands
+            //after every read in this handler.
+            node.classList.add("dragging");
+            root.classList.add("sorting");
+          }
           if (index !== current) {
-            const beforeTop = node.getBoundingClientRect().top - offset;
+            const beforeTop = rect.top - offset; //rect was measured with this same transform
             slide(() => root.insertBefore(node, others[index] || null));
             //keep the row under the pointer after it changed place in the list
             const afterTop = node.getBoundingClientRect().top - offset;
@@ -181,7 +179,8 @@ window.Sortable = (() => {
     order.forEach(item => root.append(row(item)));
     renumber();
     const wrap = make("div", "sortlist-wrap");
-    const hint = make("p", "sortlist-hint", "Drag a row by its handle, or use the arrows. Alt with the up or down arrow key moves the row you are on.");
+    const altName = window.api?.platform === "darwin" ? "Option" : "Alt";
+    const hint = make("p", "sortlist-hint", `Drag a row by its handle, or use the arrows. ${altName} with the up or down arrow key moves the row you are on.`);
     wrap.append(hint, root, live);
     return wrap;
   }

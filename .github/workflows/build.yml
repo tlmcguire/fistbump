@@ -250,3 +250,21 @@ jobs:
           assetNamePattern: 'FistBump-[version]-${{ matrix.asset_label }}[ext]'
           updaterJsonPreferNsis: true
           args: --target ${{ matrix.target }}
+
+      - name: Check the install size budget
+        # PRODUCT.md: install under 250 MB excluding model weights. The installers Tauri just
+        # built live under the bundle dir; the largest one per platform is what people download,
+        # so that is what the budget measures.
+        run: |
+          budget=$((250 * 1024 * 1024))
+          bundle_dir="src-tauri/target/${{ matrix.target }}/release/bundle"
+          largest=0
+          while IFS= read -r -d '' f; do
+            size=$(stat -c%s "$f" 2>/dev/null || stat -f%z "$f" 2>/dev/null || echo 0)
+            if [ "$size" -gt "$largest" ]; then largest=$size; fi
+          done < <(find "$bundle_dir" -type f \( -name "*.dmg" -o -name "*.msi" -o -name "*.msi.zip" -o -name "*.exe" -o -name "*.AppImage*" -o -name "*.deb" \) -print0 2>/dev/null)
+          echo "Largest installer: $largest bytes (budget: $budget)"
+          if [ "$largest" -gt "$budget" ]; then
+            echo "The installer exceeds the 250 MB budget from PRODUCT.md."
+            exit 1
+          fi

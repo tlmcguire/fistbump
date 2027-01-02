@@ -35,3 +35,22 @@ test('the checker rejects a preset the app would reject', async () => {
   const bad = { ...structuredClone(good), commands: [{ id: 'p', label: 'P', preset: { work_mode: 'Anywhere' } }] };
   assert.match(checkManifest(bad).join('\n'), /work_mode/);
 });
+
+test('widget manifests are validated without crashing on malformed entries', async () => {
+  const { checkManifest } = await checker();
+  const daily = manifests.find(([name]) => name === 'daily-review')[1];
+  const widgetOnly = structuredClone(daily);
+  delete widgetOnly.commands;
+  assert.deepStrictEqual(checkManifest(widgetOnly), []);
+  const noActions = structuredClone(widgetOnly);
+  delete noActions.widgets;
+  assert.match(checkManifest(noActions).join('\n'), /at least one command or Home widget/);
+  assert.match(checkManifest({ ...daily, widgets: [null] }).join('\n'), /must be object/);
+  assert.match(checkManifest({ ...daily, widgets: [{ id: 'x', label: 'X', type: 'links', items: [null] }] }).join('\n'), /must be object/);
+  assert.match(checkManifest({ ...daily, widgets: [{ id: 'x', label: 'X', type: 'links' }] }).join('\n'), /items needs at least one/);
+  assert.match(checkManifest({ ...daily, widgets: [{ id: 'x', label: 'X', type: 'note' }] }).join('\n'), /text is required/);
+  assert.match(checkManifest({ ...daily, widgets: [
+    { id: 'x', label: 'X', type: 'stats', items: [{ label: 'A', value: '1' }] },
+    { id: 'x', label: 'Y', type: 'note', text: 'duplicate' },
+  ] }).join('\n'), /duplicate widget id/);
+});

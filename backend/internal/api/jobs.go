@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tlmcguire/fistbump/backend/internal/analyze"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/ats"
 	"github.com/tlmcguire/fistbump/backend/internal/connectors/feeds"
 	"github.com/tlmcguire/fistbump/backend/internal/models"
@@ -440,6 +441,58 @@ func (s *Server) jobAnalyzeText(w http.ResponseWriter, r *http.Request) error {
 	var j models.Job
 	applyParse(&j, s.parse(body.RawText))
 	writeJSON(w, http.StatusOK, s.analyze(j, m))
+	return nil
+}
+
+// maxBatchAnalyze caps one analyze-batch call. Home's gap tip asks for at most 25 jobs.
+const maxBatchAnalyze = 100
+
+// jobAnalyzeBatch handles POST /v1/jobs/analyze-batch: the same skill breakdown as jobAnalyze for
+// several saved jobs in one call, so a view that needs many (Home's gap tip) makes one round trip
+// instead of one per job. Unknown ids come back as an error entry; the rest are analyzed against
+// the same master resume. Repeated ids are analyzed once.
+func (s *Server) jobAnalyzeBatch(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	if len(body.IDs) == 0 {
+		return validationError("ids", "ids is required")
+	}
+	if len(body.IDs) > maxBatchAnalyze {
+		return validationError("ids", "at most 100 ids per call")
+	}
+	m, err := s.store.GetMaster(r.Context())
+	if err != nil {
+		return storeError(err, "Resume")
+	}
+	if m.Profile == nil {
+		return conflict("create a profile first")
+	}
+	type entry struct {
+		JobID  int64           `json:"job_id"`
+		Result *analyze.Result `json:"result,omitempty"`
+		Error  string          `json:"error,omitempty"`
+	}
+	seen := make(map[int64]bool, len(body.IDs))
+	out := make([]entry, 0, len(body.IDs))
+	for _, id := range body.IDs {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		j, err := s.store.GetJob(r.Context(), id)
+		if err != nil {
+			out = append(out, entry{JobID: id, Error: "not_found"})
+			continue
+		}
+		res := s.analyze(j, m)
+		res.JobID = j.ID
+		out = append(out, entry{JobID: id, Result: &res})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"results": out})
 	return nil
 }
 

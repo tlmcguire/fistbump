@@ -76,7 +76,9 @@ window.I18n = (() => {
   };
 
   const observer = new MutationObserver(records => {
-    if (busy) return;
+    //Moving an already-rendered card must not recursively translate its whole subtree. In English
+    //there is no translation to apply; explicit language changes still call apply() directly.
+    if (busy || lang === "en") return;
     busy = true;
     for (const r of records) {
       if (r.type === "childList") r.addedNodes.forEach(node);

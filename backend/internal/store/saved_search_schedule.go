@@ -7,19 +7,22 @@ import (
 )
 
 type SavedSearchSchedule struct {
-	SearchID      int64           `json:"search_id"`
-	IntervalHours int             `json:"interval_hours"`
-	Paused        bool            `json:"paused,omitempty"`
-	RunningAt     *string         `json:"running_at,omitempty"`
-	NextRunAt     string          `json:"next_run_at"`
-	LastRunAt     *string         `json:"last_run_at"`
-	LastError     string          `json:"last_error,omitempty"`
-	LatestChanges json.RawMessage `json:"latest_changes,omitempty"`
-	LatestResult  json.RawMessage `json:"latest_result,omitempty"`
-	LatestNew     *int            `json:"latest_new,omitempty"`
-	LatestChanged *int            `json:"latest_changed,omitempty"`
-	LatestPartial bool            `json:"latest_partial,omitempty"`
-	Shortlisted   int             `json:"shortlisted_count,omitempty"`
+	SearchID      int64   `json:"search_id"`
+	IntervalHours int     `json:"interval_hours"`
+	Paused        bool    `json:"paused,omitempty"`
+	RunningAt     *string `json:"running_at,omitempty"`
+	NextRunAt     string  `json:"next_run_at"`
+	LastRunAt     *string `json:"last_run_at"`
+	LastError     string  `json:"last_error,omitempty"`
+	// OfflineQueuedAt is set when the last run found the app offline: the check is queued and
+	// retries soon (round 5). The renderer badges it "queued" while set.
+	OfflineQueuedAt *string         `json:"offline_queued_at,omitempty"`
+	LatestChanges   json.RawMessage `json:"latest_changes,omitempty"`
+	LatestResult    json.RawMessage `json:"latest_result,omitempty"`
+	LatestNew       *int            `json:"latest_new,omitempty"`
+	LatestChanged   *int            `json:"latest_changed,omitempty"`
+	LatestPartial   bool            `json:"latest_partial,omitempty"`
+	Shortlisted     int             `json:"shortlisted_count,omitempty"`
 }
 
 // Paused means the toggle is on and the resume date, if there is one, has not come (item 56). The date is the
@@ -33,12 +36,12 @@ func (s *Store) SavedSearchSchedulesPaused(ctx context.Context) (bool, error) {
 	return paused, mapErr(err)
 }
 
-const scheduleColumns = "search_id, interval_hours, next_run_at, last_run_at, last_error, running_at"
+const scheduleColumns = "search_id, interval_hours, next_run_at, last_run_at, last_error, running_at, offline_queued_at"
 
 func scanSchedule(row scanner, result bool) (SavedSearchSchedule, error) {
 	var s SavedSearchSchedule
 	var raw string
-	fields := []any{&s.SearchID, &s.IntervalHours, &s.NextRunAt, &s.LastRunAt, &s.LastError, &s.RunningAt}
+	fields := []any{&s.SearchID, &s.IntervalHours, &s.NextRunAt, &s.LastRunAt, &s.LastError, &s.RunningAt, &s.OfflineQueuedAt}
 	if result {
 		fields = append(fields, &raw, &s.Paused)
 	}
@@ -71,7 +74,7 @@ func (s *Store) SavedSearchSchedules(ctx context.Context) ([]SavedSearchSchedule
 		var row SavedSearchSchedule
 		var changes string
 		err := rows.Scan(&row.SearchID, &row.IntervalHours, &row.NextRunAt, &row.LastRunAt, &row.LastError, &row.RunningAt,
-			&row.LatestNew, &row.LatestChanged, &row.LatestPartial, &row.Shortlisted, &row.Paused, &changes)
+			&row.OfflineQueuedAt, &row.LatestNew, &row.LatestChanged, &row.LatestPartial, &row.Shortlisted, &row.Paused, &changes)
 		if err != nil {
 			return nil, mapErr(err)
 		}
@@ -106,6 +109,22 @@ func (s *Store) QueueSavedSearch(ctx context.Context, id int64, now time.Time) (
 	return scanSchedule(s.db.QueryRowContext(ctx, `UPDATE saved_search_schedules
 		SET next_run_at = MIN(next_run_at, CASE WHEN running_at IS NULL THEN ? ELSE next_run_at END)
 		WHERE search_id = ? RETURNING `+scheduleColumns, now.UTC().Format(stampLayout), id), false)
+}
+
+// MarkSavedSearchOfflineQueued queues a search whose run found the app offline (round 5): the
+// badge timestamp is set and the next check moves up to retryAt, so the search runs as soon as
+// connectivity returns instead of waiting for the full interval. A sooner next_run_at is kept.
+func (s *Store) MarkSavedSearchOfflineQueued(ctx context.Context, id int64, retryAt time.Time) error {
+	at := retryAt.UTC().Format(stampLayout)
+	_, err := s.db.ExecContext(ctx, `UPDATE saved_search_schedules
+		SET offline_queued_at = ?, next_run_at = MIN(next_run_at, ?) WHERE search_id = ?`, at, at, id)
+	return mapErr(err)
+}
+
+// ClearSavedSearchOfflineQueued clears the queued badge after a run succeeds.
+func (s *Store) ClearSavedSearchOfflineQueued(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE saved_search_schedules SET offline_queued_at = NULL WHERE search_id = ?`, id)
+	return mapErr(err)
 }
 
 const leaseTimeLayout = "2006-01-02T15:04:05.000000000Z"

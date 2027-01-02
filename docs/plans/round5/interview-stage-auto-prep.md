@@ -1,7 +1,8 @@
 # Interview-stage auto-prep
 
 **Source:** Brainstorm round 5 in [planned-features.md](../../planned-features.md) · **Category:** New features — the round-1 backlog's standing unpromoted ★
-**Status:** Not promoted · **Item number:** unassigned (135+ on promotion)
+**Status:** Not promoted
+**Branch status:** shipped in v0.12.0 — migration 060 + stage-change hook (single & bulk) + GET /v1/applications/{id}/prep + job-page panel; TestInterviewPrepPack green. · **Item number:** unassigned (135+ on promotion)
 
 ## Progress
 - [ ] Promoted — item number assigned; this file becomes `docs/plans/NN-slug.md`; the roadmap bullet links the plan

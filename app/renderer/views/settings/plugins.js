@@ -4,6 +4,7 @@ window.PluginSettings = {
     const api = window.api?.plugins;
     if (!api) return [];
     const installed = await window.FistBumpAPI.request(() => api.list());
+    window.HomeWidgets?.syncPlugins(installed);
     const views = {
       home: app => app.go("home"),
       find: app => app.openTab("tab-find"),
@@ -14,7 +15,7 @@ window.PluginSettings = {
       approvals: () => window.AgentApprovals?.open?.(),
     };
     return installed.filter(plugin => plugin.enabled).flatMap(({manifest}) =>
-      manifest.commands.map(command => ({
+      (Array.isArray(manifest.commands) ? manifest.commands : []).map(command => ({
         id: `plugin:${manifest.id}:${command.id}`, label: command.label,
         words: [manifest.name, ...(command.keywords || [])].join(" "),
         detail: manifest.name,
@@ -23,6 +24,14 @@ window.PluginSettings = {
           window.JobParser.applyPluginPreset(command.preset);
         } : views[command.view],
       })).filter(command => typeof command.go === "function"));
+  },
+
+  async loadWidgets() {
+    const api = window.api?.plugins;
+    if (!api || !window.HomeWidgets) return [];
+    const installed = await window.FistBumpAPI.request(() => api.list());
+    window.HomeWidgets.syncPlugins(installed);
+    return window.HomeWidgets.list().filter(widget => widget.source === "plugin");
   },
 
   mount(api) {
@@ -44,7 +53,7 @@ window.PluginSettings = {
       ["stars", "Sort: Most starred"], ["name", "Sort: Name A to Z"]]);
     const filterOrigin = select("Filter by publisher", [["all", "All publishers"], ["official", "Official"], ["community", "Community"]]);
     const filterStatus = select("Filter by status", [["all", "Any status"], ["available", "Not installed"], ["installed", "Installed"], ["update", "Update available"]]);
-    const filterKind = select("Filter by what it adds", [["all", "Any type"], ["view", "Navigation shortcuts"], ["preset", "Search presets"]]);
+    const filterKind = select("Filter by what it adds", [["all", "Any type"], ["view", "Navigation shortcuts"], ["preset", "Search presets"], ["widget", "Home widgets"]]);
     const compatibleOnly = el("input", {type: "checkbox", "aria-label": "Only plugins that work with this version"});
     compatibleOnly.addEventListener("change", () => render());
     const shareInstalls = el("input", {type: "checkbox", class: "switch", role: "switch", id: "plugin-share-installs", checked: !!window.Prefs.get("sharePluginInstalls")});
@@ -116,6 +125,12 @@ window.PluginSettings = {
         Number.isFinite(stat.stars) ? ["Stars", "★ " + count(stat.stars)] : null,
       ].filter(Boolean);
       const label = origin === "local" ? "Local import" : official ? "Official" : "Community";
+      const commands = (Array.isArray(manifest.commands) ? manifest.commands : []).filter(item => item && typeof item === "object");
+      const widgets = (Array.isArray(manifest.widgets) ? manifest.widgets : []).filter(item => item && typeof item === "object");
+      const details = [
+        commands.length ? `${commands.length} command${commands.length === 1 ? "" : "s"}` : "",
+        widgets.length ? `${widgets.length} Home widget${widgets.length === 1 ? "" : "s"}` : "",
+      ].filter(Boolean).join(" · ") || "No actions";
       return el("li", {class: "plugin-card"},
         preview(manifest, context),
         el("div", {class: "plugin-body"},
@@ -125,8 +140,11 @@ window.PluginSettings = {
           el("dl", {class: "plugin-facts"}, facts.flatMap(([term, value]) => [el("dt", {text: term}), el("dd", {text: value})])),
           compatible ? null : el("p", {class: "plugin-warning", role: "note", text: "This release does not support your version of Fistbump."}),
           official ? null : el("p", {class: "plugin-support", text: origin === "local" ? "Imported by you and not reviewed by Fistbump." : "Community plugin. Contact the author for support."}),
-          el("details", {}, el("summary", {text: `${manifest.commands.length} command${manifest.commands.length === 1 ? "" : "s"}`}),
-            el("ul", {class: "plugin-commands"}, manifest.commands.map(command => el("li", {text: command.label}))))),
+          el("details", {}, el("summary", {text: details}),
+            el("ul", {class: "plugin-commands"}, [
+              ...commands.map(command => el("li", {text: command.label})),
+              ...widgets.map(widget => el("li", {text: `${widget.label} · Home widget`})),
+            ]))),
         el("div", {class: "plugin-footer"},
           manifest.homepage ? el("a", {href: manifest.homepage, target: "_blank", rel: "noopener noreferrer", "aria-label": `${manifest.name} on GitHub`, text: "GitHub"}) : el("span"),
           el("div", {class: "plugin-actions"}, actions)));
@@ -175,13 +193,16 @@ window.PluginSettings = {
         name: (x, y) => x.name.localeCompare(y.name),
       }[sortBy.value];
       const releasesShown = catalog.plugins.filter(manifest => {
-        const text = [manifest.name, manifest.description, manifest.publisher, manifest.homepage || "", ...manifest.commands.map(command => command.label)].join(" ").toLowerCase();
+        const text = [manifest.name, manifest.description, manifest.publisher, manifest.homepage || "",
+          ...(Array.isArray(manifest.commands) ? manifest.commands : []).map(command => command.label),
+          ...(Array.isArray(manifest.widgets) ? manifest.widgets : []).map(widget => widget.label)].join(" ").toLowerCase();
         const mine = byID.get(manifest.id);
         const update = mine && mine.origin === "catalog" && isNewer(manifest.version, mine.manifest.version);
         return terms.every(term => text.includes(term))
           && (filterOrigin.value === "all" || (filterOrigin.value === "official") === isOfficial(manifest))
           && (filterStatus.value === "all" || (filterStatus.value === "installed" ? !!mine : filterStatus.value === "available" ? !mine : update))
-          && (filterKind.value === "all" || manifest.commands.some(command => (filterKind.value === "view" ? command.view : command.preset)))
+          && (filterKind.value === "all" || (filterKind.value === "widget" ? (Array.isArray(manifest.widgets) ? manifest.widgets.length : 0) > 0
+            : (Array.isArray(manifest.commands) ? manifest.commands : []).some(command => (filterKind.value === "view" ? command.view : command.preset))))
           && (!compatibleOnly.checked || supports(manifest));
       }).sort(compare);
       resultCount.textContent = `${releasesShown.length} of ${catalog.plugins.length} plugins`;
@@ -197,6 +218,7 @@ window.PluginSettings = {
       try {
         await request(callback);
         installed = await request(() => api.list());
+        window.HomeWidgets?.syncPlugins(installed);
         render();
         status.textContent = message;
         return true;
@@ -246,6 +268,7 @@ window.PluginSettings = {
       el("h3", {text: "Catalog"}), installStats, notice, toolbar, resultCount, catalogScroll);
     Promise.all([request(() => api.list()), request(() => api.catalog())]).then(([list, bundled]) => {
       installed = list;
+      window.HomeWidgets?.syncPlugins(installed);
       if (!catalog.synced) catalog = bundled;
       render();
     }).catch(error => { status.textContent = error.message; });

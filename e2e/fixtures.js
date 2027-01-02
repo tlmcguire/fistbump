@@ -11,7 +11,13 @@ const test = base.extend({
     const harness = await startHarness(dataDir);
     await use(harness);
     await harness.close();
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    // Windows can hold the database file for a moment after the process exits; retry the cleanup.
+    for (let attempt = 0; ; attempt++) {
+      try { fs.rmSync(dataDir, { recursive: true, force: true }); break; } catch (err) {
+        if (attempt >= 20 || !['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(err.code)) throw err;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
   },
   window: async ({ page, harness }, use) => {
     // the first-run setup is its own spec; every other test starts past it

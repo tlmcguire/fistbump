@@ -21,6 +21,9 @@ func scanProfile(row scanner) (models.Profile, error) {
 		return p, mapErr(err)
 	}
 	p.TargetPositions, p.ClearanceCerts, p.Skills, p.Links = decodeList(targets), decodeList(certs), decodeList(skills), decodeList(links)
+	if p.Summary, err = openTextPtr(p.Summary); err != nil {
+		return p, err
+	}
 	return p, nil
 }
 
@@ -34,8 +37,13 @@ func (s *Store) GetProfile(ctx context.Context) (models.Profile, error) {
 func (s *Store) UpsertProfile(ctx context.Context, p models.Profile) (models.Profile, error) {
 	var out models.Profile
 	err := s.WithTx(ctx, func(tx *Store) error {
+		// the summary is a document: sealed before it reaches the database
+		summary, err := sealTextPtr(p.Summary)
+		if err != nil {
+			return err
+		}
 		args := []any{p.FullName, p.Email, p.Phone, p.HomeLocation, encodeList(cleanList(p.TargetPositions)), p.PreferredMode,
-			p.MinDesiredPay, encodeList(cleanList(p.ClearanceCerts)), p.Summary, encodeList(cleanList(p.Skills)), encodeList(cleanList(p.Links))}
+			p.MinDesiredPay, encodeList(cleanList(p.ClearanceCerts)), summary, encodeList(cleanList(p.Skills)), encodeList(cleanList(p.Links))}
 		existing, err := tx.GetProfile(ctx)
 		switch {
 		case err == ErrNotFound:

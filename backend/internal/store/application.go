@@ -31,7 +31,15 @@ func scanApplication(row scanner) (models.Application, error) {
 	var a models.Application
 	err := row.Scan(&a.ID, &a.JobID, &a.ProfileID, &a.BaseResumeID, &a.TailoredResumeID, &a.Status, &a.DateApplied,
 		&a.NextStepDate, &a.ExportedPDFPath, &a.Notes, &a.RejectionReason, &a.RejectionNote, &a.ArchivedAt, &a.CreatedAt, &a.UpdatedAt, &a.PortalURL, &a.Deadline, &a.OfferDeadline, &a.PipelineTemplateID, &a.CompanyName, &a.PositionTitle, &a.SubmittedPacketSHA256)
-	return a, mapErr(err)
+	if err != nil {
+		return a, mapErr(err)
+	}
+	if a.Notes != nil {
+		if *a.Notes, err = openText(*a.Notes); err != nil {
+			return a, err
+		}
+	}
+	return a, nil
 }
 
 // today is the local calendar date, the format date_applied uses.
@@ -141,10 +149,18 @@ func (s *Store) CreateApplication(ctx context.Context, a models.Application) (mo
 	ts := now()
 	var id int64
 	err = s.WithTx(ctx, func(tx *Store) error {
+		var notes any
+		if a.Notes != nil {
+			sealed, err := sealText(*a.Notes)
+			if err != nil {
+				return err
+			}
+			notes = sealed
+		}
 		res, err := tx.db.ExecContext(ctx, `INSERT INTO applications (job_id, profile_id, base_resume_id, tailored_resume_id,
   status, date_applied, next_step_date, exported_pdf_path, notes, pipeline_template_id, created_at, updated_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, a.JobID, p.ID, a.BaseResumeID, a.TailoredResumeID, a.Status,
-			a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes, a.PipelineTemplateID, ts, ts)
+			a.DateApplied, a.NextStepDate, a.ExportedPDFPath, notes, a.PipelineTemplateID, ts, ts)
 		if err != nil {
 			return mapErr(err)
 		}
@@ -172,9 +188,17 @@ func (s *Store) UpdateApplication(ctx context.Context, id int64, a models.Applic
 		return a, err
 	}
 	err = s.WithTx(ctx, func(tx *Store) error {
+		var notes any
+		if a.Notes != nil {
+			sealed, err := sealText(*a.Notes)
+			if err != nil {
+				return err
+			}
+			notes = sealed
+		}
 		res, err := tx.db.ExecContext(ctx, `UPDATE applications SET base_resume_id = ?, tailored_resume_id = ?, status = ?,
   date_applied = ?, next_step_date = ?, exported_pdf_path = ?, notes = ?, rejection_reason = ?, rejection_note = ?, portal_url = ?, deadline = ?, updated_at = ? WHERE id = ?`,
-			a.BaseResumeID, a.TailoredResumeID, a.Status, a.DateApplied, a.NextStepDate, a.ExportedPDFPath, a.Notes,
+			a.BaseResumeID, a.TailoredResumeID, a.Status, a.DateApplied, a.NextStepDate, a.ExportedPDFPath, notes,
 			a.RejectionReason, a.RejectionNote, a.PortalURL, a.Deadline, now(), id)
 		if err != nil {
 			return mapErr(err)

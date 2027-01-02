@@ -63,13 +63,14 @@
   /* Motion */
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.014, 0.056, 0.123, 0.211, 0.312, 0.419, 0.525, 0.623, 0.71, 0.784, 0.844, 0.891, 0.927, 0.954, 0.973, 0.986, 0.995, 1.001, 1.004, 1.004, 1.003, 1.002, 1.001, 1);
   /* focus ring: one thickness everywhere, so it reads the same in every theme and on every surface */
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
-  --ease-overshoot: cubic-bezier(0.34, 1.4, 0.64, 1); /* a small overshoot for switches and other transient surfaces */
-  --dur-fast: 120ms;
+  --ease-overshoot: cubic-bezier(0.32, 1.18, 0.58, 1); /* a restrained spring settle for switches and transient controls */
+  --dur-fast: 100ms;
   --dur-base: 180ms;
-  --dur-slow: 320ms;
+  --dur-slow: 300ms;
 
   /* Colours the views use that are not part of a theme: tints and one-off hues, named once here */
   --gold-22: rgba(206, 166, 21, 0.22);

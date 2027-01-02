@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/tlmcguire/fistbump/backend/internal/ai"
 )
@@ -164,6 +165,36 @@ func (s *Server) downloadCancel(w http.ResponseWriter, r *http.Request) error {
 	if !s.downloads.Cancel(r.PathValue("download_id")) {
 		return notFound("Download not found")
 	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// modelTokenPut handles PUT /v1/models/token: the optional Hugging Face token for gated models.
+// It lives in memory only — a restart drops it, and nothing is written to disk.
+func (s *Server) modelTokenPut(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		Token *string `json:"token"`
+	}
+	if r.ContentLength != 0 { // the body is optional; an empty one is a no-op
+		if err := decodeJSON(w, r, &body); err != nil {
+			return err
+		}
+	}
+	tok := ""
+	if body.Token != nil {
+		tok = strings.TrimSpace(*body.Token)
+		if len(tok) > 4096 {
+			return validationError("token", "token is too long")
+		}
+	}
+	s.downloads.SetToken(tok)
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// modelTokenDelete handles DELETE /v1/models/token: drops the in-memory token.
+func (s *Server) modelTokenDelete(w http.ResponseWriter, r *http.Request) error {
+	s.downloads.SetToken("")
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

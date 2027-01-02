@@ -434,3 +434,132 @@ test('batch deletion names linked applications and removes them only after confi
   }, records);
   expect(removed).toEqual({application: false, jobs: ['not_found', 'not_found']});
 });
+
+test('search results start their card-feed animation only after the results pane is visible', async ({ window }) => {
+  await stageSearch(window, result(Array.from({ length: 3 }, (_, i) => posting(i + 1))));
+  await window.evaluate(() => {
+    window.__resultMotionHidden = [];
+    window.__resultAnimationStarts = 0;
+    document.addEventListener('animationstart', event => {
+      if (event.animationName === 'card-feed-in' && event.target.classList.contains('result')) window.__resultAnimationStarts++;
+    }, true);
+    const stagger = window.UI.stagger;
+    window.UI.stagger = (parent, ...args) => {
+      if (parent.id === 'result-list') window.__resultMotionHidden.push(document.getElementById('state-results').hidden);
+      return stagger(parent, ...args);
+    };
+  });
+  await search(window, 'data engineer');
+  await expect(window.locator('#result-list .result')).toHaveCount(3);
+  await window.waitForFunction(() => window.__resultAnimationStarts >= 3);
+  const hidden = await window.evaluate(() => window.__resultMotionHidden);
+  expect(hidden.length).toBeGreaterThan(0);
+  expect(hidden.every(value => value === false)).toBe(true);
+  expect(await window.evaluate(() => window.__resultAnimationStarts)).toBeGreaterThanOrEqual(3);
+});
+
+test('pagination acknowledges fetched and kept pages and feeds the incoming cards', async ({ window }) => {
+  const rows = Array.from({ length: 21 }, (_, i) => posting(i + 1));
+  await window.evaluate(rows => {
+    const page = postings => ({ postings, matched: 21, boards_searched: 1, boards_total: 1, postings_scanned: 21, errors: [] });
+    window.__releasePage = null;
+    window.api.connectors.search = ({ offset = 0 } = {}) => {
+      if (offset === 0) return Promise.resolve(page(rows.slice(0, 20)));
+      return new Promise(resolve => { window.__releasePage = () => resolve(page(rows.slice(20))); });
+    };
+  }, rows);
+  await search(window, 'data engineer');
+  await expect(window.locator('#result-list .result')).toHaveCount(20);
+  await window.waitForTimeout(700); //let the first page's entrance finish before measuring page motion
+  await window.evaluate(() => {
+    window.__pageAnimationStarts = 0;
+    document.addEventListener('animationstart', event => {
+      if (event.animationName === 'card-feed-in' && event.target.classList.contains('result')) window.__pageAnimationStarts++;
+    }, true);
+  });
+
+  const fetched = await window.evaluate(() => {
+    const next = [...document.querySelectorAll('#pager button')].find(button => button.textContent === 'Next');
+    next.click();
+    const pane = document.getElementById('results-pane');
+    return { loading: pane.classList.contains('page-loading'), animation: getComputedStyle(pane, '::before').animationName,
+      disabled: [...document.querySelectorAll('#pager button')].every(button => button.disabled) };
+  });
+  expect(fetched).toEqual({ loading: true, animation: 'page-loading-slide', disabled: true });
+  await window.waitForFunction(() => Boolean(window.__releasePage));
+  await window.evaluate(() => window.__releasePage());
+  await expect(window.locator('#result-list .result')).toHaveCount(1);
+  await window.waitForFunction(() => window.__pageAnimationStarts >= 1);
+  await expect(window.locator('#results-pane')).not.toHaveClass(/page-loading/);
+  await window.waitForTimeout(500);
+
+  await window.evaluate(() => { window.__pageAnimationStarts = 0; });
+  const cached = await window.evaluate(() => {
+    const previous = [...document.querySelectorAll('#pager button')].find(button => button.textContent === 'Previous');
+    previous.click();
+    const pane = document.getElementById('results-pane');
+    return { loading: pane.classList.contains('page-loading'), animation: getComputedStyle(pane, '::before').animationName };
+  });
+  expect(cached).toEqual({ loading: true, animation: 'page-loading-slide' });
+  await expect(window.locator('#result-list .result')).toHaveCount(20);
+  await window.waitForFunction(() => window.__pageAnimationStarts >= 1);
+  await expect(window.locator('#results-pane')).not.toHaveClass(/page-loading/);
+});
+
+test('a newer search supersedes a cached entrance wait', async ({ window }) => {
+  const alpha = result([posting(1, { position_title: 'Alpha role' })]);
+  const beta = result([posting(2, { position_title: 'Beta role' })]);
+  await window.evaluate(({ alpha, beta }) => {
+    window.api.connectors.search = async query => {
+      const keywords = String(query.keywords?.[0] || query.keywords || '').toLowerCase();
+      return keywords.includes('beta') ? beta : alpha;
+    };
+  }, { alpha, beta });
+  await search(window, 'alpha');
+  await expect(window.locator('#result-list .result-open').first()).toContainText('Alpha role');
+  const submit = text => window.evaluate(text => {
+    document.getElementById('search-keywords').value = text;
+    document.getElementById('search-form').requestSubmit();
+  }, text);
+  await submit('alpha'); //kept answer: its skeleton waits 520ms before the entrance
+  await window.waitForTimeout(50);
+  await submit('beta');
+  await expect(window.locator('#result-list .result-open').first()).toContainText('Beta role');
+  await window.waitForTimeout(800); //the superseded cached wait must not paint Alpha over Beta
+  await expect(window.locator('#result-list .result-open').first()).toContainText('Beta role');
+});
+
+test('a new search clears an invalidated page loading indicator', async ({ window }) => {
+  const rows = Array.from({ length: 21 }, (_, i) => posting(i + 1));
+  const beta = result([posting(99, { position_title: 'Beta role' })]);
+  await window.evaluate(({ rows, beta }) => {
+    const page = postings => ({ postings, matched: 21, boards_searched: 1, boards_total: 1, postings_scanned: 21, errors: [] });
+    window.__releasePage = null;
+    window.api.connectors.search = ({ offset = 0, keywords = [] } = {}) => {
+      const q = String(keywords?.[0] || keywords || '').toLowerCase();
+      if (q.includes('beta')) return Promise.resolve(beta);
+      if (offset === 0) return Promise.resolve(page(rows.slice(0, 20)));
+      return new Promise(resolve => { window.__releasePage = () => resolve(page(rows.slice(20))); });
+    };
+  }, { rows, beta });
+  await search(window, 'alpha');
+  await expect(window.locator('#result-list .result')).toHaveCount(20);
+  await window.waitForTimeout(700);
+  const loading = await window.evaluate(() => {
+    const next = [...document.querySelectorAll('#pager button')].find(button => button.textContent === 'Next');
+    next.click();
+    return document.getElementById('results-pane').classList.contains('page-loading');
+  });
+  expect(loading).toBe(true);
+  await window.waitForFunction(() => Boolean(window.__releasePage));
+  await window.evaluate(() => {
+    document.getElementById('search-keywords').value = 'beta';
+    document.getElementById('search-form').requestSubmit();
+  });
+  await expect(window.locator('#result-list .result-open').first()).toContainText('Beta role');
+  await expect(window.locator('#results-pane')).not.toHaveClass(/page-loading/);
+  await window.evaluate(() => window.__releasePage());
+  await window.waitForTimeout(100);
+  await expect(window.locator('#result-list .result-open').first()).toContainText('Beta role');
+  await expect(window.locator('#results-pane')).not.toHaveClass(/page-loading/);
+});

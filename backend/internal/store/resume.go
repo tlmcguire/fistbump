@@ -11,7 +11,14 @@ const resumeCols = `id, profile_id, version_label, target_position, content, tra
 func scanResume(row scanner) (models.ResumeVersion, error) {
 	var r models.ResumeVersion
 	err := row.Scan(&r.ID, &r.ProfileID, &r.VersionLabel, &r.TargetPosition, &r.Content, &r.TrackID, &r.CreatedAt, &r.UpdatedAt)
-	return r, mapErr(err)
+	if err != nil {
+		return r, mapErr(err)
+	}
+	// the resume text is a document: opened with the sealing key
+	if r.Content, err = openText(r.Content); err != nil {
+		return r, err
+	}
+	return r, nil
 }
 
 // ListResumes returns saved resumes newest first, without their content. A track id above zero keeps only
@@ -56,8 +63,12 @@ func (s *Store) CreateResume(ctx context.Context, r models.ResumeVersion) (model
 		if _, err := tx.GetTrack(ctx, track); err != nil {
 			return ErrConflict
 		}
+		content, err := sealText(r.Content)
+		if err != nil {
+			return err
+		}
 		res, err := tx.db.ExecContext(ctx, `INSERT INTO resumes (profile_id, version_label, target_position, content, track_id, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?)`, p.ID, r.VersionLabel, r.TargetPosition, r.Content, track, now(), now())
+  VALUES (?, ?, ?, ?, ?, ?, ?)`, p.ID, r.VersionLabel, r.TargetPosition, content, track, now(), now())
 		if err != nil {
 			return mapErr(err)
 		}
@@ -93,8 +104,12 @@ func (s *Store) UpdateResume(ctx context.Context, id int64, patch ResumePatch) (
 		if patch.Content != nil {
 			cur.Content = *patch.Content
 		}
+		content, err := sealText(cur.Content)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.db.ExecContext(ctx, `UPDATE resumes SET version_label = ?, target_position = ?, content = ?, updated_at = ? WHERE id = ?`,
-			cur.VersionLabel, cur.TargetPosition, cur.Content, now(), id); err != nil {
+			cur.VersionLabel, cur.TargetPosition, content, now(), id); err != nil {
 			return mapErr(err)
 		}
 		out, err = tx.GetResume(ctx, id)

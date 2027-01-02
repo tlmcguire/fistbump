@@ -70,7 +70,8 @@ window.Library = (() => {
     const showPreview = entry => {
       disposePdf();
       if (!entry) {
-        preview.replaceChildren(el("div", {class: "lib3-empty"}, el("p", {text: entries.length ? "Choose a resume to preview it." : "Nothing here yet."})));
+        const message = !entries.length && search.value.trim() ? "No resumes match this search." : entries.length ? "Choose a resume to preview it." : "Nothing here yet.";
+        preview.replaceChildren(el("div", {class: "lib3-empty"}, el("p", {text: message})));
         return;
       }
       const styleSelect = el("select", {"aria-label": "PDF style"}, ["classic", "modern", "minimal", "compact", "executive"].map(v =>
@@ -120,6 +121,9 @@ window.Library = (() => {
 
     let drawn = false;
     const drawList = (changed = false) => {
+      //A genuinely empty library gets one useful empty state, not a blank preview beside another one.
+      //A search with no matches keeps the preview available and explains that distinction.
+      container.classList.toggle("lib3-empty-library", !entries.length && !search.value.trim());
       const shown = arrange(entries, {filter, sort: sortSelect.value});
       count.textContent = entries.length
         ? `${shown.length.toLocaleString()} of ${entries.length.toLocaleString()} ${entries.length === 1 ? "resume" : "resumes"}${search.value.trim() ? ` matching “${search.value.trim()}”` : ""}`
@@ -134,11 +138,16 @@ window.Library = (() => {
         return row;
       }));
       if (!entries.length) {
-        list.replaceChildren(el("li", {class: "lib3-none"}, search.value.trim() ? "Try fewer words." : "Choose a saved job, then Tailor resume. Your tailored resumes collect here.",
-          search.value.trim() ? null : el("button", {type: "button", class: "quiet", text: "Go to your jobs", onclick: () => { location.hash = "#/list"; }})));
+        const searching = Boolean(search.value.trim());
+        list.replaceChildren(el("li", {class: "lib3-none"},
+          searching ? null : window.UI.pico("14-writing.png", "lib3-none-pico"),
+          searching ? el("p", {text: "Try fewer words."})
+            : el("p", {text: "Choose a saved job, then Tailor resume. Your tailored resumes collect here."}),
+          searching ? null : el("button", {type: "button", class: "quiet", text: "Go to your jobs", onclick: () => { location.hash = "#/list"; }})));
       }
-      //the first draw comes in with the page (one entrance per container); a later filter or sort lets the rows settle in one by one
-      if (drawn && changed && shown.length) window.UI.stagger(list, 18, 8);
+      //First paint: rows arrive in order. Later filter/sort changes also stagger, but only when
+      //the visible set actually changed (not on every redraw).
+      if (shown.length && (!drawn || changed)) window.UI.stagger(list, 18, 8);
       drawn = true;
       const keep = shown.find(e => e.id === selected) || shown[0];
       select(keep);

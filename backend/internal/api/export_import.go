@@ -9,13 +9,18 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/tlmcguire/fistbump/backend/internal/store"
 )
 
 // Item 38: one JSON document with every user entity, and an import that restores it.
 // Export is read-only and never includes secrets: API keys live in the OS keychain and
 // are never stored in the settings table, and any settings row whose name looks like a
-// secret is skipped anyway. Import validates rows against the live schema (PRAGMA
-// table_info), reports invalid rows and id conflicts, and commits atomically.
+// secret is skipped anyway. Sealed documents (summary, notes, …) ship as their sealed
+// form — readable only under the same data key — and an import blanks one sealed under
+// another machine's key rather than storing it unreadable. Import validates rows against
+// the live schema (PRAGMA table_info), reports invalid rows and id conflicts, and commits
+// atomically.
 
 const exportSchemaVersion = 1
 
@@ -32,12 +37,12 @@ var exportTables = []string{
 	"saved_searches", "search_shortlist", "search_profiles",
 }
 
-// secretSetting reports a settings name that could hold a credential. No known setting
-// does — keys live in the keychain — but the export refuses to ship one even if a future
-// migration adds one.
+// secretSetting reports a settings name that could hold a credential or a digest. The lock keeps
+// its password and recovery-code hashes here, so "hash" is on the list; the export refuses to
+// ship any of them even though the app itself needs them.
 func secretSetting(key string) bool {
 	lower := strings.ToLower(key)
-	for _, part := range []string{"key", "token", "secret", "password", "credential"} {
+	for _, part := range []string{"key", "token", "secret", "password", "credential", "hash"} {
 		if strings.Contains(lower, part) {
 			return true
 		}
@@ -447,6 +452,11 @@ func (s *Server) commitImport(ctx context.Context, data map[string]json.RawMessa
 			}
 			if skip {
 				continue
+			}
+			// A sealed document from another machine cannot be opened here; blank it so the
+			// import never leaves a row the app cannot read.
+			for col, v := range row {
+				row[col] = store.ImportValue(table, col, v)
 			}
 			// A new database already holds the seeded "Main" track. While no resume uses it, the file's
 			// version replaces it, so a restore keeps a renamed default track.

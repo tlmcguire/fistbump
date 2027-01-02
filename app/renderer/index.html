@@ -4,6 +4,11 @@
         <meta charset="UTF-8"/>
         <title>Fistbump</title>
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; worker-src 'self' blob:; frame-src blob:; object-src blob:">
+        <!--Pico's lettering (patrick-hand) carries his bubbles; loaded at parse so its swap cannot resize them mid-load.-->
+        <link rel="preload" href="fonts/patrick-hand-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="fonts/patrick-hand-400-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="fonts/bricolage-grotesque-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="styles/reset.css">
         <link rel="stylesheet" href="styles/tokens.css" />
         <link rel="stylesheet" href="styles/base.css" />
@@ -59,7 +64,8 @@
                     <div id="omnibox-panel" class="omnibox-panel" role="listbox" aria-label="Suggestions" hidden></div>
                 </form>
                 <div class="bottombar-end">
-                    <button type="button" id="nav-approvals" class="bar-icon" aria-label="Agent approvals" aria-haspopup="dialog" title="Agent approvals" hidden><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg><span id="nav-approval-count" class="approval-count" aria-hidden="true" hidden></span></button>
+                    <button type="button" id="nav-search-compact" class="bar-icon compact-search" aria-label="Search jobs" title="Search jobs"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+                    <button type="button" id="nav-approvals" class="bar-icon is-empty" aria-label="Agent approvals" aria-haspopup="dialog" title="Agent approvals"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg><span id="nav-approval-count" class="approval-count" aria-hidden="true" hidden></span></button>
                     <div role="tablist" aria-label="Settings">
                     <button type="button" id="tab-settings" class="bar-icon" role="tab" aria-selected="false" aria-label="Settings" title="Settings (Cmd or Ctrl and comma)"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span id="update-dot" class="dot" title="An update is available" hidden></span></button>
                     </div>
@@ -72,7 +78,7 @@
                 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
                 <symbol id="i-link" viewBox="0 0 24 24"><path class="half a" d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path class="half b" d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
                 <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H6.5v17h11V7z"/><path d="M14 3.5V7h3.5"/><path class="lines" pathLength="1" d="M9.5 12h5M9.5 15.5h5"/></symbol>
-                <symbol id="i-settings" viewBox="0 0 24 24"><path class="track a" d="M4 7h9.5M18.5 7H20"/><path class="track b" d="M4 17h3.5M12.5 17H20"/><circle class="knob a" cx="16" cy="7" r="2.5"/><circle class="knob b" cx="10" cy="17" r="2.5"/></symbol>
+                <symbol id="i-settings" viewBox="0 0 24 24"><path class="track a" pathLength="16" d="M4 7H20"/><path class="track b" pathLength="16" d="M4 17H20"/><circle class="knob a" cx="16" cy="7" r="2.5"/><circle class="knob b" cx="10" cy="17" r="2.5"/></symbol>
                 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 9.5 5 5 5-5"/></symbol>
                 <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5"/><path class="lines" pathLength="1" d="M9 11h6M9 15h4"/></symbol>
                 <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
@@ -93,9 +99,10 @@
                 <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M20 10h-6V4M4 14h6v6"/><path d="m14 10 7-7M3 21l7-7"/></symbol>
                 <symbol id="i-list" viewBox="0 0 24 24"><path class="row a" pathLength="1" d="M9 6.5h11"/><path class="row b" pathLength="1" d="M9 12h11"/><path class="row c" pathLength="1" d="M9 17.5h11"/><path class="tick a" pathLength="1" d="m3.5 6.5 1.2 1.2 2-2.4"/><path class="tick b" pathLength="1" d="m3.5 12 1.2 1.2 2-2.4"/><path class="tick c" pathLength="1" d="m3.5 17.5 1.2 1.2 2-2.4"/></symbol>
                 <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
-                <!--Item 45: the relevance vote. Same 1.6px stroke language as the rest of the set.-->
+                <!--The relevance vote. Same 1.6px stroke language as the rest of the set.-->
                 <symbol id="i-thumbs-up" viewBox="0 0 24 24"><path d="M7 10.5l3.6-6.1a1.7 1.7 0 0 1 3 1.4l-.6 3.2h5.1a1.9 1.9 0 0 1 1.9 2.2l-1.1 6a1.9 1.9 0 0 1-1.9 1.6H7"/><path d="M3.5 10.5H7V19H3.5z"/></symbol>
                 <symbol id="i-thumbs-down" viewBox="0 0 24 24"><path d="M7 13.5l3.6 6.1a1.7 1.7 0 0 0 3-1.4l-.6-3.2h5.1a1.9 1.9 0 0 0 1.9-2.2l-1.1-6a1.9 1.9 0 0 0-1.9-1.6H7"/><path d="M3.5 13.5H7V5H3.5z"/></symbol>
+                <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle class="pin-dot" cx="12" cy="10.5" r="2.2"/></symbol>
                 <!--v3 ink marks: hand-drawn strokes in currentColor, used as <svg class="ink ink-*"><use href="#ink-*"/></svg>.-->
                 <symbol id="ink-underline" viewBox="0 0 300 18" preserveAspectRatio="none"><path d="M3 12C60 2 110 16 160 8s90-4 137 2" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></symbol>
                 <symbol id="ink-circle" viewBox="0 0 52 46" preserveAspectRatio="none"><path d="M8 25C6 10 30 2 44 12s2 28-20 30S3 32 10 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></symbol>
@@ -103,7 +110,8 @@
                 <symbol id="ink-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></symbol>
                 <symbol id="ink-open" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3"/></symbol>
                 <symbol id="ink-star" viewBox="0 0 24 24"><path d="M12 3.5l2.4 5.2 5.6.6-4.2 3.8 1.2 5.5L12 15.8l-5 2.8 1.2-5.5L4 9.3l5.6-.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-                <symbol id="ink-leaf" viewBox="0 0 24 24"><path d="M4 20C4 9 11 4 21 3c0 10-6 17-17 17z" fill="currentColor" stroke="#151a4a" stroke-width="1.6"/></symbol>
+                <symbol id="ink-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+                <symbol id="ink-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V20.5l-6-3.6-6 3.6V4.5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol>
             </svg>
 
             <main id="main" class="main view-find v3 find3">
@@ -112,14 +120,16 @@
                     <div id="settings-title" class="toolbar-title" hidden><h1>Settings</h1></div>
 
                     <form id="search-form" class="toolbar-form" autocomplete="off">
-                        <div class="field grow">
+                        <div class="field grow has-lead-icon">
+                            <svg class="icon lead-icon" aria-hidden="true"><use href="#i-search"/></svg>
                             <input id="search-keywords" type="search" aria-label="Keywords or job link" placeholder="Job title, keywords, or paste a job link">
                             <button type="button" id="pin-search" class="search-pin" aria-label="Save search" title="Save search" hidden><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></button>
                         </div>
-                        <div class="field">
+                        <div class="field has-lead-icon">
+                            <svg class="icon lead-icon" aria-hidden="true"><use href="#i-pin"/></svg>
                             <input id="search-location" type="search" aria-label="Location" placeholder="Location">
                         </div>
-                        <button type="submit" class="primary">Search</button>
+                        <button type="submit" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Search</button>
                         <button type="button" id="open-search-profiles" aria-haspopup="dialog">Profiles</button>
                         <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters">Filters<span id="filters-count" class="badge" hidden></span></button>
                         <div class="history-menu">
@@ -431,7 +441,8 @@
                     </div>
 
                     <form id="saved-form" class="toolbar-form" hidden>
-                        <div class="field grow">
+                        <div class="field grow has-lead-icon">
+                            <svg class="icon lead-icon" aria-hidden="true"><use href="#i-search"/></svg>
                             <input id="saved-q" type="search" aria-label="Search saved jobs" placeholder="Search saved jobs by company or title">
                         </div>
                         <select id="saved-scope" aria-label="Show" hidden>
@@ -462,6 +473,7 @@
                     <div class="st3-layout">
                         <nav class="st3-jump" aria-label="Settings sections">
                             <a href="#/jobs/settings/appearance">Appearance</a>
+                            <a href="#/jobs/settings/layout">Home layout</a>
                             <a href="#/jobs/settings/search">Job search</a>
                             <a href="#/jobs/settings/ai">AI and models</a>
                             <a href="#/jobs/settings/agents">Connected agents</a>
@@ -494,6 +506,7 @@
                                             <option value="midnight-gold">Art Deco Gold</option>
                                             <option value="ocean-abyss">Ocean Abyss</option>
                                             <option value="arcade">8-Bit Arcade</option>
+                                            <option value="glass">Pure Glass</option>
                                         </optgroup>
                                         <optgroup label="Seasonal">
                                             <option value="auto-season">Auto: current month</option>
@@ -584,10 +597,48 @@
                                 </div>
                                 <div class="setting">
                                     <div class="setting-text">
+                                        <label for="pref-glass">Native liquid glass</label>
+                                        <p>On macOS, the Pure Glass theme uses the system's Liquid Glass material behind the window. Turn off for a solid backdrop.</p>
+                                    </div>
+                                    <input id="pref-glass" type="checkbox" class="switch" role="switch">
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
                                         <label for="pref-underline-links">Underline links</label>
                                         <p>Shows every link with an underline, not only on hover.</p>
                                     </div>
                                     <input id="pref-underline-links" type="checkbox" class="switch" role="switch">
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="settings-group paper-adapt" aria-labelledby="set-layout">
+                            <h2 id="set-layout">Home layout</h2>
+                            <div class="settings-card">
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Arrange Home the way you work</span>
+                                        <p>Home is a set of cards and optional widgets. Hold any card on Home for a moment and the grid gently shakes; drag them anywhere, resize each tile, or start from one of these arrangements.</p>
+                                    </div>
+                                </div>
+                                <div id="layout-presets" class="layout-presets"></div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Home widgets</span>
+                                        <p>Add a useful widget, then arrange and resize it on Home. Plugin widgets appear here when their plugin is enabled.</p>
+                                    </div>
+                                    <div id="layout-widgets" class="layout-presets"></div>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text">
+                                        <span class="setting-label">Hidden cards</span>
+                                        <p>Cards you hid from Home come back from here.</p>
+                                    </div>
+                                    <div id="layout-hidden" class="layout-presets"></div>
+                                </div>
+                                <div class="setting">
+                                    <div class="setting-text"><span class="setting-label">Back to the beginning</span></div>
+                                    <button type="button" id="layout-reset" class="link-button">Reset to default layout</button>
                                 </div>
                             </div>
                         </section>
@@ -974,9 +1025,10 @@
                                 <div class="setting">
                                     <div class="setting-text">
                                         <span class="setting-label">Local backup &amp; restore</span>
-                                        <p>Export your resume, jobs, applications, saved searches, profiles, and settings to JSON. Import can restore your master resume, saved searches, profiles, and selected settings.</p>
+                                        <p>Export your resume, jobs, applications, saved searches, profiles, and settings to a JSON file sealed with a passphrase only you know — the file holds no readable words at rest. Restore asks for the passphrase; an older unencrypted backup still restores, with a note that it was not sealed.</p>
                                     </div>
                                     <div class="setting-actions">
+                                        <input type="password" id="backup-pass" autocomplete="off" placeholder="Passphrase (8 or more characters)" aria-label="Backup passphrase" minlength="8">
                                         <button type="button" id="backup-export">Export backup</button>
                                         <button type="button" id="backup-restore">Restore backup</button>
                                         <input type="file" id="backup-file" accept=".json,application/json" hidden>
@@ -1041,7 +1093,7 @@
                                     </div>
                                     <select id="digest-week"></select>
                                 </div>
-                                <div class="setting digest-row" id="digest-card-row">
+                                <div class="setting digest-row">
                                     <div id="digest-card" class="digest-card" aria-live="polite"></div>
                                 </div>
                                 <div class="setting">
@@ -1188,7 +1240,7 @@
                                     </div>
                                     <input id="pref-notify-download" type="checkbox" class="switch" role="switch">
                                 </div>
-                                <div class="setting setting-stack" id="notify-routing-setting">
+                                <div class="setting setting-stack">
                                     <div class="setting-text">
                                         <span class="setting-label" id="notify-routing-label">How each notification arrives</span>
                                         <p>Right away, held for one daily digest, or off. A kind also needs its own switch above. Until you change a row, everything arrives right away with no sound.</p>
@@ -1311,6 +1363,29 @@
                         <div id="state-loading" class="state state-message" hidden>
                             <div class="spinner" aria-hidden="true"></div>
                             <p id="loading-message" role="status"></p>
+                            <div class="loading-skeletons" aria-hidden="true">
+                                <div class="skeleton-result">
+                                    <div class="sk-block sk-logo"></div>
+                                    <div class="sk-lines">
+                                        <div class="sk-block sk-title"></div>
+                                        <div class="sk-block sk-meta"></div>
+                                    </div>
+                                </div>
+                                <div class="skeleton-result">
+                                    <div class="sk-block sk-logo"></div>
+                                    <div class="sk-lines">
+                                        <div class="sk-block sk-title"></div>
+                                        <div class="sk-block sk-meta"></div>
+                                    </div>
+                                </div>
+                                <div class="skeleton-result">
+                                    <div class="sk-block sk-logo"></div>
+                                    <div class="sk-lines">
+                                        <div class="sk-block sk-title"></div>
+                                        <div class="sk-block sk-meta"></div>
+                                    </div>
+                                </div>
+                            </div>
                             <progress id="loading-progress" max="1" value="0" hidden aria-label="Boards searched"></progress>
                             <p id="loading-count" class="hint" hidden></p>
                             <p id="loading-live" class="visually-hidden" role="status" aria-live="polite"></p>
@@ -1512,14 +1587,17 @@
         <script src="js/tracks.js" defer></script>
         <script src="js/suggestions.js" defer></script>
         <script src="js/posting-input.js" defer></script>
+        <script src="js/locale-format.js" defer></script>
         <script src="views/job-parser/search-profiles.js" defer></script>
         <script src="js/sortable.js" defer></script>
         <script src="views/job-parser/search-shortlist.js" defer></script>
         <script src="views/job-parser/search-checks.js" defer></script>
         <script src="views/job-parser/search-tracks.js" defer></script>
         <script src="views/job-parser/alert-import.js" defer></script>
+        <script src="views/job-parser/link-shapes.js" defer></script>
         <script src="js/home-layout.js" defer></script>
-        <script src="views/home/layout-editor.js" defer></script>
+        <script src="js/home-widgets.js" defer></script>
+        <script src="js/home-drag.js" defer></script>
         <script src="views/home/home.js" defer></script>
         <script src="views/job/job.js" defer></script>
         <script src="views/jobs-list/jobs-list.js" defer></script>
@@ -1542,6 +1620,7 @@
         <script src="js/notify-routing.js" defer></script>
         <script src="js/stalled.js" defer></script>
         <script src="js/desktop.js" defer></script>
+        <script src="js/native-glass.js" defer></script>
         <script src="js/pico-events.js" defer></script>
         <script src="js/adjacent.js" defer></script>
         <script src="js/market.js" defer></script>

@@ -4,7 +4,7 @@ const { test, expect } = require('./fixtures');
 
 const THEMES = [
   'classic', 'bubblegum', 'techno', 'cyber', 'retro', 'vaporwave', 'dracula', 'matcha',
-  'midnight-gold', 'ocean-abyss', 'arcade',
+  'midnight-gold', 'ocean-abyss', 'arcade', 'glass',
   'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
   'september', 'october', 'november', 'december',
 ];

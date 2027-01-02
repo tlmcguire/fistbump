@@ -1,4 +1,4 @@
-// Deadlines and last-touched reminders for Home's "What needs you" (item 127).
+// Deadlines and last-touched reminders for Home's "What needs you".
 window.AppDeadlines = (() => {
   const DAY = 86400000;
   const SOON = 7, QUIET = 14;

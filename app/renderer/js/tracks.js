@@ -1,4 +1,4 @@
-// Career tracks (item 52): a named lineage of saved resumes, such as "Backend" or "Platform lead". The active
+// Career tracks: a named lineage of saved resumes, such as "Backend" or "Platform lead". The active
 // track (the resume.active_track setting) decides which saved versions the Resume view lists, which resumes the
 // Tailor "Based on" list offers and which tailored resumes the Library shows. Track 1 is the default and holds
 // everything saved before tracks existed.

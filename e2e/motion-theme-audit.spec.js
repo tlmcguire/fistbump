@@ -14,7 +14,8 @@ test('counting overshoots transient surfaces and icons all resolve', async ({ wi
 });
 
 test('a button changes on hover and shows the shared focus ring', async ({ window }) => {
-  const btn = window.locator('.btn').first();
+  //the first button that is actually on screen: hidden panes hold buttons too
+  const btn = window.locator('.btn:visible').first();
   await expect(btn).toBeVisible();
   const before = await btn.evaluate(el => getComputedStyle(el).transform);
   await btn.hover();

@@ -13,7 +13,14 @@ func scanEducation(row scanner) (models.Education, error) {
 	var e models.Education
 	err := row.Scan(&e.ID, &e.ProfileID, &e.Institution, &e.DegreeLevel, &e.Discipline, &e.GraduationDate, &e.GPA,
 		&e.Honors, &e.Details, &e.SortOrder)
-	return e, mapErr(err)
+	if err != nil {
+		return e, mapErr(err)
+	}
+	// details is a document: opened with the sealing key
+	if e.Details, err = openTextPtr(e.Details); err != nil {
+		return e, err
+	}
+	return e, nil
 }
 
 // ListEducation returns the education entries by sort_order, then id.
@@ -55,9 +62,13 @@ func (s *Store) CreateEducation(ctx context.Context, e models.Education) (models
 				return mapErr(err)
 			}
 		}
+		details, err := sealTextPtr(e.Details)
+		if err != nil {
+			return err
+		}
 		res, err := tx.db.ExecContext(ctx, `INSERT INTO education (profile_id, institution, degree_level, discipline,
   graduation_date, gpa, honors, details, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			p.ID, e.Institution, e.DegreeLevel, e.Discipline, e.GraduationDate, e.GPA, e.Honors, e.Details, e.SortOrder)
+			p.ID, e.Institution, e.DegreeLevel, e.Discipline, e.GraduationDate, e.GPA, e.Honors, details, e.SortOrder)
 		if err != nil {
 			return mapErr(err)
 		}
@@ -70,9 +81,13 @@ func (s *Store) CreateEducation(ctx context.Context, e models.Education) (models
 
 // UpdateEducation replaces every editable field of entry id.
 func (s *Store) UpdateEducation(ctx context.Context, id int64, e models.Education) (models.Education, error) {
+	details, err := sealTextPtr(e.Details)
+	if err != nil {
+		return e, err
+	}
 	res, err := s.db.ExecContext(ctx, `UPDATE education SET institution = ?, degree_level = ?, discipline = ?,
   graduation_date = ?, gpa = ?, honors = ?, details = ?, sort_order = ? WHERE id = ?`,
-		e.Institution, e.DegreeLevel, e.Discipline, e.GraduationDate, e.GPA, e.Honors, e.Details, e.SortOrder, id)
+		e.Institution, e.DegreeLevel, e.Discipline, e.GraduationDate, e.GPA, e.Honors, details, e.SortOrder, id)
 	if err != nil {
 		return e, mapErr(err)
 	}

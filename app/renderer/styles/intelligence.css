@@ -26,7 +26,7 @@
 
 :root .v3 .int3-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 :root .v3 .int3-kpi { display: flex; flex-direction: column; gap: 2px; padding: 16px 20px; }
-:root .v3 .int3-kpi-label { color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+:root .v3 .int3-kpi-label { color: var(--ink-2); font-size: 12.5px; font-weight: 650; letter-spacing: 0; }
 :root .v3 .int3-kpi-num { font: 800 36px/1.1 var(--theme-font-display, var(--display)); letter-spacing: -0.02em; }
 :root .v3 .int3-kpi-sub { font-size: 12.5px; }
 
@@ -35,7 +35,7 @@
 :root .v3 .int3-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 :root .v3 .int3-card-head h2 { margin: 0; font-size: 17px; font-weight: 720; }
 :root .v3 .int3-card-head p { margin: 2px 0 0; font-size: 13px; }
-:root .v3 .int3-card h3 { margin: 0 0 6px; color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+:root .v3 .int3-card h3 { margin: 0 0 6px; color: var(--ink-2); font-size: 13px; font-weight: 650; letter-spacing: 0; }
 :root .v3 .int3-empty { margin: 0; padding: 14px 0; font-size: 14px; }
 
 /* charts */
@@ -62,6 +62,14 @@
 :root .v3 .int3-tag.have { background: color-mix(in srgb, var(--success) 20%, var(--paper)); color: var(--success-ink); }
 :root .v3 .int3-tag.learning { background: color-mix(in srgb, var(--mark) 26%, var(--paper)); color: var(--mark-ink); }
 :root .v3 .int3-tag.gap { background: color-mix(in srgb, var(--urgent) 14%, var(--paper)); color: var(--urgent-ink); }
+/* gap chips are buttons that open a small menu. Neutralise the base.css button rules so
+   the chip keeps its pill look, and anchor the menu to the chip's cell. */
+:root .v3 .int3-tag-cell { position: relative; display: inline-flex; }
+:root .v3 button.int3-tag { height: auto; border: 0; min-height: 24px; cursor: pointer; }
+:root .v3 button.int3-tag:hover { filter: brightness(1.08); }
+:root .v3 .int3-tag-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; display: flex; flex-direction: column; gap: 4px; min-width: 190px; padding: 6px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-tile); box-shadow: var(--shadow-paper); }
+:root .v3 .int3-tag-menu[hidden] { display: none; }
+:root .v3 .int3-tag-choice { justify-content: flex-start; text-align: left; white-space: nowrap; }
 
 :root .v3 .int3-stacked { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; }
 :root .v3 .int3-stacked .seg, :root .v3 .int3-legend-list .dot { background: var(--ink); }
@@ -97,14 +105,14 @@
 /* taste and skills */
 :root .v3 .int3-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 :root .v3 .int3-affinities { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 22px; margin: 0; padding: 0; list-style: none; }
-:root .v3 .int3-affinities li { display: grid; grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar"; gap: 1px 10px; align-items: center; }
-:root .v3 .int3-kind { grid-area: kind; color: var(--ink-2); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+:root .v3 .int3-affinities li { display: grid; grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar" "why ign"; gap: 1px 10px; align-items: center; }
+:root .v3 .int3-kind { grid-area: kind; color: var(--ink-2); font-size: 12px; font-weight: 650; letter-spacing: 0; }
 :root .v3 .int3-affinities b { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; font-size: 14px; }
 :root .v3 .int3-affinities .int3-bar-track { grid-area: bar; height: 8px; }
 :root .v3 .int3-bar-fill.pos { background: var(--success); }
 :root .v3 .int3-bar-fill.neg { background: var(--urgent); }
 :root .v3 .int3-form { display: flex; flex-wrap: wrap; gap: 8px; }
-:root .v3 .int3-form :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-form :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; }
 :root .v3 .int3-form.pref { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.2fr) auto auto; align-items: center; }
 :root .v3 .int3-form input[type="text"] { flex: 1 1 150px; min-width: 0; }
 :root .v3 .int3-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -112,7 +120,7 @@
 :root .v3 .int3-row:first-child { border-top: 0; }
 :root .v3 .int3-row-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 :root .v3 .int3-row-main span { font-size: 12.5px; }
-:root .v3 .int3-row select { min-height: 32px; padding: 0 8px; border-radius: 9px; font: 13px system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-row select { min-height: 32px; padding: 0 8px; border-radius: 9px; font: 13px system-ui, sans-serif; }
 :root .v3 .int3-pol { min-width: 58px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; text-align: center; }
 :root .v3 .int3-pol.pos { background: color-mix(in srgb, var(--success) 18%, var(--paper)); color: var(--success-ink); }
 :root .v3 .int3-pol.neg { background: color-mix(in srgb, var(--urgent) 13%, var(--paper)); color: var(--urgent-ink); }
@@ -121,7 +129,7 @@
 :root .v3 .int3-lock { color: var(--success-ink); }
 :root .v3 .int3-brief { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--paper-2); color: var(--ink); font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 :root .v3 .btn-danger { background: color-mix(in srgb, var(--urgent) 16%, var(--paper)); color: var(--urgent-ink); }
-:root .v3 .btn-danger:hover:not(:disabled) { background: var(--urgent); color: #fff; }
+:root .v3 .btn-danger:hover:not(:disabled) { background: var(--urgent); color: var(--on-mark); }
 
 @media (max-width: 1000px) {
   :root .v3 .int3-grid2, :root .v3 .int3-two { grid-template-columns: minmax(0, 1fr); }
@@ -148,7 +156,6 @@
 :root .v3 .int3-explain { min-height: 32px; padding: 0 8px; font-size: 13px; }
 
 /* a learned trait shows what it rests on, and can be ignored */
-:root .v3 .int3-affinities li { grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "kind kind" "name bar" "why ign"; }
 :root .v3 .int3-evidence { grid-area: why; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 :root .v3 .int3-ignore { grid-area: ign; justify-self: end; min-height: 24px; padding: 0 4px; font-size: 12px; }
 
@@ -156,7 +163,7 @@
 :root .v3 .int3-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
 :root .v3 .int3-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 650; }
 :root .v3 .int3-field.inline { flex-direction: row; align-items: center; gap: 8px; }
-:root .v3 .int3-field :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; color-scheme: light; }
+:root .v3 .int3-field :is(input, select) { min-height: 38px; padding: 6px 10px; border-radius: 10px; font: 14px/1.3 system-ui, sans-serif; }
 :root .v3 .int3-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
 :root .v3 .int3-hint { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--paper-2); font-weight: 600; }
 :root .v3 .int3-verdict { margin: 0; font-size: 15px; line-height: 1.5; }
